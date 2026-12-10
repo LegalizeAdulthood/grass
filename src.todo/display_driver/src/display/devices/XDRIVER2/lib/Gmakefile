@@ -3,7 +3,7 @@
 OBJ =\
 	Color.o\
 	Erase.o\
-	Font.o\
+	Font_get.o\
 	Get_t_box.o\
 	Move_abs.o\
 	Move_rel.o\
@@ -12,7 +12,7 @@ OBJ =\
 	Raster_def.o\
 	Reset_clrs.o\
 	Set_window.o\
-	Text.o\
+	Text_out.o\
 	Text_size.o\
 	clip.o\
 	color_supp.o\
@@ -32,5 +32,5 @@ Move_abs.o: driver.h
 Move_rel.o: driver.h
 Raster.o: driver.h
 Reset_clrs.o: colors.h
-Text.o: driver.h
+Text_out.o: driver.h
 Text_size.o: driver.h
