@@ -4,12 +4,16 @@
  * This program is free software under the GPL (>=v2)
  * Read the file GPL.TXT coming with GRASS for details.
  */
-#ifdef __STDC__
+#if defined(__STDC__) || defined(__cplusplus)
 # define	P(s) s
 #else
 # define P(s) ()
 #endif
 
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* between.c */
 int datetime_is_between P((int x , int a , int b ));
@@ -108,3 +112,7 @@ int datetime_get_fracsec P((DateTime *dt , int *fracsec ));
 int datetime_set_fracsec P((DateTime *dt , int fracsec ));
 
 #undef P
+
+#ifdef __cplusplus
+}
+#endif

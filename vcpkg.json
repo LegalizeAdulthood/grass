@@ -1,0 +1,14 @@
+{
+  "name": "grass",
+  "version-string": "5.4-CVS",
+  "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
+  "dependencies": [
+    "gtest"
+  ],
+  "features": {
+    "win32": {
+      "description": "Enable the Windows workstation configuration",
+      "supports": "windows"
+    }
+  }
+}

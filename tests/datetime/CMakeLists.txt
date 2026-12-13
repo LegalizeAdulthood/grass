@@ -1,5 +1,5 @@
-add_executable(test-datetime datetime.c)
-target_link_libraries(test-datetime PRIVATE grass_datetime)
+add_executable(test-datetime datetime.cpp)
+target_link_libraries(test-datetime PRIVATE grass_datetime GTest::gtest_main)
 target_folder(test-datetime "Tests")
 
-add_test(NAME datetime.leap-year-february COMMAND test-datetime)
+gtest_discover_tests(test-datetime)
