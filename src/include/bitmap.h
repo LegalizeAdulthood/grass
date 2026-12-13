@@ -35,23 +35,31 @@ struct BMlink {
 #include <stdio.h>
 #endif
 
-/* bitmap.c */
-struct BM *BM_create(int, int);
-int BM_destroy(struct BM *);
-int BM_set_mode(int, int);
-int BM_set(struct BM *, int, int, int);
-int BM_get(struct BM *, int, int);
-int BM_get_map_size(struct BM *);
-int BM_file_write(FILE *, struct BM *);
-struct BM *BM_file_read(FILE *);
-/* sparse.c */
-struct BM *BM_create_sparse(int, int);
-int BM_destroy_sparse(struct BM *);
-int BM_set_sparse(struct BM *, int, int, int);
-int BM_get_sparse(struct BM *, int, int);
-int BM_get_map_size_sparse(struct BM *);
-int BM_dump_map_sparse(struct BM *);
-int BM_dump_map_row_sparse(struct BM *, int);
-int BM_file_write_sparse(FILE *, struct BM *);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* bitmap.cpp */
+struct BM *BM_create(int x, int y);
+int BM_destroy(struct BM *map);
+int BM_set_mode(int mode, int size);
+int BM_set(struct BM *map, int x, int y, int val);
+int BM_get(struct BM *map, int x, int y);
+int BM_get_map_size(struct BM *map);
+int BM_file_write(FILE *fp, struct BM *map);
+struct BM *BM_file_read(FILE *fp);
+/* sparse.cpp */
+struct BM *BM_create_sparse(int x, int y);
+int BM_destroy_sparse(struct BM *map);
+int BM_set_sparse(struct BM *map, int x, int y, int val);
+int BM_get_sparse(struct BM *map, int x, int y);
+int BM_get_map_size_sparse(struct BM *map);
+int BM_dump_map_sparse(struct BM *map);
+int BM_dump_map_row_sparse(struct BM *map, int y);
+int BM_file_write_sparse(FILE *fp, struct BM *map);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif  /*  __GRASS_BITMAP__  */

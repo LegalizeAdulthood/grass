@@ -19,21 +19,29 @@ struct link_head {
     int exit_flag;		/* exit on error ? */
 };
 
+#ifdef __cplusplus
+extern "C" {
 #endif
 
 /* destroy.c */
-void link_destroy(struct link_head *, VOID_T *);
-/* dispose.c */
-void link_dispose(struct link_head *, VOID_T *);
-/* init.c */
-void link_set_chunk_size(int);
-void link_exit_on_error(int);
-struct link_head *link_init(int);
-void link_cleanup(struct link_head *);
-/* new.c */
-struct link_head *link_new(struct link_head *);
-/* next.c */
-VOID_T *link__get_next(VOID_T *);
-void link__set_next(VOID_T *, VOID_T *);
-/* oom.c */
+void link_destroy(struct link_head *head, VOID_T *ptr);
+/* dispose.cpp */
+void link_dispose(struct link_head *head, VOID_T *ptr);
+/* init.cpp */
+void link_set_chunk_size(int size);
+void link_exit_on_error(int flag);
+struct link_head *link_init(int size);
+void link_cleanup(struct link_head *head);
+/* new.cpp */
+struct link_head *link_new(struct link_head *head);
+/* next.cpp */
+VOID_T *link__get_next(VOID_T *list);
+void link__set_next(VOID_T *list, VOID_T *next);
+/* oom.cpp */
 int link_out_of_memory(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

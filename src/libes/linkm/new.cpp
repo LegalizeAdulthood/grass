@@ -13,7 +13,7 @@ struct link_head *link_new (struct link_head *Head)
 {
     VOID_T *tmp;
     char *ctmp, *p;
-    register int i;
+    int i;
 
     if (Head->Unused == NULL)
     {

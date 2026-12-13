@@ -1,4 +1,4 @@
-add_library(grass_datetime STATIC
+add_library(grass-datetime STATIC
     between.cpp
     copy.cpp
     same.cpp
@@ -18,8 +18,8 @@ add_library(grass_datetime STATIC
     tz2.cpp
     values.cpp)
 
-target_include_directories(grass_datetime PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
+target_include_directories(grass-datetime PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 if(UNIX)
-    target_link_libraries(grass_datetime PRIVATE m)
+    target_link_libraries(grass-datetime PRIVATE m)
 endif()
-target_folder(grass_datetime "Libraries")
+target_folder(grass-datetime "Libraries")

@@ -46,7 +46,7 @@ struct link_head *link_init (int size)
 
 void link_cleanup (struct link_head *Head)
 {
-    register int i;
+    int i;
 
     if (Head == NULL)
 	return;
