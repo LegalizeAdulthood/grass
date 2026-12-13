@@ -8,8 +8,8 @@
 #include <string.h>
 #include "datetime.h"
 
-static char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-			 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+static const char *const months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 int datetime_format ( DateTime *dt, char *buf)
 {

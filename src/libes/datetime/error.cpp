@@ -5,6 +5,8 @@
  * Read the file GPL.TXT coming with GRASS for details.
  */
 #include <string.h>
+#include "datetime.h"
+
 static int err_code = 0;
 static char err_msg[1024];
 
@@ -25,7 +27,7 @@ static char err_msg[1024];
  *  \return int
  */
 
-int datetime_error (int code, char *msg)
+int datetime_error (int code, const char *msg)
 {
     err_code = code;
     *err_msg = 0;

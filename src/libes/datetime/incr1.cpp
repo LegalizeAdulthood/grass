@@ -6,8 +6,8 @@
  */
 #include "datetime.h"
 
-static int _datetime_add_field (DateTime *, DateTime *, int);
-static int _datetime_subtract_field (DateTime *, DateTime *, int);
+static int _datetime_add_field (DateTime *src, DateTime *incr, int field);
+static int _datetime_subtract_field (DateTime *src, DateTime *incr, int field);
 
 /*****************************************************************/
 static double _debug_decimal (DateTime *dt)

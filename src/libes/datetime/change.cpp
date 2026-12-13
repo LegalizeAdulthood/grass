@@ -6,7 +6,7 @@
  */
 #include "datetime.h"
 
-static void make_incr();
+static void make_incr(DateTime *incr, int from, int to, DateTime *dt);
 
 
 /*!

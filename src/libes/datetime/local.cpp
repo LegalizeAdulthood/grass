@@ -7,9 +7,6 @@
 #include <time.h>
 #include "datetime.h"
 
-extern struct tm *localtime();
-extern struct tm *gmtime();
-
 /* 
 ** NOTE:  the extern variable "timezone" seems to be treated
 ** differently by different OS, and the tm_zone element of struct tm
@@ -84,8 +81,7 @@ datetime_get_local_timezone (int *minutes)
  */
 
 void
-datetime_get_local_time(dt)
-    DateTime *dt;
+datetime_get_local_time (DateTime *dt)
 {
     time_t clock;
     struct tm *local;

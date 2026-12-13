@@ -40,8 +40,8 @@
 	The difference will account for the differences in the time zones.
 */
 
-static int _datetime_ymd_to_ddays(DateTime *, double *);
-static int _datetime_compare(DateTime *,DateTime *);
+static int _datetime_ymd_to_ddays(DateTime *dtymd, double *days);
+static int _datetime_compare(DateTime *a, DateTime *b);
 
 
 /*!

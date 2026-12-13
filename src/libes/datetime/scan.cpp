@@ -8,22 +8,23 @@
 #include <string.h>
 #include "datetime.h"
   
-static int scan_absolute (DateTime *,char *);
-static int more (char **);
-static int minus_sign(char **);
-static int is_bc (char **);
-static int is_relative(char *);
-static int relative_term( char **,double *,int *,int *, int *);
-static int scan_tz (char *, int *);
-static int get_word (char **, char *);
-static char lowercase (char );
-static int which_month (char *, int *);
-static int scan_relative (DateTime *, char *);
-static int is_space(char);
-static int is_digit(char);
-static void skip_space(char **);
-static int get_int ( char **, int *, int *);
-static int get_double ( char **, double *, int *, int *);
+static int scan_absolute (DateTime *dt, char *buf);
+static int more (char **s);
+static int minus_sign (char **s);
+static int is_bc (char **s);
+static int is_relative (char *buf);
+static int relative_term (char **s, double *x, int *ndigits, int *ndecimal,
+                          int *pos);
+static int scan_tz (char *word, int *tz);
+static int get_word (char **s, char *word);
+static char lowercase (char c);
+static int which_month (char *name, int *n);
+static int scan_relative (DateTime *dt, char *buf);
+static int is_space (char c);
+static int is_digit (char c);
+static void skip_space (char **s);
+static int get_int (char **s, int *n, int *ndigits);
+static int get_double (char **s, double *x, int *ndigits, int *ndecimal);
 
 
 /*!
@@ -52,8 +53,8 @@ int datetime_scan (
     return datetime_error(-2, "Invalid absolute datetime format");
 }
 
-static char *month_names[] = {"jan","feb","mar","apr","may","jun",
-                              "jul","aug","sep","oct","nov","dec"};
+static const char *const month_names[] = {"jan", "feb", "mar", "apr", "may", "jun",
+                                          "jul", "aug", "sep", "oct", "nov", "dec"};
 
 static int scan_absolute (DateTime *dt, char *buf)
 {
@@ -285,9 +286,7 @@ static int get_double (
 
 /* if pos is non-zero, *(p-1) must be legal */
 static int
-is_wordend (pos, p)
-    int pos;
-    char *p;
+is_wordend (int pos, char *p)
 {
     int d1, d0;
 
