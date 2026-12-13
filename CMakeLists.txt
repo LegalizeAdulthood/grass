@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.25...3.31)
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
+include(misc_target)
+include(set_cxx_standard)
+include(target_folder)
+include(vs_startup_project)
+
+set_cxx_standard(17)
+
+set(GRASS_PROJECT_NAME "GRASS" CACHE STRING "Default project name for IDEs")
+project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
+
+include(CTest)
+
+add_subdirectory(src)
+add_subdirectory(tools)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
+
+misc_target(FILES
+    "CMakePresets.json"
+    "README")
+misc_group_sources("CMake Scripts" FILES
+    "cmake/misc_target.cmake"
+    "cmake/set_cxx_standard.cmake"
+    "cmake/target_folder.cmake"
+    "cmake/vs_startup_project.cmake")
+misc_group_sources("Git" FILES
+    ".gitignore")

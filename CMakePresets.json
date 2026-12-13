@@ -1,0 +1,99 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "sibling-build-preset",
+      "hidden": true,
+      "description": "Use a sibling directory for the build based on the preset name",
+      "binaryDir": "${sourceDir}/../build-${sourceDirName}-${presetName}"
+    },
+    {
+      "name": "project-name",
+      "hidden": true,
+      "description": "Set the project name from the preset name",
+      "cacheVariables": {
+        "GRASS_PROJECT_NAME": "GRASS ${presetName}"
+      }
+    },
+    {
+      "name": "default",
+      "displayName": "Configure with default settings",
+      "inherits": [
+        "sibling-build-preset",
+        "project-name"
+      ],
+      "environment": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "win32",
+      "displayName": "Configure for Windows",
+      "inherits": "default",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "VCPKG_MANIFEST_FEATURES": "win32"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "default",
+      "displayName": "Build with default settings",
+      "configurePreset": "default",
+      "configuration": "Release"
+    },
+    {
+      "name": "win32",
+      "displayName": "Build for Windows",
+      "inherits": "default",
+      "configurePreset": "win32"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "default",
+      "displayName": "Test with default settings",
+      "configurePreset": "default",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "win32",
+      "displayName": "Test on Windows",
+      "inherits": "default",
+      "configurePreset": "win32"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "default",
+      "displayName": "Configure, build and test with default settings",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "default"
+        },
+        {
+          "type": "build",
+          "name": "default"
+        },
+        {
+          "type": "test",
+          "name": "default"
+        }
+      ]
+    }
+  ]
+}
