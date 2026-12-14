@@ -1,8 +1,4 @@
-include(CheckIncludeFile)
 include(CheckCXXSourceCompiles)
-
-check_include_file(io.h HAVE_IO_H)
-check_include_file(unistd.h HAVE_UNISTD_H)
 
 if(HAVE_IO_H)
     check_cxx_source_compiles([=[
@@ -43,10 +39,6 @@ endif()
 if(NOT segment_file_io_available)
     message(FATAL_ERROR "The segment library requires descriptor read, write, and seek functions")
 endif()
-
-configure_file(
-    "${PROJECT_SOURCE_DIR}/src/include/config.h.in"
-    "${PROJECT_BINARY_DIR}/include/config.h")
 
 add_library(grass-segment STATIC
     address.cpp

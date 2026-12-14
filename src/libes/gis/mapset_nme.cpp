@@ -16,14 +16,18 @@
  *
  *************************************************************************/
 
-#include <string.h>
+#include <climits>
+#include <cstring>
+#include <fstream>
 #include "gis.h"
+#include "gis_paths.h"
+#include "glocale.h"
 
 static char **mapset_name ;
 static char **mapset_name2 ;
 static int nmapset = 0;
 static int nmapset2 = 0;
-static int new_mapset(char *);
+static int new_mapset(const char *name);
 static int get_list_of_mapsets(void);
 
 char *G__mapset_name (int n)
@@ -43,33 +47,28 @@ char *G__mapset_name (int n)
     return mapset_name[n];
 }
 
-static int get_list_of_mapsets()
+static int get_list_of_mapsets(void)
 {
-    char name[30];
-    FILE *fd;
+    std::string name;
 
 /*
  * the list of mapsets is in SEARCH_PATH file in the mapset
  */
     mapset_name = NULL;
-    if((fd = G_fopen_old ("","SEARCH_PATH",G_mapset())))
-    {
-	while (fscanf (fd, "%s", name) == 1)
-	    if (G__mapset_permissions (name) >= 0)
-		new_mapset(name);
-	fclose (fd);
-    }
+    std::ifstream path(gis_file_path(nullptr, "SEARCH_PATH", G_mapset()));
+    while (path >> name)
+        if (G__mapset_permissions(name.data()) >= 0)
+            new_mapset(name.c_str());
 /*
  * if no list, then set the list to the current mapset followed
  * by PERMANENT
  */
     if (!nmapset)
     {
-	char *perm;
+	char perm[] = "PERMANENT";
 	char *cur;
 
 	cur = G_mapset();
-	perm = "PERMANENT";
 
 	new_mapset (cur);
 	if (strcmp(perm, cur) != 0 && G__mapset_permissions (perm) >= 0)
@@ -79,21 +78,24 @@ static int get_list_of_mapsets()
     return 0;
 }
 
-static int new_mapset(char *name)
+static int new_mapset(const char *name)
 {
 /*
  * extend mapset name list and store name
  * note: assumes G_realloc will become G_malloc if mapset_name == NULL
  */
-    nmapset++;
-    mapset_name = (char **) G_realloc ((char *) mapset_name, nmapset * sizeof (char *));
+    if (nmapset >= INT_MAX / static_cast<int>(sizeof *mapset_name))
+        G_fatal_error(_("Too many mapsets in SEARCH_PATH"));
+    ++nmapset;
+    mapset_name = static_cast<char **>(
+        G_realloc(mapset_name, nmapset * static_cast<int>(sizeof *mapset_name)));
     mapset_name[nmapset-1] = G_store (name);
 
     return 0;
 }
 
 
-int G__create_alt_search_path()
+int G__create_alt_search_path(void)
 {
     nmapset2 = nmapset;
     mapset_name2 = mapset_name;
@@ -101,10 +103,9 @@ int G__create_alt_search_path()
     nmapset = 0;
 
     return 0;
-    get_list_of_mapsets();
 }
 
-int G__switch_search_path()
+int G__switch_search_path(void)
 {
     int n;
     char **names;
@@ -121,7 +122,7 @@ int G__switch_search_path()
     return 0;
 }
 
-int G_reset_mapsets()
+int G_reset_mapsets(void)
 {
     nmapset=0;
 

@@ -417,20 +417,20 @@ int G_sleep_on_error(int flag);
 int G_set_error_routine(int (*handler)(char *message, int fatal));
 int G_unset_error_routine(void);
 
-/* file_name.c */
-char *G__file_name(char *, char *, char *, char *);
+/* file_name.cpp */
+char *G__file_name(char *path, char *element, char *name, char *mapset);
 
-/* find_cell.c */
-char *G_find_cell(char *, char *);
-char *G_find_cell2(char *, char *);
+/* find_cell.cpp */
+char *G_find_cell(char *name, char *mapset);
+char *G_find_cell2(char *name, char *mapset);
 
-/* find_file.c */
-char *G_find_file(char *, char *, char *);
-char *G_find_file2(char *, char *, char *);
+/* find_file.cpp */
+char *G_find_file(char *element, char *name, char *mapset);
+char *G_find_file2(char *element, char *name, char *mapset);
 
-/* find_vect.c */
-char *G_find_vector(char *, char *);
-char *G_find_vector2(char *, char *);
+/* find_vect.cpp */
+char *G_find_vector(char *name, char *mapset);
+char *G_find_vector2(char *name, char *mapset);
 
 /* flate.c */
 int G_zlib_compress(unsigned char *, int, unsigned char *, int);
@@ -547,7 +547,7 @@ int G_gets(char *);
 /* gisbase.cpp */
 char *G_gisbase(void);
 
-/* gisdbase.c */
+/* gisdbase.cpp */
 char *G_gisdbase(void);
 
 /* gishelp.c */
@@ -635,8 +635,8 @@ struct Key_Value *G_read_key_value_file(char *, int *);
 int G_update_key_value_file(char *, char *, char *);
 int G_lookup_key_value_from_file(char *, char *, char [], int);
 
-/* legal_name.c */
-int G_legal_filename(char *);
+/* legal_name.cpp */
+int G_legal_filename(char *name);
 
 /* line_dist.c */
 int G_set_distance_to_line_tolerance(double);
@@ -662,7 +662,7 @@ int G_lat_scan(char *, double *);
 int G_lon_scan(char *, double *);
 int G_llres_scan(char *, double *);
 
-/* location.c */
+/* location.cpp */
 char *G_location_path(void);
 char *G_location(void);
 char *G__location_path(void);
@@ -705,16 +705,16 @@ int G_compare_projections( struct Key_Value *, struct Key_Value *, struct Key_Va
 char *G_tolcase(char *);
 char *G_toucase(char *);
 
-/* mapset.c */
+/* mapset.cpp */
 char *G_mapset(void);
 char *G__mapset(void);
 
-/* mapset_msc.c */
-int G__make_mapset_element(char *);
-int G__mapset_permissions(char *);
+/* mapset_msc.cpp */
+int G__make_mapset_element(char *element);
+int G__mapset_permissions(char *mapset);
 
-/* mapset_nme.c */
-char *G__mapset_name(int);
+/* mapset_nme.cpp */
+char *G__mapset_name(int index);
 int G__create_alt_search_path(void);
 int G__switch_search_path(void);
 int G_reset_mapsets(void);
@@ -736,10 +736,10 @@ char *G_color_name(int);
 /* nl_to_spaces.c */
 void G_newlines_to_spaces(char *);
 
-/* nme_in_mps.c */
-int G__name_in_mapset(char *, char *, char *);
-int G__name_is_fully_qualified(char *, char *, char *);
-char *G_fully_qualified_name(char *, char *);
+/* nme_in_mps.cpp */
+int G__name_in_mapset(char *input, char *name, char *mapset);
+int G__name_is_fully_qualified(char *input, char *name, char *mapset);
+char *G_fully_qualified_name(char *name, char *mapset);
 
 /* null_val.c */
 void G__init_null_patterns (void);

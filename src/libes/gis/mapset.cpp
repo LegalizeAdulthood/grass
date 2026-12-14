@@ -9,7 +9,7 @@
  *
  **********************************************************************/
 
-#include <string.h>
+#include <string>
 #include <stdlib.h>
 #include "gis.h"
 #include "glocale.h"
@@ -28,45 +28,35 @@
  */
 
 char *
-G_mapset()
+G_mapset(void)
 {
-    static char mapset[30];
-    static int first = 1;
-    char *m;
+    static std::string mapset;
+    const char *current = G__mapset();
+    if (!current)
+        G_fatal_error(_("MAPSET is not set"));
 
-    char msg[100];
+    if (mapset == current)
+        return mapset.data();
 
-    m = G__mapset();
-    if( m == NULL )
-        G_fatal_error( _("MAPSET is not set") );
-
-    if (first)
-	    first = 0;
-    else if (strcmp(mapset,m) == 0)
-	    return mapset;
-    strcpy (mapset,m);
-
-    switch (G__mapset_permissions (mapset))
+    mapset = current;
+    switch (G__mapset_permissions(mapset.data()))
     {
     case 0:
     case 1:
-	    return mapset;
+        return mapset.data();
     /*
     case 0:
 	    sprintf(msg,"MAPSET %s - permission denied", mapset);
 	    break;
     */
     default:
-	    sprintf(msg,_("MAPSET %s not found"), mapset);
-	    break;
+        G_fatal_error(_("MAPSET %s not found"), mapset.c_str());
     }
-    G_fatal_error (msg);
     exit(-1);
 }
 
 char *
-G__mapset()
+G__mapset(void)
 {
     return G__getenv("MAPSET");
 }
-

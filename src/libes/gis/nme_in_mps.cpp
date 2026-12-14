@@ -12,6 +12,7 @@
  ****************************************************************/
 
 #include "gis.h"
+#include "gis_paths.h"
 #include <string.h>
 
 #ifndef COMMENTED_OUT
@@ -27,6 +28,12 @@ int G__name_in_mapset (
 	    strcmp (in,"in") == 0);
 }
 #endif
+
+const char *gis_mapset_separator(const char *name)
+{
+    const char *separator = name ? strchr(name, '@') : nullptr;
+    return separator && separator != name && separator[1] ? separator : nullptr;
+}
 
 int G__name_is_fully_qualified (
     char *fullname,
@@ -90,18 +97,9 @@ int G__name_is_fully_qualified (
  *  \return char * 
  */
 
-char *
-G_fully_qualified_name (name, mapset)
-    char *name;
-    char *mapset;
+char *G_fully_qualified_name(char *name, char *mapset)
 {
-    char fullname[1024];
-    char *G_store();
-
-    if(strchr(name, '@'))
-    	sprintf (fullname, "%s", name);
-    else
-    	sprintf (fullname, "%s@%s", name, mapset);
-
-    return G_store(fullname);
+    if (strchr(name, '@'))
+        return G_store(name);
+    return G_store((std::string(name) + "@" + mapset).c_str());
 }

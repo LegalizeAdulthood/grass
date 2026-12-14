@@ -16,9 +16,8 @@
  *               name.
  **********************************************************************/
 
-#include <string.h>
-#include <unistd.h>
 #include "gis.h"
+#include "gis_paths.h"
 #include "glocale.h"
 
 
@@ -36,20 +35,13 @@
  */
 
 char *
-G_location_path()
+G_location_path(void)
 {
-    char *location;
+    const std::string path = gis_location_path();
+    if (!gis_path_exists(path.c_str()))
+        G_fatal_error(_("LOCATION  << %s >>  not available"), path.c_str());
 
-    location = G__location_path();
-    if(access(location,0) != 0) 
-    {
-	char msg[400];
-
-	sprintf(msg,_("LOCATION  << %s >>  not available"), location) ;
-	G_fatal_error (msg);
-    }
-
-    return location;
+    return G_store(path.c_str());
 }
 
 
@@ -66,22 +58,19 @@ G_location_path()
  */
 
 char *
-G_location()
+G_location(void)
 {
     return G_getenv ("LOCATION_NAME");
 }
 
-char *
-G__location_path()
+char *G__location_path(void)
 {
-    char *location = 0;
-    char *base;
-    char *name;
+    return G_store(gis_location_path().c_str());
+}
 
-    name      = G_location();
-    base      = G_gisdbase();
-    location  = G_malloc (strlen (base) + strlen (name) + 2);
-    sprintf (location, "%s/%s", base, name);
-
-    return location;
+std::string gis_location_path()
+{
+    const char *name = G_location();
+    const char *base = G_gisdbase();
+    return std::string(base) + "/" + name;
 }

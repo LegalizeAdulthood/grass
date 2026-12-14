@@ -9,7 +9,20 @@ add_library(grass-gis STATIC
     progrm_nme.cpp
     store.cpp
     strip.cpp
-    whoami.cpp)
-target_include_directories(grass-gis PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
+    whoami.cpp
+    file_name.cpp
+    find_cell.cpp
+    find_file.cpp
+    find_vect.cpp
+    gisdbase.cpp
+    legal_name.cpp
+    location.cpp
+    mapset.cpp
+    mapset_msc.cpp
+    mapset_nme.cpp
+    nme_in_mps.cpp)
+target_include_directories(grass-gis
+    PRIVATE "${PROJECT_BINARY_DIR}/include"
+    PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_compile_definitions(grass-gis PRIVATE USE_NLS=0)
 target_folder(grass-gis "Libraries")

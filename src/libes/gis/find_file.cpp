@@ -26,70 +26,56 @@
  *      form nnn in ppp, and is found, name is changed to nnn by G_find_file().
  **********************************************************************/
 
-#include <string.h>
-#include <unistd.h>
 #include "gis.h"
+#include "gis_paths.h"
 
-static char *G__find_file (
-    char *element,
-    char *name,
-    char *mapset)
+static char *find_file(char *element, char *name, char *mapset)
 {
-    char path[1000];
-    char xname[512], xmapset[512];
-    char *pname, *pmapset;
-    int n;
-
-    if (*name == 0)
-	return NULL;
-    *path = 0;
+    if (!name || !*name)
+        return nullptr;
 
 /*
  * if name is in the fully qualified format, split it into
  * name, mapset (overrides what was in mapset)
  */
-    if (G__name_is_fully_qualified(name, xname, xmapset))
+    std::string qualified_name;
+    std::string qualified_mapset;
+    if (const char *separator = gis_mapset_separator(name))
     {
-	pname = xname;
-	pmapset = xmapset;
-    }
-    else
-    {
-	pname = name;
-        pmapset = mapset;
+        qualified_name.assign(name, separator - name);
+        qualified_mapset.assign(separator + 1);
+        name = qualified_name.data();
+        mapset = qualified_mapset.data();
     }
 
 /*
  * reject illegal names and mapsets
  */
-    if (G_legal_filename (pname) == -1)
-	    return NULL;
-
-    if (pmapset && *pmapset && G_legal_filename (pmapset) == -1)
-	    return NULL;
+    if (G_legal_filename(name) == -1)
+        return nullptr;
+    if (mapset && *mapset && G_legal_filename(mapset) == -1)
+        return nullptr;
 
 /*
 * if no specific mapset is to be searched
 * then search all mapsets in the mapset search list
 */
-    if (pmapset == NULL || *pmapset == 0)
+    if (!mapset || !*mapset)
     {
-	for (n = 0; (pmapset = G__mapset_name(n)); n++)
-	    if (access(G__file_name (path, element, pname, pmapset), 0) == 0)
-		    return pmapset;
+        for (int index = 0; (mapset = G__mapset_name(index)); ++index)
+            if (gis_path_exists(gis_file_path(element, name, mapset).c_str()))
+                return mapset;
     }
 /*
  * otherwise just look for the file in the specified mapset.
  * since the name may have been qualified, mapset may point
- * to the xmapset, so we must should it to
+ * to the qualified_mapset. Copy it to
  * permanent storage via G_store().
  */
-    else
-    {
-	if (access(G__file_name (path, element, pname, pmapset),0) == 0)
-		return G_store (pmapset);
-    }
-    return NULL;
+    else if (gis_path_exists(gis_file_path(element, name, mapset).c_str()))
+        return G_store(mapset);
+
+    return nullptr;
 }
 
 
@@ -129,28 +115,17 @@ static char *G__find_file (
  *  \return char * 
  */
 
-char *G_find_file (
-    char *element,
-    char *name,
-    char *mapset)
+char *G_find_file(char *element, char *name, char *mapset)
 {
-    char *mp;
-    char xname[512], xmapset[512];
+    char *found = find_file(element, name, mapset);
+    if (found)
+        if (const char *separator = gis_mapset_separator(name))
+            name[separator - name] = '\0';
 
-    mp = G__find_file (element, name, mapset);
-    if (mp)
-    {
-	if (G__name_is_fully_qualified(name, xname, xmapset))
-            strcpy (name, xname);
-    }
-
-    return mp;
+    return found;
 }
 
-char *G_find_file2 (
-    char *element,
-    char *name,
-    char *mapset)
+char *G_find_file2(char *element, char *name, char *mapset)
 {
-    return G__find_file (element, name, mapset);
+    return find_file(element, name, mapset);
 }

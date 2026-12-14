@@ -22,6 +22,8 @@
 
 #include "gis.h"
 
+static char element[] = "cell";
+
 
 /*!
  * \brief find a raster file
@@ -57,17 +59,13 @@
  */
 
 char *
-G_find_cell (name, mapset)
-	char *name;
-	char *mapset;
+G_find_cell(char *name, char *mapset)
 {
-	return G_find_file ("cell", name, mapset);
+	return G_find_file (element, name, mapset);
 }
 
 char *
-G_find_cell2 (name, mapset)
-	char *name;
-	char *mapset;
+G_find_cell2(char *name, char *mapset)
 {
-	return G_find_file2 ("cell", name, mapset);
+	return G_find_file2 (element, name, mapset);
 }

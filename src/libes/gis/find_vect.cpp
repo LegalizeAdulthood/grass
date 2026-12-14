@@ -22,18 +22,16 @@
 
 #include "gis.h"
 
+static char element[] = "dig";
+
 char *
-G_find_vector (name, mapset)
-	char *name;
-	char *mapset;
+G_find_vector(char *name, char *mapset)
 {
-	return G_find_file ("dig", name, mapset);
+	return G_find_file (element, name, mapset);
 }
 
 char *
-G_find_vector2 (name, mapset)
-	char *name;
-	char *mapset;
+G_find_vector2(char *name, char *mapset)
 {
-	return G_find_file2 ("dig", name, mapset);
+	return G_find_file2 (element, name, mapset);
 }
