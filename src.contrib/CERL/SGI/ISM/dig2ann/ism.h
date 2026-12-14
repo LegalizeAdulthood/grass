@@ -53,7 +53,7 @@ struct lineray {
 #define L_WEIGHT_POS  11.4
 #define L_YN_POS      12.9
 
-int intcmp ();
+int intcmp (const char *a, const char *b);
 
 extern struct Categories Cats;
 extern int User_Entry;

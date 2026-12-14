@@ -1,14 +1,9 @@
 #include <stdio.h>
-#include "ibtree.h"
+#include <stdlib.h>
+#include "btree.h"
 
-
-int ibtree_create (
-    IBTREE *B,
-    int (*cmp)(),
-    int incr)
+int btree_create (BTREE *B,BTREE_COMPARE cmp,int incr)
 {
-    char *malloc();
-
     if (incr <= 0)
 	incr = 1;
 
@@ -21,7 +16,7 @@ int ibtree_create (
 	B->tlen = 2;
 
     B->cmp = cmp;
-    B->node = (IBTREE_NODE *) malloc (B->tlen * sizeof (IBTREE_NODE));
+    B->node = (BTREE_NODE *) malloc (B->tlen * sizeof (BTREE_NODE));
     if (B->node == NULL)
 	return 0;
     return 1;

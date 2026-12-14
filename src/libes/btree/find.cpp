@@ -1,13 +1,10 @@
 #include <stdio.h>
-#include "ibtree.h"
+#include "btree.h"
 
-int ibtree_find (
-    IBTREE *B,
-    int key,
-    int *data)
+int btree_find ( BTREE *B, char *key, char **data)
 {
-    register int q;
-    int (*cmp)();
+    int q;
+    BTREE_COMPARE cmp;
     int dir;
 
 

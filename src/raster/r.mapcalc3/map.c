@@ -62,9 +62,11 @@ static int read_row_type;
 
 /****************************************************************************/
 
-static int compare_ints(int *a, int *b)
+static int compare_ints(const char *a, const char *b)
 {
-	return *a - *b;
+	const int left = *(const int *)a;
+	const int right = *(const int *)b;
+	return (left > right) - (left < right);
 }
 
 static void init_colors(map *m)

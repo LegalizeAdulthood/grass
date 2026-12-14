@@ -2,16 +2,14 @@
 #include <stdlib.h>
 #include "ibtree.h"
 
-static char *store(char *,int);
-
 int ibtree_update (
     IBTREE *B,
     int key,
     int data)
 {
-    register int p,q;
+    int p,q;
     int N;
-    int (*cmp)();
+    IBTREE_COMPARE cmp;
     int dir;
 
 /* first node is special case */
@@ -82,18 +80,4 @@ int ibtree_update (
 	B->node[p].right = N;                /* add right */
     }
     return 1;
-}
-
-static char *store( char *s,register int n)
-{
-    register char *b,*c;
-
-    if (n <= 0)
-	return (b = NULL);
-    c = b = malloc (n);
-    if (b == NULL)
-	return b;
-    while (n-- > 0)
-	*b++ = *s++;
-    return c;
 }

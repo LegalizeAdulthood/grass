@@ -10,8 +10,6 @@
 
 char *malloc ();
 
-int intcmp ();
-
 static int Line_lines = 0;	/* number of line lines        */
 static int Labelled_lines = 0;	/* number of labelled lines    */
 static int Polygons = 0;	/* number of polygons          */
@@ -271,14 +269,11 @@ yesno (str)
     btree_free (&B);
 #endif
 
-intcmp (a, b)
-    int *a, *b;
+int intcmp (const char *a, const char *b)
 {
-    if (*a < *b)
-	return -1;
-    if (*a > *b)
-	return 1;
-    return 0;
+    const int left = *(const int *)a;
+    const int right = *(const int *)b;
+    return (left > right) - (left < right);
 }
 
 

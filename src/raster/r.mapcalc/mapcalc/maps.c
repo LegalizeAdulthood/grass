@@ -9,7 +9,7 @@
 #include "rowio.h"
 #include "mapcalc.h"
 
-static int compare_ints(int *,int *);
+static int compare_ints(const char *a, const char *b);
 static int column_shift (CELL *,double *,int,int);
 
 static struct list
@@ -352,9 +352,11 @@ int translate_from_cats ( CELL *cell, double *xcell,int ncols,int k)
     return 0;
 }
 
-static int compare_ints (int *a,int *b)
+static int compare_ints (const char *a, const char *b)
 {
-    return (*a - *b);
+    const int left = *(const int *)a;
+    const int right = *(const int *)b;
+    return (left > right) - (left < right);
 }
 
 static int column_shift (

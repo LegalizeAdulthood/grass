@@ -2,15 +2,15 @@
 #include <stdlib.h>
 #include "btree.h"
 
-static char *store(char *,int);
+static char *store(char *s, int n);
 
 int btree_update (BTREE *B,
     char *key,int keylen,
     char *data,int datalen)
 {
-    register int p,q;
+    int p,q;
     int N;
-    int (*cmp)();
+    BTREE_COMPARE cmp;
     int dir;
 
 /* first node is special case */
@@ -85,7 +85,7 @@ static char *store (char *s,int n)
 
     if (n <= 0)
 	return (b = NULL);
-    c = b = malloc (n);
+    c = b = static_cast<char *>(malloc(n));
     if (b == NULL)
 	return b;
     while (n-- > 0)

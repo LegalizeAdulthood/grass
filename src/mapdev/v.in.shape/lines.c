@@ -46,7 +46,7 @@ static int n_decs;
 
 /* Static routines */
 
-static int vkey_cmp(void *, void *);
+static int vkey_cmp(const char *key1, const char *key2);
 static char *get_vkey( double, double, double, int, double, double);
 static void set_region_params(void);
 static void set_parameter_import_ctrl(param_import_ctrl *);
@@ -1066,13 +1066,13 @@ void vmap_dump_line(struct line_pnts *lp0, FILE *fp0) {
 /* Definitions of static routines */
 
 
-static int vkey_cmp(void *key1, void *key2) {
+static int vkey_cmp(const char *key1, const char *key2) {
 
   /* Routine to provide comparison of two vertex keys */
 
   /* Just compare lexicographically */
 
-  return strncmp( (char *)key1, (char *)key2, 32 );
+  return strncmp( key1, key2, 32 );
 
 }
 

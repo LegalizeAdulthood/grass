@@ -1,3 +1,12 @@
+#ifndef GRASS_BTREE_H
+#define GRASS_BTREE_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef int (*BTREE_COMPARE)(const char *left, const char *right);
+
 typedef struct
 {
     char *key;
@@ -13,18 +22,24 @@ typedef struct
     int N;              /* number of actual nodes in tree */
     int incr;		/* number of nodes to add at a time */
     int cur;
-    int (*cmp)();	/* routine to compare keys */
+    BTREE_COMPARE cmp;	/* routine to compare keys */
 } BTREE ;
 
-/* create.c */
-int btree_create(BTREE *, int (*)(), int);
-/* find.c */
-int btree_find(BTREE *, char *, char **);
-/* free.c */
-int btree_free(BTREE *);
-/* next.c */
-int btree_next(BTREE *, char **, char **);
-/* rewind.c */
-int btree_rewind(BTREE *);
-/* update.c */
-int btree_update(BTREE *, char *, int, char *, int);
+/* create.cpp */
+int btree_create(BTREE *tree, BTREE_COMPARE cmp, int incr);
+/* find.cpp */
+int btree_find(BTREE *tree, char *key, char **data);
+/* free.cpp */
+int btree_free(BTREE *tree);
+/* next.cpp */
+int btree_next(BTREE *tree, char **key, char **data);
+/* rewind.cpp */
+int btree_rewind(BTREE *tree);
+/* update.cpp */
+int btree_update(BTREE *tree, char *key, int keylen, char *data, int datalen);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

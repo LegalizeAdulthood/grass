@@ -83,7 +83,6 @@ dlg_to_dig (FILE *fd, struct Map_info *map, FILE *f_att, char *add_att_name, int
     struct dlg_line  line;
     struct dlg_area  area;
     IBTREE *B;
-    int (*cmp)();
 
     char buff[128] ;
     double x ;
@@ -133,13 +132,12 @@ dlg_to_dig (FILE *fd, struct Map_info *map, FILE *f_att, char *add_att_name, int
       }
     }
 
-    cmp = compare;
     if(!(B = (IBTREE *) malloc(sizeof(IBTREE)))) {
       fprintf(stderr,"Cannot allocate tree\n");
       exit (0);
     }
 
-    if (!(ibtree_create(B,cmp,1))) {
+    if (!(ibtree_create(B,compare,1))) {
       fprintf(stderr,"Cannot create IBTREE\n");
       exit (0);
     }
