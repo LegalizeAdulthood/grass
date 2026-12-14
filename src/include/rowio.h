@@ -1,6 +1,13 @@
 #ifndef GRASS_ROWIO_H
 #define GRASS_ROWIO_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Row callbacks return nonzero on success. A read-only cache can omit putrow. */
+typedef int (*ROWIO_CALLBACK)(int fd, char *buf, int row, int len);
+
 typedef struct
 {
     int fd;         /* file descriptor for reading */
@@ -8,8 +15,8 @@ typedef struct
     int len;        /* buffer length */
     int cur;        /* current row in memory */
     char *buf;      /* current data buf */
-    int (*getrow)();/* routine to do the row reads */
-    int (*putrow)();/* routine to do the row reads */
+    ROWIO_CALLBACK getrow; /* routine to do the row reads */
+    ROWIO_CALLBACK putrow; /* routine to do the row writes */
 
     struct ROWIO_RCB
     {
@@ -20,12 +27,17 @@ typedef struct
     } *rcb;
 } ROWIO;
 
-int rowio_fileno(ROWIO *);
-void rowio_forget (ROWIO *,int);
-char *rowio_get (ROWIO *,int );
-int rowio_flush( ROWIO *);
-int rowio_put ( ROWIO *, char *,int);
-void rowio_release (ROWIO *);
-int rowio_setup (ROWIO *,int , int , int , int (*)(), int (*)());
+int rowio_fileno(ROWIO *rowio);
+void rowio_forget(ROWIO *rowio, int row);
+char *rowio_get(ROWIO *rowio, int row);
+int rowio_flush(ROWIO *rowio);
+int rowio_put(ROWIO *rowio, char *buf, int row);
+void rowio_release(ROWIO *rowio);
+int rowio_setup(ROWIO *rowio, int fd, int nrows, int len,
+                ROWIO_CALLBACK getrow, ROWIO_CALLBACK putrow);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

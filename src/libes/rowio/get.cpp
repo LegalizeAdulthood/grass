@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include "rowio.h"
 
-static char *my_select ( ROWIO *,int);
-static int pageout ( ROWIO *,int);
+static char *my_select (ROWIO *R, int n);
+static int pageout (ROWIO *R, int cur);
 
 
 /*!

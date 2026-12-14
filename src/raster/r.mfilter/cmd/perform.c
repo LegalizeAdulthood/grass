@@ -109,7 +109,7 @@ if (!silent) fprintf (stderr,"\n");
 if (!silent) fprintf (stderr,"WRITING [%s]\n", out_name);
     for (row=0; row<nrows; row++)
     {
-	getrow (in, cell, row, buflen);
+	getrow (in, (char *)cell, row, buflen);
 	G_put_raster_row (out, cell, CELL_TYPE);
     }
 

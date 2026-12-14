@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "rowio.h"
 
 
@@ -24,11 +25,10 @@
  *  \return int
  */
 
-int rowio_setup (ROWIO *R,int fd, int nrows, int len,
-                 int (*getrow)(), int (*putrow)())
+int rowio_setup (ROWIO *R, int fd, int nrows, int len,
+                 ROWIO_CALLBACK getrow, ROWIO_CALLBACK putrow)
 {
     int i;
-    char *malloc();
 
     R->getrow = getrow;
     R->putrow = putrow;
@@ -38,7 +38,7 @@ int rowio_setup (ROWIO *R,int fd, int nrows, int len,
     R->buf = NULL;
     R->fd = fd;
 
-    R->rcb = (struct ROWIO_RCB *) malloc (nrows * sizeof(struct ROWIO_RCB));
+    R->rcb = static_cast<ROWIO::ROWIO_RCB *>(malloc(nrows * sizeof(*R->rcb)));
     if (R->rcb == NULL)
     {
 	fprintf (stderr, "rowio_setup: out of memory\n");
@@ -46,7 +46,7 @@ int rowio_setup (ROWIO *R,int fd, int nrows, int len,
     }
     for (i = 0; i < nrows; i++)
     {
-	R->rcb[i].buf = malloc (len);
+	R->rcb[i].buf = static_cast<char *>(malloc(len));
 	if (R->rcb[i].buf == NULL)
 	{
 	    fprintf (stderr, "rowio_setup: out of memory\n");

@@ -320,7 +320,7 @@ static int read_row(int fd, char *buf, int row, int dummy)
 	if (G_get_raster_row(fd, (DCELL *) buf, row, read_row_type) < 0)
 		G_fatal_error("read_row: error reading data");
 
-	return 0;
+	return 1;
 }
 
 static void setup_map(map *m)

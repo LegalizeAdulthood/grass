@@ -1,5 +1,5 @@
 /* getrow.c */
-int getmaprow(int, CELL *, int, int);
-int getrow(int, CELL *, int, int);
+int getmaprow(int fd, char *buf, int row, int len);
+int getrow(int fd, char *buf, int row, int len);
 /* uppercase.c */
 int uppercase(char *);
