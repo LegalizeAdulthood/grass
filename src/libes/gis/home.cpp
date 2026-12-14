@@ -14,6 +14,7 @@
  *
  ***************************************************************/
 #include <stdlib.h>
+#include <string.h>
 #include "gis.h"
 #include "glocale.h"
 
@@ -29,7 +30,7 @@
  */
 
 char *
-G_home ()
+G_home(void)
 {
     char *home;
     
@@ -43,7 +44,6 @@ G_home ()
  *  \return char * 
  */
 
-char *G_home();
 
     if ((home = G__home()))
 	return home;
@@ -53,11 +53,9 @@ char *G_home();
 }
 
 char *
-G__home ()
+G__home(void)
 {
     static char *home = 0;
-    char buf[1024];
-    FILE *fd,*G_popen();
 
 /* first call must get home
 * execute the command "cd; pwd" and read the
@@ -65,13 +63,26 @@ G__home ()
 */
     if (!home)
     {
-	if((fd = G_popen ("cd; pwd","r")))
-	{
-	    if (fscanf (fd,"%s", buf) == 1)
-		home = G_store (buf);
-	    G_pclose (fd);
-	}
+#ifdef _WIN32
+        const char *profile = getenv("USERPROFILE");
+        if (profile && *profile)
+            home = G_store(profile);
+#else
+        char buf[1024];
+        FILE *fd = G_popen("cd; pwd", "r");
+        if (fd)
+        {
+            if (fgets(buf, sizeof buf, fd))
+            {
+                buf[strcspn(buf, "\n")] = '\0';
+                if (*buf)
+                    home = G_store(buf);
+            }
+            G_pclose(fd);
+        }
+#endif
     }
+
 
     return home;
 }

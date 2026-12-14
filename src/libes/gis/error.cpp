@@ -47,22 +47,30 @@
 
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <direct.h>
+#include <io.h>
+#include <windows.h>
+#else
 #include <unistd.h>
+#endif
 #include <stdarg.h>
 #include <time.h>
 #include "gis.h"
 #include "glocale.h"
 
 /* static int (*error)() = 0; */
-static int (*ext_error)() = 0; /* Roger Bivand 17 June 2000 */
+static int (*ext_error)(char *message, int fatal) = NULL; /* Roger Bivand 17 June 2000 */
 static int no_warn = 0;
 static int no_sleep = 1;
 
-static int print_word (FILE *,char **,int *,int);
-static int print_error(char *,int);
-static int mail_msg (char *,int);
-static int write_error(char *, int,char *,time_t,char *);
-static int log_error (char *,int);
+static int print_word(FILE *stream, char **word, int *length, int lead);
+static int print_error(char *message, int fatal);
+#ifndef _WIN32
+static int mail_msg(char *message, int fatal);
+#endif
+static int write_error(char *message, int fatal, char *dir, time_t ticks, char *cwd);
+static int log_error(char *message, int fatal);
 
 
 /*!
@@ -74,13 +82,13 @@ static int log_error (char *,int);
  *  \return int
  */
 
-int G_fatal_error ( char *msg,...)
+int G_fatal_error(const char *msg, ...)
 {
     char buffer[256];  /* No novels to the error logs, OK? */
     va_list ap;
 
     va_start(ap,msg);
-    vsprintf(buffer,msg,ap);
+    vsnprintf(buffer, sizeof buffer, msg, ap);
     va_end(ap);
     print_error (buffer,1);
 
@@ -107,7 +115,7 @@ int G_fatal_error ( char *msg,...)
  *  \return int
  */
 
-int G_warning ( char *msg, ...)
+int G_warning(const char *msg, ...)
 {
     char buffer[256];
     va_list ap;
@@ -115,7 +123,7 @@ int G_warning ( char *msg, ...)
     if (no_warn) return 0;
 
     va_start(ap,msg);
-    vsprintf(buffer,msg,ap);
+    vsnprintf(buffer, sizeof buffer, msg, ap);
     va_end(ap);
     print_error (buffer,0);
 
@@ -184,7 +192,7 @@ int G_sleep_on_error (int flag)
  *  \return int
  */
 
-int G_set_error_routine ( int (*error_routine)())
+int G_set_error_routine(int (*error_routine)(char *message, int fatal))
 {
     /* error = error_routine; */
     ext_error = error_routine; /* Roger Bivand 17 June 2000 */
@@ -202,7 +210,7 @@ int G_set_error_routine ( int (*error_routine)())
  *  \return int
  */
 
-int G_unset_error_routine ()
+int G_unset_error_routine(void)
 {
     /* error = 0; */
     ext_error = 0; /* Roger Bivand 17 June 2000 */
@@ -247,15 +255,28 @@ static int print_error(char *msg,int fatal)
 	w = msg;
 	while (print_word(stderr,&w,&len,lead))
 		;
-	if (isatty(fileno(stderr)))
+#ifdef _WIN32
+        const bool terminal = _isatty(_fileno(stderr)) != 0;
+#else
+        const bool terminal = isatty(fileno(stderr)) != 0;
+#endif
+        if (terminal)
 	{
 	    fprintf(stderr,"\7");
 	    fflush (stderr);
 	    if (!no_sleep)
-		sleep (5);
-	}
-	else if (!getenv("GRASS_STDERR"))
-	    mail_msg (msg, fatal);
+            {
+#ifdef _WIN32
+                Sleep(5000);
+#else
+                sleep(5);
+#endif
+            }
+        }
+#ifndef _WIN32
+        else if (!getenv("GRASS_STDERR"))
+            mail_msg(msg, fatal);
+#endif
     }
     active = 0;
 
@@ -264,7 +285,6 @@ static int print_error(char *msg,int fatal)
 
 static int log_error ( char *msg,int fatal)
 {
-    FILE *pwd;
     char cwd[1024];
     time_t ticks;
     char *home;
@@ -274,8 +294,13 @@ static int log_error ( char *msg,int fatal)
     ticks = time(0);
 
 /* get current working directory */
-    sprintf(cwd,"?");
-    if ((pwd = G_popen ("pwd","r")))
+    strcpy(cwd, "?");
+#ifdef _WIN32
+    if (!_getcwd(cwd, sizeof cwd))
+        strcpy(cwd, "?");
+#else
+    FILE *pwd = G_popen("pwd", "r");
+    if (pwd)
     {
 	if (fgets(cwd, sizeof cwd, pwd))
 	{
@@ -287,6 +312,8 @@ static int log_error ( char *msg,int fatal)
 	}
 	G_pclose (pwd);
     }
+
+#endif
 
 /* write the 2 possible error log files */
     if((gisbase = G_gisbase ()))
@@ -306,10 +333,16 @@ static int write_error ( char *msg, int fatal, char *dir, time_t ticks, char *cw
 
     if (dir == 0 || *dir == 0)
 	return 1;
-    sprintf (logfile, "%s/GIS_ERROR_LOG", dir) ;
+    const int length = snprintf(logfile, sizeof logfile, "%s/GIS_ERROR_LOG", dir);
+    if (length < 0 || static_cast<size_t>(length) >= sizeof logfile)
+        return 1;
 
 /* logfile must exist and be writeable */
-    if (access (logfile, 0) != 0)
+#ifdef _WIN32
+    if (_access(logfile, 0) != 0)
+#else
+    if (access(logfile, 0) != 0)
+#endif
 	return 1;
 
     log = fopen (logfile,"a");
@@ -329,7 +362,8 @@ static int write_error ( char *msg, int fatal, char *dir, time_t ticks, char *cw
     return 0;
 }
 
-static int mail_msg ( char *msg,int fatal)
+#ifndef _WIN32
+static int mail_msg(char *msg, int fatal)
 {
     FILE *mail;
     char command[64];
@@ -339,8 +373,10 @@ static int mail_msg ( char *msg,int fatal)
     if (user == 0 || *user == 0)
 	return 1;
 
-    sprintf (command, "mail '%s'", G_whoami());
-    if (mail = G_popen (command, "w"))
+    const int length = snprintf(command, sizeof command, "mail '%s'", user);
+    if (length < 0 || static_cast<size_t>(length) >= sizeof command)
+        return 1;
+    if ((mail = G_popen(command, "w")))
     {
 	fprintf(mail,"GIS %s: %s\n",fatal?_("ERROR"):_("WARNING"),msg);
 	G_pclose (mail);
@@ -348,6 +384,7 @@ static int mail_msg ( char *msg,int fatal)
 
     return 0;
 }
+#endif
 
 static int print_word ( FILE *fd, char **word, int *len,int lead)
 {

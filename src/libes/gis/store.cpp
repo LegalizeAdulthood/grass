@@ -21,11 +21,11 @@
  *  \return char * 
  */
 
-char *G_store (s) char *s;
+char *G_store(const char *s)
 {
     char *buf;
 
-    buf = G_malloc (strlen(s) + 1);
+    buf = static_cast<char *>(G_malloc(static_cast<int>(strlen(s) + 1)));
     strcpy (buf, s);
     return buf;
 }

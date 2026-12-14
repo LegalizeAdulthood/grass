@@ -33,17 +33,21 @@
 
 /*============================== Prototypes ================================*/
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* adj_cellhd.c */
 char *G_adjust_Cell_head(struct Cell_head *, int, int);
 
 /* align_window.c */
 char *G_align_window(struct Cell_head *, struct Cell_head *);
 
-/* alloc.c */
-void *G_malloc(int);
-void *G_calloc(int, int);
-void *G_realloc(void *, int);
-void G_free(void *);
+/* alloc.cpp */
+void *G_malloc(int bytes);
+void *G_calloc(int count, int bytes);
+void *G_realloc(void *buffer, int bytes);
+void G_free(void *buffer);
 
 /* alloc_cell.c */
 int G_raster_size(RASTER_MAP_TYPE);
@@ -391,26 +395,26 @@ int G_done_msg(char *);
 int G_tqli(double [], double [], int, double **);
 void G_tred2(double **, int, double [], double []);
 
-/* env.c */
-char *G_getenv(char *);
-char *G__getenv(char *);
-int G_setenv(char *, char *);
-int G__setenv(char *, char *);
-int G_unsetenv(char *);
+/* env.cpp */
+char *G_getenv(const char *name);
+char *G__getenv(const char *name);
+int G_setenv(const char *name, const char *value);
+int G__setenv(const char *name, const char *value);
+int G_unsetenv(const char *name);
 int G__write_env(void);
-char *G__env_name(int);
+char *G__env_name(int index);
 int G__read_env(void);
-int G__set_gisrc_file(char *);
+int G__set_gisrc_file(const char *name);
 char *G__get_gisrc_file(void);
 int G__create_alt_env(void);
 int G__switch_env(void);
 
-/* error.c */
-int G_fatal_error(char *,...) __attribute__((format(printf,1,2),__noreturn__));
-int G_warning(char *,...) __attribute__((format(printf,1,2)));
-int G_suppress_warnings(int);
-int G_sleep_on_error(int);
-int G_set_error_routine(int (*)());
+/* error.cpp */
+int G_fatal_error(const char *message, ...) __attribute__((format(printf,1,2),__noreturn__));
+int G_warning(const char *message, ...) __attribute__((format(printf,1,2)));
+int G_suppress_warnings(int flag);
+int G_sleep_on_error(int flag);
+int G_set_error_routine(int (*handler)(char *message, int fatal));
 int G_unset_error_routine(void);
 
 /* file_name.c */
@@ -534,13 +538,13 @@ int G_get_window(struct Cell_head *);
 int G_get_default_window(struct Cell_head *);
 char *G__get_window(struct Cell_head *, char *, char *, char *);
 
-/* getl.c */
-int G_getl(char *, int, FILE *);
+/* getl.cpp */
+int G_getl(char *buffer, int size, FILE *stream);
 
 /* gets.c */
 int G_gets(char *);
 
-/* gisbase.c */
+/* gisbase.cpp */
 char *G_gisbase(void);
 
 /* gisdbase.c */
@@ -588,7 +592,7 @@ int G_read_history(char *, char *, struct History *);
 int G_write_history(char *, struct History *);
 int G_short_history(char *, char *, struct History *);
 
-/* home.c */
+/* home.cpp */
 char *G_home(void);
 char *G__home(void);
 
@@ -818,13 +822,13 @@ int G_plot_fx(double (*)(), double, double);
 /* pole_in_poly.c */
 int G_pole_in_polygon(double *, double *, int);
 
-/* popen.c */
-FILE *G_popen(char *, char *);
-int G_pclose(FILE *);
+/* popen.cpp */
+FILE *G_popen(const char *command, const char *mode);
+int G_pclose(FILE *stream);
 
-/* progrm_nme.c */
+/* progrm_nme.cpp */
 char *G_program_name(void);
-int G_set_program_name(char *);
+int G_set_program_name(const char *name);
 
 /* proj1.c */
 int G_projection(void);
@@ -988,8 +992,8 @@ char *G_get_sites_title(char *, char *);
 /* squeeze.c */
 char *G_squeeze(char *);
 
-/* store.c */
-char *G_store(char *);
+/* store.cpp */
+char *G_store(const char *text);
 
 /* strings.c */
 char *G_strcpy(char *, const char *);
@@ -1005,8 +1009,8 @@ char *G_strdup(const char *);
 char *G_strchg(char*, char, char);
 char *G_str_replace(char*, const char*, const char*);
 
-/* strip.c */
-int G_strip(char *);
+/* strip.cpp */
+int G_strip(char *buffer);
 
 /* support.c */
 #ifndef SWIGGING
@@ -1073,7 +1077,7 @@ int G_get_3dview_defaults(struct G_3dview *, struct Cell_head *);
 int G_put_3dview(char *, char *, struct G_3dview *, struct Cell_head *);
 int G_get_3dview(char *, char *, struct G_3dview *);
 
-/* whoami.c */
+/* whoami.cpp */
 char *G_whoami(void);
 
 /* wind_2_box.c */
@@ -1131,5 +1135,9 @@ int G_zero_raster_buf(void *, RASTER_MAP_TYPE);
 
 /* zone.c */
 int G_zone(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* GRASS_GISDEFS_H */

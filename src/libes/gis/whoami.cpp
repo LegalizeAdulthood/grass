@@ -11,9 +11,10 @@
  *  So check for this too.
  *
  *****************************************************************/
+#ifdef _WIN32
+#include <stdlib.h>
+#else
 #include <unistd.h>
-
-#ifndef __MINGW32__
 #include <pwd.h>
 #endif
 
@@ -32,13 +33,16 @@
 
 char *G_whoami(void)
 {
-#ifdef __MINGW32__
-    static char *name = "mingw_user_name";
+    static char *name = NULL;
+#ifdef _WIN32
+    if (!name)
+    {
+        const char *user = getenv("USERNAME");
+        if (user && *user)
+            name = G_store(user);
+    }
 #else
-    static char *name= 0;
 #ifdef COMMENTED_OUT
-    char *getlogin();
-    char *ttyname();
 
     if (name == NULL)
     {
@@ -55,14 +59,12 @@ char *G_whoami(void)
 
     if (name == NULL)
     {
-	struct passwd *getpwuid();
 	struct passwd *p;
 	if((p = getpwuid (getuid())))
 	    name = G_store (p->pw_name);
     }
-    if (name == NULL)
-	name = G_store ("?");
-
 #endif
+    if (name == NULL)
+        name = G_store("?");
     return name;
 }

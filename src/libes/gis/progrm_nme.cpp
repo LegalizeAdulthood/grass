@@ -15,7 +15,8 @@
  *
  **********************************************************************/
 #include <string.h>
-static char *name = "?" ;
+static char unknown[] = "?";
+static char *name = unknown;
 
 
 /*!
@@ -28,20 +29,19 @@ static char *name = "?" ;
  *  \return char * 
  */
 
-char *G_program_name()
+char *G_program_name(void)
 {
     return name;
 }
 
-int G_set_program_name ( char *s)
+int G_set_program_name(const char *s)
 {
-    char *G_store();
-    int i;
+    size_t i;
 
     i = strlen (s);
-    while (--i >= 0)
+    while (i != 0)
     {
-	if (s[i] == '/')
+	if (s[--i] == '/')
 	{
 	    s += i+1;
 	    break;

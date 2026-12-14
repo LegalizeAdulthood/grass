@@ -51,9 +51,7 @@
  ***************************************************************/
 
 #include <signal.h>
-#include <unistd.h>
 #include <stdlib.h>
-#include <unistd.h>   /* for sleep() */
 #include <string.h>
 #include "gis.h"
 #include "glocale.h"
@@ -73,11 +71,11 @@ static int init = 0;
 static char *gisrc = NULL;
 
 static int read_env(void);
-static int set_env ( char *, char *);
-static int unset_env ( char *);
-static char *get_env( char *);
+static int set_env(const char *name, const char *value);
+static int unset_env(const char *name);
+static char *get_env(const char *name);
 static int write_env (void);
-static FILE *open_env ( char *);
+static FILE *open_env(const char *mode);
 
 static int 
 read_env (void)
@@ -116,7 +114,7 @@ read_env (void)
     return 0;
 }
 
-static int set_env ( char *name, char *value)
+static int set_env (const char *name, const char *value)
 {
     int n;
     int empty;
@@ -163,16 +161,16 @@ static int set_env ( char *name, char *value)
 
 /* must increase the env list and add in */
     if ((n = count++))
-	env = (ENV *) G_realloc ((char *) env, count * sizeof (ENV));
+	env = static_cast<ENV *>(G_realloc(env, count * sizeof (ENV)));
     else
-	env = (ENV *) G_malloc (sizeof (ENV));
+	env = static_cast<ENV *>(G_malloc(sizeof (ENV)));
     env[n].name = G_store (name);
     env[n].value = tv;
 
     return 0;
 }
 
-static int unset_env (char *name)
+static int unset_env (const char *name)
 {
     int n;
 
@@ -187,7 +185,7 @@ static int unset_env (char *name)
     return 0;
 }
 
-static char *get_env( char *name)
+static char *get_env(const char *name)
 {
     int n;
 
@@ -203,9 +201,9 @@ static int write_env (void)
     FILE *fd;
     int n;
     char dummy[2];
-    void (*sigint)()
+    void (*sigint)(int)
 #ifdef SIGQUIT
-        , (*sigquit)()
+        , (*sigquit)(int)
 #endif
 ;
 
@@ -235,7 +233,7 @@ static int write_env (void)
     return 0;
 }
 
-static FILE *open_env ( char *mode)
+static FILE *open_env (const char *mode)
 {
     if (!gisrc)
 	gisrc = getenv ("GISRC");
@@ -253,7 +251,7 @@ static FILE *open_env ( char *mode)
     return fopen (gisrc, mode);
 }
 
-char *G_getenv( char *name)
+char *G_getenv(const char *name)
 {
     char *value;
 
@@ -264,7 +262,7 @@ char *G_getenv( char *name)
     return NULL;
 }
 
-char *G__getenv ( char *name)
+char *G__getenv (const char *name)
 {
     if (strcmp (name, "GISBASE") == 0)
 	return getenv (name);
@@ -284,7 +282,7 @@ char *G__getenv ( char *name)
  *  \return int
  */
 
-int G_setenv (char *name, char *value)
+int G_setenv (const char *name, const char *value)
 {
     read_env();
     set_env (name, value);
@@ -292,14 +290,14 @@ int G_setenv (char *name, char *value)
     return 0;
 }
 
-int G__setenv ( char *name, char *value)
+int G__setenv (const char *name, const char *value)
 {
     read_env();
     set_env (name, value);
     return 0;
 }
 
-int G_unsetenv ( char *name)
+int G_unsetenv (const char *name)
 {
     read_env();
     unset_env (name);
@@ -336,7 +334,7 @@ int G__read_env (void)
     return 0;
 }
 
-int G__set_gisrc_file( char *name)
+int G__set_gisrc_file(const char *name)
 {
     gisrc = NULL;
     if (name && *name)

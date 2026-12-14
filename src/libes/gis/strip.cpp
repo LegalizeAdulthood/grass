@@ -6,9 +6,11 @@
  *  space removed.
  ******************************************************************/
 
-int G_strip ( register char *buf)
+#include "gis.h"
+
+int G_strip(char *buf)
 {
-    register char *a, *b;
+    char *a, *b;
 
 /* remove leading white space */
     for (a = b = buf; *a == ' ' || *a == '\t'; a++)
