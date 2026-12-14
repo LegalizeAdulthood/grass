@@ -15,6 +15,16 @@ if(HAVE_UNISTD_H)
             return info.st_uid == getuid() && info.st_uid == geteuid();
         }
     ]=] HAVE_STAT_UID)
+
+    check_cxx_source_compiles([=[
+        #include <signal.h>
+        #include <unistd.h>
+
+        int main()
+        {
+            return kill(getpid(), SIGTSTP);
+        }
+    ]=] HAVE_TERMINAL_JOB_CONTROL)
 endif()
 
 configure_file(

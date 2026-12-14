@@ -32,7 +32,7 @@
  *  \return int
  */
 
-int G_yes (char *question,int dflt)
+int G_yes(const char *question, int dflt)
 {
     char answer[100];
 

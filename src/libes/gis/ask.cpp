@@ -97,9 +97,10 @@
 
 static char *ask_return_msg = 0 ;
 static char clear_return_msg = 0 ;
-static int (*no_lister)() = 0 ;
-static int parselist(char *, int , char *);
-static char *ask( char *,char *,char *,char *,char *, int (*)(),int );
+static G_element_lister *const no_lister = nullptr;
+static int parselist(const char *input, int extended, char *mapset);
+static char *ask(const char *prompt, char *name, char *element, const char *desc,
+                 const char *option, G_element_lister *lister, int type);
 
 
 /*!
@@ -119,22 +120,12 @@ static char *ask( char *,char *,char *,char *,char *, int (*)(),int );
  *  \return char * 
  */
 
-char *G_ask_new (prompt, name, element, desc)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
+char *G_ask_new(const char *prompt, char *name, char *element, const char *desc)
 {
     return ask (prompt, name, element, desc, (char *) NULL, no_lister, NEW);
 }
 
-char *G_ask_new_ext (prompt, name, element, desc, option, lister)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
-    char *option;
-    int (*lister)();
+char *G_ask_new_ext(const char *prompt, char *name, char *element, const char *desc, const char *option, G_element_lister *lister)
 {
     return ask (prompt, name, element, desc, option, lister, NEW);
 }
@@ -157,22 +148,12 @@ char *G_ask_new_ext (prompt, name, element, desc, option, lister)
  *  \return char * 
  */
 
-char *G_ask_old (prompt, name, element, desc)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
+char *G_ask_old(const char *prompt, char *name, char *element, const char *desc)
 {
     return ask (prompt, name, element, desc, (char *) NULL, no_lister, OLD);
 }
 
-char *G_ask_old_ext (prompt, name, element, desc, option, lister)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
-    char *option;
-    int (*lister)();
+char *G_ask_old_ext(const char *prompt, char *name, char *element, const char *desc, const char *option, G_element_lister *lister)
 {
     return ask (prompt, name, element, desc, option, lister, OLD);
 }
@@ -195,22 +176,12 @@ char *G_ask_old_ext (prompt, name, element, desc, option, lister)
  *  \return char * 
  */
 
-char *G_ask_any (prompt, name, element, desc, warn)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
+char *G_ask_any(const char *prompt, char *name, char *element, const char *desc, int warn)
 {
     return ask (prompt, name, element, desc, (char *) NULL, no_lister, warn?ANY:ANY_NW);
 }
 
-char *G_ask_any_ext (prompt, name, element, desc, warn, option, lister)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
-    char *option;
-    int (*lister)();
+char *G_ask_any_ext(const char *prompt, char *name, char *element, const char *desc, int warn, const char *option, G_element_lister *lister)
 {
     return ask (prompt, name, element, desc, option, lister, warn?ANY:ANY_NW);
 }
@@ -234,23 +205,13 @@ char *G_ask_any_ext (prompt, name, element, desc, warn, option, lister)
  */
 
 char *
-G_ask_in_mapset (prompt, name, element, desc)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
+G_ask_in_mapset(const char *prompt, char *name, char *element, const char *desc)
 {
     return ask (prompt, name, element, desc, (char *) NULL, no_lister, PRJ);
 }
 
 char *
-G_ask_in_mapset_ext (prompt, name, element, desc, option ,lister)
-    char *prompt;
-    char *name;
-    char *element;
-    char *desc;
-    char *option;
-    int (*lister)();
+G_ask_in_mapset_ext(const char *prompt, char *name, char *element, const char *desc, const char *option, G_element_lister *lister)
 {
     return ask (prompt, name, element, desc, option, lister, PRJ);
 }
@@ -267,7 +228,7 @@ G_ask_in_mapset_ext (prompt, name, element, desc, option ,lister)
  *  \return int
  */
 
-int G_set_ask_return_msg (char *msg)
+int G_set_ask_return_msg(const char *msg)
 {
     if (ask_return_msg) free (ask_return_msg);
     ask_return_msg = G_store (msg);
@@ -287,7 +248,7 @@ int G_set_ask_return_msg (char *msg)
  *  \return char * 
  */
 
-char *G_get_ask_return_msg()
+char *G_get_ask_return_msg(void)
 {
     static char none[80];
 	strcpy(none,_("to cancel request"));
@@ -295,12 +256,12 @@ char *G_get_ask_return_msg()
 }
 
 static char *ask (
-    char *prompt,
+    const char *prompt,
     char *name,
     char *element,
-    char *desc,
-    char *option,
-    int (*lister)(),
+    const char *desc,
+    const char *option,
+    G_element_lister *lister,
     int type)
 {
     char tmapset[256];
@@ -312,7 +273,10 @@ static char *ask (
     char *mapset;
     char *cur_mapset;
 
-    G__check_gisinit();
+/*
+ * get the current mapset name
+ */
+    cur_mapset = G_mapset();
 
     fflush (stdout);
 /* RETURN msg */
@@ -345,22 +309,18 @@ static char *ask (
 	switch (type)
 	{
 	case NEW:
-	    sprintf(prompt = tprompt,_("Enter a new %s file name"), desc);
+	    snprintf(tprompt, sizeof tprompt,_("Enter a new %s file name"), desc);
 	    break;
 	case OLD:
 	case PRJ:
-	    sprintf(prompt = tprompt,_("Enter the name of an existing %s file"), desc);
+	    snprintf(tprompt, sizeof tprompt,_("Enter the name of an existing %s file"), desc);
 	    break;
 	default:
-	    sprintf(prompt = tprompt,_("Enter %s file name"), desc);
+	    snprintf(tprompt, sizeof tprompt,_("Enter %s file name"), desc);
 	    break;
 	}
+        prompt = tprompt;
     }
-
-/*
- * get the current mapset name
- */
-    cur_mapset = G_mapset();
 
     while (1)
     {
@@ -412,10 +372,10 @@ static char *ask (
 	case 0:
 	    break;
 	case 1:
-	    G_list_element (element, desc, type==OLD?"":cur_mapset, no_lister);
+	    G_list_element (element, desc, type == OLD ? nullptr : cur_mapset, no_lister);
 	    continue;
 	case 2:
-	    G_list_element (element, desc, type==OLD?"":cur_mapset, lister);
+	    G_list_element (element, desc, type == OLD ? nullptr : cur_mapset, lister);
 	    continue;
 	case 3:
 	    G_list_element (element, desc, tmapset, no_lister);
@@ -455,11 +415,13 @@ static char *ask (
 		strcpy (input, xname);
 	    }
 	    mapset = G_find_file (element, input, cur_mapset);
+        const bool exists = mapset != nullptr;
+        G_free(mapset);
 	    switch (type)
 	    {
 	    case NEW:
 
-		if (!mapset)
+		if (!exists)
 		{
 		    strcpy (name,input);
 		    return cur_mapset;
@@ -470,10 +432,10 @@ static char *ask (
 	    case ANY:
 	    case ANY_NW:
 
-		if (mapset && type == ANY)
+		if (exists && type == ANY)
 		{
 		    char question[200];
-		    sprintf(question,
+		    snprintf(question, sizeof question,
 			_("\n** %s exists. ok to overwrite? "), input);
 		    if (!G_yes (question,0))
 			break;
@@ -483,7 +445,7 @@ static char *ask (
 
 	    case PRJ:
 
-		if (mapset)
+		if (exists)
 		{
 		    strcpy (name,input);
 		    return cur_mapset;
@@ -501,7 +463,7 @@ static char *ask (
  */
 	else
 	{
-	    mapset = G_find_file (element, input, "");
+	    mapset = G_find_file(element, input, nullptr);
 	    if (mapset)
 	    {
 		if (name_is_qualified)
@@ -517,16 +479,16 @@ static char *ask (
     return NULL;
 }
 
-static int parselist ( char *input, int option, char *mapset)
+static int parselist(const char *input, int option, char *mapset)
 {
-    char list[30];
-    char f1[30];
-    char f2[30];
-    char f3[30];
+    char list[100];
+    char f1[100];
+    char f2[100];
+    char f3[100];
     int count;
 
     *list = *f1 = *f2 = 0;
-    count = sscanf (input, "%s%s%s%s", list, f1, f2, f3);
+    count = sscanf (input, "%99s%99s%99s%99s", list, f1, f2, f3);
     if (count < 1)
 	return 0;
     if (strcmp (list, "list") != 0)

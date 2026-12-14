@@ -8,7 +8,7 @@
  *  Zeros out a buffer to 'i' bytes
  ****************************************************************/
 
-int G_zero ( register void *buf , register int i )
+int G_zero ( void *buf, int i )
 {
 	memset(buf,0,i);
 

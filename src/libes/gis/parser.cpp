@@ -99,7 +99,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#include <unistd.h>
+#include <string>
+#include "gis_terminal.h"
 #include "gis.h"
 #include "glocale.h"
 
@@ -119,7 +120,7 @@ static struct Option *current_option ;
 
 static struct GModule module_info; /* general information on the corresponding module */
 
-static char *pgm_name = NULL;
+static const char *pgm_name = nullptr;
 
 struct Item
 {
@@ -131,26 +132,23 @@ struct Item
 static struct Item first_item ;
 static struct Item *current_item ;
 static int n_items = 0 ;
-static int show_options(int ,char *);
-static int show(char *,int);
-static int set_flag (int);
-static int contains (char *,int);
-static int set_option( char *);
-static int check_opts();
-static int check_an_opt( char *, int , char *,char *);
-static int check_int(char *, char *);
-static int check_double( char *, char *);
-static int check_string( char *, char *);
-static int check_required();
-static int split_opts();
-static int check_multiple_opts();
-static int interactive( char *);
-static int interactive_flag( struct Flag *);
-static int interactive_option( struct Option *);
-static int gis_prompt( struct Option *, char *);
-
-int G_usage_xml (void);
-int G_usage_html (void);
+static int show_options(int maxlen, const char *options);
+static int show(const char *item, int length);
+static int set_flag(int flag);
+static int contains(const char *text, int character);
+static int set_option(const char *argument);
+static int check_opts(void);
+static int check_an_opt(char *key, int type, char *options, char *answer);
+static int check_int(char *answer, char *options);
+static int check_double(char *answer, char *options);
+static int check_string(char *answer, char *options);
+static int check_required(void);
+static int split_opts(void);
+static int check_multiple_opts(void);
+static int interactive(void);
+static int interactive_flag(struct Flag *flag);
+static int interactive_option(struct Option *option);
+static int gis_prompt(struct Option *option, char *buffer, size_t capacity);
 
 
 /*!
@@ -369,13 +367,13 @@ G_define_module (void)
 	
 	/* If there are NO arguments, go interactive */
 
-	if (argc < 2 && interactive_ok && isatty(0) )
+	if (argc < 2 && interactive_ok && gis_isatty(0) )
 	{
-		interactive(argv[0]) ;
+		interactive() ;
 	        opt_checked = 1; 
 		/* all options have been already checked interactively */
 	}
-	else if (argc < 2 && isatty(0))
+	else if (argc < 2 && gis_isatty(0))
 		{
 			G_usage();
 			return -1;
@@ -491,8 +489,8 @@ int G_usage (void)
 {
 	struct Option *opt ;
 	struct Flag *flag ;
-	char item[256];
-	char *key_desc;
+	std::string item;
+	const char *key_desc;
 	int maxlen;
 	int len, n;
 	
@@ -514,15 +512,11 @@ int G_usage (void)
 
 	if(n_flags)
 	{
-		item[0] = ' ';
-		item[1] = '[';
-		item[2] = '-';
-		flag= &first_flag;
-		for(n = 3; flag != NULL; n++, flag = flag->next_flag)
-			item[n] = flag->key;
-		item[n++] = ']';
-		item[n] = 0;
-		len=show(item,len);
+        item = " [-";
+        for (flag = &first_flag; flag; flag = flag->next_flag)
+            item += flag->key;
+        item += ']';
+        len = show(item.c_str(), len);
 	}
 
 	maxlen = 0;
@@ -541,22 +535,22 @@ int G_usage (void)
 			n = strlen (opt->key);
 			if (n > maxlen) maxlen = n;
 
-			strcpy(item," ");
+			item = " ";
 			if(!opt->required )
-				strcat (item, "[");
-			strcat (item, opt->key);
-			strcat (item, "=");
-			strcat (item, key_desc);
+				item += "[";
+			item += opt->key;
+			item += "=";
+			item += key_desc;
 			if (opt->multiple)
 			{
-				strcat(item,"[,");
-				strcat(item,key_desc);
-				strcat(item,",...]");
+				item += "[,";
+				item += key_desc;
+				item += ",...]";
 			}
 			if(!opt->required )
-				strcat(item,"]") ;
+				item += "]";
 
-			len = show(item,len);
+			len = show(item.c_str(),len);
 
 			opt = opt->next_opt ;
 		}
@@ -603,7 +597,7 @@ int G_usage (void)
         return 0;
 }
 
-void print_escaped_for_xml (FILE * fp, char * str) {
+void print_escaped_for_xml(FILE *fp, const char *str) {
 	for (;*str;str++) {
 		switch (*str) {
 			case '&':
@@ -625,7 +619,7 @@ int G_usage_xml (void)
 {
 	struct Option *opt ;
 	struct Flag *flag ;
-	char *type;
+	const char *type;
 	char *s, *top;
 	int i;
 	
@@ -693,7 +687,7 @@ int G_usage_xml (void)
 			if (opt->key_desc)
 			{
 				fprintf (stdout, "\t\t<keydesc>\n");
-				top = G_calloc (strlen (opt->key_desc) + 1, 1);
+				top = static_cast<char *>(G_calloc(strlen(opt->key_desc) + 1, 1));
 				strcpy (top, opt->key_desc);
 				s = strtok (top, ",");
 				for (i = 1; s != NULL; i++)
@@ -710,7 +704,7 @@ int G_usage_xml (void)
 			if (opt->gisprompt)
 			{
 				const char *atts[] = {"age", "element", "prompt", NULL};
-				top = G_calloc (strlen (opt->gisprompt) + 1, 1);
+				top = static_cast<char *>(G_calloc(strlen(opt->gisprompt) + 1, 1));
 				strcpy (top, opt->gisprompt);
 				s = strtok (top, ",");
 				fprintf (stdout, "\t\t<gisprompt ");
@@ -731,7 +725,7 @@ int G_usage_xml (void)
 
 			if(opt->options) {
 				fprintf(stdout, "\t\t<values>\n");
-				top = G_calloc(strlen(opt->options) + 1,1);
+				top = static_cast<char *>(G_calloc(strlen(opt->options) + 1, 1));
 				strcpy(top, opt->options);
 				s = strtok(top, ",");
 				while (s) {
@@ -792,7 +786,7 @@ int G_usage_html (void)
 {
 	struct Option *opt ;
 	struct Flag *flag ;
-	char *type;
+	const char *type;
 	
 	if (!pgm_name)		/* v.dave && r.michael */
 	    pgm_name = G_program_name ();
@@ -955,16 +949,15 @@ int G_usage_html (void)
  *
  **************************************************************************/
 
-static int show_options(int maxlen,char *str)
+static int show_options(int maxlen, const char *str)
 {
-	char buff[1024] ;
+	std::string buff(str);
 	char *p1, *p2 ;
 	int totlen, len ;
 
-	strcpy(buff, str) ;
 	fprintf (stderr, _("  %*s   options: "), maxlen, " ") ;
 	totlen = maxlen + 13 ;
-	p1 = buff ;
+	p1 = buff.data();
 	while((p2 = G_index(p1, ',')))
 	{
 		*p2 = '\0' ;
@@ -986,7 +979,7 @@ static int show_options(int maxlen,char *str)
         return 0;
 }
 
-static int show (char *item, int len)
+static int show(const char *item, int len)
 {
 	int n;
 
@@ -1033,7 +1026,7 @@ static int set_flag (int f)
 /* contents() is used to find things strings with characters like commas and
  * dashes.
  */
-static int contains (char *s, int c)
+static int contains(const char *s, int c)
 {
 	while(*s)
 	{
@@ -1044,26 +1037,23 @@ static int contains (char *s, int c)
 	return(0) ;
 }
 
-static int set_option (char *string)
+static int set_option(const char *string)
 {
 	struct Option *at_opt ;
 	struct Option *opt ;
 	int got_one ;
-	int key_len ;
-	char the_key[64] ;
-	char *ptr ;
-
-	for(ptr=the_key; *string!='='; ptr++, string++)
-		*ptr = *string ;
-	*ptr = '\0' ;
-	string++ ;
+    const char *equals = strchr(string, '=');
+    if (!equals)
+        return 1;
+    const std::string the_key(string, equals - string);
+    const size_t key_len = the_key.size();
+    string = equals + 1;
 
 	/* Find option with best keyword match */
 	got_one = 0 ;
-	key_len = strlen(the_key) ;
-	for(at_opt= &first_option; at_opt != NULL; at_opt=at_opt->next_opt)
+	for(at_opt = n_opts ? &first_option : nullptr; at_opt != NULL; at_opt=at_opt->next_opt)
 	{
-		if (strncmp(the_key,at_opt->key,key_len))
+		if (strncmp(the_key.c_str(), at_opt->key, key_len))
 			continue ;
 
 		got_one++;
@@ -1081,7 +1071,7 @@ static int set_option (char *string)
 
 	if (got_one > 1)
 	{
-		fprintf(stderr,_("Sorry, <%s=> is ambiguous\n"), the_key) ;
+		fprintf(stderr,_("Sorry, <%s=> is ambiguous\n"), the_key.c_str()) ;
 		return(1) ;
 	}
 
@@ -1089,7 +1079,7 @@ static int set_option (char *string)
 	if(got_one == 0)
 	{
 		fprintf(stderr,_("Sorry, <%s> is not a valid parameter\n"),
-			the_key) ;
+			the_key.c_str()) ;
 		return(1) ;
 	}
 		
@@ -1453,7 +1443,7 @@ static int check_multiple_opts (void)
 	return(error) ;
 }
 
-static int interactive( char *command)
+static int interactive(void)
 {
 	struct Item *item ;
 
@@ -1485,10 +1475,10 @@ static int interactive( char *command)
 
 static int interactive_flag( struct Flag *flag )
 {
-	char buff[1024] ;
 	fprintf(stderr, _("\nFLAG: Set the following flag?\n")) ;
-	sprintf(buff,"    %s?", flag->description) ;
-	flag->answer = G_yes(buff, 0) ;
+	const char *description = flag->description ? flag->description : "";
+	const std::string question = std::string("    ") + description + "?";
+	flag->answer = G_yes(question.c_str(), 0);
 
 	return 0;
 }
@@ -1496,7 +1486,6 @@ static int interactive_flag( struct Flag *flag )
 static int interactive_option(struct Option *opt )
 {
 	char buff[1024],*bptr ;
-	char buff2[1024] ;
 	int set_one ;
 
 	fprintf(stderr,_("\nOPTION:   %s\n"), opt->description) ;
@@ -1520,7 +1509,7 @@ static int interactive_option(struct Option *opt )
 	   *buff='\0' ;
 	   
 	   if(opt->gisprompt && strncmp(opt->gisprompt, "file", 3) )
-		gis_prompt(opt, buff) ;
+		gis_prompt(opt, buff, sizeof buff) ;
 	   else
 	   {
 		fprintf(stderr,_("enter option > ")) ;
@@ -1554,19 +1543,19 @@ static int interactive_option(struct Option *opt )
 				exit(-1) ;
 		    }
 
-		sprintf(buff2,"%s=%s", opt->key, buff) ;
+		const std::string argument = std::string(opt->key) + "=" + buff;
 		if(! opt->gisprompt)
 		{
-			fprintf(stderr,_("\nYou have chosen:\n  %s\n"), buff2) ;
+			fprintf(stderr,_("\nYou have chosen:\n  %s\n"), argument.c_str()) ;
 			if (G_yes(_("Is this correct? "), 1))
 			{
-				set_option(buff2) ;
+				set_option(argument.c_str()) ;
 				set_one++ ;
 			}
 		}
 		else 
 		{
-			set_option(buff2) ;
+			set_option(argument.c_str()) ;
 			set_one++ ;
 		}
 	   } /* if strlen(buf ) !=0 */
@@ -1583,65 +1572,58 @@ static int interactive_option(struct Option *opt )
 	return(0) ;
 }
 
-static int gis_prompt (struct Option *opt, char *buff)
+static int gis_prompt(struct Option *opt, char *buff, size_t capacity)
 {
-	char age[64] ;
-	char element[64] ;
-	char desc[64] ;
-	char *ptr1, *ptr2 ;
+    const std::string format(opt->gisprompt);
+    const size_t age_end = format.find(',');
+    const size_t element_end = age_end == std::string::npos
+        ? std::string::npos : format.find(',', age_end + 1);
+    if (element_end == std::string::npos)
+    {
+        fprintf(stderr, "\nPROGRAMMER ERROR: incomplete gisprompt <%s>\n",
+                opt->gisprompt);
+        return -1;
+    }
 
-	for(ptr1=opt->gisprompt,ptr2=age; *ptr1!='\0'; ptr1++, ptr2++)
-	{
-		if (*ptr1 == ',')
-			break ;
-		*ptr2 = *ptr1 ;
-	}
-	*ptr2 = '\0' ;
+    const std::string age = format.substr(0, age_end);
+    std::string element = format.substr(age_end + 1, element_end - age_end - 1);
+    const size_t desc_end = format.find(',', element_end + 1);
+    const std::string desc = format.substr(element_end + 1,
+                                           desc_end - element_end - 1);
+    /* An optional current mapset description follows the prompt description. */
 
-	for(ptr1++, ptr2=element; *ptr1!='\0'; ptr1++, ptr2++)
-	{
-		if (*ptr1 == ',')
-			break ;
-		*ptr2 = *ptr1 ;
-	}
-	*ptr2 = '\0' ;
+    if (opt->answer)
+        G_set_ask_return_msg(_("to accept the default"));
 
-	for(ptr1++, ptr2=desc; *ptr1!='\0'; ptr1++, ptr2++)
-	{
-		if (*ptr1 == ',')
-			break ;
-		*ptr2 = *ptr1 ;
-	}
-	*ptr2 = '\0' ;
-	/*********ptr1 points to current mapset description***********/
+    char *mapset;
+    if (age == "old")
+    {
+        mapset = G_ask_old(nullptr, buff, element.data(), desc.c_str());
+        if (mapset)
+        {
+            char *qualified = G_fully_qualified_name(buff, mapset);
+            snprintf(buff, capacity, "%s", qualified);
+            G_free(qualified);
+        }
+    }
+    else if (age == "new")
+        mapset = G_ask_new(nullptr, buff, element.data(), desc.c_str());
+    else if (age == "mapset")
+        mapset = G_ask_in_mapset(nullptr, buff, element.data(), desc.c_str());
+    else if (age == "any")
+        mapset = G_ask_any(nullptr, buff, element.data(), desc.c_str(), 1);
+    else
+    {
+        fprintf(stderr, "\nPROGRAMMER ERROR: first item in gisprompt is <%s>\n", age.c_str());
+        fprintf(stderr, "        Must be either new, old, mapset, or any\n");
+        return -1;
+    }
+    if (!mapset)
+        *buff = '\0';
 
-	if (opt->answer)
-		G_set_ask_return_msg (_("to accept the default"));
-	if (! strcmp("old",age))
-	{
-		ptr1 = G_ask_old("", buff, element, desc) ;
-		if (ptr1)
-		{
-		    strcpy (buff, G_fully_qualified_name(buff,ptr1));
-		}
-	}
-	else if (! strcmp("new",age))
-		ptr1 = G_ask_new("", buff, element, desc) ;
-	else if (! strcmp("mapset",age))
-		ptr1 = G_ask_in_mapset("", buff, element, desc) ;
-	else if (! strcmp("any",age))
-		ptr1 = G_ask_any("", buff, element, desc, 1) ;
-	else
-	{
-		fprintf(stderr,"\nPROGRAMMER ERROR: first item in gisprompt is <%s>\n", age) ;
-		fprintf(stderr,"        Must be either new, old, mapset, or any\n") ;
-		return -1;
-	}
-	if (ptr1 == NULL)
-		*buff = '\0';
-
-	return 0;
+    return 0;
 }
+
 
 static struct {
 	char *buff;
@@ -1663,7 +1645,7 @@ static void append(const char *str)
 	if (buffer.ptr + len >= buffer.size)
 	{
 		buffer.size += len + 1024;
-		buffer.buff = G_realloc(buffer.buff, buffer.size);
+		buffer.buff = static_cast<char *>(G_realloc(buffer.buff, buffer.size));
 	}
 
 	strcpy(buffer.buff + buffer.ptr, str);
@@ -1682,7 +1664,7 @@ static void append_safe(const char *str)
 
 	for (p = str; *p; p++)
 	{
-		if (!isalnum(*p) && !strchr(normal, *p))
+		if (!isalnum(static_cast<unsigned char>(*p)) && !strchr(normal, *p))
 			special = 1;
 		if (*p == '\'')
 			quotes++;
@@ -1701,7 +1683,7 @@ static void append_safe(const char *str)
 	if (buffer.ptr + len >= buffer.size)
 	{
 		buffer.size += len + 1024;
-		buffer.buff = G_realloc(buffer.buff, buffer.size);
+		buffer.buff = static_cast<char *>(G_realloc(buffer.buff, buffer.size));
 	}
 
 	if (special)

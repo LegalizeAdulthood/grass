@@ -20,7 +20,15 @@ add_library(grass-gis STATIC
     mapset.cpp
     mapset_msc.cpp
     mapset_nme.cpp
-    nme_in_mps.cpp)
+    nme_in_mps.cpp
+    ask.cpp
+    copy.cpp
+    gets.cpp
+    index.cpp
+    list.cpp
+    parser.cpp
+    yes.cpp
+    zero.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")

@@ -10,8 +10,8 @@
 int G_copy ( void *a,void *b,int n)
 {
 	char *ap,*bp;
-	ap = a;
-	bp = b;
+	ap = static_cast<char *>(a);
+	bp = static_cast<char *>(b);
 
     while (n-- > 0)
 	*ap++ = *bp++;

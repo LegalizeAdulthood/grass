@@ -86,16 +86,22 @@ double G_area_for_zone_on_sphere(double, double);
 /* ascii_chk.c */
 int G_ascii_check(char *);
 
-/* ask.c */
-char *G_ask_new(char *, char *, char *, char *);
-char *G_ask_new_ext(char *, char *, char *, char *, char *, int (*)());
-char *G_ask_old(char *, char *, char *, char *);
-char *G_ask_old_ext(char *, char *, char *, char *, char *, int (*)());
-char *G_ask_any(char *, char *, char *, char *, int);
-char *G_ask_any_ext(char *, char *, char *, char *, int, char *, int (*)());
-char *G_ask_in_mapset(char *, char *, char *, char *);
-char *G_ask_in_mapset_ext(char *, char *, char *, char *, char *, int (*)());
-int G_set_ask_return_msg(char *);
+/* ask.cpp */
+typedef int G_element_lister(char *name, char *mapset, char *title);
+
+char *G_ask_new(const char *prompt, char *name, char *element, const char *description);
+char *G_ask_new_ext(const char *prompt, char *name, char *element, const char *description,
+                    const char *option, G_element_lister *lister);
+char *G_ask_old(const char *prompt, char *name, char *element, const char *description);
+char *G_ask_old_ext(const char *prompt, char *name, char *element, const char *description,
+                    const char *option, G_element_lister *lister);
+char *G_ask_any(const char *prompt, char *name, char *element, const char *description, int warn);
+char *G_ask_any_ext(const char *prompt, char *name, char *element, const char *description,
+                    int warn, const char *option, G_element_lister *lister);
+char *G_ask_in_mapset(const char *prompt, char *name, char *element, const char *description);
+char *G_ask_in_mapset_ext(const char *prompt, char *name, char *element, const char *description,
+                          const char *option, G_element_lister *lister);
+int G_set_ask_return_msg(const char *message);
 char *G_get_ask_return_msg(void);
 
 /* ask_cell.c */
@@ -351,8 +357,8 @@ int G__write_colors(FILE *, struct Colors *);
 int G_insert_commas(char *);
 int G_remove_commas(char *);
 
-/* copy.c */
-int G_copy(void *, void *, int);
+/* copy.cpp */
+int G_copy(void *destination, void *source, int count);
 
 /* dalloc.c */
 double *G_alloc_vector(int);
@@ -541,8 +547,8 @@ char *G__get_window(struct Cell_head *, char *, char *, char *);
 /* getl.cpp */
 int G_getl(char *buffer, int size, FILE *stream);
 
-/* gets.c */
-int G_gets(char *);
+/* gets.cpp */
+int G_gets(char *buffer);
 
 /* gisbase.cpp */
 char *G_gisbase(void);
@@ -602,9 +608,9 @@ int **G_alloc_imatrix(int, int);
 int G_free_ivector(int *);
 int G_free_imatrix(int **);
 
-/* index.c */
-char *G_index(char *, int);
-char *G_rindex(char *, int);
+/* index.cpp */
+char *G_index(char *text, int delimiter);
+char *G_rindex(char *text, int delimiter);
 
 /* init_map.c */
 int G__random_d_initialize_0(int, int, int);
@@ -643,9 +649,9 @@ int G_set_distance_to_line_tolerance(double);
 double G_distance2_point_to_line(double, double, double, double, double,
     double);
 
-/* list.c */
-int G_set_list_hit_return(int);
-int G_list_element(char *, char *, char *, int (*)());
+/* list.cpp */
+int G_set_list_hit_return(int flag);
+int G_list_element(char *element, const char *description, char *mapset, G_element_lister *lister);
 
 /* ll_format.c */
 int G_lat_format(double, char *);
@@ -795,14 +801,16 @@ int G_open_raster_new(char *, RASTER_MAP_TYPE);
 int G_open_raster_new_uncompressed(char *, RASTER_MAP_TYPE);
 int G_set_quant_rules(int, struct Quant *);
 
-/* parser.c */
+/* parser.cpp */
 int G_disable_interactive(void);
 struct GModule *G_define_module(void);
 struct Flag *G_define_flag(void);
 struct Option *G_define_option(void);
-int G_parser(int, char **);
+int G_parser(int argc, char **argv);
 int G_usage(void);
-int G_usage_xml (void);
+int G_usage_xml(void);
+int G_usage_html(void);
+void print_escaped_for_xml(FILE *stream, const char *text);
 char *G_recreate_command(void);
 
 /* percent.c */
@@ -1123,11 +1131,11 @@ int G__write_Cell_head(FILE *, struct Cell_head *, int);
 /* writ_zeros.c */
 int G_write_zeros(int, long);
 
-/* yes.c */
-int G_yes(char *, int);
+/* yes.cpp */
+int G_yes(const char *question, int default_answer);
 
-/* zero.c */
-int G_zero(void *, int);
+/* zero.cpp */
+int G_zero(void *buffer, int count);
 
 /* zero_cell.c */
 int G_zero_cell_buf(CELL *);

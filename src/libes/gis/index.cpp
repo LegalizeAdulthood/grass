@@ -12,12 +12,12 @@
  */
 
 char *
-G_index (str, delim)
-    register char *str, delim;
+G_index(char *str, int delim)
 {
-    while (*str && *str != delim)
+    const char delimiter = static_cast<char>(delim);
+    while (*str && *str != delimiter)
 	str++;
-    if (delim == 0)
+    if (delimiter == 0)
 	return str;
     return (*str ? str : NULL);
 }
@@ -34,19 +34,19 @@ G_index (str, delim)
  */
 
 char *
-G_rindex (str, delim)
-    register char *str, delim;
+G_rindex(char *str, int delim)
 {
-    register char *p;
+    const char delimiter = static_cast<char>(delim);
+    char *p;
 
     p = NULL;
     while (*str)
     {
-	if (*str == delim)
+	if (*str == delimiter)
 	    p = str;
 	str ++;
     }
-    if (delim == 0)
+    if (delimiter == 0)
 	return str;
     return (p);
 }
