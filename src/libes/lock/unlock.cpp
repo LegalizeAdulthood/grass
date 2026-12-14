@@ -1,6 +1,7 @@
-#include <unistd.h>
 #include "lock.h"
+#include "lock_platform.h"
 
+#include <cstdio>
 
 /*!
  * \brief remove a lock
@@ -20,12 +21,12 @@
  *  \return int
  */
 
-int unlock_file ( char *file)
+int unlock_file(char *file)
 {
-    if (access (file,0) != 0)
-	return 0;
-    remove ( file );
-    if (access (file,0) != 0)
-	return 1;
+    if (!lock_file_exists(file))
+        return 0;
+    std::remove(file);
+    if (!lock_file_exists(file))
+        return 1;
     return -1;
 }

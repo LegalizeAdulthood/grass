@@ -36,21 +36,22 @@
 #define CANT_READ -2
 #define CANT_WRITE -3
 
-#include <errno.h>
-#include <unistd.h>
-#include <signal.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
 #include "lock.h"
+#include "lock_platform.h"
 
-extern int errno;
+#include <cerrno>
+#include <cstdio>
 
-#ifndef __MINGW32__
-static int get_pid(char *,int *);
-static int find_process(int);
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <signal.h>
+#include <sys/stat.h>
 #endif
 
+static bool get_pid(const char *file, int *old_pid);
+static bool find_process(int pid);
+static std::FILE *create_lock_file(const char *file);
 
 /*!
  * \brief create a lock
@@ -80,78 +81,83 @@ static int find_process(int);
 
 int lock_file(char *file, int lock_pid)
 {
-#ifdef __MINGW32__
-    /* Bad move but quick fix for the time being */
-    return ( OK );
-#else    
-    int fd;
-    int locked;
-    int mask;
-    int n;
-    int old_pid;
-
-
-    locked = 0;
-    if (access (file, 0) == 0) /* file exists */
+    if (lock_file_exists(file)) /* file exists */
     {
-	for (n = 0; n < 2; n++)
-	{
-	    if (get_pid (file, &old_pid))
-		break;
-	    if (n == 0)
-		sleep(2); /* allow time for file creator to write its pid */
-	}
-	if (n == 2)
-	    locked = 0;
-	else if (lock_pid == old_pid)
-	    return OK;
-	else
-	    locked = find_process (old_pid);
+        int old_pid;
+        for (int attempt = 0; attempt < 2; ++attempt)
+        {
+            if (get_pid(file, &old_pid))
+            {
+                if (lock_pid == old_pid)
+                    return OK;
+                if (find_process(old_pid))
+                    return ALREADY_LOCKED;
+                break;
+            }
+            if (attempt == 0)
+            {
+                /* allow time for file creator to write its pid */
+#ifdef _WIN32
+                Sleep(2000);
+#else
+                sleep(2);
+#endif
+            }
+        }
     }
-    if (locked)
-	return ALREADY_LOCKED;
-    mask = umask (0);
-    remove ( file );
-    fd = creat (file, 0666) ;
-    umask (mask);
-    if (fd < 0)
-	return CANT_CREATE;
-    if (write(fd, &lock_pid, sizeof lock_pid) != sizeof lock_pid)
-    {
-	close (fd);
-	return CANT_WRITE;
-    }
-    close (fd);
-    return OK;
-#endif    
+
+    std::FILE *lock = create_lock_file(file);
+    if (lock == nullptr)
+        return CANT_CREATE;
+    const bool written = std::fwrite(&lock_pid, sizeof lock_pid, 1, lock) == 1;
+    const int close_status = std::fclose(lock);
+    return written && close_status == 0 ? OK : CANT_WRITE;
 }
 
-#ifndef __MINGW32__
-static int get_pid(
-    char *file,
-    int *old_pid)
+static bool get_pid(const char *file, int *old_pid)
 {
-    int fd;
-    int n;
-
-    if ((fd = open (file, 0)) < 0)
-	return 0;
-    n = read (fd, old_pid, sizeof (*old_pid));
-    close (fd);
-    return n == sizeof (*old_pid);
+    std::FILE *lock = std::fopen(file, "rb");
+    if (lock == nullptr)
+        return false;
+    const bool read_pid = std::fread(old_pid, sizeof *old_pid, 1, lock) == 1;
+    std::fclose(lock);
+    return read_pid;
 }
 
-static int find_process (int pid)
+static bool find_process(int pid)
 {
-/* attempt to kill pid with NULL signal. if success, then
-   process pid is still running. otherwise, must check if
-   kill failed because no such process, or because user is
-   not owner of process
-*/
     if (pid <= 0)
-	return 0;
-    if (kill (pid, 0) == 0)
-	return 1;
+        return false;
+
+#ifdef _WIN32
+    /* The old MinGW branch skipped locking as a temporary workaround. */
+    HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
+    if (process == nullptr)
+        return GetLastError() != ERROR_INVALID_PARAMETER;
+    const DWORD status = WaitForSingleObject(process, 0);
+    CloseHandle(process);
+    return status != WAIT_OBJECT_0;
+#else
+    /* attempt to kill pid with NULL signal. if success, then
+       process pid is still running. otherwise, must check if
+       kill failed because no such process, or because user is
+       not owner of process
+    */
+    if (kill(pid, 0) == 0)
+        return true;
     return errno != ESRCH;
+#endif
 }
-#endif /* __MINGW32__ */
+
+static std::FILE *create_lock_file(const char *file)
+{
+#ifndef _WIN32
+    const mode_t previous_mask = umask(0);
+#endif
+    std::remove(file);
+    std::FILE *lock = std::fopen(file, "wb");
+#ifndef _WIN32
+    umask(previous_mask);
+#endif
+    return lock;
+}

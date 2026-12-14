@@ -6,14 +6,14 @@
 * MODULE:   	Grass Tools
 * AUTHOR(S):	Justin Hickey - Thailand - jhickey@hpcc.nectec.or.th
 * PURPOSE:  	To print the last modification time for the given file. This
-*   	    	program is strictly a UNIX program and does not need any links
+*   	    	program originated as a UNIX program and does not need any links
 *   	    	to GRASS. It is POSIX compliant, thus it should run on most
 *   	    	systems. It is meant to be used to determine if one file is
 *   	    	older than another file. For example, to generate a binary
 *   	    	distribution of GRASS, we use the installed binaries. If
 *   	    	someone compiled GRASS again but did not install it, then the
-*   	    	user should be informed to run "make install" so that the 
-*   	    	binary distribution uses the new compiled code. In order to 
+*   	    	user should be informed to run "make install" so that the
+*   	    	binary distribution uses the new compiled code. In order to
 *   	    	detect this situation, we compare the modification times of
 *   	    	the installed grass executable and the compiled grass
 *   	    	executable. This program prints -1 on error and the
@@ -29,8 +29,7 @@
 /*============================= Include Files ==============================*/
 
 /* System include files */
-#include <stdio.h>
-#include <string.h>
+#include <cstdio>
 #include <sys/stat.h>
 
 /* Grass and local include files */
@@ -58,31 +57,33 @@
 
 /*============================ Main Function ===============================*/
 
-int main (int argc, char *argv[])
+int main(int argc, char *argv[])
 {
-    struct stat statBuf;    /* structure to store stat information */
-    int     	status;     /* return status for stat call */
-    
     /* Check for the correct number of arguments */
     if (argc != 2)
     {
-    	/* Error, print -1 - return 0 so Make can trap the error */
-	fprintf(stdout, "-1\n");
-	return(0);
+        /* Error, print -1 - return 0 so Make can trap the error */
+        std::puts("-1");
+        return 0;
     }
-    
+
     /* Get the information from stat */
-    status = stat(argv[1], &statBuf);
-    
+#ifdef _WIN32
+    struct _stat64 stat_buffer; /* structure to store stat information */
+    const int status = _stat64(argv[1], &stat_buffer); /* return status for stat call */
+#else
+    struct stat stat_buffer; /* structure to store stat information */
+    const int status = stat(argv[1], &stat_buffer); /* return status for stat call */
+#endif
+
     if (status < 0)
     {
-    	/* Error, print -1 - return 0 so Make can trap the error */
-	fprintf(stdout, "-1\n");
-	return(0);
+        /* Error, print -1 - return 0 so Make can trap the error */
+        std::puts("-1");
+        return 0;
     }
-    
+
     /* Print out the modification time */
-    fprintf(stdout, "%ld\n", statBuf.st_mtime);
-    
-    return(0);
+    std::printf("%lld\n", static_cast<long long>(stat_buffer.st_mtime));
+    return 0;
 }
