@@ -1,3 +1,6 @@
+#ifndef GRASS_DSPF_VIZ_H
+#define GRASS_DSPF_VIZ_H
+
 #include <stdio.h>
 #include <math.h>
 #include <sys/types.h>
@@ -78,22 +81,26 @@ typedef struct
     int    polys[30];
 } CELL_ENTRY; /* for writing out in condensed format */
 
-/* cube_io.c */
-int write_cube(Cube_data *, int, file_info *);
-int write_cube_buffer(unsigned char *, int, int, file_info *);
-int read_cube(Cube_data *, file_info *);
-int my_fread(char *, int, int, FILE *);
-int my_fread(char *, int, int, FILE *);
-int reset_reads(file_info *);
-int new_dspf(file_info *);
-/* dspf_header.c */
-int dfwrite_header(file_info *);
-int dfread_header(file_info *);
-int dfread_header_old(file_info *, FILE *);
-/* print_info.c */
-int print_head_info(file_info *);
-/* struct_copy.c */
-int struct_copy(char *, char *, int);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* cube_io.cpp */
+int write_cube(Cube_data *cube, int cur_x, file_info *headfax);
+int write_cube_buffer(unsigned char *buffer, int size, int cur_x,
+                      file_info *headfax);
+int read_cube(Cube_data *cube, file_info *headfax);
+int my_fread(char *buf, int size, int cnt, FILE *fp);
+int reset_reads(file_info *headfax);
+int new_dspf(file_info *headfax);
+/* dspf_header.cpp */
+int dfwrite_header(file_info *headp);
+int dfread_header(file_info *headp);
+int dfread_header_old(file_info *headp, FILE *fp);
+/* print_info.cpp */
+int print_head_info(file_info *head);
+/* struct_copy.cpp */
+int struct_copy(char *to, char *from, int size);
 
 #ifdef MAIN
 #define GLOBAL 
@@ -102,3 +109,9 @@ int struct_copy(char *, char *, int);
 #endif
 
 #include "cell_table.h"
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -1,3 +1,5 @@
+#include <limits.h>
+#include <stdint.h>
 #include <string.h>
 #include "viz.h"
 
@@ -82,11 +84,39 @@ int dfwrite_header ( file_info *headp)
 }
 
 
+static bool read_current_offsets(file_info *headp, FILE *fp)
+{
+    const long offset_start = ftell(fp);
+    int narrow_offsets[2];
+
+    if (offset_start < 0 || fread(narrow_offsets, sizeof(int), 2, fp) != 2)
+        return false;
+
+    /* The writer stores the end of the header as the data offset. */
+    if (narrow_offsets[1] == ftell(fp)) {
+        headp->Lookoff = narrow_offsets[0];
+        headp->Dataoff = narrow_offsets[1];
+        return true;
+    }
+
+    /* Native long is 64 bits on some systems that wrote this format. */
+    int64_t wide_offsets[2];
+    if (fseek(fp, offset_start, SEEK_SET) != 0 ||
+        fread(wide_offsets, sizeof(int64_t), 2, fp) != 2 ||
+        wide_offsets[1] < 0 || wide_offsets[1] != ftell(fp) ||
+        wide_offsets[0] < 0 || wide_offsets[0] > LONG_MAX)
+        return false;
+
+    headp->Lookoff = static_cast<long>(wide_offsets[0]);
+    headp->Dataoff = static_cast<long>(wide_offsets[1]);
+    return true;
+}
+
 /**************************** dfread_header **********************************/
 /**************************** dfread_header **********************************/
 /**************************** dfread_header **********************************/
 
-int 
+int
 dfread_header (file_info *headp)
 {
     int	isize, flsize;
@@ -124,8 +154,7 @@ dfread_header (file_info *headp)
     if (!fread (&linep->litmodel, isize, 1, fp)) return (-1);
     if (!fread (&linep->nthres,   isize, 1, fp)) return (-1);
     if (!fread ( linep->tvalue,  flsize, linep->nthres, fp)) return (-1);
-    if (!fread (&headp->Lookoff,  isize, 1, fp)) return (-1);
-    if (!fread (&headp->Dataoff,  isize, 1, fp)) return (-1);
+    if (!read_current_offsets(headp, fp)) return (-1);
 
     print_head_info (headp);
     
@@ -137,6 +166,7 @@ dfread_header_old (file_info *headp, FILE *fp)
     int	isize, flsize;
     cmndln_info *linep;
     float tmp;
+    int offsets[2];
     
     linep = &(headp->linefax);
     isize = sizeof (int);
@@ -153,8 +183,9 @@ dfread_header_old (file_info *headp, FILE *fp)
     if (!fread (&linep->litmodel, isize, 1, fp)) return (-1);
     if (!fread (&linep->nthres,   isize, 1, fp)) return (-1);
     if (!fread ( linep->tvalue,  flsize, linep->nthres, fp)) return (-1);
-    if (!fread (&headp->Lookoff,  isize, 1, fp)) return (-1);
-    if (!fread (&headp->Dataoff,  isize, 1, fp)) return (-1);
+    if (fread(offsets, sizeof(int), 2, fp) != 2) return (-1);
+    headp->Lookoff = offsets[0];
+    headp->Dataoff = offsets[1];
 
     print_head_info (headp);
     

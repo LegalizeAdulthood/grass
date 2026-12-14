@@ -27,11 +27,11 @@ int write_cube (
     file_info *headfax
 )
 {
-    register int i, j;
-    register int size;		/* final size of data written */
-    register int offset1;	/* pointer to n_polys */
-    register int offset2;	/* pointer to thresh_indexes */
-    register int offset3 = 0;	/* pointer to poly_info */
+    int i, j;
+    int size;		/* final size of data written */
+    int offset1;	/* pointer to n_polys */
+    int offset2;	/* pointer to thresh_indexes */
+    int offset3 = 0;	/* pointer to poly_info */
     poly_info *Poly_info;
     int t_cnt;
 
@@ -143,7 +143,7 @@ static char *fptr = NULL;
 */
 int read_cube (Cube_data *Cube, file_info *headfax)
 {
-    register int offset1, offset2, offset3;
+    int offset1, offset2, offset3;
     int t_cnt;
     int ret;
     int i, j, size;
@@ -176,14 +176,14 @@ int read_cube (Cube_data *Cube, file_info *headfax)
 	    free(fptr);
 	    fptr = NULL;
 	}
-	if (NULL == (fptr = malloc (fsize)))
+	if (NULL == (fptr = static_cast<char *>(malloc(fsize))))
 	{
 /*DEBUG*/  fprintf (stderr, "Malloc failed\n");
 	    fsize = 0;
 	    break;
 	}
 
-	for (i = 0 ; ret = fread (fptr+i, 1, 10240, fp) ; i+= ret)
+	for (i = 0 ; (ret = fread (fptr+i, 1, 10240, fp)) != 0 ; i+= ret)
 	    ;
     }
 
@@ -193,7 +193,7 @@ int read_cube (Cube_data *Cube, file_info *headfax)
 	return Cube->n_thresh = 0;
     }
 
-    my_fread (&inchar, 1, 1, fp);	/* use signed char */
+    my_fread (reinterpret_cast<char *>(&inchar), 1, 1, fp);	/* use signed char */
     if (inchar & 0x80)
     {
 	zeros_left = (0x7f & inchar) - 1;
@@ -203,12 +203,12 @@ int read_cube (Cube_data *Cube, file_info *headfax)
 	t_cnt =  inchar;
 
     /* read in size info */
-    my_fread (&inchar, 1, 1, fp);	/* read in size of cube data */
+    my_fread (reinterpret_cast<char *>(&inchar), 1, 1, fp);	/* read in size of cube data */
     size = inchar << 8;
-    my_fread (&inchar, 1, 1, fp);
+    my_fread (reinterpret_cast<char *>(&inchar), 1, 1, fp);
     size |= inchar;
 
-    if (0 >= (ret = my_fread (Buffer, 1, size, fp)))
+    if (0 >= (ret = my_fread (reinterpret_cast<char *>(Buffer), 1, size, fp)))
     {
 	fprintf (stderr, "Error reading display file offset %ld\n", ftell (fp));
 	return (-1);
