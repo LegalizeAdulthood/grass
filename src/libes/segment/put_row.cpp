@@ -1,9 +1,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
-#include <unistd.h>
 #include "segment.h"
-#include "gis.h"
+#include "segment_internal.h"
 
 /*	buf is CELL *   WRAT code	*/
 /*  
@@ -47,7 +46,7 @@ int segment_put_row (SEGMENT *SEG, void *buf,int row)
 	        index,n,col,row);
 	    return -1;
 	}
-	if((result = write (SEG->fd, buf, size)) != size)
+	if((result = segment_write (SEG->fd, buf, size)) != size)
 	{
 	    G_warning ("segment_put_row write error %s\n",strerror(errno));
 /*  	printf("segment_put_row result = %d. ncols: %d, scols %d, size: %d, col %d, row: %d,  SEG->fd: %d\n",result,ncols,scols,size,col,row, SEG->fd); */
@@ -59,7 +58,7 @@ int segment_put_row (SEGMENT *SEG, void *buf,int row)
 	/* pointer arithmetic (some compilers treat this as an error - SGI */
 	/* MIPSPro compiler for one). Since the read command is reading in */
 	/* "size" bytes, cast the buf variable to char * before incrementing */
-	buf = ((char *) buf) + size;
+	buf = static_cast<char *>(buf) + size;
     }
     if ((size = SEG->spill * SEG->len))
     {
@@ -70,7 +69,7 @@ int segment_put_row (SEGMENT *SEG, void *buf,int row)
 	        index,n,col,row);
 	    return -1;
 	}
-	if(write (SEG->fd, buf, size) != size)
+	if(segment_write (SEG->fd, buf, size) != size)
 	{
 	    G_warning ("segment_put_row final write error: %s\n",strerror(errno));
 	    return -1;

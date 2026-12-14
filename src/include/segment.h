@@ -1,18 +1,20 @@
 #ifndef GRASS_SEGMENT_H
 #define GRASS_SEGMENT_H
 
-#include "config.h"
+#include <config.h>
+
+#include <sys/types.h>
 
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
 
-#ifdef HAVE_SYS_TYPES_H
-#include <sys/types.h>
-#endif
-
 #ifndef SEEK_OFFSET
+#ifdef HAVE_IO_H
+#define SEEK_OFFSET _off_t
+#else
 #define SEEK_OFFSET off_t
+#endif
 #endif
 
 typedef struct
@@ -39,30 +41,36 @@ typedef struct
     SEEK_OFFSET offset;	/* offset of data past header */
 } SEGMENT ;
 
-#ifndef HAVE_LSEEK
-SEEK_OFFSET lseek();
-#endif
-
 #ifndef _GRASS_GIS_LIB
 #include "gis.h"
 #endif
 
-int segment_address ( SEGMENT *, int, int, int *, int *);
-int segment_flush ( SEGMENT *);
-int segment_format (int, int, int, int, int, int);
-int segment_format_nofill (int, int, int, int, int, int);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int segment_address(SEGMENT *segment, int row, int col, int *number, int *index);
+int segment_flush(SEGMENT *segment);
+/* Format, init, and setup set binary descriptor mode where supported. */
+int segment_format(int fd, int nrows, int ncols, int srows, int scols, int len);
+int segment_format_nofill(int fd, int nrows, int ncols, int srows, int scols, int len);
 /*  int segment_get( SEGMENT *,int *, int, int); */
-int segment_get( SEGMENT *,void *, int, int);
+int segment_get(SEGMENT *segment, void *buffer, int row, int col);
 /*  int segment_get_row (SEGMENT *, CELL *, int); */
-int segment_get_row (SEGMENT *, void *, int);
-int segment_init ( SEGMENT *, int, int);
-int segment_pagein (SEGMENT *,int);
-int segment_pageout ( SEGMENT *,int);
+int segment_get_row(SEGMENT *segment, void *buffer, int row);
+int segment_init(SEGMENT *segment, int fd, int nseg);
+int segment_pagein(SEGMENT *segment, int number);
+int segment_pageout(SEGMENT *segment, int slot);
 /*  int segment_put ( SEGMENT *,int *,int,int); */
-int segment_put ( SEGMENT *,void *,int,int);
+int segment_put(SEGMENT *segment, void *buffer, int row, int col);
 /*  int segment_put_row (SEGMENT *,CELL *,int); */
-int segment_put_row (SEGMENT *,void *,int);
-int segment_release (SEGMENT *);
-int segment_seek ( SEGMENT *, int, int);
-int segment_setup (SEGMENT *);
+int segment_put_row(SEGMENT *segment, void *buffer, int row);
+int segment_release(SEGMENT *segment);
+int segment_seek(SEGMENT *segment, int number, int index);
+int segment_setup(SEGMENT *segment);
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif

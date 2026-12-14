@@ -1,4 +1,3 @@
-#include <stdlib.h>
 #include "segment.h"
 
 /*!
@@ -21,9 +20,10 @@ int segment_release ( SEGMENT *SEG)
 	return -1;
 
     for (i = 0; i < SEG->nseg; i++)
-	free(SEG->scb[i].buf);
-    free(SEG->scb);
+	G_free(SEG->scb[i].buf);
+    G_free(SEG->scb);
 
+    SEG->scb = nullptr;
     SEG->open = 0;
 
     return 1;

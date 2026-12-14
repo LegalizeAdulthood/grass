@@ -26,7 +26,7 @@ int segment_get (SEGMENT *SEG,void *buf,int row,int col)
     int n;
     int index;
     int i;
-    register char *b, *p=buf;
+    char *b, *p = static_cast<char *>(buf);
 
     segment_address (SEG, row, col, &n, &index);
     if((i = segment_pagein (SEG, n)) < 0)

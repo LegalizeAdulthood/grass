@@ -1,10 +1,10 @@
 #include <stdio.h>
-#include <unistd.h>
 #include <string.h>
 #include <errno.h>
 #include "segment.h"
+#include "segment_internal.h"
 
-static int read_int(int,int *);
+static int read_int(int fd, int *value);
 
 /* fd must be open for read and write */
 
@@ -35,7 +35,7 @@ int segment_init (SEGMENT *SEG,int fd,int nseg)
     SEG->fd   = fd;
     SEG->nseg = nseg;
 
-    if (lseek (fd, 0L, 0) < 0)
+    if (!segment_set_binary(fd) || segment_file_seek(fd, 0, SEEK_SET) < 0)
     {
 	G_warning ("segment_init: %s\n",strerror(errno));
 	return -1;
@@ -56,7 +56,7 @@ static int read_int (int fd, int *n)
 {
     int bytes_read;
 
-    if((bytes_read = read (fd, n, sizeof(int))) == -1)
+    if((bytes_read = segment_read (fd, n, sizeof(int))) == -1)
         G_warning("read_int: %s\n",strerror(errno));
     bytes_read = (bytes_read == sizeof(int));
 

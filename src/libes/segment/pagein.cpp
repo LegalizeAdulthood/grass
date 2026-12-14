@@ -1,10 +1,10 @@
 #include <stdio.h>
-#include <unistd.h>
 #include <string.h>
 #include <errno.h>
 #include "segment.h"
+#include "segment_internal.h"
 
-static int segment_select(SEGMENT *,int);
+static int segment_select(SEGMENT *segment, int slot);
 
 int segment_pagein ( SEGMENT *SEG,int n)
 {
@@ -42,15 +42,17 @@ int segment_pagein ( SEGMENT *SEG,int n)
 	    return -1;
 
 /* read in the segment */
-    SEG->scb[cur].n = n;
+    if (segment_seek(SEG, n, 0) < 0)
+        return -1;
+    SEG->scb[cur].n = -1;
     SEG->scb[cur].dirty = 0;
-    segment_seek (SEG, SEG->scb[cur].n, 0);
-    if (read (SEG->fd, SEG->scb[cur].buf, SEG->size) != SEG->size)
+    if (segment_read(SEG->fd, SEG->scb[cur].buf, SEG->size) != SEG->size)
     {
 	G_warning ("segment_pagein: %s\n", strerror(errno));
 	return -1;
     }
 
+    SEG->scb[cur].n = n;
     return segment_select (SEG,cur);
 }
 
