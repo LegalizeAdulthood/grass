@@ -446,12 +446,12 @@ char *G_find_file2(char *element, char *name, char *mapset);
 char *G_find_vector(char *name, char *mapset);
 char *G_find_vector2(char *name, char *mapset);
 
-/* flate.c */
-int G_zlib_compress(unsigned char *, int, unsigned char *, int);
-int G_zlib_expand(unsigned char *, int, unsigned char *, int);
-int G_zlib_write(int, unsigned char *, int);
-int G_zlib_read(int, int, unsigned char *, int);
-int G_zlib_write_noCompress (int, unsigned char *, int);
+/* flate.cpp */
+int G_zlib_compress(unsigned char *src, int src_sz, unsigned char *dst, int dst_sz);
+int G_zlib_expand(unsigned char *src, int src_sz, unsigned char *dst, int dst_sz);
+int G_zlib_write(int fd, unsigned char *src, int nbytes);
+int G_zlib_read(int fd, int rbytes, unsigned char *dst, int nbytes);
+int G_zlib_write_noCompress(int fd, unsigned char *src, int nbytes);
 
 /* fork.c */
 int G_fork(void);
