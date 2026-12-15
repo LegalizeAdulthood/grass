@@ -34,6 +34,11 @@ if(GRASS_BUILD_XDRIVER)
     list(APPEND VCPKG_MANIFEST_FEATURES xdriver)
 endif()
 
+option(GRASS_BUILD_READLINE "Enable line editing in the map calculator" OFF)
+if(GRASS_BUILD_READLINE)
+    list(APPEND VCPKG_MANIFEST_FEATURES readline)
+endif()
+
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
 include(CTest)

@@ -73,6 +73,17 @@ target_compile_definitions(grass-r-mapcalc PRIVATE
     $<$<BOOL:${HAVE_SIGACTION}>:HAVE_SIGACTION>
     $<$<BOOL:${HAVE_DRAND48}>:HAVE_DRAND48>)
 target_link_libraries(grass-r-mapcalc PRIVATE grass-gis grass-btree grass-rowio)
+if(GRASS_BUILD_READLINE)
+    find_package(unofficial-readline-win32 CONFIG QUIET)
+    if(TARGET unofficial::readline-win32::readline)
+        target_link_libraries(grass-r-mapcalc PRIVATE unofficial::readline-win32::readline)
+    else()
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(Readline REQUIRED IMPORTED_TARGET readline)
+        target_link_libraries(grass-r-mapcalc PRIVATE PkgConfig::Readline)
+    endif()
+    target_compile_definitions(grass-r-mapcalc PRIVATE HAVE_READLINE_READLINE_H)
+endif()
 set_target_properties(grass-r-mapcalc PROPERTIES
     OUTPUT_NAME r.mapcalc
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")

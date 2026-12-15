@@ -26,6 +26,10 @@
       "description": "Build the legacy PNG workstation driver",
       "dependencies": [ "libpng" ]
     },
+    "readline": {
+      "description": "Enable line editing in the map calculator",
+      "dependencies": [ "readline" ]
+    },
     "win32": {
       "description": "Enable the Windows workstation configuration",
       "supports": "windows"

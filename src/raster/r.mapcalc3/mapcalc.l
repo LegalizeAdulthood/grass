@@ -1,4 +1,4 @@
-%option noyywrap nounistd never-interactive
+%option noyywrap nounistd always-interactive
 
 %{
 #include <stdlib.h>
@@ -60,13 +60,11 @@ static int get_input_stream(char *buf, int max_size)
 			return YY_NULL;
 		if (strlen(line_read) > max_size - 2)
 			G_fatal_error("input line too long");
+		if (*line_read)
+			add_history(line_read);
 		strcpy(buf, line_read);
 		strcat(buf, "\n");
 		free(line_read);
-
-		if (!*buf)
-			return YY_NULL;
-		add_history(buf);
 	}
 	else
 	{
