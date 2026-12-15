@@ -7,9 +7,11 @@
 #include "monitors.h"
 #include "open.h"
 #include "raster.h"
-#include "local_proto.h"
+#include <stdlib.h>
 
-int 
+[[noreturn]] static void usage(const char *program);
+
+int
 main (int argc, char *argv[])
 {
     int silent, override;
@@ -41,7 +43,7 @@ main (int argc, char *argv[])
     }
     if (argc > 2) usage (me);
 
-    G_gisinit(argv[0]) ;
+    G_gisinit(me);
     if (argc > 1)
         G_setenv_in_memory("MONITOR",argv[1]);
     monitor = G_getenv_optional("MONITOR");
@@ -81,8 +83,8 @@ main (int argc, char *argv[])
 	return 0;
 }
 
-int 
-usage (char *me)
+static void
+usage(const char *me)
 {
     fprintf(stderr,"Usage:  %s [-fv] [name]\n",me);
     exit(1);

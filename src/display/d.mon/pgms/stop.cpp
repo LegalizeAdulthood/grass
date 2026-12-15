@@ -1,15 +1,19 @@
 /* stop_mon - stop a running monitor */
 
 #include <stdio.h>
+#include <string.h>
 #include "raster.h"
 #include "gis.h"
 #include "monitors.h"
 #include "open.h"
-#include "local_proto.h"
+#include <stdlib.h>
+
+[[noreturn]] static void usage(const char *program);
+static int stop_mon(char *name, int forced);
 
 static char *me;
 
-int 
+int
 main (int argc, char *argv[])
 {
     int forced;
@@ -42,15 +46,15 @@ main (int argc, char *argv[])
 
     return 0;
 }
-int 
-usage (char *me)
+static void
+usage(const char *me)
 {
     fprintf(stderr,"Usage: %s [-f] monitor_name\n", me);
     exit(1);
 }
 
-int 
-stop_mon (char *name, int forced)
+static int
+stop_mon(char *name, int forced)
 {
     char *cur;
     int unset;
@@ -88,4 +92,3 @@ stop_mon (char *name, int forced)
 
     return 0;
 }
-

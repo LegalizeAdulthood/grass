@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include "gis.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
     char *name;
@@ -14,5 +14,5 @@ main (int argc, char *argv[])
 	fprintf (stdout,"No monitor currently selected for output\n");
     else
 	fprintf (stdout,"Currently selected monitor: %s\n",name);
-    exit(0);
+    return 0;
 }

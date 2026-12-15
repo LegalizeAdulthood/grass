@@ -1,0 +1,5 @@
+add_executable(grass-d-mon main.cpp ../process.cpp)
+target_include_directories(grass-d-mon PRIVATE ..)
+target_link_libraries(grass-d-mon PRIVATE grass-gis)
+set_target_properties(grass-d-mon PROPERTIES OUTPUT_NAME d.mon)
+target_folder(grass-d-mon "Display/Monitor")

@@ -873,8 +873,6 @@ R_close_driver(void)
 int
 R_release_driver(void)
 {
-    if (_rfd < 0 && _wfd < 0)
-        return 0;
     if (_rfd >= 0)
         close(_rfd);
     if (_wfd >= 0)

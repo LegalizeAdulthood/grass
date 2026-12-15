@@ -1,21 +1,24 @@
 #include "gis.h"
+#include "process.h"
+#include <string>
+#include <cstring>
 #include <stdlib.h>
 
-/* Changed for truecolor 24bit support by 
+/* Changed for truecolor 24bit support by
  * Roberto Flor/ITC-Irst, Trento, Italy
  * August 1999
  *
  * added new parameter "nlev" to specify number of colors per color channel
  * example; nlev=8 means 8bit for each R, G, B equal to 24bit truecolor
 */
- 
-int run(char *, char *);
+
+static int run(const char *helper, const char *name = nullptr,
+               const char *flag = nullptr);
 
 int main(int argc, char *argv[])
 {
     int error;
     int oops;
-    char *mon_name;
 
 	struct GModule *module;
     struct Option *start, *stop, *select, *unlock;
@@ -75,21 +78,22 @@ int main(int argc, char *argv[])
 	exit(1);
 
     if (unlock->answer)
-	run("release -f",unlock->answer);
+	run("release", unlock->answer, "-f");
 
     if (!select->answer && !no_auto_select->answer)
 	select->answer = start->answer;
 
     G_read_env();
-    mon_name = G_getenv_optional("MONITOR"); /* remember old monitor name */
+    const char *mon_name = G_getenv_optional("MONITOR");
+    const std::string previousMonitor = mon_name ? mon_name : ""; /* remember old monitor name */
 
     error = 0;
     if (status->answer)
-	error += run("status","");
+	error += run("status");
     else if (list->answer)
-	error += run("list","");
+	error += run("list");
     if (release->answer)
-	error += run("release","");
+	error += run("release");
     if (stop->answer)
 	error += run("stop",stop->answer);
     if (start->answer)
@@ -97,10 +101,10 @@ int main(int argc, char *argv[])
 	error += run("start",start->answer);
         if(error) /* needed procedure failed */
 	{
-            if(mon_name != NULL)
+            if (!previousMonitor.empty())
 	    {
 		/* restore the previous environ. */
-		G_setenv_in_memory("MONITOR", mon_name);
+		G_setenv_in_memory("MONITOR", previousMonitor.c_str());
 		/* write the name to the .gisrc file */
 		G_write_env();
 	    }
@@ -109,17 +113,17 @@ int main(int argc, char *argv[])
     if (select->answer)
     {
 	oops = run("select", select->answer); /* couldn't select */
-	if (oops && start->answer && strcmp (start->answer, select->answer) == 0) /* try once more */
+	if (oops && start->answer && std::strcmp(start->answer, select->answer) == 0) /* try once more */
 	{
 	    fprintf (stderr, "Problem selecting %s. Will try once more\n", select->answer);
 	    oops = run("select", select->answer); /* couldn't select */
 	}
         if(oops) /* needed procedure failed */
           {
-            if(mon_name != NULL)
+            if (!previousMonitor.empty())
               {
 		 /* restore the previous environ. */
-                 G_setenv_in_memory("MONITOR", mon_name);
+                 G_setenv_in_memory("MONITOR", previousMonitor.c_str());
                  /* write the name to the .gisrc file */
                  G_write_env();
 	       }
@@ -127,14 +131,13 @@ int main(int argc, char *argv[])
 	error += oops;
     }
     if (print->answer)
-	error += run("which","");
+	error += run("which");
     exit(error ? 1 : 0);
 }
 
-int run (char *pgm, char *name)
+static int run(const char *helper, const char *name, const char *flag)
 {
-    char command[1024];
-
-    sprintf (command, "%s/etc/mon.%s %s", G_gisbase(), pgm, name);
-    return system(command);
+    const std::string program = std::string(G_gisbase()) + "/etc/mon." + helper;
+    return flag ? run_monitor_program(program.c_str(), flag, name)
+                : run_monitor_program(program.c_str(), name);
 }

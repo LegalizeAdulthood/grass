@@ -7,10 +7,9 @@
 #include "gis.h"
 #include "monitors.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
-	struct MON_CAP *R_parse_monitorcap();
 	char command[1024];
 	char name[128];
 
@@ -27,11 +26,14 @@ main (int argc, char *argv[])
     */
 	G_unsetenv ("MONITOR");
 
-	if (R_parse_monitorcap(MON_NAME,argv[1]) == NULL)
+	struct MON_CAP *monitor = R_parse_monitorcap(MON_NAME, argv[1]);
+	if (!monitor)
 	{
 		fprintf(stderr,"No such monitor as '%s'\n",argv[1]);
 		exit(1);
 	}
+
+	G_free(monitor->name);
 
 	/* change the environment variable */
 	G_setenv_in_memory("MONITOR",argv[1]);
@@ -43,13 +45,16 @@ main (int argc, char *argv[])
 	/* Don't do anything else if connecting to the driver fails */
 	if (R_open_driver() != 0)
 	    exit(EXIT_FAILURE);
-	R_font ("romans");
+	char font[] = "romans";
+	R_font(font);
 
-	if (D_get_cur_wind(name) != 0)
-		D_new_window("full_screen",
-			     R_screen_top(), R_screen_bot(),
-			     R_screen_left(), R_screen_rite());
-	D_set_cur_wind("full_screen");
+    if (D_get_cur_wind(name) != 0)
+    {
+        char defaultFrame[] = "full_screen";
+        D_new_window(defaultFrame, R_screen_top(), R_screen_bot(),
+                     R_screen_left(), R_screen_rite());
+        D_set_cur_wind(defaultFrame);
+    }
 
 	R_close_driver();
 

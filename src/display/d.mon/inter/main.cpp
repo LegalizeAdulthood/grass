@@ -4,29 +4,32 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "gis.h"
+#include "process.h"
+#include <string>
 
-char *monitor, monitor_sv[50];
+static const char *monitor;
+static std::string previousMonitor;
 static void list_mon(void);
 static void status_mon(void);
 static void select_mon(void);
 static void start_mon(void);
 static void stop_mon(void);
 static void release_mon(void);
-static char *get_name(char *);
+static char *get_name(const char *action);
 static void hitreturn(void);
 static void get_monitor(void);
 
-int 
+int
 main (int argc, char *argv[])
 {
     char choice[100];
 
     G_gisinit(argv[0]);
     get_monitor();
-    if(monitor!=NULL)strcpy(monitor_sv, monitor);
+    if (monitor) previousMonitor = monitor;
     while (1)
     {
-	G_clear_screen();
+	run_monitor_program("clear");
 	fprintf (stderr, "                    MONITOR MENU\n");
 	fprintf (stderr, "\n\n");
 	fprintf (stderr, "Making sure that the graphics monitor is running\n");
@@ -65,55 +68,55 @@ main (int argc, char *argv[])
     }
 }
 
-static void 
+static void
 list_mon (void)
 {
     fprintf (stderr, "\nMonitors:\n\n");
-    system ("d.mon -l");
+    run_monitor_program("d.mon", "-l");
     hitreturn();
 }
 
-static void 
+static void
 status_mon (void)
 {
     fprintf (stderr, "\nMonitors:\n\n");
-    system ("d.mon -L");
+    run_monitor_program("d.mon", "-L");
     hitreturn();
 }
 
-static void 
+static void
 select_mon (void)
 {
-    char buf[128], *name;
+    char *name;
     while ((name = get_name("select")) != NULL)
     {
-	sprintf (buf, "d.mon select=%s", name);
-	system (buf);
+	std::string argument = std::string("select=") + name;
+	run_monitor_program("d.mon", argument.c_str());
 	hitreturn();
 	get_monitor();
 	if (monitor != NULL)
 	    break;
-        else 
+        else
            {
-              G_setenv_in_memory("MONITOR", monitor_sv);
+              G_setenv_in_memory("MONITOR", previousMonitor.c_str());
               G_write_env();
               /* restore old environment */
             }
     }
 }
 
-static void 
+static void
 start_mon (void)
 {
-    char buf[128], *name;
+    char *name;
     if ((name = get_name("start")) != NULL)
     {
-	sprintf (buf, "d.mon start=%s", name);
-	system (buf);
+	std::string argument = std::string("start=") + name;
+	run_monitor_program("d.mon", argument.c_str());
 	get_monitor();
-	if(monitor==NULL) 
+	if(monitor==NULL)
 	   {
-	     G_setenv_in_memory("MONITOR", monitor_sv);
+	     G_setenv_in_memory("MONITOR", previousMonitor.c_str());
 	     G_write_env();
 	     /* restore old environment */
            }
@@ -121,23 +124,23 @@ start_mon (void)
     }
 }
 
-static void 
+static void
 stop_mon (void)
 {
-    char buf[128], *name;
+    char *name;
     if ((name = get_name("stop")) != NULL)
     {
-	sprintf (buf, "d.mon stop=%s", name);
-	system (buf);
+	std::string argument = std::string("stop=") + name;
+	run_monitor_program("d.mon", argument.c_str());
 	get_monitor();
 	hitreturn();
     }
 }
 
-static void 
+static void
 release_mon (void)
 {
-    system("d.mon -r");
+    run_monitor_program("d.mon", "-r");
     hitreturn();
     get_monitor();
 }
@@ -145,7 +148,7 @@ release_mon (void)
 /* get_name - get name of monitor; returns NULL if none given */
 
 static char *
-get_name (char *action)
+get_name(const char *action)
 {
     static char name[100];
 
@@ -178,7 +181,7 @@ get_name (char *action)
     }
 }
 
-static void 
+static void
 hitreturn (void)
 {
     char buf[512];
@@ -187,7 +190,7 @@ hitreturn (void)
     G_gets(buf);
 }
 
-static void 
+static void
 get_monitor (void)
 {
     G_read_env();

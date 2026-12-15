@@ -1,0 +1,10 @@
+add_subdirectory(pgms)
+
+if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
+    include(CheckCXXSymbolExists)
+    check_cxx_symbol_exists(fork unistd.h HAVE_FORK)
+    if(HAVE_FORK)
+        add_subdirectory(cmd)
+        add_subdirectory(inter)
+    endif()
+endif()

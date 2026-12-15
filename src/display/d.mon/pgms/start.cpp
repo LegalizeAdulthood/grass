@@ -1,12 +1,12 @@
-/* 
+/*
  * $Id$
- * 
- * Changed for truecolor 24bit support by 
+ *
+ * Changed for truecolor 24bit support by
  * Roberto Flor/ITC-Irst, Trento, Italy
  * August 1999
  *
 */
-     
+
 
 
 /****************************************************************
@@ -29,22 +29,13 @@
 #include "config.h"
 #include <unistd.h>
 #include <stdio.h>
+#include <string.h>
 #include "raster.h"
 #include "monitors.h"
-#include "local_proto.h"
+
 #include "gis.h"
 
-#ifdef __W98__
-
-#include <process.h>
-
-#define execl(fullpath,path,name,bg,link,nul)			\
-do {								\
-	spawnl(_P_DETACH,fullpath,path,name,"-",link,nul);	\
-	return 0;						\
-} while (0)
-
-#endif /* __W98__ */
+static int start_mon(char *name);
 
 int main (int argc, char *argv[])
 {
@@ -57,16 +48,20 @@ int main (int argc, char *argv[])
 	return start_mon(argv[1]);
 }
 
-int start_mon (char *name)
+static int start_mon(char *name)
 {
 	struct MON_CAP *mon;
-	int pid;
 
 	if ((mon = R_parse_monitorcap(MON_NAME,name)) == NULL)
 		G_fatal_error("no such monitor '%s'", name);
 
-	if (*mon->tty != '\0' && strcmp(mon->tty,ttyname(0)) != 0)
-		G_fatal_error("Error:  must start %s from %s\n You are on %s",name,mon->where,ttyname(0));
+    if (*mon->tty != '\0')
+    {
+        const char *terminal = ttyname(STDIN_FILENO);
+        if (!terminal || strcmp(mon->tty, terminal) != 0)
+            G_fatal_error("Error:  must start %s from %s\n You are on %s",
+                          name, mon->where, terminal ? terminal : "(none)");
+    }
 
 	execl(	mon->path,
 		mon->path,
