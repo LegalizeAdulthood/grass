@@ -1,0 +1,10 @@
+#ifndef GRASS_G_VERSION_H
+#define GRASS_G_VERSION_H
+
+#define VERSION_NUMBER "@VERSION_NUMBER@"
+#define VERSION_DATE "@VERSION_DATE@"
+#define VERSION_UPDATE_PKG "@VERSION_UPDATE_PKG@"
+
+static constexpr char grass_copyright[] = R"license(@GRASS_COPYING@)license";
+
+#endif

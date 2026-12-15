@@ -14,12 +14,10 @@
 *****************************************************************************/
 
 #include <stdio.h>
-#include <string.h>
+#include <stdlib.h>
 #include "gis.h"
 
-#ifndef VERSION_UPDATE_PKG
-#define VERSION_UPDATE_PKG "0.1"
-#endif
+#include "version.h"
 
 int main(int argc, char *argv[])
 {
@@ -29,11 +27,13 @@ int main(int argc, char *argv[])
     G_gisinit(argv[0]);
 
     module = G_define_module();
-    module->description = "Displays version and copyright information.";
+    static char module_description[] = "Displays version and copyright information.";
+    module->description = module_description;
 
     copyright = G_define_flag();
     copyright->key = 'c';
-    copyright->description = "Print the copyright message as well";
+    static char copyright_description[] = "Print the copyright message as well";
+    copyright->description = copyright_description;
 
     if (argc > 1 && G_parser(argc, argv))
 	exit(1);
@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
     fprintf (stdout, "\n");
     
     if (copyright->answer)
-    	fputs (COPYING, stdout);
+        fputs(grass_copyright, stdout);
     
     return 0;
 }
