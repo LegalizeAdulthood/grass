@@ -45,7 +45,7 @@ int G_readsites (FILE *fdsite, int all, int verbose, int field,
     G_fatal_error(_("failed to guess format"));
   s = G_site_new_struct (map_type, dims, strs, dbls);
 
-  if(field >= dbls){
+  if(field < 0 || field >= dbls){
       G_fatal_error(_("decimal field %i not present in sites file"), field + 1);
   }
 
@@ -77,6 +77,7 @@ int G_readsites (FILE *fdsite, int all, int verbose, int field,
     }
   }
 
+  G_site_free_struct(s);
   fclose (fdsite);
   G_sleep_on_error (1);
   if (verbose)

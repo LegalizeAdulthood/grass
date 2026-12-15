@@ -1,3 +1,8 @@
+#ifndef GRASS_SITE_H
+#define GRASS_SITE_H
+
+#include "gis.h"
+
 /*-
  * $Log$
  * Revision 1.7  2000-10-09 01:57:03  eric
@@ -142,12 +147,16 @@ typedef struct {
 } SITE_XYZ;
 
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* Allocate 'num' SITE_XYZ structs. Returns NULL on failure */
-SITE_XYZ * G_alloc_site_xyz(size_t);
+SITE_XYZ * G_alloc_site_xyz(size_t num);
 
 
 /* Free the array of SITE_XYZ struct */
-void G_free_site_xyz(SITE_XYZ *);
+void G_free_site_xyz(SITE_XYZ *sites);
 
 
 /* G_readsites_xyz: Reads a sites file converting to a site struct of xyz
@@ -161,13 +170,19 @@ void G_free_site_xyz(SITE_XYZ *);
  * the array, that there aren't any more records.
  */
 int G_readsites_xyz( 
-	FILE * ,   /* The FILE stream to the sites file               */
-	int    ,     /* Attribute type: SITE_COL_DIM, etc...            */
-	int    ,    /* The field index (1 based) for the attribute     */
-	int    ,     /* Size of the array                               */
-	struct Cell_head *,    /* Respect region if not NULL */
+	FILE *stream,   /* The FILE stream to the sites file               */
+	int      type,     /* Attribute type: SITE_COL_DIM, etc...            */
+	int      field,    /* The field index (1 based) for the attribute     */
+	int      size,     /* Size of the array                               */
+	struct Cell_head *region,    /* Respect region if not NULL */
 	SITE_XYZ *xyz    /* The site array of size 'size'                   */
 	);
 
 #include "P_site.h"
 
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

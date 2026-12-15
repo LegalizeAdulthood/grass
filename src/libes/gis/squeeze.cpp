@@ -37,7 +37,7 @@
 
 char *G_squeeze (char *line)
 {
-    register char *f = line, *t = line;
+    char *f = line, *t = line;
     int l;
 
     /* skip over space at the beginning of the line. */

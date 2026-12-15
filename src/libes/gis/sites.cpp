@@ -389,17 +389,14 @@ int G__site_get ( FILE *ptr, Site *s, int fmt)
 
   buf = sbuf;
 
-  if ((buf = fgets (sbuf, 1024, ptr)) == (char *) NULL)
+  if (!G_getl(sbuf, sizeof(sbuf), ptr))
     return EOF;
 
-  while ((*buf == '#' || !isdigit(*buf)) && *buf != '-' && *buf != '+')
-    if ((buf = fgets (sbuf, 1024, ptr)) == (char *) NULL)
+  while ((*buf == '#' || !isdigit(static_cast<unsigned char>(*buf))) && *buf != '-' && *buf != '+')
+    if (!G_getl(sbuf, sizeof(sbuf), ptr))
       return EOF;
 
-  if (buf[strlen (buf) - 1] == '\n')
-    buf[strlen (buf) - 1] = (char) NULL;
-
-  if (sscanf (buf, "%[^|]|%[^|]|%*[^\n]", ebuf, nbuf) < 2)
+  if (sscanf (buf, "%127[^|]|%127[^|]|%*[^\n]", ebuf, nbuf) < 2)
   {
     fprintf (stderr, "ERROR: ebuf %s nbuf %s\n", ebuf, nbuf);
     return -2;
@@ -667,23 +664,20 @@ int G_site_describe ( FILE *ptr,
   *cat = -1;
   buf = sbuf;
 
-  if ((buf = fgets (sbuf, 1024, ptr)) == (char *) NULL)
+  if (!G_getl(sbuf, sizeof(sbuf), ptr))
   {
     rewind (ptr);
     return EOF;
   }
   /* skip over comment & header lines */	
-  while ((*buf == '#' || !isdigit(*buf)) && *buf != '-' && *buf != '+')
-    if ((buf = fgets (sbuf, 1024, ptr)) == (char *) NULL)
+  while ((*buf == '#' || !isdigit(static_cast<unsigned char>(*buf))) && *buf != '-' && *buf != '+')
+    if (!G_getl(sbuf, sizeof(sbuf), ptr))
     {
       rewind (ptr);
       return EOF;
     }
 
-  if (buf[strlen (buf) - 1] == '\n')
-    buf[strlen (buf) - 1] = '\0' ;
-
-  if ((err = sscanf (buf, "%[^|]|%[^|]|%*[^\n]", ebuf, nbuf)) < 2)
+  if ((err = sscanf (buf, "%127[^|]|%127[^|]|%*[^\n]", ebuf, nbuf)) < 2)
   {
     fprintf (stderr, "ERROR: ebuf %s nbuf %s\n", ebuf, nbuf);
     rewind (ptr);
@@ -880,7 +874,6 @@ int G_site_get_head (FILE *ptr, Site_head *head)
  */
 {
   char sbuf[MAX_SITE_LEN], *buf;
-  int len;
 
   if (ftell (ptr) != 0L)
   {
@@ -898,17 +891,14 @@ int G_site_get_head (FILE *ptr, Site_head *head)
 
   buf = sbuf;
 
-  if ((buf = fgets (sbuf, 1024, ptr)) == (char *) NULL)
+  if (!G_getl(sbuf, sizeof(sbuf), ptr))
   {
     rewind (ptr);
     return EOF;
   }
   /* assume header lines are always first records. allow for comments */
-  while ((*buf == '#' || !isdigit(*buf)) && *buf != '-' && *buf != '+')
+  while ((*buf == '#' || !isdigit(static_cast<unsigned char>(*buf))) && *buf != '-' && *buf != '+')
   {
-    len=strlen(buf);
-    if (buf[len-1]=='\n')
-         buf[len-1]='\0';
     if (!strncmp(buf,"name|",5))
     {
        buf+=5;
@@ -945,11 +935,12 @@ int G_site_get_head (FILE *ptr, Site_head *head)
     }
     /* else is it a comment or some invalid header (not a decimal digit) */
 
-    if ((buf = fgets (sbuf, 1024, ptr)) == (char *) NULL)
+    if (!G_getl(sbuf, sizeof(sbuf), ptr))
     {
       rewind (ptr);
       return EOF;
     }
+    buf = sbuf;
   }
 
   rewind (ptr);
@@ -988,7 +979,6 @@ double e_ing;
  *  \return double
  */
 
-double G_adjust_easting();
 
   e_ing = G_adjust_easting (site->east, region);
   if (e_ing >= region->west &&
@@ -1039,8 +1029,10 @@ int cleanse_string (char *buf)
       }
       p = buf;
       stop = G_index (p + 1, DQUOTE);
-      while (*(stop - 1) == BSLASH)
+      while (stop && *(stop - 1) == BSLASH)
 	stop = G_index (++stop, DQUOTE);
+      if (!stop)
+        return -1;
     }
   }
   /* remove backslashes between buf and stop */
@@ -1333,10 +1325,10 @@ int G_get_site ( FILE *fd, double *east,double *north, char **desc)
 	desc_ptr = NULL;
     }
     *temp = 0;
-    while (fgets (buf, sizeof buf, fd))
+    while (G_getl(buf, sizeof(buf), fd))
     {
-	if (sscanf (buf, "point|%[^|]|%[^|]|%[^\n]", ebuf, nbuf, temp) >= 2
-	||  sscanf (buf, "%[^|]|%[^|]|%[^\n]", ebuf, nbuf, temp) >= 2)
+	if (sscanf (buf, "point|%127[^|]|%127[^|]|%399[^\n]", ebuf, nbuf, temp) >= 2
+	||  sscanf (buf, "%127[^|]|%127[^|]|%399[^\n]", ebuf, nbuf, temp) >= 2)
 	{
 	    if (G_scan_northing (nbuf, north, G_projection())
 	    &&  G_scan_easting (ebuf, east, G_projection()))
@@ -1389,7 +1381,8 @@ char *G_site_format (Site *s, char *fs, int id)
 {
   char ebuf[MAX_SITE_STRING], nbuf[MAX_SITE_STRING];
   char xbuf[MAX_SITE_STRING];
-  char *nfs, *buf;
+  const char *nfs;
+  char *buf;
   int fmt, i, j, k;
 
   buf=(char *)G_malloc(MAX_SITE_LEN*sizeof(char));
@@ -1473,6 +1466,3 @@ char *G_site_format (Site *s, char *fs, int id)
   }
   return buf;
 }
-
-
-

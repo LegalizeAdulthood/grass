@@ -16,11 +16,11 @@
 
 #define REQ_KEYS 8
 
-static int get_bool();
-static int read_old_format();
-static void pr_winerr ();
-static void edge_sort();
-static int compare_wind();
+static int get_bool(char *str);
+static int read_old_format(struct G_3dview *view, FILE *stream);
+static void pr_winerr(int visibility, char *view_name);
+static void edge_sort(float sides[4]);
+static int compare_wind(struct Cell_head *saved, struct Cell_head *current);
 
 static int vers_major = 4;
 static int vers_minor = 1;
@@ -635,6 +635,3 @@ FILE *fp)
 }
 
 /*********************************************************************/
-
-
-

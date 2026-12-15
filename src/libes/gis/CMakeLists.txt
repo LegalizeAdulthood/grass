@@ -144,7 +144,29 @@ add_library(grass-gis STATIC
     radii.cpp
     rhumbline.cpp
     short_way.cpp
-    strings.cpp)
+    strings.cpp
+    ask_cell.cpp
+    ask_vctrs.cpp
+    cellstats_eq.cpp
+    chop.cpp
+    clicker.cpp
+    commas.cpp
+    endian.cpp
+    fpreclass.cpp
+    G_dump.cpp
+    histo_eq.cpp
+    mapcase.cpp
+    myname.cpp
+    percent.cpp
+    put_title.cpp
+    readsites.cpp
+    readsites_xyz.cpp
+    sites.cpp
+    sites_title.cpp
+    squeeze.cpp
+    token.cpp
+    unctrl.cpp
+    view.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")

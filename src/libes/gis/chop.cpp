@@ -10,6 +10,7 @@
  *
  */
 
+#include "gis.h"
 #include <ctype.h>
 
 
@@ -25,7 +26,7 @@
 
 char *G_chop (char *line)
 {
-    register char *f = line, *t = line;
+    char *f = line, *t = line;
 
     while (isspace (*f))  	/* go to first non white-space char */
         f++;

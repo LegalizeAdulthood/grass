@@ -15,5 +15,5 @@ FILE * G_sites_open_new(char *name);
 char * G_find_sites(char *name, char *mapset);
 char * G_find_sites2(char *name, char *mapset);
 char * G_ask_sites_new(char *prompt, char *name);
-int G__site_get ( FILE *, Site *, int);
-int G__site_put ( FILE *, Site *, int);
+int G__site_get(FILE *stream, Site *site, int projection);
+int G__site_put(FILE *stream, Site *site, int projection);

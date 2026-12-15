@@ -132,7 +132,7 @@ int G_readsites_xyz(
 			if (dims == 0) {
 				G_fatal_error(_("No n-dims in site_list"));
 			}
-			else if (index >= dims) {
+			else if (index < 0 || index >= dims) {
 				G_fatal_error(_("Dimension index out of range"));
 			}
 			break;
@@ -140,7 +140,7 @@ int G_readsites_xyz(
 			if (dbls == 0) {
 				G_fatal_error(_("No double attributes in site_list"));
 			}
-			else if (index >= dbls) {
+			else if (index < 0 || index >= dbls) {
 				G_fatal_error(_("Double attribute index out of range"));
 			}
 			break;
@@ -148,7 +148,7 @@ int G_readsites_xyz(
 			if (strs == 0) {
 				G_fatal_error(_("No string attributes in site_list"));
 			}
-			else if (index >= strs) {
+			else if (index < 0 || index >= strs) {
 				G_fatal_error(_("String attribute index out of range"));
 			}
 			break;
@@ -216,5 +216,3 @@ int G_readsites_xyz(
 
 	return i;
 }
-
-

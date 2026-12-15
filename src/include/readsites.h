@@ -1,6 +1,8 @@
+#ifndef GRASS_READSITES_H
+#define GRASS_READSITES_H
+
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
 #include <math.h>
 #include "gis.h"
@@ -15,4 +17,12 @@ struct zstruct
 typedef struct zstruct Z;
   
 /*--------------------functions */
-int G_readsites(FILE *,int,int,int,struct Cell_head *,Z**);
+#ifdef __cplusplus
+extern "C" {
+#endif
+int G_readsites(FILE *stream, int all, int verbose, int field, struct Cell_head *region, Z **sites);
+#ifdef __cplusplus
+}
+#endif
+
+#endif

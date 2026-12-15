@@ -11,9 +11,7 @@
 #include "site.h"
 
 char *
-G_get_sites_title (name, mapset)
-    char *name;
-    char *mapset;
+G_get_sites_title (char *name, char *mapset)
 {
     FILE *fd;
     int stat;

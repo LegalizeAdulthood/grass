@@ -104,17 +104,17 @@ char *G_ask_in_mapset_ext(const char *prompt, char *name, char *element, const c
 int G_set_ask_return_msg(const char *message);
 char *G_get_ask_return_msg(void);
 
-/* ask_cell.c */
-char *G_ask_cell_new(char *, char *);
-char *G_ask_cell_old(char *, char *);
-char *G_ask_cell_in_mapset(char *, char *);
-char *G_ask_cell_any(char *, char *);
+/* ask_cell.cpp */
+char *G_ask_cell_new(char *prompt, char *name);
+char *G_ask_cell_old(char *prompt, char *name);
+char *G_ask_cell_in_mapset(char *prompt, char *name);
+char *G_ask_cell_any(char *prompt, char *name);
 
-/* ask_vctrs.c */
-char *G_ask_vector_new(char *, char *);
-char *G_ask_vector_old(char *, char *);
-char *G_ask_vector_any(char *, char *);
-char *G_ask_vector_in_mapset(char *, char *);
+/* ask_vctrs.cpp */
+char *G_ask_vector_new(char *prompt, char *name);
+char *G_ask_vector_old(char *prompt, char *name);
+char *G_ask_vector_any(char *prompt, char *name);
+char *G_ask_vector_in_mapset(char *prompt, char *name);
 
 /* auto_mask.cpp */
 int G__check_for_auto_masking(void);
@@ -193,14 +193,18 @@ int G_next_cell_stat(CELL *category, long *count, struct Cell_stats *stats);
 int G_get_stats_for_null_value(long *count, struct Cell_stats *stats);
 int G_free_cell_stats(struct Cell_stats *stats);
 
-/* cellstats_eq.c */
-int G_cell_stats_histo_eq(struct Cell_stats *, CELL, CELL, CELL, CELL, int,
-    void (*)());
+/* cellstats_eq.cpp */
+int G_cell_stats_histo_eq(struct Cell_stats *stats, CELL old_min, CELL old_max,
+    CELL new_min, CELL new_max, int use_zero,
+    void (*func)(CELL low, CELL high, CELL value));
+
+/* chop.cpp */
+char *G_chop(char *line);
 
 /* clear_scrn.c */
 int G_clear_screen(void);
 
-/* clicker.c */
+/* clicker.cpp */
 int G_clicker (void);
 
 /* closecell.cpp */
@@ -364,9 +368,9 @@ int G_add_wave_colors(struct Colors *colors, CELL min, CELL max);
 int G_write_colors(char *name, char *mapset, struct Colors *colors);
 int G__write_colors(FILE *fd, struct Colors *colors);
 
-/* commas.c */
-int G_insert_commas(char *);
-int G_remove_commas(char *);
+/* commas.cpp */
+int G_insert_commas(char *buf);
+int G_remove_commas(char *buf);
 
 /* copy.cpp */
 int G_copy(void *destination, void *source, int count);
@@ -407,6 +411,9 @@ int G_done_msg(char *);
 /* eigen_tools.c */
 int G_tqli(double [], double [], int, double **);
 void G_tred2(double **, int, double [], double []);
+
+/* endian.cpp */
+int G_is_little_endian(void);
 
 /* env.cpp */
 char *G_getenv(const char *name);
@@ -460,33 +467,34 @@ int G__check_format(int fd);
 int G__read_row_ptrs(int fd);
 int G__write_row_ptrs(int fd);
 
-/* fpreclass.c */
-void G_fpreclass_clear(struct FPReclass *);
-void G_fpreclass_reset(struct FPReclass *);
-int G_fpreclass_init(struct FPReclass *);
-void G_fpreclass_set_domain(struct FPReclass *, DCELL, DCELL);
-void G_fpreclass_set_range(struct FPReclass *, DCELL, DCELL);
-int G_fpreclass_get_limits(struct FPReclass *, DCELL *, DCELL *, DCELL *,
-    DCELL *);
-int G_fpreclass_nof_rules(struct FPReclass *);
-void G_fpreclass_get_ith_rule(struct FPReclass *, int, DCELL *, DCELL *,
-    DCELL *, DCELL *);
-void G_fpreclass_set_neg_infinite_rule(struct FPReclass *, DCELL, DCELL);
-int G_fpreclass_get_neg_infinite_rule(struct FPReclass *, DCELL *, DCELL *);
-void G_fpreclass_set_pos_infinite_rule(struct FPReclass *, DCELL, DCELL);
-int G_fpreclass_get_pos_infinite_rule(struct FPReclass *, DCELL *, DCELL *);
-void G_fpreclass_add_rule(struct FPReclass *, DCELL, DCELL, DCELL, DCELL);
-void G_fpreclass_reverse_rule_order(struct FPReclass *);
-DCELL G_fpreclass_get_cell_value(struct FPReclass *, DCELL);
-void G_fpreclass_perform_di(struct FPReclass *, DCELL *, CELL *, int);
-void G_fpreclass_perform_df(struct FPReclass *, DCELL *, FCELL *, int);
-void G_fpreclass_perform_dd(struct FPReclass *, DCELL *, DCELL *, int);
-void G_fpreclass_perform_fi(struct FPReclass *, FCELL *, CELL *, int);
-void G_fpreclass_perform_ff(struct FPReclass *, FCELL *, FCELL *, int);
-void G_fpreclass_perform_fd(struct FPReclass *, FCELL *, DCELL *, int);
-void G_fpreclass_perform_ii(struct FPReclass *, CELL *, CELL *, int);
-void G_fpreclass_perform_if(struct FPReclass *, CELL *, FCELL *, int);
-void G_fpreclass_perform_id(struct FPReclass *, CELL *, DCELL *, int);
+/* fpreclass.cpp */
+void G_fpreclass_clear(struct FPReclass *r);
+void G_fpreclass_reset(struct FPReclass *r);
+int G_fpreclass_init(struct FPReclass *r);
+void G_fpreclass_set_domain(struct FPReclass *r, DCELL dLow, DCELL dHigh);
+void G_fpreclass_set_range(struct FPReclass *r, DCELL low, DCELL high);
+int G_fpreclass_get_limits(struct FPReclass *r, DCELL *dMin, DCELL *dMax, DCELL *rMin,
+    DCELL *rMax);
+int G_fpreclass_nof_rules(struct FPReclass *r);
+void G_fpreclass_get_ith_rule(struct FPReclass *r, int i, DCELL *dLow, DCELL *dHigh,
+    DCELL *rLow, DCELL *rHigh);
+void G_fpreclass_set_neg_infinite_rule(struct FPReclass *r, DCELL dLeft, DCELL c);
+int G_fpreclass_get_neg_infinite_rule(struct FPReclass *r, DCELL *dLeft, DCELL *c);
+void G_fpreclass_set_pos_infinite_rule(struct FPReclass *r, DCELL dRight, DCELL c);
+int G_fpreclass_get_pos_infinite_rule(struct FPReclass *r, DCELL *dRight, DCELL *c);
+void G_fpreclass_add_rule(struct FPReclass *r, DCELL dLow, DCELL dHigh, DCELL rLow,
+    DCELL rHigh);
+void G_fpreclass_reverse_rule_order(struct FPReclass *r);
+DCELL G_fpreclass_get_cell_value(struct FPReclass *r, DCELL cellVal);
+void G_fpreclass_perform_di(struct FPReclass *r, DCELL *dcell, CELL *cell, int n);
+void G_fpreclass_perform_df(struct FPReclass *r, DCELL *dcell, FCELL *cell, int n);
+void G_fpreclass_perform_dd(struct FPReclass *r, DCELL *dcell, DCELL *cell, int n);
+void G_fpreclass_perform_fi(struct FPReclass *r, FCELL *fcell, CELL *cell, int n);
+void G_fpreclass_perform_ff(struct FPReclass *r, FCELL *fcell, FCELL *cell, int n);
+void G_fpreclass_perform_fd(struct FPReclass *r, FCELL *fcell, DCELL *cell, int n);
+void G_fpreclass_perform_ii(struct FPReclass *r, CELL *icell, CELL *cell, int n);
+void G_fpreclass_perform_if(struct FPReclass *r, CELL *icell, FCELL *cell, int n);
+void G_fpreclass_perform_id(struct FPReclass *r, CELL *icell, DCELL *cell, int n);
 
 /* geodesic.cpp */
 int G_begin_geodesic_equation(double lon1, double lat1, double lon2, double lat2);
@@ -498,6 +506,9 @@ int G_set_geodesic_distance_lat1(double lat1);
 int G_set_geodesic_distance_lat2(double lat2);
 double G_geodesic_distance_lon_to_lon(double lon1, double lon2);
 double G_geodesic_distance(double lon1, double lat1, double lon2, double lat2);
+
+/* G_dump.cpp */
+int G_dump(int fd);
 
 /* get_cellhd.cpp */
 int G_get_cellhd(char *name, char *mapset, struct Cell_head *cellhd);
@@ -578,8 +589,8 @@ double G_ellipsoid_grid_dist(double, double, double, double, double, double);
 double G_ellipsoid_grid_dist(double, double, double, double, double, double);
 #endif
 
-/* histo_eq.c */
-int G_histogram_eq(struct Histogram *, unsigned char **, CELL *, CELL *);
+/* histo_eq.cpp */
+int G_histogram_eq(struct Histogram *histo, unsigned char **map, CELL *min, CELL *max);
 
 /* histogram.cpp */
 int G_init_histogram(struct Histogram *histogram);
@@ -714,9 +725,9 @@ int G_make_colors(char *, char *, struct Colors *);
 int G_make_location(char *, struct Cell_head *, struct Key_Value *, struct Key_Value *, FILE *);
 int G_compare_projections( struct Key_Value *, struct Key_Value *, struct Key_Value *, struct Key_Value *);
 
-/* mapcase.c */
-char *G_tolcase(char *);
-char *G_toucase(char *);
+/* mapcase.cpp */
+char *G_tolcase(char *string);
+char *G_toucase(char *string);
 
 /* mapset.cpp */
 char *G_mapset(void);
@@ -739,7 +750,7 @@ int G__mask_info(char *name, char *mapset);
 /* maskfd.cpp */
 int G_maskfd(void);
 
-/* myname.c */
+/* myname.cpp */
 char *G_myname(void);
 
 /* named_colr.cpp */
@@ -820,8 +831,8 @@ int G_usage_html(void);
 void print_escaped_for_xml(FILE *stream, const char *text);
 char *G_recreate_command(void);
 
-/* percent.c */
-int G_percent(int, int, int);
+/* percent.cpp */
+int G_percent(int n, int d, int s);
 
 /* plot.cpp */
 int G_setup_plot(double top, double bottom, double left, double right,
@@ -878,8 +889,8 @@ int G__write_data_compressed(int fd, int row, int n);
 int G__open_null_write(int fd);
 int G__write_null_bits(int null_fd, unsigned char *flags, int row, int cols, int fd);
 
-/* put_title.c */
-int G_put_cell_title(char *, char *);
+/* put_title.cpp */
+int G_put_cell_title(char *name, char *title);
 
 /* put_window.cpp */
 int G_put_window(struct Cell_head *window);
@@ -1001,22 +1012,22 @@ int G_shortest_way(double *east1, double *east2);
 long sleep_ltp( double);
 int time_ltp( double *);
 
-/* sites.c */
+/* sites.cpp */
 int cleanse_string(char *);
 char *next_att(char *);
-char *G_ask_sites_old(char *, char *);
-char *G_ask_sites_any(char *, char *);
-char *G_ask_sites_in_mapset(char *, char *);
-FILE *G_fopen_sites_old(char *, char *);
-FILE *G_fopen_sites_new(char *);
-int G_get_site(FILE *, double *, double *, char **);
-int G_put_site(FILE *, double, double, char *);
+char *G_ask_sites_old(char *prompt, char *name);
+char *G_ask_sites_any(char *prompt, char *name);
+char *G_ask_sites_in_mapset(char *prompt, char *name);
+FILE *G_fopen_sites_old(char *name, char *mapset);
+FILE *G_fopen_sites_new(char *name);
+int G_get_site(FILE *fd, double *east, double *north, char **desc);
+int G_put_site(FILE *fd, double east, double north, char *desc);
 
-/* sites_title.c */
-char *G_get_sites_title(char *, char *);
+/* sites_title.cpp */
+char *G_get_sites_title(char *name, char *mapset);
 
-/* squeeze.c */
-char *G_squeeze(char *);
+/* squeeze.cpp */
+char *G_squeeze(char *line);
 
 /* store.cpp */
 char *G_store(const char *text);
@@ -1079,16 +1090,16 @@ int G_remove_raster_timestamp(char *name);
 int G_remove_vector_timestamp(char *name);
 int G_remove_grid3_timestamp(char *name);
 
-/* token.c */
-char **G_tokenize(char *, char *);
-int G_number_of_tokens(char **);
-int G_free_tokens(char **);
+/* token.cpp */
+char **G_tokenize(char *buf, char *delim);
+int G_number_of_tokens(char **tokens);
+int G_free_tokens(char **tokens);
 
 /* trim_dec.cpp */
 int G_trim_decimal(char *buffer);
 
-/* unctrl.c */
-char *G_unctrl(int);
+/* unctrl.cpp */
+char *G_unctrl(int character);
 
 /* unix_socks.c */
 #ifndef SWIGGING
@@ -1100,11 +1111,11 @@ int G_sock_accept(int);
 int G_sock_connect(char *);
 #endif
 
-/* view.c */
-int G_3dview_warning(int);
-int G_get_3dview_defaults(struct G_3dview *, struct Cell_head *);
-int G_put_3dview(char *, char *, struct G_3dview *, struct Cell_head *);
-int G_get_3dview(char *, char *, struct G_3dview *);
+/* view.cpp */
+int G_3dview_warning(int b);
+int G_get_3dview_defaults(struct G_3dview *v, struct Cell_head *w);
+int G_put_3dview(char *fname, char *mapset, struct G_3dview *View, struct Cell_head *Win);
+int G_get_3dview(char *fname, char *mapset, struct G_3dview *View);
 
 /* whoami.cpp */
 char *G_whoami(void);

@@ -3,8 +3,8 @@
  * Map uppercase A-Z to lower case a-z
  *
  */
-static int toupper(char);
-static int tolower(char);
+static int ascii_to_upper(char);
+static int ascii_to_lower(char);
 
 
 /*!
@@ -19,18 +19,17 @@ static int tolower(char);
  */
 
 char *
-G_tolcase (string)
-    char *string;
+G_tolcase (char *string)
 {
-    register char *p;
+    char *p;
 
     for (p = string; *p; p++)
-	*p = tolower (*p);
+	*p = ascii_to_lower (*p);
 
     return (string);
 }
 
-static int tolower(char c)
+static int ascii_to_lower(char c)
 {
     if (c >= 'A' && c <= 'Z')
 	c -= 'A' - 'a';
@@ -54,18 +53,17 @@ static int tolower(char c)
  */
 
 char *
-G_toucase (string)
-    char *string;
+G_toucase (char *string)
 {
-    register char *p;
+    char *p;
 
     for (p = string; *p; p++)
-	*p = toupper (*p);
+	*p = ascii_to_upper (*p);
 
     return (string);
 }
 
-static int toupper(char c)
+static int ascii_to_upper(char c)
 {
     if (c >= 'a' && c <= 'z')
 	c += 'A' - 'a';

@@ -14,9 +14,9 @@
  */
 
 char *
-G_unctrl(c)
-    unsigned char c;
+G_unctrl (int character)
 {
+    const unsigned char c = static_cast<unsigned char>(character);
     static char buf[20];
 
     if (c < ' ')
