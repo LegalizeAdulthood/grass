@@ -36,7 +36,7 @@ extern "C" {
 /* brent.cpp */
 double brent_iterate(double (*function)(double x), double lower, double upper,
                      int maxIterations);
-/* fft.c */
+/* fft.cpp */
 int fft(int sign, double *data[2], int size, int cols, int rows);
 /* gauss.cpp */
 float gauss(int seed);
@@ -45,7 +45,7 @@ long max_pow2(long n);
 long min_pow2(long n);
 /* rand1.cpp */
 float rand1(int seed);
-/* del2g.c */
+/* del2g.cpp */
 int del2g(double *image[2], int size, double width);
 /* getg.cpp */
 int getg(double width, double *filter[2], int size);

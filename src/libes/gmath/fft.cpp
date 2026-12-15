@@ -1,21 +1,10 @@
 /***** Fast Fourier Transformation of Two Dimensional Satellite Data *****/
 
-#include "config.h"
+#include <fftw3.h>
 
-#if defined(HAVE_FFTW_H) || defined(HAVE_DFFTW_H)
-
-#ifdef HAVE_FFTW_H
-#include <fftw.h>
-#endif
-#ifdef HAVE_DFFTW_H
-#include <dfftw.h>
-#endif
-
-#include <stdlib.h>
-#include <stdio.h>
-#include <math.h>
+#include <cmath>
+#include <cstddef>
 #include "gmath.h"
-#include "gis.h"
 
 /*****************************************************************************
  *                                                                           *
@@ -35,42 +24,40 @@
  *                                                                           *
  *****************************************************************************/
 
-int fft(int i_sign, double *DATA[2], int NN, int dimc, int dimr)
+int fft(int i_sign, double *data[2], int size, int dimc, int dimr)
 {
-	fftwnd_plan plan;
-	fftw_complex *data;
-	double norm;
-	int i;
+    if (size <= 0 || dimc <= 0 || dimr <= 0 ||
+        size % dimr != 0 || size / dimr != dimc)
+        return -1;
 
-	norm = 1.0 / sqrt(NN);
+    fftw_complex *values = fftw_alloc_complex(static_cast<std::size_t>(size));
+    if (!values)
+        return -1;
 
-	data = (fftw_complex *) G_malloc(NN * sizeof(fftw_complex));
+    const int direction = i_sign < 0 ? FFTW_FORWARD : FFTW_BACKWARD;
+    fftw_plan plan = fftw_plan_dft_2d(dimc, dimr, values, values,
+                                     direction, FFTW_ESTIMATE);
+    if (!plan)
+    {
+        fftw_free(values);
+        return -1;
+    }
 
-	for (i = 0; i < NN; i++)
-	{
-		data[i].re = DATA[0][i];
-		data[i].im = DATA[1][i];
-	}
+    for (int i = 0; i < size; ++i)
+    {
+        values[i][0] = data[0][i];
+        values[i][1] = data[1][i];
+    }
 
-	plan = fftw2d_create_plan(
-		dimc, dimr,
-		(i_sign < 0) ? FFTW_FORWARD : FFTW_BACKWARD,
-		FFTW_ESTIMATE | FFTW_IN_PLACE);
+    fftw_execute(plan);
+    fftw_destroy_plan(plan);
 
-	fftwnd_one(plan, data, data);
-
-	fftwnd_destroy_plan(plan);
-
-	for (i = 0; i < NN; i++)
-	{
-		DATA[0][i] = data[i].re * norm;
-		DATA[1][i] = data[i].im * norm;
-	}
-
-	G_free(data);
-
-	return 0;
+    const double norm = 1.0 / std::sqrt(size);
+    for (int i = 0; i < size; ++i)
+    {
+        data[0][i] = values[i][0] * norm;
+        data[1][i] = values[i][1] * norm;
+    }
+    fftw_free(values);
+    return 0;
 }
-
-#endif
-

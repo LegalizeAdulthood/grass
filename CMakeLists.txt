@@ -14,6 +14,11 @@ if(GRASS_BUILD_ODBC)
     list(APPEND VCPKG_MANIFEST_FEATURES odbc)
 endif()
 
+option(GRASS_BUILD_FFTW "Build Fourier transform support" OFF)
+if(GRASS_BUILD_FFTW)
+    list(APPEND VCPKG_MANIFEST_FEATURES fftw)
+endif()
+
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
 include(CTest)

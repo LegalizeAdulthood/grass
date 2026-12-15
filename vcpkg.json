@@ -8,6 +8,10 @@
     "zlib"
   ],
   "features": {
+    "fftw": {
+      "description": "Build Fourier transform support",
+      "dependencies": [ "fftw3" ]
+    },
     "odbc": {
       "description": "Build the ODBC database driver",
       "dependencies": [
