@@ -23,10 +23,7 @@ May 20, 1993
 
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
+#include <fstream>
 #include "gis.h"
 #include "site.h"
 #include "local_proto.h"
@@ -48,7 +45,6 @@ int main (int argc, char *argv[])
     int zero_one;
     int dims, strs, dbls;
     int said_it;
-    int temp_fd;
     char *temp_name;
     int rows, cols, row;
     int num_index, str_index, rec_count, region_check;
@@ -104,21 +100,21 @@ int main (int argc, char *argv[])
     field->required = NO;
     field->description = "Attribute field type to use for operation";
     field->options ="dim,decimal,cat";
-    field->answer = "decimal";
+    field->answer = G_store("decimal");
 
     findex = G_define_option();
     findex->key = "findex";
     findex->type = TYPE_INTEGER;
     findex->required = NO;
     findex->description = "Attribute field number to use for operation";
-    findex->answer = "1";
+    findex->answer = G_store("1");
  
     sindex = G_define_option();
     sindex->key = "string";
     sindex->type = TYPE_INTEGER;
     sindex->required = NO;
     sindex->description = "String attribute number to use for description";
-    sindex->answer = "1";
+    sindex->answer = G_store("1");
 
     verbose = G_define_flag() ;
     verbose->key         = 'q' ;
@@ -136,7 +132,7 @@ int main (int argc, char *argv[])
     name = input->answer;
     layer = output->answer;
     if (given_title->answer)
-        sprintf (title_buf, "%s", given_title->answer);
+        snprintf (title_buf, sizeof(title_buf), "%s", given_title->answer);
 
     if (size->answer)
     {
@@ -192,7 +188,7 @@ int main (int argc, char *argv[])
         fprintf (stdout, "Finding and opening site list...\n");
     }
 
-    mapset = G_find_sites(name, "");
+    mapset = G_find_sites(name, nullptr);
     if (!mapset)
     {
 	G_fatal_error ("%s: site list <%s> not found.\n",
@@ -244,7 +240,7 @@ int main (int argc, char *argv[])
         break;
     }
     
-    if (str_index > strs) {
+    if (strs > 0 && str_index >= strs) {
         G_warning("String attribute index out of range, resetting to default.");
         str_index = 0;
     }
@@ -259,8 +255,8 @@ int main (int argc, char *argv[])
     
     s = G_site_new_struct (real_map_type, dims, strs, dbls); 
     temp_name = G_tempfile();
-    temp_fd = open (temp_name, O_CREAT | O_TRUNC | O_RDWR, 0660);
-    if (temp_fd == -1)
+    std::fstream temporary(temp_name, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
+    if (!temporary)
         G_fatal_error ("Unable to create temporary file.");
     rast = G_allocate_raster_buf(map_type);
     if (rast == NULL)
@@ -279,9 +275,9 @@ int main (int argc, char *argv[])
     }
 
     G_set_null_value(rast, cols, map_type);
-    for(row = 0; row < rows; row++)
-        if(write(temp_fd, rast, cols * G_raster_size(map_type))!=
-					      cols * G_raster_size(map_type))
+    const std::streamsize row_size = static_cast<std::streamsize>(cols) * G_raster_size(map_type);
+    for (row = 0; row < rows; row++)
+        if (!temporary.write(static_cast<const char *>(rast), row_size))
             G_fatal_error("error while writing to temp file (file system full?)");
 
     if (!quiet)
@@ -293,7 +289,7 @@ int main (int argc, char *argv[])
    otherwise create a 0/1 cell file
 */
     if (!given_title->answer)
-        sprintf (title_buf, "Created by %s from %s", G_program_name (), 
+        snprintf (title_buf, sizeof(title_buf), "Created by %s from %s", G_program_name (),
         G_fully_qualified_name (name, mapset) );
     G_init_raster_cats (title_buf, &cats);
 
@@ -365,7 +361,7 @@ int main (int argc, char *argv[])
         }
         else /* zero_one */
 	    G_set_raster_value_c(rast, (CELL) 1, map_type);
-        write_temp (temp_fd, &window, s->east, s->north, quad_size, rast, map_type);
+        write_temp (temporary, &window, s->east, s->north, quad_size, rast, map_type);
      }  /* while */
     
      if(!quiet) {
@@ -397,7 +393,7 @@ int main (int argc, char *argv[])
 	
     /* if (!quiet)
 	     fprintf (stdout, "copying temp file to raster file ...\n");*/
-    close_temp(temp_fd, layer, temp_name, rows, cols, map_type);
+    close_temp(temporary, layer, temp_name, rows, cols, map_type);
     if (!quiet)
         fprintf (stdout, "creating support files ...\n");
     G_write_cats (layer, &cats);

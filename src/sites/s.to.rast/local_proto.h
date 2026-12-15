@@ -1,3 +1,7 @@
-/* write_cell.c */
-int write_temp(int, struct Cell_head *, double, double, int, void *, RASTER_MAP_TYPE);
-int close_temp(int, char *,char *, int, int, RASTER_MAP_TYPE);
+#include <fstream>
+
+/* write_cell.cpp */
+int write_temp(std::fstream &temporary, struct Cell_head *window, double east,
+               double north, int radius, void *cell, RASTER_MAP_TYPE type);
+int close_temp(std::fstream &temporary, char *name, char *temp_name,
+               int rows, int columns, RASTER_MAP_TYPE type);
