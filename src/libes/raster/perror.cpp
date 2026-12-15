@@ -4,7 +4,7 @@
 
 int R_pad_perror (char *msg,int code)
 {
-    char *err;
+    const char *err;
     fprintf (stderr, "%s", msg);
     switch (code)
     {

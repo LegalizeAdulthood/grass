@@ -3,7 +3,7 @@
 #include "gis.h"
 #include "graph.h"
 
-static int select_font(char *);
+static int select_font(char *name);
 static int select_font_freetype(char *name);
 
 /*!
@@ -40,8 +40,9 @@ static int select_font_freetype(char *name);
 
 int R_font(char *name)
 {
-	if(!select_font (name))
-	    select_font ("romand");
+    char defaultFont[] = "romand";
+    if (!select_font(name))
+        select_font(defaultFont);
 
 	return 0;
 }
@@ -85,7 +86,7 @@ int R_charset(char *name) {
 	return stat == 0;
 }
 
-int R_font_freetype_release() {
+int R_font_freetype_release(void) {
 	int stat;
 
 	_send_ident(FONT_FREETYPE_RELEASE) ;

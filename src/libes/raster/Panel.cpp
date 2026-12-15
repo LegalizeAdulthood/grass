@@ -1,19 +1,31 @@
+#include "config.h"
+
+#include <cstdio>
+
+#ifdef HAVE_UNISTD_H
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 #include "raster.h"
 #include "graph.h"
 
 int R_panel_save(char *name, int t,int b,int l,int r)
 {
 	int z ;
-	int num ;
 
 /* make sure this file can be written by anybody */
-	num = umask(0);
-	close(creat(name,0666));
-	umask(num);
+#ifdef HAVE_UNISTD_H
+    const mode_t oldMask = umask(0);
+    const int file = creat(name, 0666);
+    umask(oldMask);
+    if (file >= 0)
+        close(file);
+#else
+    if (std::FILE *file = std::fopen(name, "wb"))
+        std::fclose(file);
+#endif
 
 	_send_ident(PANEL_SAVE) ;
 	_send_text(name) ;
@@ -47,7 +59,11 @@ int R_panel_delete(char *name )
 /* first make sure that driver is done with file */
 	R_stabilize();
 /* now delete the file, in case driver couldn't or didn't */
-	unlink (name);
+#ifdef HAVE_UNISTD_H
+    unlink(name);
+#else
+    std::remove(name);
+#endif
 
 	return 0;
 }

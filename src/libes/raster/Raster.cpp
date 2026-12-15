@@ -1,6 +1,7 @@
 #include "raster.h"
 #include "graph.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 
 /*!
@@ -26,9 +27,8 @@ int R_raster(
 	int withzero ,
 	int *ras )
 {
-	register int z ;
-	register int *ptr ;
-	char *malloc(), *realloc();
+	int z ;
+	int *ptr ;
 	static int nalloc = 0 ;
 	static unsigned char *chararray ;
 
@@ -38,8 +38,8 @@ int R_raster(
     /* Check to see if char buffer can hold the int values */
 	while(z--)
 	{
-		register int xc;
-		register unsigned char cc;
+		int xc;
+		unsigned char cc;
 
 		xc = *ptr++;
 		cc = xc;
@@ -51,27 +51,20 @@ int R_raster(
 	}
 
     /* If all one byte values, copy to char raster and call raster_char */
-	if (! nalloc)
+    if (num > nalloc)
+    {
+        unsigned char *newArray =
+            static_cast<unsigned char *>(realloc(chararray, num));
+        if (!newArray)
+        {
+            fprintf(stderr, "out of memory");
+            return 0;
+        }
+        chararray = newArray;
+        nalloc = num;
+    }
 	{
-		chararray = (unsigned char *)malloc(num) ;
-		nalloc = num ;
-	}
-	else
-	{
-		if (num > nalloc)
-		{
-			chararray = (unsigned char *)realloc(chararray, num) ;
-			nalloc = num ;
-		}
-	}
-	if (chararray == NULL)
-	{
-	    fprintf (stderr, "out of memory");
-	    return 0;
-	}
-
-	{
-		register unsigned char *cptr ;
+		unsigned char *cptr ;
 		cptr = chararray ;
 		ptr = ras ;
 		z = num ;
