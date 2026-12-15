@@ -31,11 +31,14 @@ add_library(grass-dbmi STATIC
     columnfmt.cpp
     connect.cpp
     cursor.cpp
+    dbmscap.cpp
+    dirent.cpp
     datetime.cpp
     error.cpp
     handle.cpp
     index.cpp
     interval.cpp
+    isdir.cpp
     printtab.cpp
     rclsrule.cpp
     ret_codes.cpp
@@ -47,6 +50,7 @@ add_library(grass-dbmi STATIC
     token.cpp
     value.cpp
     valuefmt.cpp
+    whoami.cpp
     xdr.cpp
     xdrchar.cpp
     xdrcolumn.cpp
@@ -64,8 +68,9 @@ add_library(grass-dbmi STATIC
     xdrvalue.cpp
     zero.cpp)
 target_include_directories(grass-dbmi
-    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/private"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/private" "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
+target_compile_definitions(grass-dbmi PRIVATE GRASS_EXECUTABLE_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}")
 target_link_libraries(grass-dbmi PRIVATE grass-gis grass-xdr)
 target_folder(grass-dbmi "Libraries")
 
