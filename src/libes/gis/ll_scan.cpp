@@ -37,9 +37,9 @@
 ******************************************************************************/
 #include "gis.h"
 
-static int scan_ll(char *,char *,double *,int);
-static int check_minutes(char *);
-static int check_seconds(char *);
+static int scan_ll(const char *buffer, const char *direction, double *value, int max_degrees);
+static int check_minutes(const char *buffer);
+static int check_seconds(const char *buffer);
 
 int G_lat_scan ( char *buf, double *lat)
 {
@@ -55,14 +55,15 @@ int G_llres_scan ( char *buf, double *res)
 {
     char tbuf[100];
 
-    sprintf (tbuf, "%se", buf);
+    if (snprintf(tbuf, sizeof tbuf, "%se", buf) >= static_cast<int>(sizeof tbuf))
+        return 0;
     return scan_ll (tbuf, "we", res, 0);
 }
 
 #define MARKER 1
 static int scan_ll (
-    char *buf,
-    char *dir,
+    const char *buf,
+    const char *dir,
     double *result,
     int max)
 {
@@ -72,10 +73,12 @@ static int scan_ll (
     double p, f;
     char tbuf[100];
 
-    sprintf (tbuf, "%s%c", buf, MARKER); /* add a marker at end of string */
+    /* add a marker at end of string */
+    if (snprintf(tbuf, sizeof tbuf, "%s%c", buf, MARKER) >= static_cast<int>(sizeof tbuf))
+        return 0;
     buf = tbuf;
 
-    if (sscanf (buf, "%d:%d:%d.%[0123456789]%[^\n]", &d, &m, &s, ps, h) == 5)
+    if (sscanf (buf, "%d:%d:%d.%19[0123456789]%99[^\n]", &d, &m, &s, ps, h) == 5)
     {
 	p = 0.0;
 	f = .1;
@@ -85,16 +88,16 @@ static int scan_ll (
 	    f /= 10.0;
 	}
     }
-    else if (sscanf (buf, "%d:%d:%d%[^\n]", &d, &m, &s, h) == 4)
+    else if (sscanf (buf, "%d:%d:%d%99[^\n]", &d, &m, &s, h) == 4)
     {
 	p = 0.0;
     }
-    else if (sscanf (buf, "%d:%d%[^\n]", &d, &m, h) == 3)
+    else if (sscanf (buf, "%d:%d%99[^\n]", &d, &m, h) == 3)
     {
 	p = 0.0;
 	s = 0 ;
     }
-    else if (sscanf (buf, "%d%[^\n]", &d, h) == 2)
+    else if (sscanf (buf, "%d%99[^\n]", &d, h) == 2)
     {
 	p = 0.0;
 	s = m = 0;
@@ -131,7 +134,7 @@ static int scan_ll (
     return 1;
 }
 
-static int check_minutes(char *buf)
+static int check_minutes(const char *buf)
 {
 /* skip over degrees */
     while (*buf != ':')
@@ -146,7 +149,7 @@ static int check_minutes(char *buf)
     return (*buf < '0' || *buf > '9');
 }
 
-static int check_seconds(char *buf)
+static int check_seconds(const char *buf)
 {
 /* skip over degrees */
     while (*buf != ':')

@@ -12,6 +12,7 @@
  *********************************************************************/
 
 #include "gis.h"
+#include "gis_paths.h"
 
 /*!
  * \brief write the database region
@@ -30,18 +31,39 @@
 
 int G_put_window (struct Cell_head *window )
 {
-    return G__put_window (window,"", "WIND");
+    char name[] = "WIND";
+    return G__put_window(window, nullptr, name);
 }
 
-int G__put_window ( struct Cell_head *window , char *dir, char *name)
+int G__put_window(struct Cell_head *window, char *dir, char *name)
 {
-    FILE *fd ;
+    if (!name)
+        return -1;
 
-    if (!(fd = G_fopen_new(dir, name)))
-	return -1 ;
+    char *mapset = G_mapset();
+    std::string filename(name);
+    if (const char *separator = gis_mapset_separator(name))
+    {
+        if (std::string(mapset) != separator + 1)
+        {
+            fprintf(stderr, "G__open(w): xmapset (%s) != G_mapset() (%s)\n",
+                    separator + 1, mapset);
+            return -1;
+        }
+        filename.resize(separator - name);
+    }
+    if (G_legal_filename(filename.data()) == -1)
+        return -1;
 
-    G__write_Cell_head (fd, window, 0);
-    fclose (fd);
+    if (dir && *dir)
+        G__make_mapset_element(dir);
 
-    return 1;
+    const std::string path = gis_file_path(dir, filename.c_str(), mapset);
+    FILE *fd = fopen(path.c_str(), "w");
+    if (!fd)
+        return -1;
+
+    const int status = G__write_Cell_head(fd, window, 0);
+    const int close_status = fclose(fd);
+    return status == 1 && close_status == 0 ? 1 : -1;
 }

@@ -1,5 +1,6 @@
+#include <cmath>
 #include "gis.h"
-static int scan_double(char *,double *);
+static int scan_double(char *buffer, double *value);
 
 
 /*!
@@ -48,10 +49,14 @@ int G_scan_easting ( char *buf, double *easting, int projection)
 	    return 1;
 	if (!scan_double (buf, easting))
 	    return 0;
-	while (*easting > 180.0)
-	    *easting -= 360.0;
-	while (*easting < -180.0)
-	    *easting += 360.0;
+        if (*easting < -180.0 || *easting > 180.0)
+        {
+            *easting = std::fmod(*easting, 360.0);
+            if (*easting > 180.0)
+                *easting -= 360.0;
+            else if (*easting < -180.0)
+                *easting += 360.0;
+        }
 	return 1;
     }
     return scan_double (buf, easting);
@@ -89,7 +94,7 @@ static int scan_double(char *buf, double *value)
  */
     *junk = 0;
     *value = 0.0;
-    if(sscanf (buf, "%lf%1s", value, junk) == 1 && *junk == 0)
+    if(sscanf (buf, "%lf%1s", value, junk) == 1 && *junk == 0 && std::isfinite(*value))
     {
        while(*buf) buf++;
        buf--;

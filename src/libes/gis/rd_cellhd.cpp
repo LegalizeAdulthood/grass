@@ -5,12 +5,16 @@
 
 #include "gis.h"
 #include "glocale.h"
-#include <string.h>
+#include <climits>
+#include <cstdlib>
+#include <cctype>
+#include <cerrno>
+#include <memory>
 
 #define ERROR(x,line) return error(x,line)
-static int scan_item(char *,char *,char *);
-static int scan_int(char *,int *);
-static char *error(char *,int);
+[[maybe_unused]] static int scan_item(char *buffer, char *label, char *value);
+static int scan_int(const char *buffer, int *number);
+static char *error(const char *message, int line);
 
 #define F_PROJ   1
 #define F_ZONE   2
@@ -33,7 +37,7 @@ char *G__read_Cell_head ( FILE *fd,
 {
     int flags;
     char *err, *value;
-    struct Key_Value *cellhd_file;
+    (void)is_cellhd;
 
     flags = 0;
 
@@ -51,11 +55,14 @@ char *G__read_Cell_head ( FILE *fd,
     cellhd->east    = 0.0 ;
     cellhd->west    = 0.0 ;
 
-    cellhd_file = G_fread_key_value( fd );
+    const std::unique_ptr<struct Key_Value, decltype(&G_free_key_value)> cellhd_file(
+        G_fread_key_value(fd), G_free_key_value);
+    if (!cellhd_file)
+        ERROR(_("unable to read region header"), 0);
    
 /* determine projection, zone first */
 
-    value = G_find_key_value("proj", cellhd_file);
+    value = G_find_key_value("proj", cellhd_file.get());
     if(value)
     {	
         if (!scan_int (value, &cellhd->proj))
@@ -63,7 +70,7 @@ char *G__read_Cell_head ( FILE *fd,
         SET(F_PROJ);       
     }
 
-    value = G_find_key_value("zone", cellhd_file);
+    value = G_find_key_value("zone", cellhd_file.get());
     if(value)
     {	
         if (!scan_int (value, &cellhd->zone))
@@ -77,7 +84,7 @@ char *G__read_Cell_head ( FILE *fd,
 
 /* read the other info */
 
-    value = G_find_key_value("north", cellhd_file);
+    value = G_find_key_value("north", cellhd_file.get());
     if(value)
     {	
 	    if (!G_scan_northing (value, &cellhd->north, cellhd->proj))
@@ -85,7 +92,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_NORTH);
     }
 
-    value = G_find_key_value("south", cellhd_file);
+    value = G_find_key_value("south", cellhd_file.get());
     if(value)
     {	
 	    if (!G_scan_northing (value, &cellhd->south, cellhd->proj))
@@ -93,7 +100,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_SOUTH);
     }
 
-    value = G_find_key_value("east", cellhd_file);
+    value = G_find_key_value("east", cellhd_file.get());
     if(value)
     {	
 	    if (!G_scan_easting (value, &cellhd->east, cellhd->proj))
@@ -101,7 +108,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_EAST);
     }
 
-    value = G_find_key_value("west", cellhd_file);
+    value = G_find_key_value("west", cellhd_file.get());
     if(value)
     {	
 	    if (!G_scan_easting (value, &cellhd->west, cellhd->proj))
@@ -109,7 +116,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_WEST);
     }
 
-    value = G_find_key_value("e-w resol", cellhd_file);
+    value = G_find_key_value("e-w resol", cellhd_file.get());
     if(value)
     {	
 	    if (!G_scan_resolution (value, &cellhd->ew_res, cellhd->proj))
@@ -119,7 +126,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_EWRES);
     }
 
-    value = G_find_key_value("n-s resol", cellhd_file);
+    value = G_find_key_value("n-s resol", cellhd_file.get());
     if(value)
     {	
 	    if (!G_scan_resolution (value, &cellhd->ns_res, cellhd->proj))
@@ -129,7 +136,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_NSRES);
     }
    
-    value = G_find_key_value("rows", cellhd_file);
+    value = G_find_key_value("rows", cellhd_file.get());
     if(value)
     {	
 	    if (!scan_int (value, &cellhd->rows))
@@ -139,7 +146,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_ROWS);
     }
    
-    value = G_find_key_value("cols", cellhd_file);
+    value = G_find_key_value("cols", cellhd_file.get());
     if(value)
     {	
 	    if (!scan_int (value, &cellhd->cols))
@@ -149,7 +156,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_COLS);
     }
    
-    value = G_find_key_value("format", cellhd_file);
+    value = G_find_key_value("format", cellhd_file.get());
     if(value)
     {	
 	    if (!scan_int (value, &cellhd->format))
@@ -157,7 +164,7 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_FORMAT);
     }
    
-    value = G_find_key_value("compressed", cellhd_file);
+    value = G_find_key_value("compressed", cellhd_file.get());
     if(value)
     {	
 	    if (!scan_int (value, &cellhd->compressed))
@@ -165,17 +172,16 @@ char *G__read_Cell_head ( FILE *fd,
 	    SET(F_COMP);
     }
 
-    if( G_find_key_value("top", cellhd_file) ||
-	G_find_key_value("bottom", cellhd_file) ||
-	G_find_key_value("cols3", cellhd_file) ||
-	G_find_key_value("rows3", cellhd_file) ||
-	G_find_key_value("depths", cellhd_file) ||
-	G_find_key_value("e-w resol3", cellhd_file) ||
-	G_find_key_value("n-s resol3", cellhd_file) ||
-	G_find_key_value("t-b resol", cellhd_file) )
+    if( G_find_key_value("top", cellhd_file.get()) ||
+	G_find_key_value("bottom", cellhd_file.get()) ||
+	G_find_key_value("cols3", cellhd_file.get()) ||
+	G_find_key_value("rows3", cellhd_file.get()) ||
+	G_find_key_value("depths", cellhd_file.get()) ||
+	G_find_key_value("e-w resol3", cellhd_file.get()) ||
+	G_find_key_value("n-s resol3", cellhd_file.get()) ||
+	G_find_key_value("t-b resol", cellhd_file.get()) )
         G_warning("GRASS >=6.x 3-D settings were found and may be lost");
    
-    G_free_key_value( cellhd_file );
 
 /* check some of the fields */
     if (!TEST(F_NORTH))
@@ -223,22 +229,30 @@ static int scan_item(char *buf, char *label, char *value)
     return 1;
 }
 
-static int scan_int(char *buf, int *n)
+static int scan_int(const char *buf, int *n)
 {
-    char dummy[3];
-
-    *dummy = 0;
-    return (sscanf (buf, "%d%1s", n, dummy) == 1 && *dummy == 0);
+    char *end;
+    errno = 0;
+    const long number = std::strtol(buf, &end, 10);
+    if (buf == end || errno == ERANGE || number < INT_MIN || number > INT_MAX)
+        return 0;
+    while (std::isspace(static_cast<unsigned char>(*end)))
+        ++end;
+    if (*end)
+        return 0;
+    *n = static_cast<int>(number);
+    return 1;
 }
 
-static char *error( char *msg, int line)
+
+static char *error(const char *msg, int line)
 {
     char buf[1024];
 
     if (line)
-	sprintf (buf, _("line %d: <%s>"), line, msg);
+	snprintf(buf, sizeof buf, _("line %d: <%s>"), line, msg);
     else
-	sprintf (buf, "<%s>", msg);
+	snprintf(buf, sizeof buf, "<%s>", msg);
 
     return G_store(buf);
 }

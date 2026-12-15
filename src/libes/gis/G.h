@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "window_state.h"
 #define MAXFILES    256
 #include <rpc/types.h>
 #include <rpc/xdr.h>
@@ -19,8 +20,6 @@ struct G__                         /*  Structure of library globals */
 {
     int fp_nbytes;                   /* size of cell in floating maps */
     RASTER_MAP_TYPE fp_type;         /* type for writing floating maps */
-    struct Cell_head window ;        /* Contains the current window          */
-    int window_set ;                 /* Flag: window set?                    */
     int mask_fd ;                    /* File descriptor for automatic mask   */
     int auto_mask ;                  /* Flag denoting automatic masking      */
     CELL *mask_buf;

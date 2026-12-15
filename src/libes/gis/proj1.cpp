@@ -29,9 +29,9 @@
  *  \return int
  */
 
-int G_projection ()
+int G_projection(void)
 {
-    struct Cell_head window;
+    struct Cell_head window = {};
 
     G_get_set_window (&window);
     return window.proj;

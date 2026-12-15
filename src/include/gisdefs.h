@@ -37,11 +37,11 @@
 extern "C" {
 #endif
 
-/* adj_cellhd.c */
-char *G_adjust_Cell_head(struct Cell_head *, int, int);
+/* adj_cellhd.cpp */
+char *G_adjust_Cell_head(struct Cell_head *header, int row_flag, int col_flag);
 
-/* align_window.c */
-char *G_align_window(struct Cell_head *, struct Cell_head *);
+/* align_window.cpp */
+char *G_align_window(struct Cell_head *window, struct Cell_head *reference);
 
 /* alloc.cpp */
 void *G_malloc(int bytes);
@@ -539,10 +539,10 @@ int G_get_raster_row_colors(int, int, struct Colors *,
     unsigned char *, unsigned char *, unsigned char *,
     unsigned char *);
 
-/* get_window.c */
-int G_get_window(struct Cell_head *);
-int G_get_default_window(struct Cell_head *);
-char *G__get_window(struct Cell_head *, char *, char *, char *);
+/* get_window.cpp */
+int G_get_window(struct Cell_head *window);
+int G_get_default_window(struct Cell_head *window);
+char *G__get_window(struct Cell_head *window, char *element, char *name, char *mapset);
 
 /* getl.cpp */
 int G_getl(char *buffer, int size, FILE *stream);
@@ -623,23 +623,23 @@ int G_intersect_line_segments(double, double, double, double, double, double,
 /* intr_char.c */
 char G_intr_char(void);
 
-/* key_value1.c */
+/* key_value1.cpp */
 struct Key_Value *G_create_key_value(void);
-int G_set_key_value(char *, char *, struct Key_Value *);
-char *G_find_key_value(char *, struct Key_Value *);
-int G_free_key_value(struct Key_Value *);
+int G_set_key_value(const char *key, const char *value, struct Key_Value *pairs);
+char *G_find_key_value(const char *key, struct Key_Value *pairs);
+int G_free_key_value(struct Key_Value *pairs);
 
-/* key_value2.c */
-int G_fwrite_key_value(FILE *, struct Key_Value *);
-struct Key_Value *G_fread_key_value(FILE *);
+/* key_value2.cpp */
+int G_fwrite_key_value(FILE *stream, struct Key_Value *pairs);
+struct Key_Value *G_fread_key_value(FILE *stream);
 
-/* key_value3.c */
-int G_write_key_value_file(char *, struct Key_Value *, int *);
-struct Key_Value *G_read_key_value_file(char *, int *);
+/* key_value3.cpp */
+int G_write_key_value_file(char *file, struct Key_Value *pairs, int *status);
+struct Key_Value *G_read_key_value_file(char *file, int *status);
 
-/* key_value4.c */
-int G_update_key_value_file(char *, char *, char *);
-int G_lookup_key_value_from_file(char *, char *, char [], int);
+/* key_value4.cpp */
+int G_update_key_value_file(char *file, char *key, char *value);
+int G_lookup_key_value_from_file(char *file, char *key, char value[], int size);
 
 /* legal_name.cpp */
 int G_legal_filename(char *name);
@@ -653,20 +653,20 @@ double G_distance2_point_to_line(double, double, double, double, double,
 int G_set_list_hit_return(int flag);
 int G_list_element(char *element, const char *description, char *mapset, G_element_lister *lister);
 
-/* ll_format.c */
-int G_lat_format(double, char *);
+/* ll_format.cpp */
+int G_lat_format(double latitude, char *buffer);
 char *G_lat_format_string(void);
-int G_lon_format(double, char *);
+int G_lon_format(double longitude, char *buffer);
 char *G_lon_format_string(void);
-int G_llres_format(double, char *);
+int G_llres_format(double resolution, char *buffer);
 char *G_llres_format_string(void);
-int G_lat_parts(double, int *, int *, double *, char *);
-int G_lon_parts(double, int *, int *, double *, char *);
+int G_lat_parts(double latitude, int *degrees, int *minutes, double *seconds, char *hemisphere);
+int G_lon_parts(double longitude, int *degrees, int *minutes, double *seconds, char *hemisphere);
 
-/* ll_scan.c */
-int G_lat_scan(char *, double *);
-int G_lon_scan(char *, double *);
-int G_llres_scan(char *, double *);
+/* ll_scan.cpp */
+int G_lat_scan(char *buffer, double *latitude);
+int G_lon_scan(char *buffer, double *longitude);
+int G_llres_scan(char *buffer, double *resolution);
 
 /* location.cpp */
 char *G_location_path(void);
@@ -838,7 +838,7 @@ int G_pclose(FILE *stream);
 char *G_program_name(void);
 int G_set_program_name(const char *name);
 
-/* proj1.c */
+/* proj1.cpp */
 int G_projection(void);
 
 /* proj2.c */
@@ -873,9 +873,9 @@ int G__write_null_bits(int, unsigned char *, int, int, int);
 /* put_title.c */
 int G_put_cell_title(char *, char *);
 
-/* put_window.c */
-int G_put_window(struct Cell_head *);
-int G__put_window(struct Cell_head *, char *, char *);
+/* put_window.cpp */
+int G_put_window(struct Cell_head *window);
+int G__put_window(struct Cell_head *window, char *element, char *name);
 
 /* putenv.c */
 void G_putenv(const char *, const char *);
@@ -949,8 +949,8 @@ CELL G_get_raster_value_c(void *, RASTER_MAP_TYPE);
 FCELL G_get_raster_value_f(void *, RASTER_MAP_TYPE);
 DCELL G_get_raster_value_d(void *, RASTER_MAP_TYPE);
 
-/* rd_cellhd.c */
-char *G__read_Cell_head(FILE *, struct Cell_head *, int);
+/* rd_cellhd.cpp */
+char *G__read_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);
 
 /* reclass.c */
 int G_is_reclass(char *, char *, char *, char *);
@@ -973,7 +973,7 @@ double G_rhumbline_lat_from_lon(double);
 int G_remove_colr(char *);
 
 /* set_window.c */
-int G_get_set_window(struct Cell_head *);
+int G_get_set_window(struct Cell_head *window);
 int G_set_window(struct Cell_head *);
 
 /* short_way.c */
@@ -1063,8 +1063,8 @@ char **G_tokenize(char *, char *);
 int G_number_of_tokens(char **);
 int G_free_tokens(char **);
 
-/* trim_dec.c */
-int G_trim_decimal(char *);
+/* trim_dec.cpp */
+int G_trim_decimal(char *buffer);
 
 /* unctrl.c */
 char *G_unctrl(int);
@@ -1088,45 +1088,47 @@ int G_get_3dview(char *, char *, struct G_3dview *);
 /* whoami.cpp */
 char *G_whoami(void);
 
-/* wind_2_box.c */
-int G_adjust_window_to_box(struct Cell_head *, struct Cell_head *, int, int);
+/* wind_2_box.cpp */
+int G_adjust_window_to_box(struct Cell_head *source, struct Cell_head *destination, int rows, int cols);
 
-/* wind_format.c */
-int G_format_northing(double, char *, int);
-int G_format_easting(double, char *, int);
-int G_format_resolution(double, char *, int);
+/* wind_format.cpp */
+int G_format_northing(double northing, char *buffer, int projection);
+int G_format_easting(double easting, char *buffer, int projection);
+int G_format_resolution(double resolution, char *buffer, int projection);
 
-/* wind_limits.c */
-int G_limit_east(double *, int);
-int G_limit_west(double *, int);
-int G_limit_north(double *, int);
-int G_limit_south(double *, int);
+/* wind_limits.cpp */
+int G_limit_east(double *east, int projection);
+int G_limit_west(double *west, int projection);
+int G_limit_north(double *north, int projection);
+int G_limit_south(double *south, int projection);
 
-/* wind_overlap.c */
-int G_window_overlap(struct Cell_head *, double, double, double, double);
-double G_window_percentage_overlap(struct Cell_head *, double, double, double,
-    double);
+/* wind_overlap.cpp */
+int G_window_overlap(struct Cell_head *window, double north, double south, double east, double west);
+double G_window_percentage_overlap(struct Cell_head *window, double north, double south,
+                                   double east, double west);
 
-/* wind_scan.c */
-int G_scan_northing(char *, double *, int);
-int G_scan_easting(char *, double *, int);
-int G_scan_resolution(char *, double *, int);
+/* wind_scan.cpp */
+int G_scan_northing(char *buffer, double *northing, int projection);
+int G_scan_easting(char *buffer, double *easting, int projection);
+int G_scan_resolution(char *buffer, double *resolution, int projection);
 
 /* window_map.c */
-int G__create_window_mapping(int);
-double G_northing_to_row(double, struct Cell_head *);
-double G_adjust_east_longitude(double, double);
-double G_adjust_easting(double, struct Cell_head *);
-double G_easting_to_col(double, struct Cell_head *);
-double G_row_to_northing(double, struct Cell_head *);
-double G_col_to_easting(double, struct Cell_head *);
+int G__create_window_mapping(int fd);
+int G_row_repeat_nomask(int fd, int row);
+
+/* window_map.cpp */
+double G_northing_to_row(double north, struct Cell_head *window);
+double G_adjust_east_longitude(double east, double west);
+double G_adjust_easting(double east, struct Cell_head *window);
+double G_easting_to_col(double east, struct Cell_head *window);
+double G_row_to_northing(double row, struct Cell_head *window);
+double G_col_to_easting(double col, struct Cell_head *window);
 int G_window_rows(void);
 int G_window_cols(void);
 int G__init_window(void);
-int G_row_repeat_nomask(int, int);
 
-/* wr_cellhd.c */
-int G__write_Cell_head(FILE *, struct Cell_head *, int);
+/* wr_cellhd.cpp */
+int G__write_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);
 
 /* writ_zeros.c */
 int G_write_zeros(int, long);
@@ -1141,7 +1143,7 @@ int G_zero(void *buffer, int count);
 int G_zero_cell_buf(CELL *);
 int G_zero_raster_buf(void *, RASTER_MAP_TYPE);
 
-/* zone.c */
+/* zone.cpp */
 int G_zone(void);
 
 #ifdef __cplusplus

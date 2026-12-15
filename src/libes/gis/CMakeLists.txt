@@ -28,7 +28,28 @@ add_library(grass-gis STATIC
     list.cpp
     parser.cpp
     yes.cpp
-    zero.cpp)
+    zero.cpp
+    adj_cellhd.cpp
+    align_window.cpp
+    get_window.cpp
+    key_value1.cpp
+    key_value2.cpp
+    key_value3.cpp
+    key_value4.cpp
+    ll_scan.cpp
+    ll_format.cpp
+    proj1.cpp
+    put_window.cpp
+    rd_cellhd.cpp
+    trim_dec.cpp
+    wind_2_box.cpp
+    wind_format.cpp
+    wind_limits.cpp
+    wind_overlap.cpp
+    wind_scan.cpp
+    window_map.cpp
+    wr_cellhd.cpp
+    zone.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")

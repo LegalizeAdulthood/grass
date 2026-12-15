@@ -1,6 +1,6 @@
 #include "gis.h"
 
-static int format_double(double,char *);
+static int format_double(double value, char *buffer);
 
 
 /*!

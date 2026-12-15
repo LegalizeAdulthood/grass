@@ -19,9 +19,9 @@
  *  \return int
  */
 
-int G_zone ()
+int G_zone(void)
 {
-    struct Cell_head window;
+    struct Cell_head window = {};
 
     G_get_set_window (&window);
     return window.zone;

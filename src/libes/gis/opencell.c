@@ -108,7 +108,7 @@
 #include "glocale.h"
 
 #define FCB G__.fileinfo[fd]
-#define WINDOW G__.window
+#define WINDOW grass_window
 #define DATA_NROWS  FCB.cellhd.rows
 #define DATA_NCOLS  FCB.cellhd.cols
 static int allocate_compress_buf(int);
@@ -274,18 +274,18 @@ int G__open_cell_old (
        }
     }
 
-    if (cellhd.proj != G__.window.proj)
+    if (cellhd.proj != grass_window.proj)
     {
         G_warning (
             _("[%s] in mapset [%s] - in different projection than current region:\n found map [%s] in: <%s>, should be <%s> "),
-            name, mapset, name, G__projection_name(cellhd.proj), G__projection_name(G__.window.proj));
+            name, mapset, name, G__projection_name(cellhd.proj), G__projection_name(grass_window.proj));
         return -1;
     }
-    if (cellhd.zone != G__.window.zone)
+    if (cellhd.zone != grass_window.zone)
     {
         G_warning (
             _("[%s] in mapset [%s] - in different zone [%d] than current region [%d]"),
-            name, mapset, cellhd.zone, G__.window.zone);
+            name, mapset, cellhd.zone, grass_window.zone);
         return -1;
     }
 

@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include "G.h"
 
-#define WINDOW	G__.window
+#define WINDOW	grass_window
 
 main(argc, argv)
 int argc; 

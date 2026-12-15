@@ -18,20 +18,6 @@
 #include "glocale.h"
 #include "G.h"
 
-int G_get_set_window (struct Cell_head *window)
-{
-    char *fakestart;
-    
-    /* fake session for HTML generation with parser */
-    fakestart = getenv( "GRASS_FAKE_START" );
-    if ( fakestart == NULL ) {
-        G__init_window() ;
-        G_copy((char *) window, (char *) &G__.window, sizeof(*window) ) ;
-    }
-
-    return 1;
-}
-
 int G_set_window (struct Cell_head *window)
 {
     int i;
@@ -79,9 +65,9 @@ int G_set_window (struct Cell_head *window)
     }
 
 /* copy the window to the current window */
-    G_copy ((char *) &G__.window, (char *) window, sizeof (*window));
+    G_copy ((char *) &grass_window, (char *) window, sizeof (*window));
 
-    G__.window_set = 1;
+    grass_window_set = 1;
 
 /* now for each possible open cell file, recreate the window mapping */
 /*
@@ -103,7 +89,7 @@ int G_set_window (struct Cell_head *window)
         /* opened for writing */
 /*      {
             free(G__.fileinfo[i].data);
-            G__.fileinfo[i].data = (unsigned char *) G_calloc (G__.window.cols,
+            G__.fileinfo[i].data = (unsigned char *) G_calloc (grass_window.cols,
                  G_raster_size(G__.fileinfo[i].map_type));
         }
 */
@@ -111,7 +97,7 @@ int G_set_window (struct Cell_head *window)
 /*      for (j=0;j< NULL_ROWS_INMEM; j++)
         {
            free(G__.fileinfo[i].NULL_ROWS[j]);
-           G__.fileinfo[i].NULL_ROWS[j] = G__allocate_null_bits(G__.window.cols);
+           G__.fileinfo[i].NULL_ROWS[j] = G__allocate_null_bits(grass_window.cols);
         }
 */
 

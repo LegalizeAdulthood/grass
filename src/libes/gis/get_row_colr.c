@@ -31,7 +31,7 @@ G_get_raster_row_colors(
 	static unsigned char *set;
 	static int set_size;
 
-	int cols = G__.window.cols;
+	int cols = grass_window.cols;
 	int type = G__.fileinfo[fd].map_type;
 	int size = G_raster_size(type);
 	void *p;
@@ -60,4 +60,3 @@ G_get_raster_row_colors(
 
 	return 0;
 }
-

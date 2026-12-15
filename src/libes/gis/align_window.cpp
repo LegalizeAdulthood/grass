@@ -1,5 +1,5 @@
 #include "gis.h"
-#include <stdio.h>
+#include <cmath>
 
 /*!
  * \brief align two regions
@@ -22,11 +22,9 @@
  */
 
 char *
-G_align_window (window, ref)
-    struct Cell_head *window, *ref;
+G_align_window(struct Cell_head *window, struct Cell_head *ref)
 {
     int preserve;
-    double floor(), ceil();
 
     window->ns_res = ref->ns_res;
     window->ew_res = ref->ew_res;
@@ -35,13 +33,13 @@ G_align_window (window, ref)
 
     preserve = window->proj == PROJECTION_LL && window->east == (window->west+360);
     window->south =
-	G_row_to_northing (ceil(G_northing_to_row (window->south, ref)), ref);
+	G_row_to_northing (std::ceil(G_northing_to_row (window->south, ref)), ref);
     window->north =
-	G_row_to_northing (floor(G_northing_to_row (window->north, ref)), ref);
+	G_row_to_northing (std::floor(G_northing_to_row (window->north, ref)), ref);
     window->east =
-	G_col_to_easting (ceil(G_easting_to_col (window->east, ref)), ref);
+	G_col_to_easting (std::ceil(G_easting_to_col (window->east, ref)), ref);
     window->west =
-	G_col_to_easting (floor(G_easting_to_col (window->west, ref)), ref);
+	G_col_to_easting (std::floor(G_easting_to_col (window->west, ref)), ref);
 
     if (window->proj == PROJECTION_LL)
     {

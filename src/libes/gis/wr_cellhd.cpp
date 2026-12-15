@@ -40,5 +40,5 @@ int G__write_Cell_head ( FILE *fd,
 	fprintf(fd,"compressed: %d\n",  cellhd->compressed);
     }
 
-    return 1;
+    return ferror(fd) ? -1 : 1;
 }

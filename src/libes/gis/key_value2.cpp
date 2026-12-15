@@ -1,3 +1,4 @@
+#include <cstring>
 #include "gis.h"
 
 /* returns 0, ok
@@ -13,7 +14,7 @@ int G_fwrite_key_value (
 
     err = 0;
     for (n = 0; n < kv->nitems; n++)
-	if (kv->value[n][0])
+	if (kv->value[n] && kv->value[n][0])
 	{
 	    if (EOF == fprintf (fd, "%s: %s\n", kv->key[n], kv->value[n]))
 		err = -1;
@@ -22,8 +23,7 @@ int G_fwrite_key_value (
 }
 
 struct Key_Value *
-G_fread_key_value (fd)
-    FILE *fd;
+G_fread_key_value(FILE *fd)
 {
     struct Key_Value *kv;
     char *key, *value;
@@ -34,6 +34,9 @@ G_fread_key_value (fd)
 	return NULL;
     while (G_getl(buf, sizeof buf, fd) != 0)
     {
+        const size_t length = strlen(buf);
+        if (length && buf[length - 1] == '\r')
+            buf[length - 1] = '\0';
 	key = value = buf;
 	while (*value && *value != ':')
 	    value++;
@@ -47,6 +50,11 @@ G_fread_key_value (fd)
 	    G_free_key_value(kv);
 	    return NULL;
 	}
+    }
+    if (ferror(fd))
+    {
+        G_free_key_value(kv);
+        return nullptr;
     }
     return kv;
 }

@@ -34,8 +34,8 @@ NOTE: These routines are used by G_format_northing(), G_format_easting(), and
 #include "gis.h"
 #include <string.h>
 
-static int format ( char *, int,int, double, char);
-static int ll_parts( double, int *,int *, double *);
+static int format(char *buffer, int degrees, int minutes, double seconds, char hemisphere);
+static int ll_parts(double angle, int *degrees, int *minutes, double *seconds);
 
 int G_lat_format (double lat, char *buf)
 {
@@ -51,7 +51,8 @@ int G_lat_format (double lat, char *buf)
 
 char *G_lat_format_string (void)
 {
-    return "dd:mm:ss{N|S}";
+    static char pattern[] = "dd:mm:ss{N|S}";
+    return pattern;
 }
 
 int G_lon_format (double lon, char *buf)
@@ -68,7 +69,8 @@ int G_lon_format (double lon, char *buf)
 char *
 G_lon_format_string (void)
 {
-    return "ddd:mm:ss{E|W}";
+    static char pattern[] = "ddd:mm:ss{E|W}";
+    return pattern;
 }
 
 int 
@@ -87,7 +89,8 @@ G_llres_format (double res, char *buf)
 char *
 G_llres_format_string (void)
 {
-    return "dd:mm:ss";
+    static char pattern[] = "dd:mm:ss";
+    return pattern;
 }
 
 

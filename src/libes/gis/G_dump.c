@@ -5,8 +5,8 @@ int G_dump (int fd){
     fprintf(stderr,"G_dump: memory allocated to G__\n");
     fprintf(stderr,_("Size of cell in fp maps = %d\n"), G__.fp_nbytes);
     fprintf(stderr,_("type for writing floating maps = %d\n"), G__.fp_type);
-    fprintf(stderr,_("current window = %p\n"),&G__.window);
-    fprintf(stderr,_("Flag: window set? %d\n"),G__.window_set);
+    fprintf(stderr,_("current window = %p\n"),&grass_window);
+    fprintf(stderr,_("Flag: window set? %d\n"),grass_window_set);
     fprintf(stderr,_("File descriptor for automatic mask %d\n"), G__.mask_fd);
     fprintf(stderr,_("Flag denoting automatic masking %d\n"),G__.auto_mask); 
     fprintf(stderr,_("CELL mask buffer %p\n"),G__.mask_buf);

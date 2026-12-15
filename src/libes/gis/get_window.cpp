@@ -20,8 +20,9 @@
  *      returns NULL if ok, error message if not
  ************************************************************************/
 
-#include <stdlib.h>
-#include "G.h"
+#include <cstring>
+#include "gis_paths.h"
+#include "window_state.h"
 #include "gis.h"
 #include "glocale.h"
 
@@ -52,20 +53,20 @@ int G_get_window (struct Cell_head *window )
     {
 	char *err;
 
-	if(err = G__get_window (&dbwindow,"","WIND",G_mapset()))
+		char wind[] = "WIND";
+	if ((err = G__get_window(&dbwindow, nullptr, wind, G_mapset())))
 	{
 	    G_fatal_error (_("region for current mapset %s\nrun \"g.region\""), err);
-	    G_free (err);
 	}
     }
 
     first = 0;
-    G_copy ((char *) window, (char *) &dbwindow, sizeof(dbwindow) ) ;
+    *window = dbwindow;
 
-    if (!G__.window_set)
+    if (!grass_window_set)
     {
-	G__.window_set = 1;
-	G_copy((char *) &G__.window, (char *) &dbwindow, sizeof(dbwindow) ) ;
+	grass_window_set = 1;
+	grass_window = dbwindow;
     }
 
     return 1;
@@ -88,43 +89,58 @@ int G_get_default_window ( struct Cell_head *window )
 {
     char *err;
 
-    if ((err = G__get_window (window,"","DEFAULT_WIND","PERMANENT")))
+    char name[] = "DEFAULT_WIND";
+    char mapset[] = "PERMANENT";
+    if ((err = G__get_window(window, nullptr, name, mapset)))
     {
 	G_fatal_error (_("default region %s"), err);
-	G_free (err);
     }
     return 1;
 }
 
-char *G__get_window ( struct Cell_head *window,
-       char *element, char *name, char *mapset)
+char *G__get_window(struct Cell_head *window, char *element, char *name, char *mapset)
 {
-    FILE *fd ;
-    char *err;
-    char *G__read_Cell_head();
+    *window = {};
+    if (!name)
+        return G_store(_("is not set"));
 
-    G_zero ((char *) window, sizeof (struct Cell_head));
-    if (!(fd = G_fopen_old (element, name, mapset) ))
+    std::string filename(name);
+    std::string owner = mapset && *mapset ? mapset : G_mapset();
+    if (const char *separator = gis_mapset_separator(name))
+    {
+        if (owner != separator + 1)
+        {
+            fprintf(stderr, "G__open(r): mapset (%s) doesn't match xmapset (%s)\n",
+                    owner.c_str(), separator + 1);
+            return G_store(_("is not set"));
+        }
+        filename.resize(separator - name);
+    }
+    if (G_legal_filename(filename.data()) == -1 || G_legal_filename(owner.data()) == -1)
+        return G_store(_("is not set"));
+
+    const std::string path = gis_file_path(element, filename.c_str(), owner.c_str());
+    FILE *fd = fopen(path.c_str(), "r");
+    if (!fd)
     {
 /*
 char path[1024];
 G__file_name (path,element,name,mapset);
 fprintf (stderr, "G__get_window(%s)\n",path);
 */
-	return G_store (_("is not set"));
+        return G_store(_("is not set"));
     }
 
-    err = G__read_Cell_head(fd, window, 0);
-    fclose (fd);
+    char *err = G__read_Cell_head(fd, window, 0);
+    fclose(fd);
 
     if (err)
     {
-	char msg[1024];
-
-	sprintf (msg, _("is invalid\n%s"), err);
-	G_free (err);
-	return G_store (msg);
+        char msg[1024];
+        snprintf(msg, sizeof msg, _("is invalid\n%s"), err);
+        G_free(err);
+        return G_store(msg);
     }
 
-    return NULL;
+    return nullptr;
 }

@@ -11,8 +11,13 @@ int G_write_key_value_file (
     fd = fopen(file, "w");
     if (fd == NULL)
 	*stat = -3;
-    else if(G_fwrite_key_value(fd, kv) != 0 || fclose(fd) == EOF)
-	*stat = -4;
+    else
+    {
+        const int write_status = G_fwrite_key_value(fd, kv);
+        const int close_status = fclose(fd);
+        if (write_status != 0 || close_status == EOF)
+            *stat = -4;
+    }
     return (*stat != 0);
 }
 

@@ -105,7 +105,7 @@ static int compute_window_row(int fd, int row, int *cellRow)
     int r;
 
     /* check for row in window */
-    if (row < 0 || row >= G__.window.rows)
+    if (row < 0 || row >= grass_window.rows)
     {
 	G_warning(_("[%s in %s] - read request for row %d is outside region"),
 		  fcb->name, fcb->mapset, row);
@@ -138,7 +138,7 @@ static void do_reclass_int(int fd, void *cell, int null_is_zero)
     CELL max = fcb->reclass.max;
     int i;
   
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
     {
 	if (G_is_c_null_value(&c[i])) 
 	{
@@ -457,7 +457,7 @@ static void transfer_to_cell_XX(int fd, void *cell)
     struct fileinfo *fcb = &G__.fileinfo[fd];
 
     (cell_values_type[fcb->map_type])(
-	fd, fcb->data, fcb->col_map, fcb->cur_nbytes, cell, G__.window.cols);
+	fd, fcb->data, fcb->col_map, fcb->cur_nbytes, cell, grass_window.cols);
 }
 
 /*--------------------------------------------------------------------------*/
@@ -469,7 +469,7 @@ static void transfer_to_cell_fi(int fd, void *cell)
 
     transfer_to_cell_XX(fd, G__.work_buf);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
 	((CELL *) cell)[i] = (fcb->col_map[i] == 0)
 	    ? 0
 	    : G_quant_get_cell_value(&fcb->quant, ((FCELL *) G__.work_buf)[i]);
@@ -482,7 +482,7 @@ static void transfer_to_cell_di(int fd, void *cell)
 
     transfer_to_cell_XX(fd, G__.work_buf);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
 	((CELL *) cell)[i] = (fcb->col_map[i] == 0)
 	    ? 0
 	    : G_quant_get_cell_value(&fcb->quant, ((DCELL *) G__.work_buf)[i]);
@@ -496,7 +496,7 @@ static void transfer_to_cell_if(int fd, void *cell)
 
     transfer_to_cell_XX(fd, G__.work_buf);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
 	((FCELL *) cell)[i] = ((CELL *) G__.work_buf)[i];
 }
 
@@ -506,7 +506,7 @@ static void transfer_to_cell_df(int fd, void *cell)
 
     transfer_to_cell_XX(fd, G__.work_buf);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
 	((FCELL *) cell)[i] = ((DCELL *) G__.work_buf)[i];
 }
 
@@ -518,7 +518,7 @@ static void transfer_to_cell_id(int fd, void *cell)
 
     transfer_to_cell_XX(fd, G__.work_buf);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
 	((DCELL *) cell)[i] = ((CELL *) G__.work_buf)[i];
 }
 
@@ -528,7 +528,7 @@ static void transfer_to_cell_fd(int fd, void *cell)
 
     transfer_to_cell_XX(fd, G__.work_buf);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
 	((DCELL *) cell)[i] = ((FCELL *) G__.work_buf)[i];
 }
 
@@ -638,7 +638,7 @@ static int get_map_row(
     if (data_type == CELL_TYPE)
 	return 1;
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
     {
 	G_set_raster_value_c(rast, G__.temp_buf[i], data_type);
 	rast = G_incr_void_ptr(rast, size);
@@ -937,7 +937,7 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
     struct fileinfo *fcb = &G__.fileinfo[fd];
     int i, j, null_fd;
 
-    if (row > G__.window.rows || row < 0)   
+    if (row > grass_window.rows || row < 0)
     {
 	G_warning("[%s in %s] - read request for row %d is outside region",
 		  fcb->name, fcb->mapset, row);
@@ -956,8 +956,8 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 
 	for (i= 0; i < NULL_ROWS_INMEM ; i++)
 	{
-	    /* G__.window.rows doesn't have to be a multiple of NULL_ROWS_INMEM */
-	    if (i+fcb->min_null_row >= G__.window.rows)
+	    /* grass_window.rows doesn't have to be a multiple of NULL_ROWS_INMEM */
+	    if (i+fcb->min_null_row >= grass_window.rows)
 		break;
 
 	    if (read_null_bits(null_fd, fcb->null_work_buf, 
@@ -970,7 +970,7 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 		      use allocated G__.mask_buf to read map row */
 		    get_map_row_nomask(fd, (void *) G__.mask_buf, i+fcb->min_null_row, 
 				       CELL_TYPE);
-		    for (j = 0; j < G__.window.cols; j++)
+		    for (j = 0; j < grass_window.cols; j++)
 		    {
 			if (G__.mask_buf[j] == 0)
 			    flags[j] = 1;
@@ -981,16 +981,16 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 		else /* fp map */
 		{
 		    /* if can't read null row, assume  that all data is valid */ 
-		    G_zero(flags, sizeof(char) * G__.window.cols);
+		    G_zero(flags, sizeof(char) * grass_window.cols);
 		    /* the flags row is ready now */
 		}
 	    } /*if no null file */
 	    else
 	    {
 		/* copy null row to flags row translated by window column mapping */
-		/* the fcb->NULL_ROWS[row-fcb->min_null_row] has G__.window.cols bits, */
+		/* the fcb->NULL_ROWS[row-fcb->min_null_row] has grass_window.cols bits, */
 		/* the fcb->null_work_buf has size fcb->cellhd.cols */
-		for (j=0;j<G__.window.cols;j++)
+		for (j=0;j<grass_window.cols;j++)
 		{
 		    if (!fcb->col_map[j])
 			flags[j] = 1;
@@ -1004,11 +1004,11 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 	    /*bf-We should take of the size - or we get 
 	      zeros running on their own after flags convertions -A.Sh.*/
 	    fcb->NULL_ROWS[i] = realloc(fcb->NULL_ROWS[i],
-					G__null_bitstream_size(G__.window.cols)+1);
+					G__null_bitstream_size(grass_window.cols)+1);
 	    if (fcb->NULL_ROWS[i] == NULL)
 		G_fatal_error(_("Could not realloc buffer"));
 		
-	    G__convert_01_flags(flags, fcb->NULL_ROWS[i], G__.window.cols);
+	    G__convert_01_flags(flags, fcb->NULL_ROWS[i], grass_window.cols);
 
 	}  /* for loop */
 
@@ -1017,8 +1017,8 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
     } /* row is not in memory */
 
     /* copy null file data translated by column mapping to user null row */
-    /* the user requested flags row is of size G__.window.cols */
-    G__convert_flags_01(flags, fcb->NULL_ROWS[row - fcb->min_null_row], G__.window.cols);
+    /* the user requested flags row is of size grass_window.cols */
+    G__convert_flags_01(flags, fcb->NULL_ROWS[row - fcb->min_null_row], grass_window.cols);
 }
 
 /*--------------------------------------------------------------------------*/
@@ -1038,7 +1038,7 @@ static void embed_mask(char *flags, int row)
     if (G__.fileinfo[G__.mask_fd].reclass_flag) 
 	do_reclass_int(G__.mask_fd, G__.mask_buf, 1);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
 	if (G__.mask_buf[i] == 0)
 	    flags[i] = 1;
 }
@@ -1066,7 +1066,7 @@ static int embed_nulls(
 
     get_null_value_row(fd, G__.null_buf, row, with_mask);
 
-    for (i = 0; i < G__.window.cols; i++)
+    for (i = 0; i < grass_window.cols; i++)
     {
 	/* also check for nulls which might be already embedded by quant
 	   rules in case of fp map. */
@@ -1095,4 +1095,3 @@ int G_get_null_value_row(int fd, char *flags, int row)
 /*--------------------------------------------------------------------------*/
 /*--------------------------------------------------------------------------*/
 /*--------------------------------------------------------------------------*/
-

@@ -89,7 +89,7 @@ static int gisinit()
     int i ;
 
 /* Mark window as not set */
-    G__.window_set = 0 ;
+    grass_window_set = 0 ;
 
 /* no histograms */
     G__.want_histogram = 0;

@@ -23,7 +23,7 @@ int G_adjust_window_to_box (
 {
     double ew, ns;
 
-    G_copy ((char *) dst, (char *) src, sizeof(*dst));
+    *dst = *src;
 
 /* calculate the effective resolutions */
     ns = (src->ns_res * src->rows) / rows;
