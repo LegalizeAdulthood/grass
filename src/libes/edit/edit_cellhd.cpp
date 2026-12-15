@@ -33,11 +33,11 @@
 
 #if 0
 /* never used...? */
-static int max(int,int);
+static int max(int left, int right);
 #endif
 static int hitreturn(void);
 
-static char *cellhd_screen[] = {
+static const char *const cellhd_screen[] = {
 "                           IDENTIFY CELL HEADER",
 "",
 "           ============================= DEFAULT REGION ========",
@@ -56,7 +56,7 @@ static char *cellhd_screen[] = {
 "           PROJECTION:                                ZONE:",
 NULL};
 
-static char *window_screen[] = {
+static const char *const window_screen[] = {
 "                              IDENTIFY REGION",
 "",
 "           ============================= DEFAULT REGION ========",
@@ -79,7 +79,7 @@ static char *window_screen[] = {
 "                            -- North-South --",
 NULL};
 
-static char *def_window_screen[] = {
+static const char *const def_window_screen[] = {
 "                         DEFINE THE DEFAULT REGION",
 "",
 "",
@@ -102,7 +102,7 @@ static char *def_window_screen[] = {
 "                               North-South:",
 NULL};
 
-static void format_value(int (*func)(double, char *, int), 
+static void format_value(int (*func)(double value, char *buffer, int projection),
                          double x, char *buf, int projection)
 {
     if (projection != PROJECTION_XY)
@@ -145,7 +145,7 @@ int E_edit_cellhd (struct Cell_head *cellhd , int type)
     char ll_def_ewres[20];
     char ll_def_nsres[20];
     char projection[80];
-    char **screen;
+    const char *const *screen;
 
     struct Cell_head def_wind ;
     double north, south, east, west ;
@@ -153,7 +153,7 @@ int E_edit_cellhd (struct Cell_head *cellhd , int type)
     char buf[64], buf2[30], *p;
     short ok ;
     int line;
-    char *prj;
+    const char *prj;
     char *err;
 
     if (type == AS_CELLHD && (cellhd->rows <= 0 || cellhd->cols <= 0))
@@ -510,4 +510,3 @@ static int max(a,b)
     return a>b?a:b;
 }
 #endif
-

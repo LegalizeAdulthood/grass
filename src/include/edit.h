@@ -3,15 +3,22 @@
 
 #include "gis.h"
 
-/* edit_cats.c */
-int E_edit_cats(char *, struct Categories *, int);
-int E_edit_fp_cats(char *, struct Categories *);
-
-/* edit_cellhd.c */
-int E_edit_cellhd(struct Cell_head *, int);
-
-/* edit_hist.c */
-int E_edit_history(struct History *);
-
+#ifdef __cplusplus
+extern "C" {
 #endif
 
+/* edit_cats.cpp */
+int E_edit_cats(char *name, struct Categories *categories, int option);
+int E_edit_fp_cats(char *name, struct Categories *categories);
+
+/* edit_cellhd.cpp */
+int E_edit_cellhd(struct Cell_head *region, int type);
+
+/* edit_hist.cpp */
+int E_edit_history(struct History *history);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

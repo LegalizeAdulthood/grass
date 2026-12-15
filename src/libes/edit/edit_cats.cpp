@@ -289,7 +289,8 @@ int E_edit_fp_cats (
 		  max_val[atnum] = min_val[atnum] = 0;
             }
 	    V_ques  (&min_val[atnum], 'd', line, 1, 8) ;
-	    V_const ("-", 's', line, 9, 1);
+	    static char range_separator[] = "-";
+		V_const(range_separator, 's', line, 9, 1);
 	    V_ques  (&max_val[atnum], 'd', line, 10, 8) ;
 	    V_ques  (buff[atnum], 's', line, 19, 58) ;
 	    line++;
