@@ -45,21 +45,23 @@ struct Control_Points
     int *status;
 } ;
 
+struct One_Sig
+{
+    char desc[100];
+    int npoints;
+    double *mean;	/* one mean for each band */
+    double **var;   /* covariance band-band   */
+    int status;     /* may be used to 'delete' a signature */
+    float r,g,b;	/* color */
+    int have_color;
+};
+
 struct Signature
 {
     int nbands;
     int nsigs;
     char title[100];
-    struct One_Sig
-    {
-	char desc[100];
-	int npoints;
-	double *mean;	/* one mean for each band */
-	double **var;   /* covariance band-band   */
-	int status;     /* may be used to 'delete' a signature */
-	float r,g,b;	/* color */
-	int have_color;
-    } *sig;
+    struct One_Sig *sig;
 } ;
 
 struct Cluster
@@ -88,36 +90,42 @@ struct Cluster
     double percent_stable;
 } ;
 
+struct SubSig
+{
+    double N;
+    double pi;
+    double *means;
+    double **R;
+    double **Rinv;
+    double cnst;
+    int used;
+};
+
+struct ClassData
+{
+    int npixels;
+    int count;
+    double **x;   /* pixel list: x[npixels][nbands] */
+    double **p;   /* prob        p[npixels][subclasses] */
+};
+
+struct ClassSig
+{
+    long classnum;
+    char *title;
+    int used;
+    int type;
+    int nsubclasses;
+    struct SubSig *SubSig;
+    struct ClassData ClassData;
+};
+
 struct SigSet
 {
     int nbands;
     int nclasses;
     char *title;
-    struct ClassSig
-    {
-	long classnum;
-        char *title;
-        int used;
-	int type;
-        int nsubclasses;
-        struct SubSig
-        {
-            double N;
-	    double pi;
-            double *means;
-            double **R;
-            double **Rinv;
-	    double cnst;
-            int used;
-        } *SubSig;
-        struct ClassData
-        {
-	    int npixels;
-	    int count;
-	    double **x;   /* pixel list: x[npixels][nbands] */
-	    double **p;   /* prob        p[npixels][subclasses] */
-        } ClassData;
-    } *ClassSig;
+    struct ClassSig *ClassSig;
 };
 
 #define SIGNATURE_TYPE_MIXED 1

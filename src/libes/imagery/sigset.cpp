@@ -3,17 +3,17 @@
 #include "imagery.h"
 #include "gis.h"
 
-static int gettag( FILE *, char *);
-static int get_nbands( FILE *, struct SigSet *);
-static int get_title( FILE *, struct SigSet *);
-static int get_class( FILE *, struct SigSet *); 
-static int get_classnum( FILE *, struct ClassSig *); 
-static int get_classtype( FILE *, struct ClassSig *); 
-static int get_classtitle( FILE *, struct ClassSig *); 
-static int get_subclass ( FILE *, struct SigSet *, struct ClassSig *); 
-static int get_subclass_pi( FILE *, struct SubSig *); 
-static int get_subclass_means ( FILE *, struct SubSig *, int );
-static int get_subclass_covar ( FILE *, struct SubSig *, int ); 
+static int gettag( FILE *fd, char *tag);
+static int get_nbands( FILE *fd, struct SigSet *S);
+static int get_title( FILE *fd, struct SigSet *S);
+static int get_class( FILE *fd, struct SigSet *S);
+static int get_classnum( FILE *fd, struct ClassSig *C);
+static int get_classtype( FILE *fd, struct ClassSig *C);
+static int get_classtitle( FILE *fd, struct ClassSig *C);
+static int get_subclass ( FILE *fd, struct SigSet *S, struct ClassSig *C);
+static int get_subclass_pi( FILE *fd, struct SubSig *Sp);
+static int get_subclass_means ( FILE *fd, struct SubSig *Sp, int nbands);
+static int get_subclass_covar ( FILE *fd, struct SubSig *Sp, int nbands);
 
 int I_SigSetNClasses(struct SigSet *S)
 {
@@ -128,9 +128,7 @@ int I_ReadSigSet(FILE *fd, struct SigSet *S)
     return 1; /* for now assume success */
 }
 
-static int gettag(fd, tag)
-    FILE *fd;
-    char *tag;
+static int gettag(FILE *fd, char *tag)
 {
     if(fscanf(fd, "%s", tag) != 1) return 0;
     G_strip (tag);
@@ -266,18 +264,18 @@ get_subclass_covar(
 
 int I_SetSigTitle(
     struct SigSet *S,
-    char *title)
+    const char *title)
 {
     if (title == NULL) title = "";
     if (S->title)
         free (S->title);
-    S->title = G_malloc (strlen (title)+1);
+    S->title = static_cast<char *>(G_malloc (strlen (title)+1));
     strcpy(S->title, title);
 
     return 0;
 }
 
-char * I_GetSigTitle(struct SigSet *S)
+const char * I_GetSigTitle(struct SigSet *S)
 {
     if (S->title)
         return S->title;
@@ -287,18 +285,18 @@ char * I_GetSigTitle(struct SigSet *S)
 
 int I_SetClassTitle(
     struct ClassSig *C,
-    char *title)
+    const char *title)
 {
     if (title == NULL) title = "";
     if (C->title)
         free (C->title);
-    C->title = G_malloc (strlen (title)+1);
+    C->title = static_cast<char *>(G_malloc (strlen (title)+1));
     strcpy(C->title, title);
 
     return 0;
 }
 
-char *I_GetClassTitle ( struct ClassSig *C)
+const char *I_GetClassTitle ( struct ClassSig *C)
 {
     if (C->title)
         return C->title;

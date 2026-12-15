@@ -29,7 +29,7 @@ int I_new_signature ( struct Signature *S)
 
     S->sig[i].status = 0;
     S->sig[i].have_color = 0;
-    sprintf(S->sig[i].desc, "Class %d", i+1);;
+    sprintf(S->sig[i].desc, "Class %d", i+1);
     return S->nsigs;
 }
 
@@ -45,6 +45,7 @@ int I_free_signatures (struct Signature *S)
 	free (S->sig[i].var);
 	free (S->sig[i].mean);
     }
+    free (S->sig);
     I_init_signatures (S,0);
 
     return 0;

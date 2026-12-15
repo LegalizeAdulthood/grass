@@ -17,8 +17,8 @@
  ***************************************************************/
 
 #include "imagery.h"
-static int extend(struct Cluster *,int);
-static int all_zero(struct Cluster *,int);
+static int extend(struct Cluster *C, int n);
+static int all_zero(struct Cluster *C, int i);
 
 int I_cluster_point( struct Cluster *C, CELL *x)
 {
@@ -39,7 +39,7 @@ int I_cluster_point( struct Cluster *C, CELL *x)
 /* add the point to the points arrays */
     for (band = 0; band < C->nbands; band++)
     {
-	register double z;
+	double z;
 
  /*       if(G_is_c_null_value(&x[band])) continue;*/
 	z = C->points[band][C->npoints] = x[band];
@@ -56,7 +56,7 @@ int I_cluster_begin_point_set (struct Cluster *C, int n)
 }
 
 int I_cluster_point_part (
-    struct Cluster *C,register CELL x,int band, int n)
+    struct Cluster *C,CELL x,int band, int n)
 {
     CELL tmp=x;
     if(G_is_c_null_value(&tmp)) return 1;

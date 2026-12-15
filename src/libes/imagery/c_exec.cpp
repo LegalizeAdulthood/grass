@@ -23,7 +23,7 @@ int I_cluster_exec (
     struct Cluster *C,int maxclass,int iterations,
     double convergence,
     double separation,int min_class_size,
-    int (*checkpoint)(),
+    int (*checkpoint)(struct Cluster *cluster, int step),
     int *interrupted)
 {
     int changes;

@@ -16,10 +16,13 @@
 #include <stdlib.h>
 #include "imagery.h"
 
-static unsigned char *read_color(char *,char *,char *,char *,CELL *,CELL *);
-static unsigned char *get_colors(char *,char *,char *,char *,CELL *,CELL *);
-static unsigned char *build_index(CELL,CELL);
-static int write_colors(char *,char *,char *,char *,unsigned char *,CELL,CELL);
+static unsigned char *read_color(char *group, char *file, char *name,
+                                 char *mapset, CELL *min, CELL *max);
+static unsigned char *get_colors(char *group, char *file, char *name,
+                                 char *mapset, CELL *min, CELL *max);
+static unsigned char *build_index(CELL min, CELL max);
+static int write_colors(char *group, char *file, char *name, char *mapset,
+                        unsigned char *table, CELL min, CELL max);
 
 int I_read_group_colors ( char *group, struct Ref *ref)
 {
@@ -47,7 +50,8 @@ int I_read_group_red_colors ( char *group, struct Ref *ref)
 
     if ((n = ref->red.n) >= 0)
     {
-	ref->red.table = read_color (group, "RED",
+	char filename[] = "RED";
+	ref->red.table = read_color (group, filename,
 	    ref->file[n].name, ref->file[n].mapset,
 	    &ref->red.min, &ref->red.max);
 
@@ -72,7 +76,8 @@ int I_read_group_grn_colors ( char *group, struct Ref *ref)
 
     if ((n = ref->grn.n) >= 0)
     {
-	ref->grn.table = read_color (group, "GRN",
+	char filename[] = "GRN";
+	ref->grn.table = read_color (group, filename,
 	    ref->file[n].name, ref->file[n].mapset,
 	    &ref->grn.min, &ref->grn.max);
 
@@ -99,7 +104,8 @@ int I_read_group_blu_colors (
 
     if ((n = ref->blu.n) >= 0)
     {
-	ref->blu.table = read_color (group, "BLU",
+	char filename[] = "BLU";
+	ref->blu.table = read_color (group, filename,
 	    ref->file[n].name, ref->file[n].mapset,
 	    &ref->blu.min, &ref->blu.max);
 
@@ -110,8 +116,7 @@ int I_read_group_blu_colors (
     return 0;
 }
 
-int I_free_group_colors (ref)
-    struct Ref *ref;
+int I_free_group_colors (struct Ref *ref)
 {
     if (ref->red.table != NULL)
 	free (ref->red.table);
@@ -136,7 +141,6 @@ static unsigned char *read_color (
 {
     unsigned char *table;
     struct Histogram histo;
-    unsigned char *get_colors();
 
 #ifdef DEBUG
 fprintf (stdout,"read_color(%s: %s in %s)\n", file, name, mapset);
@@ -238,9 +242,12 @@ int I_write_group_red_colors (char *group, struct Ref *ref)
     stat = 1;
 
     if((n = ref->red.n) >= 0)
-	stat = write_colors (group, "RED",
+    {
+	char filename[] = "RED";
+	stat = write_colors (group, filename,
 		ref->file[n].name, ref->file[n].mapset,
 		ref->red.table, ref->red.min, ref->red.max);
+    }
     return stat;
 }
 
@@ -251,9 +258,12 @@ int I_write_group_grn_colors (char *group, struct Ref *ref)
 
     stat = 1;
     if((n = ref->grn.n) >= 0)
-	stat = write_colors (group, "GRN",
+    {
+	char filename[] = "GRN";
+	stat = write_colors (group, filename,
 		ref->file[n].name, ref->file[n].mapset,
 		ref->grn.table, ref->grn.min, ref->grn.max);
+    }
     return stat;
 }
 
@@ -264,9 +274,12 @@ int I_write_group_blu_colors (char *group, struct Ref *ref)
 
     stat = 1;
     if((n = ref->blu.n) >= 0)
-	stat = write_colors (group, "BLU",
+    {
+	char filename[] = "BLU";
+	stat = write_colors (group, filename,
 		ref->file[n].name, ref->file[n].mapset,
 		ref->blu.table, ref->blu.min, ref->blu.max);
+    }
     return stat;
 }
 

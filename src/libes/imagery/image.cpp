@@ -5,8 +5,9 @@
 static CELL *cell;
 static int ncols;
 static int maskfd;
-static int build_color(CELL,CELL,int,
-                       unsigned char *,unsigned char *,unsigned char *);
+static int build_color(CELL min, CELL max, int flag,
+                       unsigned char *table, unsigned char *index,
+                       unsigned char *colors);
 
 /*******************************************************************
  *
@@ -145,10 +146,10 @@ int I_get_image_row (struct Ref *Ref,int row)
 
 int I_translate_image_data(
     CELL *c, unsigned char *buf,
-    register CELL min,register CELL max,unsigned char *index,
+    CELL min,CELL max,unsigned char *index,
     int ncols)
 {
-    register CELL v;
+    CELL v;
 
     if (index != NULL)
     {

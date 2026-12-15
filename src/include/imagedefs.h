@@ -1,18 +1,18 @@
-/* add_cov.c */
-double I_add_covariances(int, int, double, double, double, double, double, double);
+/* add_cov.cpp */
+double I_add_covariances(int n1, int n2, double m1a, double m1b, double m2a, double m2b, double cov1, double cov2);
 /* advance.c */
 int I_tape_advance(int, int);
-/* alloc.c */
-void *I_malloc(int);
-void *I_realloc(void *, int);
-int I_free(void *);
-double **I_alloc_double2(int, int);
-int *I_alloc_int(int);
-int **I_alloc_int2(int, int);
-int I_free_int2(int **);
-int I_free_double2(double **);
-double ***I_alloc_double3(int, int, int);
-int I_free_double3(double ***);
+/* alloc.cpp */
+void *I_malloc(int size);
+void *I_realloc(void *buffer, int size);
+int I_free(void *b);
+double **I_alloc_double2(int rows, int columns);
+int *I_alloc_int(int count);
+int **I_alloc_int2(int rows, int columns);
+int I_free_int2(int **x);
+int I_free_double2(double **x);
+double ***I_alloc_double3(int layers, int rows, int columns);
+int I_free_double3(double ***x);
 /* ask.c */
 int I_ask(char *, char *, int);
 /* ask_bands.c */
@@ -32,50 +32,53 @@ int I_ask_subgroup_new(char *, char *, char *);
 /* band_io.c */
 int I_open_band_new(int);
 int I_close_band(int, struct Tape_Info *, int);
-/* c_assign.c */
-int I_cluster_assign(struct Cluster *, int *);
-/* c_begin.c */
-int I_cluster_begin(struct Cluster *, int);
-/* c_clear.c */
-int I_cluster_clear(struct Cluster *);
-/* c_distinct.c */
-int I_cluster_distinct(struct Cluster *, double);
-/* c_exec.c */
-int I_cluster_exec(struct Cluster *, int, int, double, double, int, int (*)(), int *);
-/* c_execmem.c */
-int I_cluster_exec_allocate(struct Cluster *);
-int I_cluster_exec_free(struct Cluster *);
-/* c_means.c */
-int I_cluster_means(struct Cluster *);
-/* c_merge.c */
-int I_cluster_merge(struct Cluster *);
-/* c_nclasses.c */
-int I_cluster_nclasses(struct Cluster *, int);
-/* c_point.c */
-int I_cluster_point(struct Cluster *, CELL *);
-int I_cluster_begin_point_set(struct Cluster *, int);
-int I_cluster_point_part(struct Cluster *, CELL, int, int);
-int I_cluster_end_point_set(struct Cluster *, int);
-/* c_reassign.c */
-int I_cluster_reassign(struct Cluster *, int *);
-/* c_reclass.c */
-int I_cluster_reclass(struct Cluster *, int);
-/* c_sep.c */
-double I_cluster_separation(struct Cluster *, int, int);
-/* c_sig.c */
-int I_cluster_signatures(struct Cluster *);
-/* c_sum2.c */
-int I_cluster_sum2(struct Cluster *);
-/* colors.c */
-int I_read_group_colors(char *, struct Ref *);
-int I_read_group_red_colors(char *, struct Ref *);
-int I_read_group_grn_colors(char *, struct Ref *);
-int I_read_group_blu_colors(char *, struct Ref *);
-int I_free_group_colors(struct Ref *);
-int I_write_group_colors(char *, struct Ref *);
-int I_write_group_red_colors(char *, struct Ref *);
-int I_write_group_grn_colors(char *, struct Ref *);
-int I_write_group_blu_colors(char *, struct Ref *);
+/* c_assign.cpp */
+int I_cluster_assign(struct Cluster *C, int *interrupted);
+/* c_begin.cpp */
+int I_cluster_begin(struct Cluster *C, int nbands);
+/* c_clear.cpp */
+int I_cluster_clear(struct Cluster *C);
+/* c_distinct.cpp */
+int I_cluster_distinct(struct Cluster *C, double separation);
+/* c_exec.cpp */
+int I_cluster_exec(struct Cluster *cluster, int max_classes, int iterations,
+                   double convergence, double separation, int min_class_size,
+                   int (*checkpoint)(struct Cluster *cluster, int step),
+                   int *interrupted);
+/* c_execmem.cpp */
+int I_cluster_exec_allocate(struct Cluster *C);
+int I_cluster_exec_free(struct Cluster *C);
+/* c_means.cpp */
+int I_cluster_means(struct Cluster *C);
+/* c_merge.cpp */
+int I_cluster_merge(struct Cluster *C);
+/* c_nclasses.cpp */
+int I_cluster_nclasses(struct Cluster *C, int minsize);
+/* c_point.cpp */
+int I_cluster_point(struct Cluster *C, CELL *x);
+int I_cluster_begin_point_set(struct Cluster *C, int n);
+int I_cluster_point_part(struct Cluster *C, CELL x, int band, int n);
+int I_cluster_end_point_set(struct Cluster *C, int n);
+/* c_reassign.cpp */
+int I_cluster_reassign(struct Cluster *C, int *interrupted);
+/* c_reclass.cpp */
+int I_cluster_reclass(struct Cluster *C, int minsize);
+/* c_sep.cpp */
+double I_cluster_separation(struct Cluster *C, int class1, int class2);
+/* c_sig.cpp */
+int I_cluster_signatures(struct Cluster *C);
+/* c_sum2.cpp */
+int I_cluster_sum2(struct Cluster *C);
+/* colors.cpp */
+int I_read_group_colors(char *group, struct Ref *ref);
+int I_read_group_red_colors(char *group, struct Ref *ref);
+int I_read_group_grn_colors(char *group, struct Ref *ref);
+int I_read_group_blu_colors(char *group, struct Ref *ref);
+int I_free_group_colors(struct Ref *ref);
+int I_write_group_colors(char *group, struct Ref *ref);
+int I_write_group_red_colors(char *group, struct Ref *ref);
+int I_write_group_grn_colors(char *group, struct Ref *ref);
+int I_write_group_blu_colors(char *group, struct Ref *ref);
 /* eol.cpp */
 int I_get_to_eol(char *line, int length, FILE *file);
 /* find.cpp */
@@ -93,8 +96,8 @@ FILE *I_fopen_subgroup_file_old(char *group, char *subgroup, char *file);
 /* georef.cpp */
 int I_compute_georef_equations(struct Control_Points *points, double E12[3], double N12[3], double E21[3], double N21[3]);
 int I_georef(double e1, double n1, double *e2, double *n2, double E[3], double N[3]);
-/* grey.c */
-int I_grey_scale(struct Histogram *, struct Colors *);
+/* grey.cpp */
+int I_grey_scale(struct Histogram *histo, struct Colors *colr);
 /* group.cpp */
 int I_get_group(char *group);
 int I_put_group(char *group);
@@ -109,16 +112,16 @@ int I_add_file_to_group_ref(char *name, char *mapset, struct Ref *ref);
 int I_transfer_group_ref_file(struct Ref *source, int index, struct Ref *destination);
 int I_init_group_ref(struct Ref *ref);
 int I_free_group_ref(struct Ref *ref);
-/* histo.c */
-int I_get_histogram(char *, char *, struct Histogram *);
-/* histo_eq.c */
-int I_histo_eq(struct Histogram *, unsigned char **, CELL *, CELL *);
-/* image.c */
-int I_image_colors(struct Ref *, unsigned char *, unsigned char *, unsigned char *);
-int I_open_image(struct Ref *);
-int I_get_image_row(struct Ref *, int);
-int I_translate_image_data(CELL *, unsigned char *, CELL, CELL, unsigned char *, int);
-int I_close_image(struct Ref *);
+/* histo.cpp */
+int I_get_histogram(char *name, char *mapset, struct Histogram *histogram);
+/* histo_eq.cpp */
+int I_histo_eq(struct Histogram *histo, unsigned char **map, CELL *min, CELL *max);
+/* image.cpp */
+int I_image_colors(struct Ref *Ref, unsigned char *red_colors, unsigned char *grn_colors, unsigned char *blu_colors);
+int I_open_image(struct Ref *Ref);
+int I_get_image_row(struct Ref *Ref, int row);
+int I_translate_image_data(CELL *c, unsigned char *buf, CELL min, CELL max, unsigned char *index, int ncols);
+int I_close_image(struct Ref *Ref);
 /* list_subgp.cpp */
 int I_list_subgroup(char *group, char *subgroup, struct Ref *ref, FILE *file);
 /* loc_info.c */
@@ -149,33 +152,33 @@ FILE *I_fopen_subgroup_ref_new(char *group, char *subgroup);
 FILE *I_fopen_subgroup_ref_old(char *group, char *subgroup);
 /* set_window.c */
 int I_set_window(int, int, int, int);
-/* sig.c */
-int I_init_signatures(struct Signature *, int);
-int I_new_signature(struct Signature *);
-int I_free_signatures(struct Signature *);
-int I_read_one_signature(FILE *, struct Signature *);
-int I_read_signatures(FILE *, struct Signature *);
-int I_write_signatures(FILE *, struct Signature *);
-/* sig2cats.c */
-int I_signature_to_cats(struct Signature *, struct Categories *);
+/* sig.cpp */
+int I_init_signatures(struct Signature *S, int nbands);
+int I_new_signature(struct Signature *S);
+int I_free_signatures(struct Signature *S);
+int I_read_one_signature(FILE *fd, struct Signature *S);
+int I_read_signatures(FILE *fd, struct Signature *S);
+int I_write_signatures(FILE *fd, struct Signature *S);
+/* sig2cats.cpp */
+int I_signature_to_cats(struct Signature *S, struct Categories *cats);
 /* sigfile.c */
 int I_ask_signature_file_any(char *, char *, char *, char *);
 int I_ask_signature_file_old(char *, char *, char *, char *);
 FILE *I_fopen_signature_file_new(char *, char *, char *);
 FILE *I_fopen_signature_file_old(char *, char *, char *);
-/* sigset.c */
-int I_SigSetNClasses(struct SigSet *);
-struct ClassData *I_AllocClassData(struct SigSet *, struct ClassSig *, int);
-int I_InitSigSet(struct SigSet *);
-int I_SigSetNBands(struct SigSet *, int);
-struct ClassSig *I_NewClassSig(struct SigSet *);
-struct SubSig *I_NewSubSig(struct SigSet *, struct ClassSig *);
-int I_ReadSigSet(FILE *, struct SigSet *);
-int I_SetSigTitle(struct SigSet *, char *);
-char *I_GetSigTitle(struct SigSet *);
-int I_SetClassTitle(struct ClassSig *, char *);
-char *I_GetClassTitle(struct ClassSig *);
-int I_WriteSigSet(FILE *, struct SigSet *);
+/* sigset.cpp */
+int I_SigSetNClasses(struct SigSet *S);
+struct ClassData *I_AllocClassData(struct SigSet *S, struct ClassSig *C, int npixels);
+int I_InitSigSet(struct SigSet *S);
+int I_SigSetNBands(struct SigSet *S, int nbands);
+struct ClassSig *I_NewClassSig(struct SigSet *S);
+struct SubSig *I_NewSubSig(struct SigSet *S, struct ClassSig *C);
+int I_ReadSigSet(FILE *fd, struct SigSet *S);
+int I_SetSigTitle(struct SigSet *S, const char *title);
+const char *I_GetSigTitle(struct SigSet *S);
+int I_SetClassTitle(struct ClassSig *C, const char *title);
+const char *I_GetClassTitle(struct ClassSig *signature);
+int I_WriteSigSet(FILE *fd, struct SigSet *S);
 /* sigsetfile.c */
 int I_ask_sigset_file_any(char *, char *, char *, char *);
 int I_ask_sigset_file_old(char *, char *, char *, char *);
@@ -192,9 +195,9 @@ int I_get_group_title(char *group, char *title, int length);
 int I_put_group_title(char *group, char *title);
 /* v_exec.c */
 int I_v_exec(void);
-/* var.c */
-double I_variance(double, double, int);
-double I_stddev(double, double, int);
+/* var.cpp */
+double I_variance(double sum, double sum2, int n);
+double I_stddev(double sum, double sum2, int n);
 /* vask_group.c */
 int I_vask_group_new(char **, char *, char *);
 int I_vask_group_old(char **, char *, char *);

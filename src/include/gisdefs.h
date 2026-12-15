@@ -361,14 +361,14 @@ int G_remove_commas(char *buf);
 /* copy.cpp */
 int G_copy(void *destination, void *source, int count);
 
-/* dalloc.c */
-double *G_alloc_vector(int);
-double **G_alloc_matrix(int, int);
-float *G_alloc_fvector(int);
-float **G_alloc_fmatrix(int, int);
-int G_free_vector(double *);
-int G_free_matrix(double **);
-int G_free_fmatrix(float **);
+/* dalloc.cpp */
+double *G_alloc_vector(int count);
+double **G_alloc_matrix(int rows, int columns);
+float *G_alloc_fvector(int count);
+float **G_alloc_fmatrix(int rows, int columns);
+int G_free_vector(double *vector);
+int G_free_matrix(double **matrix);
+int G_free_fmatrix(float **matrix);
 
 /* date.cpp */
 char *G_date(void);

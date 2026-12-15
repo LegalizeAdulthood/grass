@@ -1,4 +1,5 @@
 #include "imagery.h"
+#include <math.h>
 
 #define FAR ((double) -1.0)
 
@@ -12,7 +13,6 @@ double I_cluster_separation(struct Cluster *C,int class1,int class2)
     double n1,n2;
     double m1,m2;
     double s1,s2;
-    double sqrt();
 
     if (C->count[class1] < 2) return FAR;
     if (C->count[class2] < 2) return FAR;

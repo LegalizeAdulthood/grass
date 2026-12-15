@@ -7,7 +7,7 @@ int I_cluster_reassign(struct Cluster *C, int *interrupted)
     int q;
     int c,np;
     int old;
-    int p, band, class;
+    int p, band, class_index;
     int changes;
     int first;
 
@@ -20,7 +20,7 @@ int I_cluster_reassign(struct Cluster *C, int *interrupted)
     }
 
     min = HUGE_VAL;
-    class = 0;
+    class_index = 0;
     for (p = 0; p < C->npoints; p++)
     {
 	if (*interrupted) return 0;
@@ -43,25 +43,25 @@ int I_cluster_reassign(struct Cluster *C, int *interrupted)
 
 	    if (first || (d < min))
 	    {
-		class = c;
+		class_index = c;
 		min = d;
 		first = 0;
 	    }
 	}
 
-	if (C->class_index[p] != class)
+	if (C->class_index[p] != class_index)
 	{
 	    old = C->class_index[p];
-	    C->class_index[p] = class;
+	    C->class_index[p] = class_index;
 	    changes++;
 
-	    C->countdiff[class]++;
+	    C->countdiff[class_index]++;
 	    C->countdiff[old]--;
 
 	    for (band = 0; band < C->nbands; band++)
 	    {
 		q = (int) C->points[band][p];
-		C->sumdiff[band][class] += q;
+		C->sumdiff[band][class_index] += q;
 		C->sumdiff[band][old] -= q;
 	    }
 	}
