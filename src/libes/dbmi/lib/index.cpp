@@ -16,8 +16,7 @@ db_free_index(dbIndex *index)
 {
     db_free_string (&index->indexName);
     db_free_string (&index->tableName);
-    if (index->numColumns > 0)
-	db_free_string_array (index->columnNames, index->numColumns);
+    db_free_string_array (index->columnNames, index->numColumns);
     db_init_index(index);
 }
 

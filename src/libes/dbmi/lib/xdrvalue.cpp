@@ -2,9 +2,7 @@
 #include <dbmi/macros.h>
 
 int
-db_send_value (value, Ctype)
-    dbValue *value;
-    int Ctype;
+db_send_value(dbValue *value, int Ctype)
 {
     DB_SEND_CHAR (value->isNull);
     if (value->isNull) return DB_OK;
@@ -23,12 +21,15 @@ db_send_value (value, Ctype)
 }
 
 int
-db_recv_value (value, Ctype)
-    dbValue *value;
-    int Ctype;
+db_recv_value(dbValue *value, int Ctype)
 {
-    DB_RECV_CHAR (&value->isNull);
-    if (value->isNull) return DB_OK;
+    char is_null;
+    DB_RECV_CHAR(&is_null);
+    if (is_null)
+    {
+        value->isNull = is_null;
+        return DB_OK;
+    }
 
     switch (Ctype)
     {
@@ -37,8 +38,9 @@ db_recv_value (value, Ctype)
     case DB_C_TYPE_STRING:   DB_RECV_STRING(&value->s);   break;
     case DB_C_TYPE_DATETIME: DB_RECV_DATETIME(&value->t); break;
     default:
-	db_error ("send data: invalid C-type");
+	db_error ("receive data: invalid C-type");
 	return DB_FAILED;
     }
+    value->isNull = 0;
     return DB_OK;
 }

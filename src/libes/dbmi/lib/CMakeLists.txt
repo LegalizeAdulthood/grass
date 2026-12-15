@@ -21,12 +21,19 @@ add_library(grass-dbmi STATIC
     valuefmt.cpp
     xdr.cpp
     xdrchar.cpp
+    xdrcolumn.cpp
+    xdrdatetime.cpp
     xdrdouble.cpp
     xdrfloat.cpp
+    xdrhandle.cpp
+    xdrindex.cpp
     xdrint.cpp
     xdrprocedure.cpp
     xdrshort.cpp
     xdrstring.cpp
+    xdrtable.cpp
+    xdrtoken.cpp
+    xdrvalue.cpp
     zero.cpp)
 target_include_directories(grass-dbmi
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/private"

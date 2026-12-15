@@ -1,8 +1,8 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
+#include <utility>
 
-int db_send_column_definition (column)
-    dbColumn *column;
+int db_send_column_definition(dbColumn *column)
 {
     DB_SEND_STRING (&column->columnName);
     DB_SEND_STRING (&column->description);
@@ -24,9 +24,8 @@ int db_send_column_definition (column)
     return DB_OK;
 }
 
-int
-db_recv_column_definition (column)
-    dbColumn *column;
+static int
+receive_column_definition(dbColumn *column)
 {
     DB_RECV_STRING (&column->columnName);
     DB_RECV_STRING (&column->description);
@@ -48,33 +47,43 @@ db_recv_column_definition (column)
     return DB_OK;
 }
 
+int db_recv_column_definition(dbColumn *column)
+{
+    dbColumn decoded;
+    db_init_column(&decoded);
+    const int status = receive_column_definition(&decoded);
+    if (status == DB_OK)
+    {
+        std::swap(column->value, decoded.value);
+        std::swap(*column, decoded);
+    }
+    db_free_column(&decoded);
+    return status;
+}
+
 int
-db_send_column_value (column)
-    dbColumn *column;
+db_send_column_value(dbColumn *column)
 {
     return db_send_value (db_get_column_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
 }
 
 int
-db_recv_column_value (column)
-    dbColumn *column;
+db_recv_column_value(dbColumn *column)
 {
     return db_recv_value (db_get_column_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
 }
 
 int
-db_send_column_default_value (column)
-    dbColumn *column;
+db_send_column_default_value(dbColumn *column)
 {
     return db_send_value (db_get_column_default_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
 }
 
 int
-db_recv_column_default_value (column)
-    dbColumn *column;
+db_recv_column_default_value(dbColumn *column)
 {
     return db_recv_value (db_get_column_default_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
