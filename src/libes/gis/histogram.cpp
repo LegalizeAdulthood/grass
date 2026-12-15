@@ -1,16 +1,18 @@
+#include <cstdlib>
 #include "gis.h"
+#include "gis_paths.h"
 #include "glocale.h"
-#include <stdlib.h>
+#include "raster_metadata.h"
 
-#define LIST struct Histogram_list
+using HistogramList = Histogram::Histogram_list;
 
-static FILE *fopen_histogram_new(char *);
-static int cmp(const void *, const void *);
-static int cmp_count (const void *, const void *);
+static FILE *fopen_histogram_new(char *name);
+static int cmp(const void *left, const void *right);
+static int cmp_count(const void *left, const void *right);
 
 /*!
  * \brief initializes the histogram structure
- * 
+ *
  * initializes the histogram structure for calls to G_set_histogram()
  * and G_add_histogram()
  * \param  histogram
@@ -34,62 +36,66 @@ int G_init_histogram (
  *
  *  note:   a warning message is printed if the file is missing or incorrect
  * \param name: name of map
- * \param mapset: mapset that map belongs to 
+ * \param mapset: mapset that map belongs to
  * \param histogram: struct for histogram
  * \return 1  if successful,
  *               0  if no histogram file,
  *              -1  on fail
  */
 
-int G_read_histogram (
-    char *name,char *mapset,
-    struct Histogram *histogram)
+int G_read_histogram(char *name, char *mapset, struct Histogram *histogram)
 {
-    FILE *fd;
-    long cat;
-    long count;
-    char buf[200];
+    G_init_histogram(histogram);
 
-    fd = NULL;
-
-    G_init_histogram (histogram);
-
-    sprintf (buf,"cell_misc/%s", name);
-    if (G_find_file (buf, "histogram", mapset) == NULL)
+    const char *qualifier = gis_mapset_separator(name);
+    std::string owner = mapset && *mapset ? mapset : qualifier ? qualifier + 1 : "";
+    const std::string filename = gis_raster_name(name, owner.c_str());
+    std::string element = gis_raster_misc(filename.c_str());
+    char leaf[] = "histogram";
+    if (!filename.empty() && owner.empty())
     {
-	sprintf (buf, _("Histogram for [%s in %s] missing (run r.support)"), name, mapset);
-	G_warning (buf);
-	return 0;
-    }
-    fd = G_fopen_old (buf, "histogram", mapset);
-    if (!fd)
-    {
-	sprintf (buf, _("Can't read histogram for [%s in %s]"), name, mapset);
-	G_warning (buf);
-	return -1;
+        if (const char *found = G_find_file2(element.data(), leaf, nullptr))
+            owner = found;
     }
 
-    while (fgets (buf, sizeof buf, fd))
+    if (filename.empty() || owner.empty() || G_legal_filename(owner.data()) == -1 ||
+        !gis_path_exists(gis_file_path(element.c_str(), leaf, owner.c_str()).c_str()))
     {
-	if (sscanf (buf, "%ld:%ld", &cat, &count) != 2)
-	{
-	    G_free_histogram (histogram);
-	    fclose (fd);
-	    sprintf (buf,_("Invalid histogram file for [%s in %s]"), name, mapset);
-	    G_warning (buf);
-	    return -1;
-	}
-	G_extend_histogram ((CELL)cat, count, histogram);
-    }
-    fclose (fd);
-    if (histogram->num == 0)
-    {
-	sprintf (buf,_("Invalid histogram file for [%s in %s]"), name, mapset);
-	G_warning (buf);
-	return -1;
+        G_warning(_("Histogram for [%s in %s] missing (run r.support)"),
+                  name ? name : "", owner.c_str());
+        return 0;
     }
 
-    G_sort_histogram  (histogram);
+    FILE *file = gis_open_mapset_file(element.c_str(), leaf, owner.c_str());
+    if (!file)
+    {
+        G_warning(_("Can't read histogram for [%s in %s]"), name, owner.c_str());
+        return -1;
+    }
+
+    bool valid = true;
+    char line[200];
+    while (fgets(line, sizeof line, file))
+    {
+        CELL cat;
+        long count;
+        if (sscanf(line, "%d:%ld", &cat, &count) != 2)
+        {
+            valid = false;
+            break;
+        }
+        G_extend_histogram(cat, count, histogram);
+    }
+    const bool read_ok = !ferror(file);
+    const int close_status = fclose(file);
+    if (!valid || !read_ok || close_status != 0 || histogram->num == 0)
+    {
+        G_free_histogram(histogram);
+        G_warning(_("Invalid histogram file for [%s in %s]"), name, owner.c_str());
+        return -1;
+    }
+
+    G_sort_histogram(histogram);
     return 1;
 }
 
@@ -109,7 +115,7 @@ int G_write_histogram (
 {
     FILE *fd;
     int n;
-    LIST *list;
+    HistogramList *list;
 
     fd = fopen_histogram_new (name);
     if (fd == NULL)
@@ -121,8 +127,9 @@ int G_write_histogram (
 	if (list[n].count)
 	    fprintf (fd, "%ld:%ld\n", (long)list[n].cat, list[n].count);
     }
-    fclose (fd);
-    return 1;
+    const bool written = !ferror(fd);
+    const int close_status = fclose(fd);
+    return written && close_status == 0 ? 1 : -1;
 }
 
 /*!
@@ -130,7 +137,7 @@ int G_write_histogram (
  *
  * \param name: name of map
  * \param statf
- * \return 
+ * \return
  */
 
 int G_write_histogram_cs (
@@ -150,15 +157,16 @@ int G_write_histogram_cs (
 	if (count > 0)
 	    fprintf (fd, "%ld:%ld\n", (long)cat, count);
     }
-    fclose (fd);
-    return 1;
+    const bool written = !ferror(fd);
+    const int close_status = fclose(fd);
+    return written && close_status == 0 ? 1 : -1;
 }
 
 /*!
- * \brief 
+ * \brief
  *
- * \param 
- * \return 
+ * \param
+ * \return
  */
 int G_make_histogram_cs (
     struct Cell_stats *statf,
@@ -224,12 +232,12 @@ long G_get_histogram_count (int n, struct Histogram *histogram)
  *
  * frees the memory allocated for the histogram
  * \param histogram: struct for histogram
- * \return 
+ * \return
  */
 int G_free_histogram ( struct Histogram *histogram)
 {
     if (histogram->num > 0)
-	free (histogram->list);
+	G_free(histogram->list);
     histogram->num = 0;
     histogram->list = NULL;
     return 1;
@@ -247,7 +255,7 @@ int G_free_histogram ( struct Histogram *histogram)
 int G_sort_histogram ( struct Histogram *histogram)
 {
     int a,b,n;
-    LIST *list;
+    HistogramList *list;
 
 /* if histogram only has 1 entry, nothing to do */
     if ((n = histogram->num) <= 1) return 1;
@@ -261,7 +269,7 @@ int G_sort_histogram ( struct Histogram *histogram)
     if (a >= n) return 1;
 
 /* sort */
-    qsort (list, n, sizeof(LIST), &cmp);
+    qsort (list, n, sizeof(HistogramList), &cmp);
 
 /* sum duplicate entries */
     for (a = 0, b = 1; b < n; b++)
@@ -282,7 +290,8 @@ int G_sort_histogram ( struct Histogram *histogram)
 
 static int cmp(const void *aa, const void *bb)
 {
-    const LIST *a = aa, *b = bb;
+    const HistogramList *a = static_cast<const HistogramList *>(aa);
+    const HistogramList *b = static_cast<const HistogramList *>(bb);
     if (a->cat < b->cat)
 	return -1;
     if (a->cat > b->cat)
@@ -302,7 +311,7 @@ static int cmp(const void *aa, const void *bb)
 int G_sort_histogram_by_count ( struct Histogram *histogram)
 {
     int n;
-    LIST *list;
+    HistogramList *list;
 
 /* if histogram only has 1 entry, nothing to do */
     if ((n = histogram->num) <= 1) return 1;
@@ -310,14 +319,15 @@ int G_sort_histogram_by_count ( struct Histogram *histogram)
     list=histogram->list;
 
 /* sort */
-    qsort (list, n, sizeof(LIST), &cmp_count);
+    qsort (list, n, sizeof(HistogramList), &cmp_count);
 
     return 0;
 }
 
 static int cmp_count(const void *aa, const void *bb)
 {
-    const LIST *a = aa, *b = bb;
+    const HistogramList *a = static_cast<const HistogramList *>(aa);
+    const HistogramList *b = static_cast<const HistogramList *>(bb);
     if(a->count < b->count)
 	return -1;
     if(a->count > b->count)
@@ -329,19 +339,19 @@ static int cmp_count(const void *aa, const void *bb)
     return 0;
 }
 
-static FILE *fopen_histogram_new ( char *name)
+static FILE *fopen_histogram_new(char *name)
 {
-    char buf[100];
-    FILE *fd;
-
-    sprintf (buf,"cell_misc/%s", name);
-    fd = G_fopen_new (buf, "histogram");
-    if (fd == NULL)
+    const char *mapset = G_mapset();
+    const std::string filename = gis_raster_name(name, mapset);
+    if (!filename.empty())
     {
-	sprintf (buf,_("can't create histogram for [%s in %s]"), name, G_mapset());
-	G_warning (buf);
+        const std::string element = gis_raster_misc(filename.c_str());
+        if (FILE *file = gis_create_mapset_file(element.c_str(), "histogram"))
+            return file;
     }
-    return fd;
+    G_warning(_("can't create histogram for [%s in %s]"),
+              name ? name : "", mapset);
+    return nullptr;
 }
 
 /*!
@@ -352,13 +362,15 @@ static FILE *fopen_histogram_new ( char *name)
  * \return 0
  */
 
-int G_remove_histogram(name)
-    char *name;
+int G_remove_histogram(char *name)
 {
-    char buf[100];
-    sprintf (buf,"cell_misc/%s", name);
-    G_remove(buf, "histogram");
-
+    const char *mapset = G_mapset();
+    const std::string filename = gis_raster_name(name, mapset);
+    if (!filename.empty())
+    {
+        const std::string element = gis_raster_misc(filename.c_str());
+        std::remove(gis_file_path(element.c_str(), "histogram", mapset).c_str());
+    }
     return 0;
 }
 
@@ -421,12 +433,12 @@ int G_set_histogram (
 }
 
 /*!
- * \brief 
+ * \brief
  *
  * \param cat: category
  * \param count
  * \param histogram: struct for histogram
- * \return 
+ * \return
  */
 int G_extend_histogram (
     CELL cat,
@@ -435,7 +447,7 @@ int G_extend_histogram (
 {
     histogram->num++;
     histogram->list =
-	(LIST *) G_realloc ((char *) histogram->list, histogram->num*sizeof (LIST));
+	static_cast<HistogramList *>(G_realloc(histogram->list, histogram->num * sizeof(HistogramList)));
     histogram->list[histogram->num-1].cat = cat;
     histogram->list[histogram->num-1].count = count;
 
@@ -443,10 +455,10 @@ int G_extend_histogram (
 }
 
 /*!
- * \brief 
+ * \brief
  *
  * \param histogram: struct for histogram
- * \return 
+ * \return
  */
 int G_zero_histogram ( struct Histogram *histogram)
 {

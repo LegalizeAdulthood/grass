@@ -124,72 +124,74 @@ int G_unsuppress_masking(void);
 /* bres_line.c */
 int G_bresenham_line(int, int, int, int, int (*)());
 
-/* cats.c */
-int G_read_cats(char *, char *, struct Categories *);
-int G_read_raster_cats(char *, char *, struct Categories *);
-int G_read_vector_cats(char *, char *, struct Categories *);
-CELL G_number_of_cats(char *, char *);
-CELL G__read_cats(char *, char *, char *, struct Categories *, int);
-char *G_get_cats_title(struct Categories *);
-char *G_get_raster_cats_title(struct Categories *);
-char *G_get_cat(CELL, struct Categories *);
-char *G_get_c_raster_cat(CELL *, struct Categories *);
-char *G_get_f_raster_cat(FCELL *, struct Categories *);
-char *G_get_d_raster_cat(DCELL *, struct Categories *);
-char *G_get_raster_cat(void *, struct Categories *, RASTER_MAP_TYPE);
-int G_unmark_raster_cats(struct Categories *);
-int G_mark_c_raster_cats(CELL *, int, struct Categories *);
-int G_mark_f_raster_cats(FCELL *, int, struct Categories *);
-int G_mark_d_raster_cats(DCELL *, int, struct Categories *);
-int G_mark_raster_cats(void *, int, struct Categories *, RASTER_MAP_TYPE);
-int G_rewind_raster_cats(struct Categories *);
-char *G_get_next_marked_d_raster_cat(struct Categories *, DCELL *, DCELL *,
-    long *);
-char *G_get_next_marked_c_raster_cat(struct Categories *, CELL *, CELL *,
-    long *);
-char *G_get_next_marked_f_raster_cat(struct Categories *, FCELL *, FCELL *,
-    long *);
-char *G_get_next_marked_raster_cat(struct Categories *, void *, void *, long *,
-    RASTER_MAP_TYPE);
-int G_set_cat(CELL, char *, struct Categories *);
-int G_set_c_raster_cat(CELL *, CELL *, char *, struct Categories *);
-int G_set_f_raster_cat(FCELL *, FCELL *, char *, struct Categories *);
-int G_set_d_raster_cat(DCELL *, DCELL *, char *, struct Categories *);
-int G_set_raster_cat(void *, void *, char *, struct Categories *,
-    RASTER_MAP_TYPE);
-int G_write_cats(char *, struct Categories *);
-int G_write_raster_cats(char *, struct Categories *);
-int G_write_vector_cats(char *, struct Categories *);
-int G__write_cats(char *, char *, struct Categories *);
-char *G_get_ith_d_raster_cat(struct Categories *, int, DCELL *, DCELL *);
-char *G_get_ith_f_raster_cat(struct Categories *, int, void *, void *);
-char *G_get_ith_c_raster_cat(struct Categories *, int, void *, void *);
-char *G_get_ith_raster_cat(struct Categories *, int, void *, void *,
-    RASTER_MAP_TYPE);
-int G_init_cats(CELL, char *, struct Categories *);
-int G_init_raster_cats(char *, struct Categories *);
-int G_set_cats_title(char *, struct Categories *);
-int G_set_raster_cats_title(char *, struct Categories *);
-int G_set_cats_fmt(char *, double, double, double, double, struct Categories *);
-int G_set_raster_cats_fmt(char *, double, double, double, double,
-    struct Categories *);
-int G_free_cats(struct Categories *);
-int G_free_raster_cats(struct Categories *);
-int G_copy_raster_cats(struct Categories *, struct Categories *);
-int G_number_of_raster_cats(struct Categories *);
-int G_sort_cats(struct Categories *);
+/* cats.cpp */
+int G_read_cats(char *name, char *mapset, struct Categories *cats);
+int G_read_raster_cats(char *name, char *mapset, struct Categories *cats);
+int G_read_vector_cats(char *name, char *mapset, struct Categories *cats);
+CELL G_number_of_cats(char *name, char *mapset);
+CELL G__read_cats(char *element, char *name, char *mapset,
+    struct Categories *cats, int full);
+char *G_get_cats_title(struct Categories *cats);
+char *G_get_raster_cats_title(struct Categories *cats);
+char *G_get_cell_title(char *name, char *mapset);
+char *G_get_dig_title(char *name, char *mapset);
+char *G_get_cat(CELL category, struct Categories *cats);
+char *G_get_c_raster_cat(CELL *cell, struct Categories *cats);
+char *G_get_f_raster_cat(FCELL *cell, struct Categories *cats);
+char *G_get_d_raster_cat(DCELL *cell, struct Categories *cats);
+char *G_get_raster_cat(void *cell, struct Categories *cats, RASTER_MAP_TYPE data_type);
+int G_unmark_raster_cats(struct Categories *cats);
+int G_mark_c_raster_cats(CELL *row, int columns, struct Categories *cats);
+int G_mark_f_raster_cats(FCELL *row, int columns, struct Categories *cats);
+int G_mark_d_raster_cats(DCELL *row, int columns, struct Categories *cats);
+int G_mark_raster_cats(void *row, int columns, struct Categories *cats,
+    RASTER_MAP_TYPE data_type);
+int G_rewind_raster_cats(struct Categories *cats);
+char *G_get_next_marked_d_raster_cat(struct Categories *cats, DCELL *low,
+    DCELL *high, long *count);
+char *G_get_next_marked_c_raster_cat(struct Categories *cats, CELL *low,
+    CELL *high, long *count);
+char *G_get_next_marked_f_raster_cat(struct Categories *cats, FCELL *low,
+    FCELL *high, long *count);
+char *G_get_next_marked_raster_cat(struct Categories *cats, void *low, void *high,
+    long *count, RASTER_MAP_TYPE data_type);
+int G_set_cat(CELL category, char *label, struct Categories *cats);
+int G_set_c_raster_cat(CELL *low, CELL *high, char *label, struct Categories *cats);
+int G_set_f_raster_cat(FCELL *low, FCELL *high, char *label, struct Categories *cats);
+int G_set_d_raster_cat(DCELL *low, DCELL *high, char *label, struct Categories *cats);
+int G_set_raster_cat(void *low, void *high, char *label, struct Categories *cats,
+    RASTER_MAP_TYPE data_type);
+int G_write_cats(char *name, struct Categories *cats);
+int G_write_raster_cats(char *name, struct Categories *cats);
+int G_write_vector_cats(char *name, struct Categories *cats);
+int G__write_cats(char *element, char *name, struct Categories *cats);
+char *G_get_ith_d_raster_cat(struct Categories *cats, int index, DCELL *low, DCELL *high);
+char *G_get_ith_f_raster_cat(struct Categories *cats, int index, void *low, void *high);
+char *G_get_ith_c_raster_cat(struct Categories *cats, int index, void *low, void *high);
+char *G_get_ith_raster_cat(struct Categories *cats, int index, void *low, void *high,
+    RASTER_MAP_TYPE data_type);
+int G_init_cats(CELL maximum, char *title, struct Categories *cats);
+int G_init_raster_cats(char *title, struct Categories *cats);
+int G_set_cats_title(char *title, struct Categories *cats);
+int G_set_raster_cats_title(char *title, struct Categories *cats);
+int G_set_cats_fmt(char *format, double m1, double a1, double m2, double a2,
+    struct Categories *cats);
+int G_set_raster_cats_fmt(char *format, double m1, double a1, double m2, double a2,
+    struct Categories *cats);
+int G_free_cats(struct Categories *cats);
+int G_free_raster_cats(struct Categories *cats);
+int G_copy_raster_cats(struct Categories *destination, struct Categories *source);
+int G_number_of_raster_cats(struct Categories *cats);
+int G_sort_cats(struct Categories *cats);
 
-/* cell_stats.c */
-int G_init_cell_stats(struct Cell_stats *);
-int G_update_cell_stats(CELL *, int, struct Cell_stats *);
-int G_find_cell_stat(CELL, long *, struct Cell_stats *);
-int G_rewind_cell_stats(struct Cell_stats *);
-int G_next_cell_stat(CELL *, long *, struct Cell_stats *);
-int G_get_stats_for_null_value(long *, struct Cell_stats *);
-int G_free_cell_stats(struct Cell_stats *);
-
-/* cell_title.c */
-char *G_get_cell_title(char *, char *);
+/* cell_stats.cpp */
+int G_init_cell_stats(struct Cell_stats *stats);
+int G_update_cell_stats(CELL *row, int count, struct Cell_stats *stats);
+int G_find_cell_stat(CELL category, long *count, struct Cell_stats *stats);
+int G_rewind_cell_stats(struct Cell_stats *stats);
+int G_next_cell_stat(CELL *category, long *count, struct Cell_stats *stats);
+int G_get_stats_for_null_value(long *count, struct Cell_stats *stats);
+int G_free_cell_stats(struct Cell_stats *stats);
 
 /* cellstats_eq.c */
 int G_cell_stats_histo_eq(struct Cell_stats *, CELL, CELL, CELL, CELL, int,
@@ -383,9 +385,6 @@ char *G_datum_ellipsoid(int);
 int G_get_datumparams_from_projinfo(struct Key_Value *projinfo, 
 				    char *datumname, char *params);
 
-/* dig_title.c */
-char *G_get_dig_title(char *, char *);
-
 /* distance.c */
 int G_begin_distance_calculations(void);
 double G_distance(double, double, double, double);
@@ -575,23 +574,23 @@ double G_ellipsoid_grid_dist(double, double, double, double, double, double);
 /* histo_eq.c */
 int G_histogram_eq(struct Histogram *, unsigned char **, CELL *, CELL *);
 
-/* histogram.c */
-int G_init_histogram(struct Histogram *);
-int G_read_histogram(char *, char *, struct Histogram *);
-int G_write_histogram(char *, struct Histogram *);
-int G_write_histogram_cs(char *, struct Cell_stats *);
-int G_make_histogram_cs(struct Cell_stats *, struct Histogram *);
-int G_get_histogram_num(struct Histogram *);
-CELL G_get_histogram_cat(int, struct Histogram *);
-long G_get_histogram_count(int, struct Histogram *);
-int G_free_histogram(struct Histogram *);
-int G_sort_histogram(struct Histogram *);
-int G_sort_histogram_by_count(struct Histogram *);
-int G_remove_histogram(char *);
-int G_add_histogram(CELL, long, struct Histogram *);
-int G_set_histogram(CELL, long, struct Histogram *);
-int G_extend_histogram(CELL, long, struct Histogram *);
-int G_zero_histogram(struct Histogram *);
+/* histogram.cpp */
+int G_init_histogram(struct Histogram *histogram);
+int G_read_histogram(char *name, char *mapset, struct Histogram *histogram);
+int G_write_histogram(char *name, struct Histogram *histogram);
+int G_write_histogram_cs(char *name, struct Cell_stats *stats);
+int G_make_histogram_cs(struct Cell_stats *stats, struct Histogram *histogram);
+int G_get_histogram_num(struct Histogram *histogram);
+CELL G_get_histogram_cat(int index, struct Histogram *histogram);
+long G_get_histogram_count(int index, struct Histogram *histogram);
+int G_free_histogram(struct Histogram *histogram);
+int G_sort_histogram(struct Histogram *histogram);
+int G_sort_histogram_by_count(struct Histogram *histogram);
+int G_remove_histogram(char *name);
+int G_add_histogram(CELL category, long count, struct Histogram *histogram);
+int G_set_histogram(CELL category, long count, struct Histogram *histogram);
+int G_extend_histogram(CELL category, long count, struct Histogram *histogram);
+int G_zero_histogram(struct Histogram *histogram);
 
 /* history.cpp */
 int G_read_history(char *name, char *mapset, struct History *history);
@@ -739,8 +738,8 @@ char *G_myname(void);
 int G_color_values(char *, float *, float *, float *);
 char *G_color_name(int);
 
-/* nl_to_spaces.c */
-void G_newlines_to_spaces(char *);
+/* nl_to_spaces.cpp */
+void G_newlines_to_spaces(char *text);
 
 /* nme_in_mps.cpp */
 int G__name_in_mapset(char *input, char *name, char *mapset);

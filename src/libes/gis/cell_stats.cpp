@@ -1,16 +1,25 @@
 #include "gis.h"
-#include <stdlib.h>
+#include <cstdint>
 
-#define INCR 10
-#define SHIFT 6
+static constexpr int allocation_step = 10;
+static constexpr int categories_per_node = 64;
 
-static int NCATS = 1<<SHIFT;
+using Node = Cell_stats::Cell_stats_node;
 
-#define NODE struct Cell_stats_node
+static int next_node(struct Cell_stats *stats);
+static void init_node(Node *node, int index, int offset);
 
-static int next_node (struct Cell_stats *);
-static int init_node(NODE *,int,int);
+static int node_index(CELL category)
+{
+    return category < 0 ? -(-category / categories_per_node) - 1 :
+                          category / categories_per_node;
+}
 
+static int node_offset(CELL category, int index)
+{
+    return static_cast<int>(category - std::int64_t{index} *
+                            categories_per_node - (category < 0 ? 1 : 0));
+}
 
 /*!
  * \brief initialize cell stats
@@ -22,9 +31,9 @@ static int init_node(NODE *,int,int);
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Set the count for NULL-values to zero.
  *
@@ -33,10 +42,9 @@ static int init_node(NODE *,int,int);
 
 int G_init_cell_stats(struct Cell_stats *s)
 {
-    s->N = 0;
-    s->tlen = INCR;
-    s->node = (NODE *) G_malloc (s->tlen * sizeof (NODE));
-    s->null_data_count = 0;
+    *s = {};
+    s->tlen = allocation_step;
+    s->node = static_cast<Node *>(G_malloc(s->tlen * sizeof(Node)));
 
     return 1;
 }
@@ -54,9 +62,9 @@ int G_init_cell_stats(struct Cell_stats *s)
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Look for NULLs and update the
  * NULL-value count.
@@ -64,129 +72,84 @@ int G_init_cell_stats(struct Cell_stats *s)
  *  \return int
  */
 
-int G_update_cell_stats (CELL *cell, int n, struct Cell_stats *s)
+int G_update_cell_stats(CELL *cell, int n, struct Cell_stats *s)
 {
-    CELL cat;
-    register int p,q;
-    int idx, offset;
-    int N;
-    register NODE *node, *pnode;
-    register NODE *new_node;
+    if (n <= 0)
+        return 1;
 
-    if (n <= 0) return 1;
-
-    node = s->node;
-
-/* first non-null node is special case */
-    if ((N = s->N) == 0)
-    {
-	cat = *cell++;
-        while(G_is_c_null_value(&cat))
-	{
-            s->null_data_count++;
-	    cat = *cell++;
-	    n--;
-        }
-	if(n>0) /* if there are some non-null cells */
-	{
-	   N = 1;
-	   if (cat < 0)
-	   {
-	       idx = -((-cat) >> SHIFT) - 1;
-	       offset = cat + ((-idx) << SHIFT) - 1;
-	   }
-	   else
-	   {
-	       idx = cat >> SHIFT;
-	       offset = cat - (idx << SHIFT);
-	   }
-	   fflush(stderr);
-	   init_node (&node[1], idx, offset);
-	   node[1].right = 0;
-	   n--;
-        }
-    }
     while (n-- > 0)
     {
-	cat = *cell++;
-        if(G_is_c_null_value(&cat))
+        CELL cat = *cell++;
+        if (G_is_c_null_value(&cat))
         {
-            s->null_data_count++;
+            ++s->null_data_count;
             continue;
         }
-	if (cat < 0)
-	{
-	    idx = -((-cat) >> SHIFT) - 1;
-	    offset = cat + ((-idx) << SHIFT) - 1;
-	}
-	else
-	{
-	    idx = cat >> SHIFT;
-	    offset = cat - (idx << SHIFT);
-	}
 
-	q = 1;
-	while (q > 0)
-	{
-	    pnode = &node[p = q];
-	    if (pnode->idx == idx)
-	    {
-		pnode->count[offset]++;
-		break;
-	    }
-	    if (pnode->idx > idx)
-		q = pnode->left;             /* go left */
-	    else
-		q = pnode->right;            /* go right */
-	}
-	if (q > 0)
-	    continue;				/* found */
+        const int index = node_index(cat);
+        const int offset = node_offset(cat, index);
 
-    /* new node */
-	N++;
+        /* The first non-NULL node has no parent or successor. */
+        if (s->N == 0)
+        {
+            s->N = 1;
+            init_node(&s->node[1], index, offset);
+            continue;
+        }
 
-    /* grow the tree? */
-	if (N >= s->tlen)
-	{
-	    node = (NODE *) G_realloc ((char *) node, sizeof(NODE) * (s->tlen += INCR));
-	    pnode = &node[p]; /* realloc moves node, must reassign pnode */
-	}
+        int parent;
+        int current = 1;
+        do
+        {
+            parent = current;
+            Node &node = s->node[current];
+            if (node.idx == index)
+            {
+                ++node.count[offset]; /* found */
+                break;
+            }
+            if (node.idx > index)
+                current = node.left; /* go left */
+            else
+                current = node.right; /* go right */
+        } while (current > 0);
+        if (current > 0)
+            continue;
 
-    /* add node to tree */
-	init_node (new_node = &node[N], idx, offset);
+        /* New node. Grow the tree if it has reached capacity. */
+        const int position = ++s->N;
+        if (position >= s->tlen)
+        {
+            s->tlen += allocation_step;
+            s->node = static_cast<Node *>(G_realloc(s->node, s->tlen * sizeof(Node)));
+        }
 
-	if (pnode->idx > idx)
-	{
-	    new_node->right = -p;            /* create thread */
-	    pnode->left  = N;                /* insert left */
-	}
-	else
-	{
-	    new_node->right = pnode->right; /* copy right link/thread */
-	    pnode->right = N;                /* add right */
-	}
-    } /* while n-- > 0 */
-    s->N = N;
-    s->node = node;
-
+        /* Take the parent address after realloc, which may move the tree. */
+        Node &parent_node = s->node[parent];
+        Node &node = s->node[position];
+        init_node(&node, index, offset);
+        /* Add the node to the tree. A negative right link is a thread. */
+        if (parent_node.idx > index)
+        {
+            node.right = -parent; /* create thread */
+            parent_node.left = position; /* insert left */
+        }
+        else
+        {
+            node.right = parent_node.right; /* copy right link/thread */
+            parent_node.right = position; /* add right */
+        }
+    }
     return 0;
 }
 
-static int init_node(NODE *node,int idx,int offset)
+static void init_node(Node *node, int index, int offset)
 {
-    register long *count;
-    register int i;
-
-    count = node->count = (long *) G_calloc (i = NCATS, sizeof(long));
-    while(i--)
-	*count++ = 0;
-    node->idx = idx;
+    *node = {};
+    node->count = static_cast<long *>(G_calloc(categories_per_node, sizeof(long)));
+    node->idx = index;
     node->count[offset] = 1;
-    node->left = 0;
-
-    return 0;
 }
-
 
 /*!
  * \brief random query of cell stats
@@ -202,9 +165,9 @@ static int init_node(NODE *node,int idx,int offset)
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Allow finding the count for the
  * NULL-value
@@ -217,12 +180,12 @@ int G_find_cell_stat (
     long *count,
     struct Cell_stats *s)
 {
-    register int q;
-    register int idx;
+    int q;
+    int idx;
     int offset;
 
     *count = 0;
-    if(G_is_c_null_value(&cat))	
+    if(G_is_c_null_value(&cat))
     {
        *count = s->null_data_count;
        return (*count != 0);
@@ -243,16 +206,8 @@ int G_find_cell_stat (
 	offset = cat - idx*NCATS;
     }
 */
-    if (cat < 0)
-    {
-	idx = -((-cat) >> SHIFT) - 1;
-	offset = cat + ((-idx) << SHIFT) - 1;
-    }
-    else
-    {
-	idx = cat >> SHIFT;
-	offset = cat - (idx << SHIFT);
-    }
+    idx = node_index(cat);
+    offset = node_offset(cat, idx);
 
     q = 1;
     while (q > 0)
@@ -289,7 +244,7 @@ int G_rewind_cell_stats (struct Cell_stats *s)
 	return 1;
 /* start at root and go all the way to the left */
     s->curp = 1;
-    while (q = s->node[s->curp].left)
+    while ((q = s->node[s->curp].left) != 0)
 	s->curp = q;
     s->curoffset = -1;
 
@@ -312,7 +267,7 @@ static int next_node (struct Cell_stats *s)
 	return 1;
     }
 
-    while (q = s->node[s->curp].left)   /* now go all the way left */
+    while ((q = s->node[s->curp].left) != 0)   /* now go all the way left */
 	s->curp = q;
 
     return 1;
@@ -326,14 +281,14 @@ static int next_node (struct Cell_stats *s)
  * combination from the structure <b>s.</b> Returns 0 if there are no more
  * items, non-zero if there are more.
  * For example:
- * 
+ *
 \code
   struct Cell_stats s;
   CELL cat;
   long count;
-  
+
   // updating <b>s</b> occurs here
-  
+
   G_rewind_cell_stats(&s);
   while (G_next_cell_stat(&cat,&count,&s)
   fprintf(stdout, "%ld %ld\n", (long) cat, count);
@@ -345,9 +300,9 @@ static int next_node (struct Cell_stats *s)
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Do not return a record for the
  * NULL-value
@@ -363,7 +318,7 @@ int G_next_cell_stat (
     int idx;
 
     /* first time report stats for null */
-    /* decided not to return stats for null in this function 
+    /* decided not to return stats for null in this function
     static int null_reported = 0;
     if(!null_reported && s->null_data_count > 0)
     {
@@ -373,19 +328,19 @@ int G_next_cell_stat (
        return 1;
     }
     */
-    if (s->N <= 0)
+    if (s->curp <= 0)
 	return 0;
     for(;;)
     {
 	s->curoffset++;
-	if (s->curoffset >= NCATS)
+	if (s->curoffset >= categories_per_node)
 	{
 	    if(!next_node(s))
 		return 0;
 	    s->curoffset = -1;
 	    continue;
 	}
-	if (*count = s->node[s->curp].count[s->curoffset])
+	if ((*count = s->node[s->curp].count[s->curoffset]) != 0)
 	{
 	    idx = s->node[s->curp].idx;
 
@@ -395,10 +350,8 @@ int G_next_cell_stat (
 	    else
 		*cat = idx*NCATS + s->curoffset;
 	*/
-	    if (idx < 0)
-		*cat = -((-idx)<<SHIFT) + s->curoffset+1;
-	    else
-		*cat = (idx<<SHIFT) + s->curoffset;
+            *cat = static_cast<CELL>(std::int64_t{idx} * categories_per_node +
+                                     s->curoffset + (idx < 0 ? 1 : 0));
 
 	    return 1;
 	}
@@ -407,7 +360,7 @@ int G_next_cell_stat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Get a number of null values from stats structure. Note: when reporting
  * values which appear in a map using G_next_cell_stats(), to get stats for
@@ -441,8 +394,9 @@ int G_free_cell_stats (struct Cell_stats *s)
     int i;
 
     for (i = 1; i <= s->N; i++)
-	free (s->node[i].count);
-    free (s->node);
+	G_free(s->node[i].count);
+    G_free(s->node);
+    *s = {};
 
     return 0;
 }

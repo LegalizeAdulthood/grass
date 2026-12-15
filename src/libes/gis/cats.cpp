@@ -2,7 +2,7 @@
  *
  * Code in this file works with category files.  There are two formats:
  * Pre 3.0 direct category encoding form:
- * 
+ *
  *    2 categories
  *    Map Title
  *    Elevation: 1000.00 to 1005.00 feet
@@ -10,7 +10,7 @@
  *    Elevation: 1010.00 to 1015.00 feet
  *
  * 3.0 format
- * 
+ *
  *    # 2 categories
  *    Map Title
  *    Elevation: $1.2 to $2.2 feet       ## Format Statement
@@ -33,7 +33,7 @@
  *
  *   $1.2 will print $1 with 2 decimal places.
  *
- * Also, the form $?xxx$yyy$ translates into yyy if the category is 1, xxx 
+ * Also, the form $?xxx$yyy$ translates into yyy if the category is 1, xxx
  * otherwise. The $yyy$ is optional. Thus
  *
  *   $1 meter$?s
@@ -56,7 +56,7 @@
  * since i-th rule and i-th label are entered at the same time, we
  * know that i-th rule maps fp range to i, thus we know for sure
  * that cats.labels[i] corresponds to i-th quant rule
- * 
+ *
  **********************************************************************
  *
  *  G_read_[raster]_cats (name, mapset, pcats)
@@ -108,7 +108,7 @@
  *
  * char *
  * G_get_c/f/d_raster_cat (num, pcats)
- *      [F/D]CELL *val               pointer to cell value 
+ *      [F/D]CELL *val               pointer to cell value
  *      struct Categories *pcats     structure to hold category info
  *
  * Returns pointer to a string describing category.
@@ -117,7 +117,7 @@
  *
  * char *
  * G_get_raster_cat (val, pcats, data_type)
- *      void *val               pointer to cell value 
+ *      void *val               pointer to cell value
  *      struct Categories *pcats     structure to hold category info
  *      RASTER_MAP_TYPE data_type    type of raster cell
  *
@@ -211,7 +211,7 @@
  *      RASTER_MAP_TYPE data_type;
  * Finds the index of label for each raster cell in a row, and
  * increases pcats->marks[index]
- * Note: if there are no explicit cats: only rules for cats, no 
+ * Note: if there are no explicit cats: only rules for cats, no
  * marking is done.
  *
  **********************************************************************
@@ -317,16 +317,24 @@
  *
  * Releases memory allocated for the cats structure
  **********************************************************************/
-  
-#include <stdlib.h>
-#include <string.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <numeric>
+#include <vector>
 #include "gis.h"
+#include "gis_paths.h"
 #include "glocale.h"
+#include "raster_metadata.h"
 
-static int get_cond ( char **, char *, DCELL);
-static int get_fmt ( char **, char *, int *);
-static int cmp (const void *, const void *);
-
+static void get_cond(const char *&format, std::string &label, DCELL value);
+static bool get_fmt(const char *&format, int &index, int &precision);
+static CELL read_cats(const char *element, char *name, char *mapset,
+                      struct Categories *cats, int full);
+static int write_cats(const char *element, char *name, struct Categories *cats);
 
 /*!
  * \brief read raster category file
@@ -349,10 +357,10 @@ int G_read_cats (
 {
     return G_read_raster_cats (name, mapset, pcats);
 }
-    
+
 
 /*!
- * \brief 
+ * \brief
  *
  * Is the same as existing G_read_cats()
  *
@@ -367,9 +375,9 @@ int G_read_raster_cats (
     char *mapset ,
     struct Categories *pcats )
 {
-    char *type;
+    const char *type;
 
-    switch (G__read_cats ("cats", name, mapset, pcats, 1))
+    switch (read_cats("cats", name, mapset, pcats, 1))
     {
     case -2:
 	    type = "missing";
@@ -382,7 +390,7 @@ int G_read_raster_cats (
     }
 
     G_warning (_("category support for [%s] in mapset [%s] %s"),
-		    name, mapset, type);
+		    name, mapset ? mapset : "", type);
     return -1;
 }
 
@@ -406,9 +414,9 @@ int G_read_vector_cats (
     char *mapset ,
     struct Categories *pcats )
 {
-    char *type;
+    const char *type;
 
-    switch (G__read_cats ("dig_cats", name, mapset, pcats, 1))
+    switch (read_cats("dig_cats", name, mapset, pcats, 1))
     {
     case -2:
 	    type = "missing";
@@ -421,7 +429,7 @@ int G_read_vector_cats (
     }
 
     G_warning (_("category support for vector file [%s] in mapset [%s] %s"),
-		    name, mapset, type);
+		    name, mapset ? mapset : "", type);
     return -1;
 }
 
@@ -440,103 +448,152 @@ CELL G_number_of_cats (
     return max;
 }
 
-CELL G__read_cats (
-    char *element,
-    char *name ,
-    char *mapset ,
-    struct Categories *pcats,
-    int full)
+static int read_category(char *line, bool floating, struct Categories *cats)
 {
-    FILE *fd ;
-    char buff[1024] ;
-    CELL cat;
-    DCELL val1, val2;
-    int old=0, fp_map;
-    long num=-1;
+    char *entry = line + std::strspn(line, " \t\r");
+    if (!*entry || *entry == '#')
+        return 0;
 
+    char *end;
+    DCELL low = std::strtod(entry, &end);
+    if (end == entry || std::isnan(low))
+        return -1;
 
-    if(strncmp(element, "dig", 3)== 0)
-       fp_map = 0;
-    else
-       fp_map = G_raster_map_is_fp(name, mapset);
-    
-    if (!(fd = G_fopen_old (element, name, mapset)))
-	return -2 ;
+    DCELL high = low;
+    char *label = end;
+    if (*end == ':')
+    {
+        label = end + 1;
+        /* For floating-point maps, try to read a range of data. */
+        if (floating)
+        {
+            const DCELL bound = std::strtod(label, &end);
+            if (end != label && *end == ':' && !std::isnan(bound))
+            {
+                high = bound;
+                label = end + 1;
+            }
+        }
+    }
+    else if (label[std::strspn(label, " \t\r")])
+        return -1;
 
-/* Read the number of categories */
-    if (G_getl(buff,sizeof buff,fd) == 0)
-	goto error;
+    return G_set_d_raster_cat(&low, &high, label, cats);
+}
 
-    if (sscanf ( buff, "# %ld"   , &num) == 1)
-	old = 0;
-    else if (sscanf ( buff, "%ld"   , &num) == 1)
-	old = 1;
+static bool read_cats_line(char *line, int size, FILE *file)
+{
+    if (!G_getl(line, size, file))
+        return false;
+    // Text files written on Windows can retain CR when read on Unix.
+    const std::size_t length = std::strlen(line);
+    if (length && line[length - 1] == '\r')
+        line[length - 1] = '\0';
+    return true;
+}
+
+static FILE *open_cats(const char *element, const char *name, const char *mapset,
+                       std::string &filename, std::string &owner)
+{
+    const char *qualifier = gis_mapset_separator(name);
+    owner = mapset && *mapset ? mapset : qualifier ? qualifier + 1 : "";
+    filename = gis_raster_name(name, owner.c_str());
+    if (filename.empty())
+        return nullptr;
+    if (owner.empty())
+    {
+        std::string directory(element);
+        if (const char *found = G_find_file2(directory.data(), filename.data(), nullptr))
+            owner = found;
+        else
+            return nullptr;
+    }
+    return gis_open_mapset_file(element, filename.c_str(), owner.c_str());
+}
+
+static CELL read_cats(const char *element, char *name, char *mapset,
+                      struct Categories *cats, int full)
+{
+    std::string filename, owner;
+    FILE *file = open_cats(element, name, mapset, filename, owner);
+    if (!file)
+        return -2;
+
+    /* Read the number of categories. */
+    char line[1024];
+    long num = -1;
+    bool old = false;
+    if (!read_cats_line(line, sizeof line, file))
+    {
+        fclose(file);
+        return -1;
+    }
+    if (sscanf(line, "# %ld", &num) != 1)
+        old = sscanf(line, "%ld", &num) == 1;
 
     if (!full)
     {
-	fclose (fd);
-	if(num < 0) return 0; /* coorect */
-	return (CELL) num;
+        if (fclose(file) != 0)
+            return -1;
+        /* Negative header counts are corrected to zero. */
+        return num < 0 ? 0 : static_cast<CELL>(num);
     }
 
-/* Read the title for the file */
-    if (G_getl(buff,sizeof buff,fd) == 0)
-	goto error;
-    G_strip (buff);
-/*    G_ascii_check(buff) ; */
+    /* Read the title for the file. */
+    if (!read_cats_line(line, sizeof line, file))
+    {
+        fclose(file);
+        return -1;
+    }
+    G_strip(line);
+    /* G_ascii_check(line); */
 
-    G_init_raster_cats (buff, pcats);
-    if(num >= 0) pcats->num = num;
+    struct Categories parsed;
+    G_init_raster_cats(line, &parsed);
+    if (num >= 0 && num <= std::numeric_limits<CELL>::max())
+        parsed.num = static_cast<CELL>(num);
 
+    bool valid = true;
     if (!old)
     {
-	char fmt[256];
-	float m1,a1,m2,a2;
-	if (G_getl(fmt,sizeof fmt,fd) == 0)
-		goto error;
-/* next line contains equation coefficients */
-	if (G_getl(buff,sizeof buff,fd) == 0)
-		goto error;
-	if(sscanf(buff, "%f %f %f %f", &m1, &a1, &m2, &a2) != 4)
-		goto error;
-	G_set_raster_cats_fmt (fmt, m1, a1, m2, a2, pcats);
+        char format[sizeof line];
+        float m1, a1, m2, a2;
+        /* The line after the format contains the equation coefficients. */
+        valid = read_cats_line(format, sizeof format, file) && read_cats_line(line, sizeof line, file) &&
+                sscanf(line, "%f %f %f %f", &m1, &a1, &m2, &a2) == 4;
+        if (valid)
+            G_set_raster_cats_fmt(format, m1, a1, m2, a2, &parsed);
     }
 
-/* Read all category names */
-    for (cat=0;;cat++) 
+    /* Read all category names. */
+    const bool floating = !old && std::strncmp(element, "dig", 3) != 0 &&
+        gis_raster_map_type(filename.c_str(), owner.c_str()) != CELL_TYPE;
+    CELL category = 0;
+    while (valid && read_cats_line(line, sizeof line, file))
     {
-	char label[1024];
-	if (G_getl(buff, sizeof buff, fd) == 0)
-	    break;
-	if (old)
-	    G_set_cat (cat, buff, pcats) ;
-	else
-	{
-	    *label = 0;
-	    if (sscanf (buff, "%1s", label) != 1)
-		continue;
-	    if(*label == '#')
-		continue;
-	    *label = 0;
-	    /* for fp maps try to read a range of data */
-            if (fp_map 
-		&& sscanf (buff, "%lf:%lf:%[^\n]", &val1, &val2, label) == 3)
-	        G_set_raster_cat (&val1, &val2, label, pcats, DCELL_TYPE);
-	    else if (sscanf (buff, "%d:%[^\n]", &cat, label) >= 1)
-	        G_set_raster_cat (&cat, &cat, label, pcats, CELL_TYPE);
-            else if (sscanf (buff, "%lf:%[^\n]", &val1, label) >= 1)
-	        G_set_raster_cat (&val1, &val1, label, pcats, DCELL_TYPE);
-            else goto error;
-	}
+        if (old)
+            valid = G_set_cat(category++, line, &parsed) >= 0;
+        else
+            valid = read_category(line, floating, &parsed) >= 0;
     }
 
-    fclose (fd);
-    return 0 ;
-error:
-    fclose (fd);
-    return -1 ;
+    const bool read_ok = !ferror(file);
+    const int closed = fclose(file);
+    if (!valid || !read_ok || closed != 0)
+    {
+        G_free_raster_cats(&parsed);
+        return -1;
+    }
+
+    *cats = parsed;
+    return 0;
 }
 
+CELL G__read_cats(char *element, char *name, char *mapset,
+                  struct Categories *cats, int full)
+{
+    return read_cats(element, name, mapset, cats, full);
+}
 
 /*!
  * \brief  get title from category structure struct
@@ -548,7 +605,7 @@ error:
  * returned.
  *
  *  \param cats
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_cats_title (struct Categories *pcats)
@@ -563,12 +620,12 @@ char *G_get_cats_title (struct Categories *pcats)
  * Returns pointer to a string with title.
  *
  *  \param pcats
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_raster_cats_title (struct Categories *pcats)
 {
-    static char *none = "";
+    static char none[] = "";
     return pcats->title ? pcats->title : none;
 }
 
@@ -585,7 +642,7 @@ char *G_get_raster_cats_title (struct Categories *pcats)
  *
  *  \param n
  *  \param cats
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_cat (CELL num, struct Categories *pcats)
@@ -596,14 +653,14 @@ char *G_get_cat (CELL num, struct Categories *pcats)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * given a CELL value <em>val</em> Returns pointer to a string describing
  * category.
  *
  *  \param val
  *  \param pcats
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_c_raster_cat ( CELL *rast, struct Categories *pcats)
@@ -613,14 +670,14 @@ char *G_get_c_raster_cat ( CELL *rast, struct Categories *pcats)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * given a FCELL value <em>val</em> Returns pointer to a string
  * describing category.
  *
  *  \param val
  *  \param pcats
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_f_raster_cat (
@@ -632,14 +689,14 @@ char *G_get_f_raster_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * given a DCELL value <em>val</em> Returns pointer to a string
  * describing category.
  *
  *  \param val
  *  \param pcats
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_d_raster_cat (
@@ -651,7 +708,7 @@ char *G_get_d_raster_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  *  given a raster value <em>val</em> of type <em>data_type</em> Returns pointer to a string
  *  describing category.
@@ -659,80 +716,70 @@ char *G_get_d_raster_cat (
  *  \param val
  *  \param pcats
  *  \param data_type
- *  \return char * 
+ *  \return char *
  */
 
-char *G_get_raster_cat (
-    void *rast,
-    struct Categories *pcats ,
-    RASTER_MAP_TYPE data_type)
+char *G_get_raster_cat(void *rast, struct Categories *pcats,
+                       RASTER_MAP_TYPE data_type)
 {
-    static char label[1024] ;
-    char *f, *l, *v;
-    CELL i;
-    DCELL val;
-    float a[2];
-    char fmt[30], value_str[30];
-
-    if(G_is_null_value(rast, data_type)) 
+    static thread_local std::string label;
+    if (G_is_null_value(rast, data_type))
     {
-        sprintf(label, "no data");
-        return label;
+        label = "no data";
+        return label.data();
     }
 
-/* first search the list of labels */
-    *label = 0;
-    val = G_get_raster_value_d(rast, data_type);
-    i = G_quant_get_cell_value(&pcats->q, val);
-    /* DEBUG fprintf (stderr, "val %lf found i %d\n", val, i);*/
-    if(!G_is_c_null_value(&i) && i < pcats->ncats)
-    {
-         if(pcats->labels[i] != NULL) return pcats->labels[i];
-     	 return label;
-    }
+    /* First search the list of labels. */
+    label.clear();
+    const DCELL value = G_get_raster_value_d(rast, data_type);
+    const CELL index = G_quant_get_cell_value(&pcats->q, value);
+    /* DEBUG fprintf(stderr, "val %lf found i %d\n", value, index); */
+    if (index >= 0 && index < pcats->ncats)
+        return pcats->labels[index] ? pcats->labels[index] : label.data();
 
-/* generate the label */
-    if ((f = pcats->fmt) == NULL)
-	return label;
+    /* Generate the label. */
+    const char *format = pcats->fmt;
+    if (!format)
+        return label.data();
 
-    a[0] = (float)val*pcats->m1+pcats->a1 ;
-    a[1] = (float)val*pcats->m2+pcats->a2 ;
-    l = label;
-    while (*f)
+    const float coefficients[] = {
+        static_cast<float>(value) * pcats->m1 + pcats->a1,
+        static_cast<float>(value) * pcats->m2 + pcats->a2
+    };
+    while (*format)
     {
-	if (*f == '$')
-	{
-	    f++;
-	    if (*f == '$')
-		*l++ = *f++;
-	    else if (*f == '?')
-	    {
-		f++;
-		get_cond (&f, v = value_str, val);
-		while (*v)
-		    *l++ = *v++;
-	    }
-	    else if (get_fmt (&f, fmt, &i))
-	    {
-		sprintf (v = value_str, fmt, a[i]);
-		while (*v)
-		    *l++ = *v++;
-	    }
-	    else
-		*l++ = '$';
-	}
-	else
-	{
-	    *l++ = *f++;
-	}
+        if (*format != '$')
+            label += *format++;
+        else
+        {
+            ++format;
+            if (*format == '$')
+                label += *format++;
+            else if (*format == '?')
+            {
+                ++format;
+                get_cond(format, label, value);
+            }
+            else
+            {
+                int coefficient, precision;
+                if (get_fmt(format, coefficient, precision))
+                {
+                    char number[1024];
+                    snprintf(number, sizeof number, "%.*f", precision,
+                             coefficients[coefficient]);
+                    label += number;
+                }
+                else
+                    label += '$';
+            }
+        }
     }
-    *l = 0;
-    return label;
+    return label.data();
 }
 
-
 /*!
- * \brief 
+ * \brief
  *
  * Sets marks
  * for all categories to 0. This initializes Categories structure for subsequest
@@ -749,7 +796,7 @@ char *G_get_raster_cat (
 int G_unmark_raster_cats (
       struct Categories *pcats)    /* structure to hold category info */
 {
-      register int i;
+      int i;
       for(i=0; i<pcats->ncats; i++)
 	 pcats->marks[i] = 0;
       return 0;
@@ -757,7 +804,7 @@ int G_unmark_raster_cats (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Looks up the category label for each raster value in
  * the <em>rast_row</em> and updates the marks for labels found.
@@ -781,7 +828,7 @@ int G_mark_c_raster_cats (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Looks up the category label for each raster value in
  * the <em>rast_row</em> and updates the marks for labels found.
@@ -805,7 +852,7 @@ int G_mark_f_raster_cats (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Looks up the category label for each raster value in
  * the <em>rast_row</em> and updates the marks for labels found.
@@ -829,7 +876,7 @@ int G_mark_d_raster_cats (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Looks up the category
  * label for each raster value in the <em>rast_row</em> (row of raster cell value)
@@ -850,23 +897,23 @@ int G_mark_raster_cats (
       struct Categories *pcats,    /* structure to hold category info */
       RASTER_MAP_TYPE data_type)
 {
-   CELL i;
-
-   while(ncols-- > 0)
-   {
-      i = G_quant_get_cell_value(&pcats->q, 
-		 G_get_raster_value_d(rast_row, data_type));
-      if(G_is_c_null_value(&i)) continue;
-      if(i> pcats->ncats) return -1;
-      pcats->marks[i]++;
-      rast_row = G_incr_void_ptr(rast_row, G_raster_size(data_type));
-   }
-   return 1;
+    const int cell_size = G_raster_size(data_type);
+    for (; ncols > 0; --ncols, rast_row = G_incr_void_ptr(rast_row, cell_size))
+    {
+        const CELL index = G_quant_get_cell_value(
+            &pcats->q, G_get_raster_value_d(rast_row, data_type));
+        if (G_is_c_null_value(&index))
+            continue;
+        if (index < 0 || index >= pcats->ncats)
+            return -1;
+        ++pcats->marks[index];
+    }
+    return 1;
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * after call to
  * this function G_get_next_marked_raster_cat() returns the first marked
@@ -899,7 +946,7 @@ char *G_get_next_marked_d_raster_cat(
     {
 	descr = G_get_ith_d_raster_cat(pcats, i, rast1, rast2);
 	/* DEBUG fprintf (stderr, "%d %d\n", i, pcats->marks[i]); */
-	if(pcats->marks[i]) 
+	if(pcats->marks[i])
 	{
 	   found = 1;
 	   break;
@@ -939,80 +986,50 @@ char *G_get_next_marked_raster_cat(
     char *lab;
 
     lab = G_get_next_marked_d_raster_cat(pcats, &val1, &val2, count);
+    if (!lab)
+        return nullptr;
     G_set_raster_value_d(rast1, val1, data_type);
     G_set_raster_value_d(rast2, val2, data_type);
     return lab;
 }
 
-static int get_fmt ( char **f, char *fmt, int *i)
+static bool get_fmt(const char *&format, int &index, int &precision)
 {
-    char *ff;
+    if (*format != '1' && *format != '2')
+        return false;
+    index = *format++ - '1';
 
-    ff = *f;
-    if (*ff == 0) return 0;
-    if (*ff == '$')
+    precision = 0;
+    if (*format == '.')
     {
-	*f = ff+1;
-	return 0;
+        ++format;
+        while (*format >= '0' && *format <= '9')
+        {
+            precision = std::min(precision * 10 + *format - '0', 1023);
+            ++format;
+        }
     }
-    switch (*ff++)
-    {
-    case '1': *i = 0; break;
-    case '2': *i = 1; break;
-    default: return 0;
-    }
-    *fmt++ = '%';
-    *fmt++ = '.';
-    if (*ff++ != '.')
-    {
-	*f = ff-1;
-	*fmt++ = '0';
-	*fmt++ = 'f';
-	*fmt = 0;
-	return 1;
-    }
-    *fmt = '0';
-    while (*ff >= '0' && *ff <= '9')
-	*fmt++ = *ff++;
-    *fmt++ = 'f';
-    *fmt = 0;
-    *f = ff;
-    return 1;
+    return true;
 }
 
-static int get_cond ( char **f, char *value, DCELL val)
+static void get_cond(const char *&format, std::string &label, DCELL value)
 {
-    char *ff;
-
-    ff = *f;
-    if (val == 1.)
+    // The first branch applies to values other than one. The second is
+    // optional and applies only to one.
+    const char *plural = format;
+    format += std::strcspn(format, "$");
+    if (value != 1.0)
+        label.append(plural, format - plural);
+    if (*format == '$')
     {
-	while (*ff)
-	    if (*ff++ == '$')
-		break;
+        const char *singular = ++format;
+        format += std::strcspn(format, "$");
+        if (value == 1.0)
+            label.append(singular, format - singular);
+        if (*format == '$')
+            ++format;
     }
-
-    while (*ff)
-	if (*ff == '$')
-	{
-	    ff++;
-	    break;
-	}
-	else
-	    *value++ = *ff++;
-
-    if (val != 1.)
-    {
-	while (*ff)
-	    if (*ff++ == '$')
-		break;
-    }
-    *value = 0;
-    *f = ff;
-
-    return 0;
 }
-
 
 /*!
  * \brief set a category label
@@ -1037,7 +1054,7 @@ int G_set_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Adds the label for range <em>rast1</em> through <em>rast2</em> in
  * category structure <em>pcats</em>.
@@ -1058,7 +1075,7 @@ int G_set_c_raster_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Adds the label for range <em>rast1</em> through <em>rast2</em>
  * in category structure <em>pcats</em>.
@@ -1079,7 +1096,7 @@ int G_set_f_raster_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Adds the label for range <em>rast1</em> through <em>rast2</em>
  * in category structure <em>pcats</em>.
@@ -1090,99 +1107,73 @@ int G_set_f_raster_cat (
  *  \return int
  */
 
-int G_set_d_raster_cat (
-    DCELL *rast1,DCELL *rast2,
-    char *label ,
-    struct Categories *pcats )
+int G_set_d_raster_cat(DCELL *rast1, DCELL *rast2, char *label,
+                       struct Categories *pcats)
 {
-    long len;
-    DCELL dtmp1, dtmp2;
-    int i;
-    char *descr;
+    /* DEBUG fprintf(stderr,"G_set_d_raster_cat(rast1 = %p,rast2 = %p,label = '%s',pcats = %p)\n",
+       rast1,rast2,label,pcats); */
+    if (G_is_d_null_value(rast1) || G_is_d_null_value(rast2))
+        return 0;
+    if (std::isnan(*rast1) || std::isnan(*rast2))
+        return -1;
 
-/* DEBUG fprintf(stderr,"G_set_d_raster_cat(rast1 = %p,rast2 = %p,label = '%s',pcats = %p)\n",
-rast1,rast2,label,pcats); */
-    if(G_is_d_null_value(rast1)) return 0;
-    if(G_is_d_null_value(rast2)) return 0;
-    /* DEBUG fprintf (stderr, "G_set_d_raster_cat(): adding quant rule: %f %f %d %d\n", *rast1, *rast2, pcats->ncats, pcats->ncats); */
-    /* the set_cat() functions are used in many places to reset the labels
-       for the range (or cat) with existing label. In this case we don't
-       want to store both rules with identical range even though the result
-       of get_cat() will be correct, since it will use rule added later.
-       we don't want to overuse memory and we don't want rules which are
-       not used to be writen out in cats file. So we first look if
-       the label for this range has been sen, and if it has, overwrite it */
-
-    for(i=0; i< pcats->ncats; i++)
+    /* DEBUG fprintf(stderr, "G_set_d_raster_cat(): adding quant rule: %f %f %d %d\n", *rast1, *rast2, pcats->ncats, pcats->ncats); */
+    /* When resetting a label for an existing range, replace it. Keeping both
+       rules gives the same lookup result but wastes memory and writes unused
+       rules to the category file. A range may be specified in either order. */
+    const DCELL low = std::min(*rast1, *rast2);
+    const DCELL high = std::max(*rast1, *rast2);
+    int index = 0;
+    for (; index < pcats->ncats; ++index)
     {
-       descr = G_get_ith_d_raster_cat(pcats, i, &dtmp1, &dtmp2);
-       if((dtmp1==*rast1 && dtmp2==*rast2) 
-	||(dtmp1==*rast2 && dtmp2==*rast1))
-       {
-	  if(pcats->labels[i] != NULL) G_free(pcats->labels[i]);
-	  pcats->labels[i] = G_store(label);
-          G_newlines_to_spaces (pcats->labels[i]);
-          G_strip (pcats->labels[i]);
-	  return 1;
-       }
+        const struct Quant_table &rule = pcats->q.table[index];
+        if (rule.dLow == low && rule.dHigh == high)
+            break;
     }
-    /* when rule for this range does not exist */
-    /* DEBUG fprintf (stderr, "G_set_d_raster_cat(): New rule: adding %d %p\n", i, pcats->labels); */
-    G_quant_add_rule(&pcats->q, *rast1, *rast2, pcats->ncats, pcats->ncats);
-    pcats->ncats++;
-    if(pcats->nalloc < pcats->ncats)
+
+    if (index == pcats->ncats)
     {
-    /* DEBUG fprintf (stderr, "G_set_d_raster_cat(): need more space nalloc = %d ncats = %d\n", pcats->nalloc,pcats->ncats); */
-	len = (pcats->nalloc  + 256) * sizeof(char *);
-    /* DEBUG fprintf (stderr, "G_set_d_raster_cat(): allocating %d labels(%d)\n", pcats->nalloc + 256,(int)len); */
-	if (len != (int) len) /* make sure len doesn't overflow int */
-	{
-	   pcats->ncats--;
-	   return -1;
-	}
-/* DEBUG fprintf(stderr,"G_set_d_raster_cat(): pcats->nalloc = %d, pcats->labels = (%p), len = %d\n",pcats->nalloc,pcats->labels,(int)len); */
-	if(pcats->nalloc) {
-/* DEBUG fprintf(stderr,"G_set_d_raster_cat(): Realloc-ing pcats->labels (%p)\n",pcats->labels); */
-	   pcats->labels = (char**) G_realloc((char*) pcats->labels, (int) len);
-        } else {
-/* DEBUG fprintf(stderr,"G_set_d_raster_cat(): alloc-ing new labels pointer array\n"); */
-	   pcats->labels = (char**) G_malloc((int) len);
-	}
-/* fflush(stderr); */
-    /* DEBUG fprintf (stderr, "G_set_d_raster_cats(): allocating %d marks(%d)\n", pcats->nalloc + 256,(int)len); */
-	len = (pcats->nalloc  + 256) * sizeof(int);
-	if (len != (int) len) /* make sure len doesn't overflow int */
-	{
-	   pcats->ncats--;
-	   return -1;
+        /* No rule for this range yet. */
+        /* DEBUG fprintf(stderr, "G_set_d_raster_cat(): New rule: adding %d %p\n", index, pcats->labels); */
+        if (pcats->nalloc == pcats->ncats)
+        {
+            /* The allocation API takes an int byte count. Check both arrays. */
+            constexpr int grow_by = 256;
+            constexpr int element_size = static_cast<int>(std::max(sizeof(char *), sizeof(int)));
+            if (pcats->nalloc > std::numeric_limits<int>::max() / element_size - grow_by)
+                return -1;
+            const int capacity = pcats->nalloc + grow_by;
+
+            /* DEBUG fprintf(stderr, "G_set_d_raster_cat(): allocating %d labels(%zu)\n", capacity, capacity * sizeof(char *)); */
+            /* DEBUG fprintf(stderr, "G_set_d_raster_cat(): reallocating labels %p and marks %p\n", pcats->labels, pcats->marks); */
+            pcats->labels = static_cast<char **>(G_realloc(pcats->labels, capacity * static_cast<int>(sizeof(char *))));
+            pcats->marks = static_cast<int *>(G_realloc(pcats->marks, capacity * static_cast<int>(sizeof(int))));
+            pcats->nalloc = capacity;
         }
-	if(pcats->nalloc)
-	   pcats->marks = (int*) G_realloc((char *) pcats->marks, (int) len);
-        else
-	   pcats->marks = (int*) G_malloc((int) len);
-	pcats->nalloc += 256;
+        G_quant_add_rule(&pcats->q, low, high, index, index);
+        pcats->labels[index] = nullptr;
+        pcats->marks[index] = 0;
+        ++pcats->ncats;
     }
-    /* DEBUG fprintf(stderr,"G_set_d_raster_cats(): store new label\n"); */
-    pcats->labels[pcats->ncats - 1] = G_store(label) ;
-    G_newlines_to_spaces (pcats->labels[pcats->ncats - 1]);
-    G_strip (pcats->labels[pcats->ncats - 1]);
-    /* DEBUG
-    fprintf (stderr, "%d %s\n", pcats->ncats - 1, pcats->labels[pcats->ncats - 1]);
-    */
-    /* updates cats.num = max cat values. This is really just used in old
-       raster programs, and I am doing it for backwards cmpatibility (Olga) */
-    if ((CELL) *rast1 > pcats->num)
-		pcats->num = (CELL) *rast1;
-    if ((CELL) *rast2 > pcats->num)
-		pcats->num = (CELL) *rast2;
-/* DEBUG fprintf(stderr,"G_set_d_raster_cat(): done\n"); */
-/* DEBUG fflush(stderr); */
+
+    /* DEBUG fprintf(stderr, "G_set_d_raster_cat(): store label\n"); */
+    char *copy = G_store(label ? label : "");
+    G_newlines_to_spaces(copy);
+    G_strip(copy);
+    G_free(pcats->labels[index]);
+    pcats->labels[index] = copy;
+
+    /* DEBUG fprintf(stderr, "%d %s\n", index, pcats->labels[index]); */
+    /* Update cats.num for compatibility with older raster programs (Olga). */
+    if (high > pcats->num && high <= std::numeric_limits<CELL>::max())
+        pcats->num = static_cast<CELL>(high);
+    /* DEBUG fprintf(stderr,"G_set_d_raster_cat(): done\n"); */
+    /* DEBUG fflush(stderr); */
     return 1;
 }
 
-
 /*!
- * \brief 
+ * \brief
  *
  * Adds the label for range <em>rast1</em> through <em>rast2</em> in category structure <em>pcats</em>.
  *
@@ -1222,12 +1213,12 @@ int G_set_raster_cat (
 
 int G_write_cats ( char *name , struct Categories *cats )
 {
-    return G__write_cats ("cats", name, cats);
+    return write_cats("cats", name, cats);
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same as existing G_write_cats()
  *
@@ -1238,7 +1229,7 @@ int G_write_cats ( char *name , struct Categories *cats )
 
 int G_write_raster_cats ( char *name , struct Categories *cats )
 {
-    return G__write_cats ("cats", name, cats);
+    return write_cats("cats", name, cats);
 }
 
 
@@ -1248,7 +1239,7 @@ int G_write_raster_cats ( char *name , struct Categories *cats )
  *
  * Writes the category file for the vector file
  * <b>name</b> in the current mapset from the <b>cats</b> structure.
- * Returns 1 if successful. Otherwise, -1 is returned (no diagnostic is 
+ * Returns 1 if successful. Otherwise, -1 is returned (no diagnostic is
  * printed).
  *
  *  \param name
@@ -1258,73 +1249,70 @@ int G_write_raster_cats ( char *name , struct Categories *cats )
 
 int G_write_vector_cats ( char *name , struct Categories *cats )
 {
-    return G__write_cats ("dig_cats", name, cats);
+    return write_cats("dig_cats", name, cats);
 }
 
-int G__write_cats( char *element, char *name, struct Categories *cats)
+static int write_cats(const char *element, char *name, struct Categories *cats)
 {
-    FILE *fd ;
-    int i, fp_map;
-    char *descr;
-    DCELL val1, val2;
-    char str1[100], str2[100];
+    const char *mapset = G_mapset();
+    const std::string filename = gis_raster_name(name, mapset);
+    if (filename.empty())
+        return -1;
 
-/* DEBUG fprintf(stderr,"G__write_cats(*element = '%s', name = '%s', cats = %p\n",element,name,cats); */
-    if (!(fd = G_fopen_new (element, name)))
-	return -1;
+    /* DEBUG fprintf(stderr,"G__write_cats(*element = '%s', name = '%s', cats = %p\n",element,name,cats); */
+    FILE *file = gis_create_mapset_file(element, filename.c_str());
+    if (!file)
+        return -1;
 
-/* write # cats - note # indicate 3.0 or later */
-    fprintf(fd,"# %ld categories\n", (long) cats->num);
+    /* If the map is integer or a vector map, sort labels. */
+    const bool floating = std::strncmp(element, "dig", 3) != 0 &&
+        gis_raster_map_type(filename.c_str(), mapset) != CELL_TYPE;
+    /* DEBUG fprintf(stderr,"G__write_cats(): fp_map = %d\n",floating); */
+    if (!floating)
+        G_sort_cats(cats);
 
-/* title */
-    fprintf(fd,"%s\n", cats->title!=NULL?cats->title:"") ;
+    /* Write # cats. The # marks the 3.0 format or later. */
+    fprintf(file, "# %ld categories\n", static_cast<long>(cats->num));
+    /* Title. */
+    fprintf(file, "%s\n", cats->title ? cats->title : "");
+    /* Write format and coefficients. */
+    fprintf(file, "%s\n", cats->fmt ? cats->fmt : "");
+    fprintf(file, "%.2f %.2f %.2f %.2f\n", cats->m1, cats->a1, cats->m2, cats->a2);
 
-/* write format and coefficients */
-    fprintf(fd,"%s\n", cats->fmt!=NULL?cats->fmt:"") ;
-    fprintf(fd,"%.2f %.2f %.2f %.2f\n",
-	    cats->m1, cats->a1, cats->m2, cats->a2) ;
-
-    /* if the map is integer or if this is a vector map, sort labels */
-    if(strncmp(element, "dig", 3)== 0)
-       fp_map = 0;
-    else
-       fp_map = G_raster_map_is_fp(name, G_mapset());
-/* DEBUG fprintf(stderr,"G__write_cats(): fp_map = %d\n",fp_map); */
-    if(!fp_map) G_sort_cats (cats);
-
-    /* write the cat numbers:label */
-    for (i = 0; i < G_quant_nof_rules(&cats->q); i++)
+    /* Write the category numbers and labels. */
+    for (int i = 0; i < G_quant_nof_rules(&cats->q); ++i)
     {
-	descr = G_get_ith_d_raster_cat(cats, i, &val1, &val2);
-	if ((cats->fmt && cats->fmt[0])
-	||  (descr && descr[0]))
-	{
-	    if(val1 == val2)
-	    {
-	       sprintf(str1, "%.10f", val1);
-	       G_trim_decimal (str1);
-	       fprintf(fd,"%s:%s\n", str1, 
-		       descr!=NULL?descr:"");
+        DCELL low, high;
+        const char *label = G_get_ith_d_raster_cat(cats, i, &low, &high);
+        if ((cats->fmt && *cats->fmt) || (label && *label))
+        {
+            char first[384];
+            snprintf(first, sizeof first, "%.10f", low);
+            G_trim_decimal(first);
+            if (low == high)
+                fprintf(file, "%s:%s\n", first, label ? label : "");
+            else
+            {
+                char last[384];
+                snprintf(last, sizeof last, "%.10f", high);
+                G_trim_decimal(last);
+                fprintf(file, "%s:%s:%s\n", first, last, label ? label : "");
             }
-	    else
-	    {
-	       sprintf(str1, "%.10f", val1);
-	       G_trim_decimal (str1);
-	       sprintf(str2, "%.10f", val2);
-	       G_trim_decimal (str2);
-	       fprintf(fd,"%s:%s:%s\n", str1, str2,  
-		       descr!=NULL?descr:"");
-            }
-	}
+        }
     }
-    fclose (fd) ;
-/* DEBUG fprintf(stderr,"G__write_cats(): done\n"); */
-    return(1) ;
+    const bool written = !ferror(file);
+    const int close_status = fclose(file);
+    /* DEBUG fprintf(stderr,"G__write_cats(): done\n"); */
+    return written && close_status == 0 ? 1 : -1;
 }
 
+int G__write_cats(char *element, char *name, struct Categories *cats)
+{
+    return write_cats(element, name, cats);
+}
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns i-th description and i-th data range
  * from the list of category descriptions with corresponding data ranges. end
@@ -1334,7 +1322,7 @@ int G__write_cats( char *element, char *name, struct Categories *cats)
  *  \param i
  *  \param rast1
  *  \param rast2
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_ith_d_raster_cat (
@@ -1343,11 +1331,12 @@ char *G_get_ith_d_raster_cat (
      DCELL *rast1,DCELL *rast2)
 {
      int index;
-     if(i > pcats->ncats) 
+     if(i < 0 || i >= pcats->ncats)
      {
 	 G_set_d_null_value(rast1, 1);
 	 G_set_d_null_value(rast2, 1);
-	 return "";
+         static char empty[] = "";
+         return empty;
      }
      G_quant_get_ith_rule(&pcats->q, i, rast1, rast2, &index, &index);
      return pcats->labels[index];
@@ -1355,7 +1344,7 @@ char *G_get_ith_d_raster_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns i-th description and i-th data range
  * from the list of category descriptions with corresponding data ranges. end
@@ -1365,7 +1354,7 @@ char *G_get_ith_d_raster_cat (
  *  \param i
  *  \param rast1
  *  \param rast2
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_ith_f_raster_cat (
@@ -1373,7 +1362,7 @@ char *G_get_ith_f_raster_cat (
      int i,
      void *rast1,void *rast2)
 {
-     RASTER_MAP_TYPE data_type = FCELL_TYPE;  
+     RASTER_MAP_TYPE data_type = FCELL_TYPE;
      char *tmp;
      DCELL val1, val2;
      tmp = G_get_ith_d_raster_cat (pcats, i, &val1, &val2);
@@ -1384,7 +1373,7 @@ char *G_get_ith_f_raster_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns i-th description and i-th data range
  * from the list of category descriptions with corresponding data ranges. end
@@ -1394,7 +1383,7 @@ char *G_get_ith_f_raster_cat (
  *  \param i
  *  \param rast1
  *  \param rast2
- *  \return char * 
+ *  \return char *
  */
 
 char *G_get_ith_c_raster_cat (
@@ -1402,7 +1391,7 @@ char *G_get_ith_c_raster_cat (
      int i,
      void *rast1,void *rast2)
 {
-     RASTER_MAP_TYPE data_type = CELL_TYPE;  
+     RASTER_MAP_TYPE data_type = CELL_TYPE;
      char *tmp;
      DCELL val1, val2;
      tmp = G_get_ith_d_raster_cat (pcats, i, &val1, &val2);
@@ -1413,7 +1402,7 @@ char *G_get_ith_c_raster_cat (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns i-th
  * description and i-th data range from the list of category descriptions with
@@ -1425,11 +1414,11 @@ char *G_get_ith_c_raster_cat (
  *  \param rast1
  *  \param rast2
  *  \param data_type
- *  \return char * 
+ *  \return char *
  */
 
 char *
-G_get_ith_raster_cat (struct Categories *pcats, int i, void *rast1, void *rast2, RASTER_MAP_TYPE data_type)  
+G_get_ith_raster_cat (struct Categories *pcats, int i, void *rast1, void *rast2, RASTER_MAP_TYPE data_type)
 {
      char *tmp;
      DCELL val1, val2;
@@ -1471,7 +1460,7 @@ int G_init_cats (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same as existing G_init_raster_cats() only ncats argument is
  * missign. ncats has no meaning in new Categories structure and only stores
@@ -1482,19 +1471,11 @@ int G_init_cats (
  *  \return int
  */
 
-int 
+int
 G_init_raster_cats (char *title, struct Categories *pcats)
 {
-    G_set_raster_cats_title (title, pcats);
-    pcats->labels = NULL;
-    pcats->nalloc = 0;
-    pcats->ncats = 0;
-    pcats->num = 0;
-    pcats->fmt = NULL;
-    pcats->m1 = 0.0;
-    pcats->a1 = 0.0;
-    pcats->m2 = 0.0;
-    pcats->a2 = 0.0;
+    *pcats = {};
+    G_set_raster_cats_title(title, pcats);
     pcats->last_marked_rule = -1;
     G_quant_init(&pcats->q);
       return 0;
@@ -1512,7 +1493,7 @@ G_init_raster_cats (char *title, struct Categories *pcats)
  *  \return int
  */
 
-int 
+int
 G_set_cats_title (char *title, struct Categories *pcats)
 {
     G_set_raster_cats_title (title, pcats);
@@ -1521,7 +1502,7 @@ G_set_cats_title (char *title, struct Categories *pcats)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same as existing G_set_cats_title()
  *
@@ -1530,11 +1511,12 @@ G_set_cats_title (char *title, struct Categories *pcats)
  *  \return int
  */
 
-int 
+int
 G_set_raster_cats_title (char *title, struct Categories *pcats)
 {
-    if (title == NULL) title="";
-    pcats->title = G_store (title);
+    char *copy = G_store(title ? title : "");
+    G_free(pcats->title);
+    pcats->title = copy;
     G_newlines_to_spaces (pcats->title);
     G_strip (pcats->title);
       return 0;
@@ -1548,7 +1530,7 @@ int G_set_cats_fmt (char *fmt, double m1, double a1, double m2, double a2, struc
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same as existing G_set_cats_fmt()
  *
@@ -1568,7 +1550,9 @@ int G_set_raster_cats_fmt (char *fmt, double m1, double a1, double m2, double a2
     pcats->m2 = m2;
     pcats->a2 = a2;
 
-    pcats->fmt = G_store (fmt);
+    char *copy = G_store(fmt ? fmt : "");
+    G_free(pcats->fmt);
+    pcats->fmt = copy;
     G_newlines_to_spaces (pcats->fmt);
     G_strip(pcats->fmt);
     return 0;
@@ -1593,7 +1577,7 @@ int G_free_cats (struct Categories *pcats)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same as existing G_free_cats()
  *
@@ -1623,6 +1607,7 @@ int G_free_raster_cats (struct Categories *pcats)
 	free (pcats->labels);
 	free (pcats->marks);
 	pcats->labels = NULL;
+        pcats->marks = NULL;
     }
     G_quant_free (&pcats->q);
     pcats->ncats = 0;
@@ -1632,7 +1617,7 @@ int G_free_raster_cats (struct Categories *pcats)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Allocates NEW space for quant rules and labels n
  * <em>pcats_to</em> and copies all info from <em>pcats_from</em> cats to <em>pcats_to</em> cats.
@@ -1645,76 +1630,126 @@ int G_free_raster_cats (struct Categories *pcats)
  *  \return int
  */
 
-int 
-G_copy_raster_cats (struct Categories *pcats_to, struct Categories *pcats_from)
+int G_copy_raster_cats(struct Categories *pcats_to, struct Categories *pcats_from)
 {
-   int i;
-   char *descr;
-   DCELL d1, d2;
- 
-   G_init_raster_cats(pcats_from->title, pcats_to);
-   for(i = 0; i < pcats_from->ncats; i++)
-   {
-      descr = G_get_ith_d_raster_cat (pcats_from, i, &d1, &d2);
-      G_set_d_raster_cat(&d1, &d2, descr, pcats_to);
-   }
+    if (pcats_to == pcats_from)
+        return 0;
+    G_init_raster_cats(pcats_from->title, pcats_to);
+    if (pcats_from->fmt)
+        G_set_raster_cats_fmt(pcats_from->fmt, pcats_from->m1, pcats_from->a1,
+                              pcats_from->m2, pcats_from->a2, pcats_to);
+
+    for (int i = 0; i < pcats_from->ncats; ++i)
+    {
+        DCELL low, high;
+        char *label = G_get_ith_d_raster_cat(pcats_from, i, &low, &high);
+        if (G_set_d_raster_cat(&low, &high, label, pcats_to) < 0)
+        {
+            G_free_raster_cats(pcats_to);
+            return -1;
+        }
+        pcats_to->marks[i] = pcats_from->marks[i];
+    }
+    pcats_to->num = pcats_from->num;
     return 0;
 }
 
-int G_number_of_raster_cats (struct Categories *pcats)
+int G_number_of_raster_cats(struct Categories *pcats)
 {
-  return pcats->ncats;
+    return pcats->ncats;
 }
 
-static struct Categories save_cats;
-
-int G_sort_cats (struct Categories *pcats)
+int G_sort_cats(struct Categories *pcats)
 {
-   int *indexes, i , ncats;
-   char *descr;
-   DCELL d1, d2;
+    if (pcats->ncats <= 1)
+        return -1;
 
-   if (pcats->ncats <= 1) return -1;
+    /* DEBUG fprintf(stderr,"G_sort_cats(): preparing sorted category indexes\n"); */
+    std::vector<int> indexes(pcats->ncats);
+    std::iota(indexes.begin(), indexes.end(), 0);
+    std::stable_sort(indexes.begin(), indexes.end(), [pcats](int left, int right) {
+        return pcats->q.table[left].dLow < pcats->q.table[right].dLow;
+    });
 
-   ncats = pcats->ncats;
-/* DEBUG fprintf(stderr,"G_sort_cats(): Copying to save cats buffer\n"); */
-   G_copy_raster_cats(&save_cats, pcats);
-   G_free_raster_cats(pcats);
-
-   indexes = (int *) G_malloc(sizeof(int) * ncats);
-   for(i = 0; i < ncats; i++)
-       indexes[i] = i;
-
-   qsort (indexes, ncats, sizeof (int), cmp);
-   G_init_raster_cats(save_cats.title, pcats);
-   for(i = 0; i < ncats; i++)
-   {
-      descr = G_get_ith_d_raster_cat (&save_cats, indexes[i], &d1, &d2);
-/* DEBUG fprintf(stderr,"G_sort_cats(): Write sorted cats, pcats = %p pcats->labels = %p\n",pcats,pcats->labels); */
-      G_set_d_raster_cat(&d1, &d2, descr, pcats);
-/* DEBUG fflush(stderr); */
-   }
-   G_free_raster_cats(&save_cats);
-/* DEBUG fprintf(stderr,"G_sort_cats(): Done\n"); */
-/* fflush(stderr); */
-
-   return 0;
-}
-
-static int cmp (const void *aa, const void *bb)
-{
-    const int *a = aa, *b = bb;
-    DCELL min_rast1, min_rast2, max_rast1, max_rast2; 
-    CELL index;
-    G_quant_get_ith_rule(&(save_cats.q), *a,
-        &min_rast1, &max_rast1, &index, &index);
-    G_quant_get_ith_rule(&(save_cats.q), *b,
-        &min_rast2, &max_rast2, &index, &index);
-    if(min_rast1 < min_rast2)
-	return -1;
-    if(min_rast1 > min_rast2)
-	return 1;
+    struct Categories sorted;
+    G_init_raster_cats(pcats->title, &sorted);
+    if (pcats->fmt)
+        G_set_raster_cats_fmt(pcats->fmt, pcats->m1, pcats->a1,
+                              pcats->m2, pcats->a2, &sorted);
+    for (int index : indexes)
+    {
+        DCELL low, high;
+        char *label = G_get_ith_d_raster_cat(pcats, index, &low, &high);
+        /* DEBUG fprintf(stderr,"G_sort_cats(): Write sorted cats, pcats = %p pcats->labels = %p\n",pcats,pcats->labels); */
+        if (G_set_d_raster_cat(&low, &high, label, &sorted) < 0)
+        {
+            G_free_raster_cats(&sorted);
+            return -1;
+        }
+        sorted.marks[sorted.ncats - 1] = pcats->marks[index];
+        /* DEBUG fflush(stderr); */
+    }
+    sorted.num = pcats->num;
+    G_free_raster_cats(pcats);
+    *pcats = sorted;
+    /* DEBUG fprintf(stderr,"G_sort_cats(): Done\n"); */
+    /* fflush(stderr); */
     return 0;
 }
 
+static char *read_cats_title(const char *element, char *name, char *mapset)
+{
+    std::string filename, owner;
+    char title[1024] = {};
+    if (FILE *file = open_cats(element, name, mapset, filename, owner))
+    {
+        /* Skip the number of categories, then read the title. */
+        const bool have_title = read_cats_line(title, sizeof title, file) &&
+                                read_cats_line(title, sizeof title, file);
+        const int close_status = fclose(file);
+        if (have_title && close_status == 0)
+            G_strip(title);
+        else
+            *title = 0;
+    }
+    return G_store(title);
+}
+
+/**************************************************************
+ * char *G_get_cell_title (name, mapset)
+ *   char *name        name of map file
+ *   char *mapset      mapset containing name
+ *
+ *   returns pointer to string containing cell title. (from cats file)
+ *************************************************************/
+
+/*!
+ * \brief get raster map title
+ *
+ * If only the map layer title is needed, it is not necessary to read the
+ * entire category file into memory. This routine gets the title for raster file
+ * <b>name</b> in <b>mapset</b> directly from the category file, and returns
+ * a pointer to the title. A legal pointer is always returned. If the map layer
+ * does not have a title, then a pointer to the empty string "" is returned.
+ *
+ *  \param name
+ *  \param mapset
+ *  \return char *
+ */
+char *G_get_cell_title(char *name, char *mapset)
+{
+    return read_cats_title("cats", name, mapset);
+}
+
+/**************************************************************
+ * char *G_get_dig_title (name, mapset)
+ *   char *name        name of map file
+ *   char *mapset      mapset containing name
+ *
+ *   returns pointer to string containing vector title. (from dig_cats file)
+ *************************************************************/
+char *G_get_dig_title(char *name, char *mapset)
+{
+    return read_cats_title("dig_cats", name, mapset);
+}
 

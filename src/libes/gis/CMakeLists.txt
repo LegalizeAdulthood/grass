@@ -61,7 +61,11 @@ add_library(grass-gis STATIC
     quant_io.cpp
     quant_rw.cpp
     range.cpp
-    raster.cpp)
+    raster.cpp
+    cats.cpp
+    cell_stats.cpp
+    histogram.cpp
+    nl_to_spaces.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
