@@ -1,3 +1,4 @@
+#include <gis/implementation.h>
 #include <cmath>
 #include <limits>
 #include "gis.h"
@@ -10,7 +11,7 @@ static int organize_lookup(struct Colors *colors, int mod);
 static int organize_fp_lookup(struct Colors *colors, int mod);
 static int double_comp(const void *left, const void *right);
 
-int G__organize_colors ( struct Colors *colors)
+int G_internal_organize_colors ( struct Colors *colors)
 {
 /* don't do anything if called recursively */
     if (!organizing)
@@ -134,7 +135,7 @@ static int organize_lookup (struct Colors *colors, int mod)
     cp->lookup.set = (unsigned char *) G_malloc(n);
 
     G_zero (cp->lookup.set, n*sizeof(unsigned char));
-	G__lookup_colors ((void *) cat,
+	G_internal_lookup_colors ((void *) cat,
 	    cp->lookup.red, cp->lookup.grn, cp->lookup.blu, cp->lookup.set,
 	    n, colors, mod, 1, CELL_TYPE);
 

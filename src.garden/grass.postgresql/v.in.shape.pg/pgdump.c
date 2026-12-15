@@ -68,7 +68,7 @@ int PgDumpFromFieldD( const fieldDescript *fd1, const int nfields,
 
 	
 	/* Check DATABASE env variable */
-        if ((dbname=G__getenv("PG_DBASE")) == NULL) {
+        if ((dbname=G_getenv_optional("PG_DBASE")) == NULL) {
             fprintf(stderr,
                   "Please run g.select.pg to identify a current database.\n");
 	    exit(-1);
@@ -132,7 +132,7 @@ int PgDumpFromFieldD( const fieldDescript *fd1, const int nfields,
 
 	snprintf(SQL_create,1024,"create table %s (%s)",table_name, chunks);
 	
-	pghost = G__getenv("PG_HOST");
+	pghost = G_getenv_optional("PG_HOST");
         
     	pg_conn = PQsetdb(pghost,NULL, NULL,NULL,G_getenv("PG_DBASE"));
     	if (PQstatus (pg_conn) == CONNECTION_BAD) {

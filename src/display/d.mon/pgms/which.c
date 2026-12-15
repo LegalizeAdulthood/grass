@@ -10,7 +10,7 @@ main (int argc, char *argv[])
     char *name;
 
     G_gisinit (argv[0]);
-    if ((name = G__getenv("MONITOR")) == NULL)
+    if ((name = G_getenv_optional("MONITOR")) == NULL)
 	fprintf (stdout,"No monitor currently selected for output\n");
     else
 	fprintf (stdout,"Currently selected monitor: %s\n",name);

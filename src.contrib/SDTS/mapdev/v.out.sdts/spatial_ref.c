@@ -17,7 +17,7 @@ init_SDTS_proj_info (Map)
 	static char *PERMANENT = "PERMANENT";
 
     /*get spheroid name, if exists in PROJ_INFO  file*/
-    G__file_name (ipath, "", PROJECTION_FILE, PERMANENT);
+    G_file_name (ipath, "", PROJECTION_FILE, PERMANENT);
     if (access(ipath,0) ==0)
     {
 		proj_keys = G_read_key_value_file(ipath, &in_stat);

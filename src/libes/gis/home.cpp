@@ -7,7 +7,7 @@
  *   dies if can't determine
  *
  * char *
- * G__home()
+ * G_internal_home()
  *
  *   returns char pointer to home directory for user
  *   NULL if can't determine
@@ -45,7 +45,7 @@ G_home(void)
  */
 
 
-    if ((home = G__home()))
+    if ((home = G_internal_home()))
 	return home;
     
     G_fatal_error (_("unable to determine user's home directory"));
@@ -53,7 +53,7 @@ G_home(void)
 }
 
 char *
-G__home(void)
+G_internal_home(void)
 {
     static char *home = 0;
 

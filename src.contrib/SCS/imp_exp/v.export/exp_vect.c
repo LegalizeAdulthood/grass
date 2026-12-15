@@ -256,7 +256,7 @@ ask_for_name( file_name, header, name, dir, file_desc)
 	if ( ! mapset )
 		exit(0) ;
 
-	G__file_name( file_name, dir, name, mapset) ;
+	G_file_name( file_name, dir, name, mapset) ;
 
 	return (0);
 
@@ -270,8 +270,8 @@ ask_for_name( file_name, header, name, dir, file_desc)
 run_dig_to_dlg( command, name, binary_dig, ascii_dlg)
 	char	*command, *name, *ascii_dlg, *binary_dig;
 {
-        G__make_mapset_element(A_DLG);
-        G__file_name( ascii_dlg, A_DLG, name, current_mapset); 
+        G_make_mapset_element(A_DLG);
+        G_file_name( ascii_dlg, A_DLG, name, current_mapset);
 
 /*  execute the program  */
 	sprintf (command, "%s/bin/%s input=%s output=%s", 
@@ -288,8 +288,8 @@ run_dig_to_dlg( command, name, binary_dig, ascii_dlg)
 run_dig_to_gef( command, name, binary_dig, ascii_gef)
 	char	*command, *name, *ascii_gef, *binary_dig;
 {
-        G__make_mapset_element(A_GEF);
-        G__file_name( ascii_gef, A_GEF, name, current_mapset); 
+        G_make_mapset_element(A_GEF);
+        G_file_name( ascii_gef, A_GEF, name, current_mapset);
 
 /*  execute the program  */
 	sprintf (command, "%s/bin/%s input=%s output=%s", 
@@ -309,8 +309,8 @@ run_dig_to_arc( command)
 	char    *command;
 {
 
-/*      G__make_mapset_element(A_ARC);
-        G__file_name( ascii_arc, A_ARC, name, current_mapset); */
+/*      G_make_mapset_element(A_ARC);
+        G_file_name( ascii_arc, A_ARC, name, current_mapset); */
 
 /*  execute the program  */
 	sprintf (command, "%s/bin/%s", G_gisbase (), V_PROG3);
@@ -329,8 +329,8 @@ run_dig_to_dxf(command)
 	char    *command;
 {
 
-/*      G__make_mapset_element(A_DXF);
-        G__file_name( ascii_arc, A_DXF, name, current_mapset); */
+/*      G_make_mapset_element(A_DXF);
+        G_file_name( ascii_arc, A_DXF, name, current_mapset); */
 
 /*  execute the program  */
 	sprintf (command, "%s/bin/%s", G_gisbase (), V_PROG5);
@@ -347,7 +347,7 @@ run_b_a_vect( command, name, ascii_vector, binary_vector)
 	char	*command, *name, *ascii_vector, *binary_vector ;
 {
 
-	G__make_mapset_element(A_DIG) ;
+	G_make_mapset_element(A_DIG) ;
 
 
 /*  execute the program  */

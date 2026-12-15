@@ -84,7 +84,7 @@ char *Vect__P_init ( struct Map_info *map, char *name, char *mapset)
 
 
     have_old = have_plus = have_attr = 0;
-    G__file_name (file, "dig", name, mapset);
+    G_file_name (file, "dig", name, mapset);
     map->digit_file = G_store (file);
     if ( (map->dig_fp = fopen(file, RW_str)) != NULL )
 	have_old = 1;
@@ -93,7 +93,7 @@ char *Vect__P_init ( struct Map_info *map, char *name, char *mapset)
 
 
 
-    G__file_name (file, "dig_plus", name, mapset);
+    G_file_name (file, "dig_plus", name, mapset);
     map->plus_file = G_store (file);
 
 
@@ -110,7 +110,7 @@ char *Vect__P_init ( struct Map_info *map, char *name, char *mapset)
     }
 
 
-    G__file_name (file, "dig_att", name, mapset);
+    G_file_name (file, "dig_att", name, mapset);
     map->att_file = G_store (file);
 
     /*  set up level_one access to head structure */
@@ -150,7 +150,7 @@ Vect__P_init_new_plus ( struct Map_info *map, char *name)
 
 
     have_old = have_plus = have_attr = 0;
-    G__file_name (file, "dig", name, G_mapset());
+    G_file_name (file, "dig", name, G_mapset());
     map->digit_file = G_store (file);
     if ( (map->dig_fp = fopen(file, RW_str)) != NULL )
 	have_old = 1;
@@ -159,7 +159,7 @@ Vect__P_init_new_plus ( struct Map_info *map, char *name)
 
 
 
-    G__file_name (file, "dig_plus", name, G_mapset());
+    G_file_name (file, "dig_plus", name, G_mapset());
     map->plus_file = G_store (file);
 
 
@@ -177,7 +177,7 @@ Vect__P_init_new_plus ( struct Map_info *map, char *name)
     }
 
 
-    G__file_name (file, "dig_att", name, G_mapset());
+    G_file_name (file, "dig_att", name, G_mapset());
     map->att_file = G_store (file);
 
     /*  set up level_one access to head structure */

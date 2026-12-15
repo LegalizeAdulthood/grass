@@ -9,7 +9,7 @@ display_sites()
 {
 char *device;
 
-device = G__getenv("MONITOR");
+device = G_getenv_optional("MONITOR");
 if (device == NULL){
         G_warning("Graphics Monitor not selected.");
         SLEEP3;

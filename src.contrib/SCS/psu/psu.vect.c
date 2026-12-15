@@ -159,7 +159,7 @@ main(argc, argv)
 	if ((psu_data = fopen(psu->answer,"r")) == NULL)
 		G_fatal_error("Opening psu_data file");
 
-	if (G__read_cats("SUBJ",subj->answer, mapset, &cats, 1) < 0)
+	if (G_internal_read_cats("SUBJ",subj->answer, mapset, &cats, 1) < 0)
 		G_fatal_error("Opening and reading SUBJ file");
 	
 	Vect_copy_head_data(&(Map.head), &(Out_Map.head));

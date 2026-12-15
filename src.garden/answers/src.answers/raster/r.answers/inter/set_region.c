@@ -29,7 +29,7 @@ set_region()
 {
 
     FILE *fd;
-    char *G__read_Cell_head();
+    char *G_read_Cell_head();
 /*
     fprintf (stderr,"\n\nReading region and grid resolution for project\n\n");
 */
@@ -38,7 +38,7 @@ set_region()
         fprintf(stderr, "\n\7could not open <region> file in project database");
         return(1); 
     }
-    G__read_Cell_head (fd, &window, 0);
+    G_read_Cell_head (fd, &window, 0);
     fclose(fd);
 
     G_set_window(&window);

@@ -64,7 +64,7 @@ int main (int argc, char *argv[])
 		exit(-1);
 
              /* create SUBJ directory, if not existing */
-        G__make_mapset_element("SUBJ") ;
+        G_make_mapset_element("SUBJ") ;
 	out_name = subj->answer;
 
              /* open category file for reading, if it exists*/
@@ -219,11 +219,11 @@ int main (int argc, char *argv[])
 
 		  /* now read the subj file for sorting */
         G_suppress_warnings (1);
-	G__read_cats ("SUBJ", out_name, G_mapset(), &cats, 1);
+	G_internal_read_cats ("SUBJ", out_name, G_mapset(), &cats, 1);
 	sort_by_label (&cats); 
 		  /* have to put in "no data" category */
 	cats.labels[0] = G_store("no data");
-	G__write_cats ("SUBJ", out_name, &cats); 
+	G_internal_write_cats ("SUBJ", out_name, &cats);
   	G_suppress_warnings (0); 
                   /* remove the tmp_file*/
         unlink(tempname); 

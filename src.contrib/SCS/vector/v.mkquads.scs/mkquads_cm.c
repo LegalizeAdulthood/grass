@@ -114,7 +114,7 @@ main (argc, argv)
 
 /*--> modified for projections, R Glenn, SCS, 10/3/91
   	if (G_projection() != METERS) */
-        G__file_name (buffer, "", "PROJ_INFO", G_mapset());
+        G_file_name (buffer, "", "PROJ_INFO", G_mapset());
 	proj_file = buffer;
         if (access(buffer,0) == 0)
 	  {
@@ -248,7 +248,7 @@ main (argc, argv)
 	{
 		fprintf (stdout,"\n\n Creating region files with names `quad.#`...") ;
     	/*  make sure directory is there  */
-		G__make_mapset_element( WIND_DIR) ;
+		G_make_mapset_element( WIND_DIR) ;
 		G_get_window(&work_window) ;
 
 		window_quads ( &quads_info, &work_window) ;

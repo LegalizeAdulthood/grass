@@ -37,9 +37,9 @@ int main(int argc, char *argv[])
     if (argc == 1)
     {
         tty = isatty(1);
-        for (n=0; (name = G__env_name (n)); n++)
+        for (n=0; (name = G_env_name (n)); n++)
         {
-            if ((value = G__getenv(name)))
+            if ((value = G_getenv_optional(name)))
             {
                 if (tty)
                     fprintf (stdout,"%s=%s\n", name, value);
@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
 
     if (get->answer != NULL)
     {
-	value = G__getenv (get->answer) ;
+	value = G_getenv_optional (get->answer) ;
 	if (value != NULL)
 	    fprintf (stdout, "%s\n", value);
 	return 0;

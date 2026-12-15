@@ -59,7 +59,7 @@ main (int argc, char *argv[])
 
     N = "(N)"; E = "(E)"; S = "(S)", W = "(W)";
     G_gisinit(argv[0]) ;
-    G__make_mapset_element (SITE_DIR);
+    G_make_mapset_element (SITE_DIR);
     initialize_site_list (&site_list);
     initialize_site_list (&site_list_copy);
     check = 0;

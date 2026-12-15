@@ -1,8 +1,8 @@
 #include <cstdlib>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
-#include "raster_metadata.h"
+#include <gis/raster_metadata.h>
 
 using HistogramList = Histogram::Histogram_list;
 

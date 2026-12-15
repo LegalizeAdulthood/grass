@@ -97,7 +97,7 @@ line3 (map, d_head, fp)
     if (G_projection() != 0 && G_projection() != 3 )
        {
            /* get input projection parameters */
-       G__file_name (path, "", PROJECTION_FILE, G_mapset());
+       G_file_name (path, "", PROJECTION_FILE, G_mapset());
        if (access(path,0) != 0)
           {
           sprintf(path,"Mapset %s file not found, run g.setproj\n",

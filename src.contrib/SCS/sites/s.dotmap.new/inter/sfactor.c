@@ -28,7 +28,7 @@ double sfact=0.0,t_area, g_size, dot_cnt ;
  	} 
 
  /*  open dig_stats file */
-	 G__file_name(stat_name, "dig_stats", in_name, mapset) ;
+	 G_file_name(stat_name, "dig_stats", in_name, mapset) ;
  	if ((sf = fopen(stat_name,"r")) == NULL)
    	{
 	 	G_fatal_error("Can not access dig_stats file.\nRun v.mk_stats first.") ;

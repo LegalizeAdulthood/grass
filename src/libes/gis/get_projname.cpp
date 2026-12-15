@@ -1,5 +1,5 @@
-#include "projection_metadata.h"
-#include "gis_paths.h"
+#include <gis/projection_metadata.h>
+#include <gis/gis_paths.h>
 /*
  * $Id$
  *

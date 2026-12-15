@@ -122,7 +122,7 @@ main (int argc, char *argv[])
 
 	sprintf (current_DQ_path, "dig_misc/%s/sdts_meta",  map_opt->answer);
 
-    G__make_mapset_element (current_DQ_path); 
+    G_make_mapset_element (current_DQ_path);
 
     for ( i = lineage; i <= completeness ; i++)
     {

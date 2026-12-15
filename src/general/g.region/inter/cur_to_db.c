@@ -9,7 +9,7 @@ cur_to_db (void)
 	name,window_dir,"region","with region values", lister);
     if (!mapset) return 1;
 
-    if (G__put_window (&cur_window, window_dir, name) < 0)
+    if (G_internal_put_window (&cur_window, window_dir, name) < 0)
 	fprintf (stderr, "** can't save region [%s]. ", name);
     else
 	fprintf (stderr, "current region saved as [%s]. ", name);

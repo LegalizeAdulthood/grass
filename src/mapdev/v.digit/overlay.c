@@ -45,7 +45,7 @@ int ask_overlay (void)
     N_overlay = over_name;
     if (Overlay.digit_file != NULL)
 	free_name_info (&Overlay);
-    G__file_name (buf, "dig", over_name, mapset) ;
+    G_file_name (buf, "dig", over_name, mapset) ;
     Overlay.digit_file = G_store (buf);
     Overlay.name = over_name;
     Overlay.mapset = mapset;

@@ -232,19 +232,19 @@ above.</B>
 int G_getenv(char *name) query GRASS environment variable
 
 <P>
-int G__getenv(char *name) query GRASS environment variable
+int G_getenv_optional(char *name) query GRASS environment variable
 
 These routines look up the variable <B>name</B> in the GRASS
 environment and return its value (which is a character string). If
 <B>name</B> is not set, G_getenv() issues an error message and calls
-exit(). G__setenv() just returns the NULL pointer.
+exit(). G_setenv_in_memory() just returns the NULL pointer.
 
 <P>
 int G_setenv (char *name, char *value)set GRASS environment
   variable
 
 <P>
-int G__setenv(char *name, char *value) set GRASS environment variable 
+int G_setenv_in_memory(char *name, char *value) set GRASS environment variable
   
 These routines set the the GRASS environment variable <B>name</B>
 to <B>value.</B> If <B>value</B> is NULL, the <B>name</B> is unset.

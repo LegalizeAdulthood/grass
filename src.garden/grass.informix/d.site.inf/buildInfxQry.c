@@ -61,7 +61,7 @@ buildInfxQry(table, xy, where, map, joinargs, plotargs )
 
 	/* Execute SQL command				*/
         sprintf(sysbuf,"isql %s %s > %s",
-		G__getenv("DATABASE"),SQL,SQLOUT);
+		G_getenv_optional("DATABASE"),SQL,SQLOUT);
         system(sysbuf);
 
         /* Open file containing output from SQL command	*/

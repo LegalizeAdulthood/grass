@@ -32,7 +32,7 @@ static char *error(const char *message, int line);
 #define SET(x) flags|=(1<<x)
 #define TEST(x) (flags&(1<<x))
 
-char *G__read_Cell_head ( FILE *fd,
+char *G_read_Cell_head ( FILE *fd,
     struct Cell_head *cellhd,int is_cellhd)
 {
     int flags;

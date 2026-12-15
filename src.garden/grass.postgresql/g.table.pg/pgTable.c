@@ -14,7 +14,7 @@ int pgTables()
     char *pgdbase;
     int rec_num;
 
-    pghost = G__getenv("PG_HOST");
+    pghost = G_getenv_optional("PG_HOST");
     pgdbase = G_getenv("PG_DBASE");
     pg_conn = PQsetdb(pghost, NULL, NULL, NULL, pgdbase);
 

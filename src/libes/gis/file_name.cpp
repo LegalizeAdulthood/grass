@@ -1,6 +1,6 @@
 /**********************************************************************
  *  char *
- *  G__file_name (path, element, name, maps)
+ *  G_file_name (path, element, name, maps)
  *      char path[]       buffer to hold resultant full path to file.
  *      char *element     database element (eg, "cell", "cellhd", etc)
  *      char *name        name of file to build path to
@@ -17,10 +17,11 @@
  *      (mapset parameter itself is ignored in this case)
  *********************************************************************/
 
+#include <gis/implementation.h>
 #include <config.h>
 #include <cstring>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 
 #if defined(HAVE_IO_H)
 #include <io.h>
@@ -57,7 +58,7 @@ std::string gis_file_path(const char *element, const char *name, const char *map
     return path;
 }
 
-char *G__file_name(char *path, char *element, char *name, char *mapset)
+char *G_file_name(char *path, char *element, char *name, char *mapset)
 {
 /*
  * if a name is given, build a file name
@@ -90,7 +91,7 @@ std::FILE *gis_open_mapset_file(const char *element, const char *name,
     {
         if (owner != separator + 1)
         {
-            fprintf(stderr, "G__open(r): mapset (%s) doesn't match xmapset (%s)\n",
+            fprintf(stderr, "G_open(r): mapset (%s) doesn't match xmapset (%s)\n",
                     owner.c_str(), separator + 1);
             return nullptr;
         }
@@ -115,7 +116,7 @@ std::FILE *gis_create_mapset_file(const char *element, const char *name,
     {
         if (strcmp(mapset, separator + 1) != 0)
         {
-            fprintf(stderr, "G__open(w): xmapset (%s) != G_mapset() (%s)\n",
+            fprintf(stderr, "G_open(w): xmapset (%s) != G_mapset() (%s)\n",
                     separator + 1, mapset);
             return nullptr;
         }
@@ -127,7 +128,7 @@ std::FILE *gis_create_mapset_file(const char *element, const char *name,
     if (element && *element)
     {
         std::string directory(element);
-        G__make_mapset_element(directory.data());
+        G_make_mapset_element(directory.data());
     }
 
     const std::string path = gis_file_path(element, filename.c_str(), mapset);

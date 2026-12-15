@@ -20,16 +20,17 @@
  *
  **********************************************************************/
 
-#include "gis_fd.h"
+#include <gis/implementation.h>
+#include <gis/gis_fd.h>
 #include <string.h>
 #include <stdlib.h>
 #include <filesystem>
 #include <fcntl.h>
 #include "gis.h"
 #include "glocale.h"
-#include "raster_state.h"
+#include <gis/raster_state.h>
 
-#define FCB G__.fileinfo[fd]
+#define FCB gis_raster_state.fileinfo[fd]
 #define FORMAT_FILE "f_format"
 #define NULL_FILE   "null"
 
@@ -114,10 +115,10 @@ static int close_old (int fd)
 {
    int i;
 
-    /* if G__.auto_mask was only allocated for reading map rows to create
-       non-existant null rows, and not for actuall mask, free G__.mask_row 
-       if(G__.auto_mask <=0)
-          free(G__.mask_buf);
+    /* if gis_raster_state.auto_mask was only allocated for reading map rows to create
+       non-existant null rows, and not for actuall mask, free gis_raster_state.mask_row
+       if(gis_raster_state.auto_mask <=0)
+          free(gis_raster_state.mask_buf);
        This is obsolete since now the mask_bus is always allocated
     */
 
@@ -174,30 +175,30 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
 
         /* create path : full null file name */
         sprintf(element,"cell_misc/%s",FCB.name);
-        G__file_name(path, element, NULL_FILE, G_mapset());
-        G__make_mapset_element(element);
+        G_file_name(path, element, NULL_FILE, G_mapset());
+        G_make_mapset_element(element);
         remove ( path );
         if(FCB.null_cur_row > 0) {
         /* if temporary NULL file exists, write it into cell_misc/name/null */
             int null_fd;
 
-            null_fd = G__open_null_write(fd);
+            null_fd = G_open_null_write(fd);
 	    if(null_fd <= 0) return -1;
             if(null_fd < 1) return -1;
             /* first finish writing null file */
             /* write out the rows stored in memory */
 	    for (row = FCB.min_null_row; 
                   row < FCB.null_cur_row; row++)
-             G__write_null_bits(null_fd, FCB.NULL_ROWS[row - FCB.min_null_row], 
+             G_write_null_bits(null_fd, FCB.NULL_ROWS[row - FCB.min_null_row],
                                                row, FCB.cellhd.cols, fd); 
 
             /* write missing rows */
 	    if (FCB.open_mode != OPEN_NEW_RANDOM 
                 && FCB.null_cur_row < FCB.cellhd.rows)
             {
-                G__init_null_bits(FCB.null_work_buf, FCB.cellhd.cols);
+                G_init_null_bits(FCB.null_work_buf, FCB.cellhd.cols);
 	        for (row = FCB.null_cur_row; row < FCB.cellhd.rows; row++)
-                      G__write_null_bits(null_fd, FCB.null_work_buf, row, 
+                      G_write_null_bits(null_fd, FCB.null_work_buf, row,
                                                           FCB.cellhd.cols, fd);
             }
             gis_fd_close (null_fd);
@@ -217,29 +218,29 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
 
         if (FCB.open_mode == OPEN_NEW_COMPRESSED) { /* auto compression */
             FCB.row_ptr[FCB.cellhd.rows] = gis_fd_seek(fd, 0, SEEK_CUR);
-            if (!G__write_row_ptrs(fd))
+            if (!G_write_row_ptrs(fd))
                 stat = -1;
         }
         if(FCB.map_type != CELL_TYPE) {  /* floating point map */
            int cell_fd;
 
-            if (G__write_fp_format(fd) != 0) {
+            if (G_write_fp_format(fd) != 0) {
                sprintf(buf, "Error writing floating point format file for map %s", FCB.name);
                G_warning(buf);
                stat = -1;
             }
             /* now write 0-length cell file */
-            G__make_mapset_element ("cell");
-            cell_fd = gis_fd_open(G__file_name(path, "cell", FCB.name, FCB.mapset), O_WRONLY | O_CREAT | O_TRUNC);
+            G_make_mapset_element ("cell");
+            cell_fd = gis_fd_open(G_file_name(path, "cell", FCB.name, FCB.mapset), O_WRONLY | O_CREAT | O_TRUNC);
             if (cell_fd < 0 || gis_fd_close(cell_fd) != 0)
                 stat = -1;
        } else {
             /* remove fcell/name file */
-   	    G__file_name (path, "fcell", FCB.name, FCB.mapset);
+	    G_file_name (path, "fcell", FCB.name, FCB.mapset);
             remove ( path );
             /* remove cell_misc/name/f_format */
             sprintf(element,"cell_misc/%s",FCB.name);
-   	    G__file_name (path, element, "f_format", FCB.mapset);
+	    G_file_name (path, element, "f_format", FCB.mapset);
             remove ( path );
        }
     } /* ok */
@@ -269,7 +270,7 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
     if (ok && (FCB.temp_name != NULL)) {
         char float_cell[] = "fcell";
         char integer_cell[] = "cell";
-	G__file_name (path, floating_point ? float_cell : integer_cell, FCB.name, FCB.mapset);
+	G_file_name (path, floating_point ? float_cell : integer_cell, FCB.name, FCB.mapset);
         std::filesystem::rename(FCB.temp_name, path, move_error);
         if (move_error)
         {
@@ -294,7 +295,7 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
 /* write the range */
         if(FCB.map_type == CELL_TYPE) {
        	     G_write_range (FCB.name, &FCB.range);
-             G__remove_fp_range(FCB.name);
+             G_remove_fp_range(FCB.name);
         }
 /*NOTE: int range for floating point maps is not written out */
         else /* if(FCB.map_type != CELL_TYPE) */
@@ -329,7 +330,7 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
         } else {
             /* remove cell_misc/name/f_quant */
             sprintf(element,"cell_misc/%s",FCB.name);
-   	    G__file_name (path, element, "f_quant", FCB.mapset);
+	    G_file_name (path, element, "f_quant", FCB.mapset);
             remove ( path );
         }
 
@@ -368,7 +369,7 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
 }
 
 /* returns 0 on success, 1 on failure */
-int G__write_fp_format (int fd)
+int G_write_fp_format (int fd)
 {
    struct Key_Value *format_kv;
    char element[100], path[4096];
@@ -391,9 +392,9 @@ int G__write_fp_format (int fd)
       G_set_key_value ("lzw_compression_bits", "-1", format_kv);
 
    sprintf(element,"cell_misc/%s",FCB.name);
-   G__file_name(path,element,FORMAT_FILE,FCB.mapset);
+   G_file_name(path,element,FORMAT_FILE,FCB.mapset);
 
-   G__make_mapset_element(element);
+   G_make_mapset_element(element);
    G_write_key_value_file (path, format_kv, &stat);
 
    G_free_key_value(format_kv);

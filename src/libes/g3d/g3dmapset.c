@@ -15,6 +15,6 @@ G3d_makeMapsetMapDirectory (mapName)
   char buf[200];
 
   sprintf(buf, "%s/%s", G3D_DIRECTORY, mapName);
-  G__make_mapset_element (buf);
+  G_make_mapset_element (buf);
 }
 

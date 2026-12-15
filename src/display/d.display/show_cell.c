@@ -53,10 +53,10 @@ int Draw_outline()
 	struct Cell_head wind ;
 	FILE *fptr ;
 
-	/* G__get_window called here because we need to read the current window
+	/* G_internal_get_window called here because we need to read the current window
 	 * which may have changed.  G_get_window reads thw window only once.
 	 */
-	G__get_window (&wind,"","WIND",G_mapset()) ;
+	G_internal_get_window (&wind,"","WIND",G_mapset()) ;
 
 	if (NULL != (fptr = popen("d.mapgraph", "w")))
 	{

@@ -197,7 +197,7 @@ ask_for_name (char *file_name, char *header, char *name, char *dir, char *file_d
 	if ( ! mapset)
 		exit(0) ;
 
-	G__file_name( file_name, dir, name, mapset) ;
+	G_file_name( file_name, dir, name, mapset) ;
 
 
 
@@ -286,11 +286,11 @@ int run_dlg_to_digit (char *command, char *name, char *ascii_dlg,
 {
         char temp[20];
 
-	G__file_name( binary_dig, B_DIG, name, current_mapset) ;
-	G__make_mapset_element(B_DIG) ;
+	G_file_name( binary_dig, B_DIG, name, current_mapset) ;
+	G_make_mapset_element(B_DIG) ;
 
-	G__file_name( att, ATT, name, current_mapset) ;
-	G__make_mapset_element(ATT) ;
+	G_file_name( att, ATT, name, current_mapset) ;
+	G_make_mapset_element(ATT) ;
 
 /*  execute the program  */
 	sprintf( command, "v.in.dlg in=%s out=%s ", name, name) ;
@@ -321,8 +321,8 @@ int run_a_b_vect (char *command, char *name, char *ascii_vector,
 	char *binary_vector)
 {
 
-	G__file_name( binary_vector, B_DIG, name, current_mapset) ;
-	G__make_mapset_element(B_DIG) ;
+	G_file_name( binary_vector, B_DIG, name, current_mapset) ;
+	G_make_mapset_element(B_DIG) ;
 
 
 /*  execute the program  */
@@ -348,8 +348,8 @@ int run_a_b_vect (char *command, char *name, char *ascii_vector,
 int run_build_vect (char *command, char *name, int snap, int ram)
 {
 
-	G__make_mapset_element(ATT) ;
-	G__make_mapset_element(PLUS) ;
+	G_make_mapset_element(ATT) ;
+	G_make_mapset_element(PLUS) ;
 
 /*
 *  Usage:  build.vect  mapset  file_name snap=["yes", "no"] ram=["yes", "no"]

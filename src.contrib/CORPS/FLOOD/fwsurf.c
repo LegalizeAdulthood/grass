@@ -355,7 +355,7 @@ calc_floodplain( event )
          /*-----------------------------------------------------------------*/
          /* Create sites from cross section map of water surface elevations */
          /*-----------------------------------------------------------------*/
-         G__file_name( xsect_sloc, "dig_ascii", xsect_vname, f_mapset );
+         G_file_name( xsect_sloc, "dig_ascii", xsect_vname, f_mapset );
 
 /* Altered 10/8/93
          sprintf( command, "v.out.point input=%s > %s", 

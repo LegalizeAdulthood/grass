@@ -30,7 +30,7 @@ G3d_openCellOldNoHeader (name, mapset)
     return (void *) NULL;
   }
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     sprintf (buf, "%s/%s", G3D_DIRECTORY, xname);
     sprintf (buf2, "%s@%s", G3D_CELL_ELEMENT, xmapset); /* == cell@mapset */
     map->fileName = G_store (xname);
@@ -246,7 +246,7 @@ G3d_openCellNew (name, typeIntern, cache, region)
     return (void *) NULL;
   }
 
-  if (G__name_is_fully_qualified (name, xname, xmapset))
+  if (G_name_is_fully_qualified (name, xname, xmapset))
     map->fileName = G_store (xname);
   else
     map->fileName = G_store (name);

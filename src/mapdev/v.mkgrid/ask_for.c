@@ -83,7 +83,7 @@ int ask_for_name (char *file_name, char *header,
 	if ( ! mapset)
 		exit(0) ;
 
-/*	G__file_name( file_name, dir, name, mapset) ;*/
+/*	G_file_name( file_name, dir, name, mapset) ;*/
 
 	return 0;
 }	/**  ask_for_name()  **/

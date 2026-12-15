@@ -196,7 +196,7 @@ int open_files (struct ARGS *Args, struct Map_info Maps[2], struct Map_info *Out
     /*
     **  Open up dig_att file  for output map 
     */
-    G__file_name (buf, "dig_att", Args->Out, G_mapset());
+    G_file_name (buf, "dig_att", Args->Out, G_mapset());
     Out->att_file = G_store (buf);
     if (NULL == (Out->att_fp = fopen (Out->att_file, "w")))
     {

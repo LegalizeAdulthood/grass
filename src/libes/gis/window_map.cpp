@@ -1,5 +1,6 @@
+#include <gis/implementation.h>
 #include <cstdlib>
-#include "window_state.h"
+#include <gis/window_state.h>
 
 struct Cell_head grass_window;
 int grass_window_set = 0;
@@ -144,7 +145,7 @@ double G_col_to_easting (double col,
 
 int G_window_rows(void)
 {
-    G__init_window () ;
+    G_init_window () ;
     return grass_window.rows;
 }
 
@@ -177,11 +178,11 @@ int G_window_rows(void)
 
 int G_window_cols(void)
 {
-    G__init_window () ;
+    G_init_window () ;
     return grass_window.cols;
 }
 
-int G__init_window(void)
+int G_init_window(void)
 {
     if (!grass_window_set)
     {
@@ -199,7 +200,7 @@ int G_get_set_window (struct Cell_head *window)
     /* fake session for HTML generation with parser */
     fakestart = getenv( "GRASS_FAKE_START" );
     if ( fakestart == NULL ) {
-        G__init_window() ;
+        G_init_window() ;
         *window = grass_window;
     }
 

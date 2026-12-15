@@ -42,7 +42,7 @@ doit (dig_name, a_dlg_name, force_areas)
 	fprintf (stderr, "Ascii DLG file <%s> not found.\n", a_dlg_name);
 	exit(-1);
     }
-    G__file_name (a_dlgfile, A_DLG, a_dlg_name, mapset);
+    G_file_name (a_dlgfile, A_DLG, a_dlg_name, mapset);
 
 
 

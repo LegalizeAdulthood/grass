@@ -81,7 +81,7 @@ edit_region ()
     short ok;
     int line;
     char *G_align_window();
-    char *G__get_window();
+    char *G_internal_get_window();
 
     if (G_get_default_window(&def_wind) != 1)
     {
@@ -326,7 +326,7 @@ ASK:
 		hit_return();
 		return(1);
 	        }
-	    G__write_Cell_head(fd, &window, 0);
+	    G_write_Cell_head(fd, &window, 0);
 	    G_set_window(&window);
 	    G_put_window(&window);
 	    fclose(fd);

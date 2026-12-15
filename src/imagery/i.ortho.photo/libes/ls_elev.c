@@ -19,7 +19,7 @@ int I_list_elev (int full)
 	tempfile = G_tempfile();
 
     element = "cell";
-    G__make_mapset_element (element);
+    G_make_mapset_element (element);
 
     temp = fopen (tempfile, "w");
     if (temp == NULL)
@@ -29,7 +29,7 @@ int I_list_elev (int full)
 
     any = 0;
     strcpy (buf, "cd ");
-    G__file_name (buf+strlen(buf), element, " ", " " );
+    G_file_name (buf+strlen(buf), element, " ", " " );
     strcat (buf, ";ls");
     strcat (buf, " -C");
     if(ls = popen (buf, "r"))

@@ -61,7 +61,7 @@ lister2d (name, mapset, text)
 {
     struct Cell_head window, cur_window;
     char *err;
-    char *G__get_window();
+    char *G_internal_get_window();
     char north[20], south[20], east[20], west[20], ns_res[20], ew_res[20];
     G3D_Region window3d;
 
@@ -73,7 +73,7 @@ lister2d (name, mapset, text)
 	return -1;
     }
 
-    if((err = G__get_window (&window, window_dir, name, mapset)))
+    if((err = G_internal_get_window (&window, window_dir, name, mapset)))
     {
 	strcpy (text, "** error reading region **");
 	return -1;

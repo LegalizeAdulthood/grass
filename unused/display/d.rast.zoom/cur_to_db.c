@@ -17,7 +17,7 @@ cur_to_db (struct Cell_head *window)
     if (!mapset) return 1;
     */
 
-    if (G__put_window (&cur_window, window_dir, name) < 0)
+    if (G_internal_put_window (&cur_window, window_dir, name) < 0)
 	fprintf (stderr, "** can't save window [%s].\n ", name);
     else
 	fprintf (stderr, "current window saved as [%s].\n ", name);

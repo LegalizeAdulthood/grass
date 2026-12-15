@@ -1,4 +1,4 @@
-#include "projection_metadata.h"
+#include <gis/projection_metadata.h>
 /*
  * $Id$
  *

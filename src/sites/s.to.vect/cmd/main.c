@@ -246,9 +246,9 @@ int main (int argc, char *argv[])
                 "Using sequential integer instead\n");
     }
     
-    G__make_mapset_element (B_DIG);
-    G__make_mapset_element (DIG_ATT);
-    G__make_mapset_element (DIG_CAT);
+    G_make_mapset_element (B_DIG);
+    G_make_mapset_element (DIG_ATT);
+    G_make_mapset_element (DIG_CAT);
                      /* Create new digit file */
     if ((vect_read = Vect_open_new (&Map, map_name)) < 0)
     {

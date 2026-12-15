@@ -1,4 +1,4 @@
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "gis.h"
 #include "glocale.h"
 #include <ctype.h>

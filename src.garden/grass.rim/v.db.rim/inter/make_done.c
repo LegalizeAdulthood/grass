@@ -46,7 +46,7 @@ make_done()
     sprintf(RIM_db_path, "%s/%s/%s", G_location_path(), G_mapset(),
             RIM_SUB_DIR);
     /* make sure that the directories exists... */
-    G__make_mapset_element("rim/vect");
+    G_make_mapset_element("rim/vect");
 
     fprintf(Outfile,"Building the RIM database in directory %s\n",
             RIM_db_path);

@@ -27,7 +27,7 @@
  **********************************************************************/
 
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 
 static char *find_file(char *element, char *name, char *mapset)
 {
@@ -62,7 +62,7 @@ static char *find_file(char *element, char *name, char *mapset)
 */
     if (!mapset || !*mapset)
     {
-        for (int index = 0; (mapset = G__mapset_name(index)); ++index)
+        for (int index = 0; (mapset = G_mapset_name(index)); ++index)
             if (gis_path_exists(gis_file_path(element, name, mapset).c_str()))
                 return mapset;
     }

@@ -79,12 +79,12 @@ int main (int argc, char *argv[])
 	{				 /* not same name and mapset ? */
 	    char file1[300], file2[300];
 
-	    G__make_mapset_element( "dig_att") ;
+	    G_make_mapset_element( "dig_att") ;
 
-	    G__file_name (file1, "dig_att", old->answer, mapset);
+	    G_file_name (file1, "dig_att", old->answer, mapset);
 	    if (0 == access (file1, 0))
 	    {
-		G__file_name (file2, "dig_att", new->answer, G_mapset());
+		G_file_name (file2, "dig_att", new->answer, G_mapset());
 		if (0 > cp_file (file1, file2))
 		    fprintf (stderr, "Error, dig_att file not created\n");
 	    }

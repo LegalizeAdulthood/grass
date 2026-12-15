@@ -70,7 +70,7 @@ G3d_getFullWindowPath (path, windowName)
   char xname[512], xmapset[512];
 
   if (windowName == NULL) {
-    G__file_name (path, "", G3D_WINDOW_ELEMENT, G_mapset ());
+    G_file_name (path, "", G3D_WINDOW_ELEMENT, G_mapset ());
     return;
   }
 
@@ -81,12 +81,12 @@ G3d_getFullWindowPath (path, windowName)
     return;
   }
     
-  if (G__name_is_fully_qualified (windowName, xname, xmapset)) {
-    G__file_name (path, G3D_WINDOW_DATABASE, xname, xmapset);
+  if (G_name_is_fully_qualified (windowName, xname, xmapset)) {
+    G_file_name (path, G3D_WINDOW_DATABASE, xname, xmapset);
     return;
   }
 
-  G__file_name (path, G3D_WINDOW_DATABASE, windowName, G_mapset ());
+  G_file_name (path, G3D_WINDOW_DATABASE, windowName, G_mapset ());
 }
 
 /*---------------------------------------------------------------------------*/
@@ -102,17 +102,17 @@ G3d_getWindowLocation (path, windowName)
   char *p, *slash;
 
   if (windowName == NULL) {
-    G__file_name (path, "", "", G_mapset ());
+    G_file_name (path, "", "", G_mapset ());
     return;
   }
 
   while (*windowName == ' ') windowName++;
   
   if ((*windowName != '/') && (*windowName != '.')) {
-    if (G__name_is_fully_qualified (windowName, xname, xmapset)) 
-      G__file_name (path, G3D_WINDOW_DATABASE, xname, xmapset);
+    if (G_name_is_fully_qualified (windowName, xname, xmapset))
+      G_file_name (path, G3D_WINDOW_DATABASE, xname, xmapset);
     else
-      G__file_name (path, G3D_WINDOW_DATABASE, windowName, G_mapset ());
+      G_file_name (path, G3D_WINDOW_DATABASE, windowName, G_mapset ());
   } else
     sprintf (path, windowName);
   p = path;
@@ -159,7 +159,7 @@ G3d_readWindow (window, windowName)
       sprintf (msg,"G3d_readWindow: unable to find [%s], using default.", path);
       G_warning (msg);
       
-      G__file_name (path, "", G3D_DEFAULT_WINDOW_ELEMENT, G3D_PERMANENT_MAPSET);
+      G_file_name (path, "", G3D_DEFAULT_WINDOW_ELEMENT, G3D_PERMANENT_MAPSET);
       if (access(path, R_OK) != 0) {
 	sprintf (msg,"G3d_readWindow: unable to find [%s].", path);
 	G_warning (msg);
@@ -201,7 +201,7 @@ G3d_readWindow (window, windowName)
 }
 
 /*---------------------------------------------------------------------------*/
-/* modified version of G__make_mapset_element */
+/* modified version of G_make_mapset_element */
 
 static int
 G3d_createPath (thePath)

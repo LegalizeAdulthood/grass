@@ -88,7 +88,7 @@ main (int argc, char *argv[])
     tit    = title->answer;
 
     /* create dig directory, if not existing */
-    G__make_mapset_element("dig_cats");
+    G_make_mapset_element("dig_cats");
 
     old_mapset = G_find_file2 ("dig", old_name, "");
     if (old_mapset == NULL)

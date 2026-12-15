@@ -3,7 +3,7 @@
 
 #include "gis.h"
 #include "grass_xdr.h"
-#include "window_state.h"
+#include <gis/window_state.h>
 #include <cstdint>
 
 #define MAXFILES    256
@@ -85,7 +85,7 @@ struct fileinfo                  /* Information for opened cell files */
     struct Quant quant;
 };
 
-struct G__                         /*  Structure of library globals */
+struct gis_raster_state                         /*  Structure of library globals */
 {
     int fp_nbytes;                   /* size of cell in floating maps */
     RASTER_MAP_TYPE fp_type;         /* type for writing floating maps */
@@ -106,7 +106,7 @@ struct G__                         /*  Structure of library globals */
     struct fileinfo fileinfo[MAXFILES];
 };
 
-extern struct G__ G__ ;     /* allocated in gisinit */
+extern struct gis_raster_state gis_raster_state ;     /* allocated in gisinit */
 
 #define OPEN_OLD              1
 #define OPEN_NEW_COMPRESSED   2

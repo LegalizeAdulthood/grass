@@ -61,7 +61,7 @@ setup_proj (quads_info)
 	int in_stat, i;
  
 	/*** Get projection info for current mapset ***/
-	G__file_name (ipath, "", PROJECTION_FILE, G_mapset());
+	G_file_name (ipath, "", PROJECTION_FILE, G_mapset());
 	while (access(ipath,0) != 0)
 		{
 		fprintf(stderr,"ifile %s\n",ipath);

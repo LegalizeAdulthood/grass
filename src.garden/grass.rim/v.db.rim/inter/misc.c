@@ -26,7 +26,7 @@ char *dbname;
    int count, status;
 
    if (*RIM_db_mapset == '\0') {
-      for (count=0; mapset=G__mapset_name(count); count++) {
+      for (count=0; mapset=G_mapset_name(count); count++) {
          sprintf(RIM_db_path, "%s/%s/%s", G_location_path(), mapset,
                  RIM_SUB_DIR);
          sprintf(cmd_buf, "open '%s/%s'", RIM_db_path, dbname);

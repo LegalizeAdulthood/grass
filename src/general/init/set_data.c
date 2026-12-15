@@ -78,9 +78,9 @@ int main (int argc, char *argv[])
     G_getenv ("GISBASE") ;         /* this reads it from the unix environment */
 
 /* Gather all existing variables **********************************************/
-    GISDBASE      =	G__getenv("GISDBASE") ;
-    LOCATION_NAME =	G__getenv("LOCATION_NAME") ;
-    MAPSET        =	G__getenv("MAPSET") ;
+    GISDBASE      =	G_getenv_optional("GISDBASE") ;
+    LOCATION_NAME =	G_getenv_optional("LOCATION_NAME") ;
+    MAPSET        =	G_getenv_optional("MAPSET") ;
 
     if (!MAPSET)        MAPSET        = G_whoami() ;
     if (!LOCATION_NAME) LOCATION_NAME = D_LOCATION_NAME ;
@@ -89,7 +89,7 @@ int main (int argc, char *argv[])
     strcpy (mapset,        MAPSET);
     strcpy (location_name, LOCATION_NAME);
     strcpy (gisdbase,      GISDBASE);
-    G__setenv ("GISDBASE",      gisdbase) ;
+    G_setenv_in_memory ("GISDBASE",      gisdbase) ;
 
     sprintf (version, "                            GRASS %s", VERSION_NUMBER);
 
@@ -135,7 +135,7 @@ int main (int argc, char *argv[])
 	    fprintf (stderr, "DATABASE <%s> - not found\n", gisdbase);
 	    continue;
 	}
-	G__setenv ("GISDBASE",      gisdbase) ;
+	G_setenv_in_memory ("GISDBASE",      gisdbase) ;
 
 	/* take only first word of responses */
 	first_word (location_name);
@@ -171,9 +171,9 @@ int main (int argc, char *argv[])
 		if(make_location (gisdbase, location_name))
                 {
 
-	            G__setenv ("LOCATION_NAME", location_name);
-	            G__setenv ("MAPSET", "PERMANENT");
-                    G__write_env();
+	            G_setenv_in_memory ("LOCATION_NAME", location_name);
+	            G_setenv_in_memory ("MAPSET", "PERMANENT");
+                    G_write_env();
 
                     
                     if (system("g.setproj"))
@@ -182,8 +182,8 @@ int main (int argc, char *argv[])
                         if(E_edit_cellhd(&window, -1) < 0)
 			   fprintf(stderr, "WARNING: You did not provide default region for %s!\n", location_name);
                         
-                        G__put_window (&window, "", "DEFAULT_WIND");
-                        G__put_window (&window, "", "WIND");
+                        G_internal_put_window (&window, "", "DEFAULT_WIND");
+                        G_internal_put_window (&window, "", "WIND");
 			fprintf (stderr, "LOCATION <%s> created\n", location_name);
 			fprintf (stderr, "\nBut the PROJECTION information files were not created!\n");
 			fprintf (stderr, "You must run g.setproj successfully before projection software will work%c%c%c\n", 7,7,7);
@@ -194,8 +194,8 @@ int main (int argc, char *argv[])
                         G_get_default_window (&window);
                         if(E_edit_cellhd(&window, -1) < 0)
 			   fprintf(stderr, "WARNING: You did not provide default region for %s!\n", location_name);
-                        G__put_window (&window, "", "DEFAULT_WIND");
-                        G__put_window (&window, "", "WIND");
+                        G_internal_put_window (&window, "", "DEFAULT_WIND");
+                        G_internal_put_window (&window, "", "WIND");
 			fprintf (stderr, "LOCATION <%s> created!\n", location_name);
 			continue;
                     }
@@ -204,14 +204,14 @@ int main (int argc, char *argv[])
 	    }
 	    continue;
 	}
-	G__setenv ("LOCATION_NAME", location_name);
+	G_setenv_in_memory ("LOCATION_NAME", location_name);
 	if (*mapset == 0 || strcmp (mapset, "list") == 0)
 	{
 	    list_mapsets (location_name, location);
 	    *mapset = 0;
 	    continue;
 	}
-	G__setenv ("MAPSET",        mapset) ;
+	G_setenv_in_memory ("MAPSET",        mapset) ;
 
 	repeat = 0 ;
 
@@ -248,7 +248,7 @@ int main (int argc, char *argv[])
 	if (!repeat) break;
     }
 
-    G__write_env() ;
+    G_write_env() ;
     exit(0);
 }
 

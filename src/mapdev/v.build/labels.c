@@ -20,7 +20,7 @@ int read_atts (struct Map_info *map, char *file)
     if ((fp = fopen (file, "r")) == NULL)
     {
 	fprintf (stderr, "No attribute file exists. Creating an empty one.\n");
-	G__make_mapset_element ("dig_att");
+	G_make_mapset_element ("dig_att");
 	if ((fp = fopen (file, "w")) != NULL)
 	    fclose (fp);
 	return (0);

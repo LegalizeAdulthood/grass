@@ -25,7 +25,7 @@ int pgStats(tab, col, freq, where, verbose)
     if (where)
 	sprintf(wherecl, " WHERE %s ", where);
 
-    pghost = G__getenv("PG_HOST");
+    pghost = G_getenv_optional("PG_HOST");
 
     pg_conn = PQsetdb(pghost, NULL, NULL, NULL, G_getenv("PG_DBASE"));
     if (PQstatus(pg_conn) == CONNECTION_BAD) {

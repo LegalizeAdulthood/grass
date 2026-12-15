@@ -174,7 +174,7 @@ get_input (int argc, char **argv)
    /*---------------------------*/
    mapset = G_find_file( felement, hec2_out_fconv, "" );
    if ( mapset )
-      G__file_name( hec2_fname, felement, hec2_out_fconv, mapset );
+      G_file_name( hec2_fname, felement, hec2_out_fconv, mapset );
    else
    { 
       fprintf (stdout,"    Enter HEC2 output file name (full path): ");
@@ -258,7 +258,7 @@ get_input (int argc, char **argv)
    {
       mapset = G_find_file( felement, hec2_split_fconv, "" );
       if ( mapset )
-         G__file_name( hec2_fname2, felement, hec2_split_fconv, mapset );
+         G_file_name( hec2_fname2, felement, hec2_split_fconv, mapset );
       else
       { 
          fprintf (stdout,"    Enter HEC2 split flow file name (full path): ");

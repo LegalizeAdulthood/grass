@@ -135,7 +135,7 @@ main (int argc, char *argv[])
 	    fprintf (stderr, "Ascii DLG file <%s> not found.\n",a_dlg_name);
 	    exit(-1);
 	}
-	G__file_name (a_dlgfile, A_DLG, a_dlg_name, mapset);
+	G_file_name (a_dlgfile, A_DLG, a_dlg_name, mapset);
 	
 	run_a_b_dlg( command, a_dlgfile, dig_name, b_dlgfile) ;
     }
@@ -156,7 +156,7 @@ main (int argc, char *argv[])
 	mapset = G_mapset();
     }
 
-    G__file_name (b_dlgfile, B_DLG, b_dlg_name, mapset);
+    G_file_name (b_dlgfile, B_DLG, b_dlg_name, mapset);
 
     run_dlg_to_digit( command, dig_name, b_dlgfile, force_areas) ;
 
@@ -182,8 +182,8 @@ int
 run_a_b_dlg (char *command, char *ascii_dlg, char *digname, char *binary_dlg)
 {
 
-	G__file_name( binary_dlg, B_DLG, digname, current_mapset) ;
-	G__make_mapset_element(B_DLG) ;
+	G_file_name( binary_dlg, B_DLG, digname, current_mapset) ;
+	G_make_mapset_element(B_DLG) ;
 
 /*  execute the a.b.dlg program  */
 	sprintf( command, "%s/etc/v.a.b.dlg.scs %s %s ", gbase, ascii_dlg, digname) ;
@@ -205,11 +205,11 @@ run_dlg_to_digit (char *command, char *digname, char *binary_dlg, int force_area
 
 	char vectfile[200];
 	char attfile[200];
-	G__file_name( vectfile, B_DIG, digname, current_mapset) ;
-	G__make_mapset_element(B_DIG) ;
+	G_file_name( vectfile, B_DIG, digname, current_mapset) ;
+	G_make_mapset_element(B_DIG) ;
 
-	G__file_name( attfile, ATT, digname, current_mapset) ;
-	G__make_mapset_element(ATT) ;
+	G_file_name( attfile, ATT, digname, current_mapset) ;
+	G_make_mapset_element(ATT) ;
 
 /*  execute the program  */
 

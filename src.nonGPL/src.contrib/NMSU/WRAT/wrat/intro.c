@@ -161,7 +161,7 @@ while(1)
                    fclose(proj_fd);
 
 
-		   G__get_window(&window,"windows",proj_name,proj_mapset);
+		   G_internal_get_window(&window,"windows",proj_name,proj_mapset);
   		   if( G_set_window(&window) != 1)
                          {
                          fprintf (stdout," oops! could not set window, leaving\n");
@@ -320,7 +320,7 @@ for(i=1;i<=6;i++)
    complete[i] = 0;
    }
 
-G__put_window(&window,"windows",proj_name);
+G_internal_put_window(&window,"windows",proj_name);
 
 /*
 sprintf(command,"g.region save=%s\n",proj_name);

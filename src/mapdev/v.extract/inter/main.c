@@ -138,7 +138,7 @@ main (int argc, char *argv[])
           if ( ! mapset)
 	      exit(0);
 
-          if (G__file_name(name, "", list_name, G_mapset()) == NULL)
+          if (G_file_name(name, "", list_name, G_mapset()) == NULL)
 	        G_fatal_error ("Could not find list file %s\n", list_name);
 
   	  tmp_file = G_tempfile() ;
@@ -163,7 +163,7 @@ main (int argc, char *argv[])
           if ( ! mapset)
 	      exit(0);
 
-          if (G__file_name(name, "", list_name, G_mapset()) == NULL)
+          if (G_file_name(name, "", list_name, G_mapset()) == NULL)
 	        G_fatal_error ("Could not find list file %s\n", list_name);
 
   	  tmp_file = G_tempfile() ;

@@ -116,10 +116,10 @@ int main( int argc, char ** argv )
         exit (1); 
 
     mapset = G_store (G_mapset ()); 
-    G__make_mapset_element("dig_att") ;
-    G__make_mapset_element("dig_cats") ;
+    G_make_mapset_element("dig_att") ;
+    G_make_mapset_element("dig_cats") ;
     
-    G__file_name (att_file, "dig_att", out_opt->answer, mapset);
+    G_file_name (att_file, "dig_att", out_opt->answer, mapset);
     
     use_lev = FALSE;
     for (i=0; i < 64; i++) levels[i] = FALSE;

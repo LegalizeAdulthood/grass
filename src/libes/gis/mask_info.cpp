@@ -5,7 +5,7 @@
  *   returns a printable text of mask information
  *
  ************************************************************
- * G__mask_info (name, mapset)
+ * G_internal_mask_info (name, mapset)
  *
  *      char name[50], mapset[50];
  *
@@ -26,6 +26,7 @@
  *
  ***************************************************************/ 
 
+#include <gis/implementation.h>
 #include <string.h>
 #include "gis.h"
 #include "glocale.h"
@@ -36,7 +37,7 @@ G_mask_info ()
     char name[50];
     char mapset[50];
 
-    switch (G__mask_info (name, mapset))
+    switch (G_internal_mask_info (name, mapset))
     {
     case 1:
 	    sprintf (text, _("<%s> in mapset <%s>"), name, mapset);
@@ -52,7 +53,7 @@ G_mask_info ()
     return text;
 }
 
-int G__mask_info (
+int G_internal_mask_info (
     char *name,
     char *mapset)
 {

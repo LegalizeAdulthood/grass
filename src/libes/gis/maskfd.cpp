@@ -1,3 +1,4 @@
+#include <gis/implementation.h>
 #include "gis.h"
 /*
  **********************************************************************
@@ -10,7 +11,7 @@
  *               -1        if no mask is in use
  **********************************************************************/
 
-#include "raster_state.h"
+#include <gis/raster_state.h>
 /*
  * open mask file and return file descriptor
  */
@@ -27,7 +28,7 @@
 
 int G_maskfd ()
 {
-	G__check_for_auto_masking () ;
+	G_check_for_auto_masking () ;
 
-	return G__.auto_mask > 0 ? G__.mask_fd : -1;
+	return gis_raster_state.auto_mask > 0 ? gis_raster_state.mask_fd : -1;
 }

@@ -39,7 +39,7 @@ main (int argc, char *argv[])
     int from_sites();
     int from_view();
     char *G_database_projection_name();
-    char *G__get_window();
+    char *G_internal_get_window();
     char *prj, *datum, *ellps;
     char north[20], south[20], nsres[20];
     char east[20], west[20], ewres[20];
@@ -49,7 +49,7 @@ main (int argc, char *argv[])
 
 /* get current window.  If invalid replace with default window */
 
-    if (G__get_window (&cur_window, "", "WIND", G_mapset()))
+    if (G_internal_get_window (&cur_window, "", "WIND", G_mapset()))
     {
 	G_get_default_window (&cur_window);
 	G_put_window (&cur_window);
@@ -58,7 +58,7 @@ main (int argc, char *argv[])
 /* if output is not the terminal, assume current window info is desired */
     if (!isatty(1))
     {
-	G__write_Cell_head (stdout, &cur_window, 0);
+	G_write_Cell_head (stdout, &cur_window, 0);
 	exit(0);
     }
 

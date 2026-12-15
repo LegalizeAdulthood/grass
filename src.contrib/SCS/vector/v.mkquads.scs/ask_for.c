@@ -23,7 +23,7 @@ create_name( file_name, header, name, dir, file_desc)
 	if ( ! mapset)
 		exit(0) ;
 
-	G__file_name( file_name, dir, name, mapset) ;
+	G_file_name( file_name, dir, name, mapset) ;
 
 }
 
@@ -38,7 +38,7 @@ ask_for_name( file_name, header, name, dir, file_desc)
 	if ( ! mapset)
 		exit(0) ;
 
-	G__file_name( file_name, dir, name, mapset) ;
+	G_file_name( file_name, dir, name, mapset) ;
 
 }	/**  ask_for_name()  **/
 

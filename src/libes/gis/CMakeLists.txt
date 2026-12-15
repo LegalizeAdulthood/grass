@@ -168,7 +168,7 @@ add_library(grass-gis STATIC
     unctrl.cpp
     view.cpp)
 target_include_directories(grass-gis
-    PRIVATE "${PROJECT_BINARY_DIR}/include"
+    PRIVATE "${PROJECT_BINARY_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/private"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_link_libraries(grass-gis PRIVATE grass-datetime grass-xdr ZLIB::ZLIB)
 target_compile_definitions(grass-gis PRIVATE USE_NLS=0)

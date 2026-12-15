@@ -88,7 +88,7 @@ main(argc, argv)
 		++digit ;
         
                             /* Make reg dir, if not existing */
- 	G__make_mapset_element("reg") ;
+	G_make_mapset_element("reg") ;
 
 /* get header and complete dig head info, create reg points file */
         if (get_dig_head(gef_name, digit) < 0) exit(-1);     
@@ -109,7 +109,7 @@ main(argc, argv)
 	}
 
                             /* Make Master Category dir, if not existing */
- 	G__make_mapset_element("SUBJ") ;
+	G_make_mapset_element("SUBJ") ;
 
                             /* open category file for reading, if it exists*/
 	sprintf(category_fname,"%s",subjopt->answer);
@@ -156,7 +156,7 @@ cat_end:   fclose (category_file);
 	fprintf (stdout,"     to digit file: %s\n\n", digit);
 
                             /* Make dig_ascii dir, if not existing */
- 	G__make_mapset_element("dig_ascii") ;
+	G_make_mapset_element("dig_ascii") ;
 
 	/* Open file for writing */
 	sprintf(filename,"%s/%s/dig_ascii/%s",G_location_path(),G_mapset(),digit);
@@ -166,7 +166,7 @@ cat_end:   fclose (category_file);
 			exit(-1) ;
 		}
                             /* Make dig_att dir, if not existing */
- 	G__make_mapset_element("dig_att") ;
+	G_make_mapset_element("dig_att") ;
 	sprintf(filename,"%s/%s/dig_att/%s",G_location_path(),G_mapset(),digit);
 	if ( (dig_att = fopen(filename, "w")) == NULL)
 		{
@@ -199,7 +199,7 @@ cat_end:   fclose (category_file);
 tmp_end: fclose (category_file);
 
                             /* Make dig_cats dir, if not existing */
- 	G__make_mapset_element("dig_cats") ;
+	G_make_mapset_element("dig_cats") ;
 /* copy the master category file to this dig-map-file category file */
         sprintf(buff,"cp %s %s/%s/dig_cats/%s",category_fname,G_location_path(),G_mapset(),digit);
         system (buff); 

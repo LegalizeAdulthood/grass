@@ -78,7 +78,7 @@ int main(argc, argv)
     verb->description = _("Use -v for full output.");
 
     /* Check DATABASE env variable */
-    if ((dbname = G__getenv("PG_DBASE")) == NULL) {
+    if ((dbname = G_getenv_optional("PG_DBASE")) == NULL) {
 	fprintf(stderr,
 		_
 		("Please run g.select.pg to identify a current database..\n"));

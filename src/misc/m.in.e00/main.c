@@ -267,7 +267,7 @@ int main( int argc, char *argv[])
 		    sprintf( msg, "Cannot create MAPSET %s", newmapset);
 		    G_fatal_error( msg);
 		}
-	    G__setenv( "MAPSET", newmapset);
+	    G_setenv_in_memory( "MAPSET", newmapset);
 	    if (debug > 2)
 		fprintf( fdlog, "Mapset \"%s\" created for import\n", G_mapset());
 	}

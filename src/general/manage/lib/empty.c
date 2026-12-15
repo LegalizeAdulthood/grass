@@ -13,7 +13,7 @@ empty (char *elem)
     dir = command;
     sprintf (dir, "ls ");
     dir += strlen (dir);
-    G__file_name (dir, elem, "", G_mapset());
+    G_file_name (dir, elem, "", G_mapset());
 
     any = 0;
     if (access(dir,0) == 0 && (ls = popen(command, "r")))

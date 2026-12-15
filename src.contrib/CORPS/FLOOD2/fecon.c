@@ -206,7 +206,7 @@ get_input (void)
    /*---------------------------------*/
    mapset = G_find_file( felement, build_info_fconv, "" );
    if ( mapset )
-      G__file_name( build_fname, felement, build_info_fconv, mapset );
+      G_file_name( build_fname, felement, build_info_fconv, mapset );
    else
    {
       fprintf (stdout,"    %s\n    %s: ", 
@@ -227,7 +227,7 @@ get_input (void)
    /*---------------------------------------*/
    mapset = G_find_file( felement, damcrv_fconv, "" );
    if ( mapset )
-      G__file_name( damcrv_fname, felement, damcrv_fconv, mapset );
+      G_file_name( damcrv_fname, felement, damcrv_fconv, mapset );
    else
    {
       fprintf (stdout,"    Enter filename (full path) for depth-damage curves: ");
@@ -746,7 +746,7 @@ calc_damage (int event)
    /*-------------------------------------*/
    /* Open building damage attribute file */
    /*-------------------------------------*/
-   G__file_name( path, "", "", f_mapset );
+   G_file_name( path, "", "", f_mapset );
    sprintf (damage_att, "%s/dig_att/%s", path, damage_map);
    if ((damage_aid = fopen (damage_att, "w")) == NULL)
    {

@@ -21,13 +21,14 @@
  *          missing or invalid.
  *********************************************************************/
 
+#include <gis/implementation.h>
 #include "gis.h"
 #include "glocale.h"
 #include <cmath>
 #include <cstring>
 #include <limits>
-#include "gis_paths.h"
-#include "raster_metadata.h"
+#include <gis/gis_paths.h>
+#include <gis/raster_metadata.h>
 
 static int read_colors(const char *element, const char *name, const char *mapset, struct Colors *colors);
 static int read_new_colors(FILE *file, struct Colors *colors);
@@ -321,13 +322,13 @@ static int read_old_colors ( FILE *fd, struct Colors *colors )
 	}
 	if (zero)
 	{
-	    G__insert_color_into_lookup ((CELL)0, red, grn, blu, &colors->fixed);
+	    G_insert_color_into_lookup ((CELL)0, red, grn, blu, &colors->fixed);
 	    zero = 0;
 	}
 	else
         {
             if (n > std::numeric_limits<CELL>::max() ||
-                G__insert_color_into_lookup(static_cast<CELL>(n), red, grn, blu, &colors->fixed) < 0)
+                G_insert_color_into_lookup(static_cast<CELL>(n), red, grn, blu, &colors->fixed) < 0)
                 return -1;
             ++n;
         }

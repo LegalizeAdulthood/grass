@@ -2274,7 +2274,7 @@ Return codes:
 -2 if raster map is of type integer
 
 <P>
--1 if (! G__name_is_fully_qualified () ) 
+-1 if (! G_name_is_fully_qualified () )
 
 <P>
 0 if quantization file does not exist, or the file is empty or has wrong

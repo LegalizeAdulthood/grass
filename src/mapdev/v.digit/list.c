@@ -36,7 +36,7 @@ list (char *ELEM)
 	             *b = 0;
 
               sprintf(mapset,"%s", buf);
-              G__file_name (path, ELEM, "", mapset);
+              G_file_name (path, ELEM, "", mapset);
               if(access(path, 0) == 0)
               {
 	          sprintf(buf,"ls -C %s", path);

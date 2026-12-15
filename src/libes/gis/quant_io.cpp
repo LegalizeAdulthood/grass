@@ -1,7 +1,7 @@
 /**********************************************************************
  *
  *  int
- *  G__quant_import (name, mapset, quant)
+ *  G_internal_quant_import (name, mapset, quant)
  *
  *      char *name;
  *      char *mapset;
@@ -35,7 +35,7 @@
  **********************************************************************
  *
  *  int
- *  G__quant_export (name, mapset, quant)
+ *  G_quant_export (name, mapset, quant)
  *
  *     char *name, *mapset;
  *     struct Quant *quant;
@@ -56,11 +56,12 @@
 
 /*--------------------------------------------------------------------------*/
 
+#include <gis/implementation.h>
 #include "gis.h"
 #include "glocale.h"
 #include <cstring>
-#include "gis_paths.h"
-#include "raster_metadata.h"
+#include <gis/gis_paths.h>
+#include <gis/raster_metadata.h>
 
 /*--------------------------------------------------------------------------*/
 
@@ -85,7 +86,7 @@ static bool read_quant_file(FILE *file, struct Quant *quant)
 
 /*--------------------------------------------------------------------------*/
 
-int G__quant_import(char *name, char *mapset, struct Quant *quant)
+int G_internal_quant_import(char *name, char *mapset, struct Quant *quant)
 {
     G_quant_free(quant);
     G_quant_init(quant);
@@ -97,7 +98,7 @@ int G__quant_import(char *name, char *mapset, struct Quant *quant)
         return 0;
     if (gis_raster_map_type(name, owner.c_str()) == CELL_TYPE)
     {
-        G_warning("G__quant_import: attempt to open quantization table for CELL_TYPE file [%s] in mapset {%s}",
+        G_warning("G_internal_quant_import: attempt to open quantization table for CELL_TYPE file [%s] in mapset {%s}",
                   name, owner.c_str());
         return -2;
     }
@@ -228,7 +229,7 @@ quant_write(FILE *fd, struct Quant *quant)
 
 /*--------------------------------------------------------------------------*/
 
-int G__quant_export(char *name, char *mapset, struct Quant *quant)
+int G_quant_export(char *name, char *mapset, struct Quant *quant)
 {
     const char *current = G_mapset();
     std::string owner = mapset && *mapset ? mapset : current;

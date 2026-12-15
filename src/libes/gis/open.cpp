@@ -2,7 +2,7 @@
  *****************************************************************
  * open routines
  *
- * G__open (element, name, mapset, mode)
+ * G_open (element, name, mapset, mode)
  *      char *element         database element name
  *      char *name            map file name
  *      char *mapset          mapset containing map "name"
@@ -72,9 +72,10 @@
  *               or NULL could not open
  *******************************************************************/
 
-#include "gis_fd.h"
+#include <gis/implementation.h>
+#include <gis/gis_fd.h>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 
 static std::string database_path(char *element, char *name, char *mapset, bool writing)
 {
@@ -88,10 +89,10 @@ static std::string database_path(char *element, char *name, char *mapset, bool w
         if (owner && *owner && std::string(owner) != separator + 1)
         {
             if (writing)
-                fprintf(stderr, "G__open(w): xmapset (%s) != G_mapset() (%s)\n",
+                fprintf(stderr, "G_open(w): xmapset (%s) != G_mapset() (%s)\n",
                         separator + 1, owner);
             else
-                fprintf(stderr, "G__open(r): mapset (%s) doesn't match xmapset (%s)\n",
+                fprintf(stderr, "G_open(r): mapset (%s) doesn't match xmapset (%s)\n",
                         owner, separator + 1);
             return {};
         }
@@ -115,14 +116,14 @@ static std::string database_path(char *element, char *name, char *mapset, bool w
     if (writing && element && *element)
     {
         std::string directory(element);
-        G__make_mapset_element(directory.data());
+        G_make_mapset_element(directory.data());
     }
     return gis_file_path(element, filename.c_str(), owner);
 }
 
-int G__open(char *element, char *name, char *mapset, int mode)
+int G_open(char *element, char *name, char *mapset, int mode)
 {
-    G__check_gisinit();
+    G_check_gisinit();
     if (mode < 0 || mode > 2)
         return -1;
 
@@ -138,7 +139,7 @@ int G__open(char *element, char *name, char *mapset, int mode)
 static FILE *open_stream(char *element, char *name, char *mapset,
                          const char *mode, bool writing)
 {
-    G__check_gisinit();
+    G_check_gisinit();
     const std::string path = database_path(element, name, mapset, writing);
     return path.empty() ? nullptr : fopen(path.c_str(), mode);
 }
@@ -159,7 +160,7 @@ static FILE *open_stream(char *element, char *name, char *mapset,
 
 int G_open_new (char *element,char *name)
 {
-    return G__open (element, name, G_mapset(), 1);
+    return G_open (element, name, G_mapset(), 1);
 }
 
 
@@ -180,7 +181,7 @@ int G_open_new (char *element,char *name)
 
 int G_open_old (char *element,char *name,char *mapset)
 {
-    return G__open (element, name, mapset, 0);
+    return G_open (element, name, mapset, 0);
 }
 
 
@@ -201,7 +202,7 @@ int G_open_old (char *element,char *name,char *mapset)
 int G_open_update (char *element,char *name)
 {
     int fd;
-    fd = G__open (element, name, G_mapset(), 2);
+    fd = G_open (element, name, G_mapset(), 2);
     if (fd >= 0 && gis_fd_seek(fd, 0, SEEK_END) < 0)
     {
         gis_fd_close(fd);
@@ -259,7 +260,7 @@ FILE *G_fopen_append(char *element, char *name)
 
 FILE *G_fopen_modify(char *element, char *name)
 {
-    G__check_gisinit();
+    G_check_gisinit();
     const std::string path = database_path(element, name, nullptr, true);
     if (path.empty())
         return nullptr;

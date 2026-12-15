@@ -436,7 +436,7 @@ char *buf;
         buf++;
  }
  if (window_yes) {
-         if (G__get_window(&Active_wind,"","WIND",G_mapset())!=NULL)
+         if (G_internal_get_window(&Active_wind,"","WIND",G_mapset())!=NULL)
          /* above line is to be sure latest window is gotten. */
                 G_fatal_error("Bad read of WIND in find/query");
          G_set_window(&Active_wind);

@@ -54,7 +54,7 @@ int edit(void)
 			current_name, current_mapset);
 		error(1, line);
 	}
-	G__get_window(&edit_window, "", "WIND", user_mapset);
+	G_internal_get_window(&edit_window, "", "WIND", user_mapset);
 
 	/*
 	 * set the window to the user's current region, and do test to check

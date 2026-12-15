@@ -1,6 +1,7 @@
+#include <gis/implementation.h>
 #include "gis.h"
 #include "glocale.h"
-#include "raster_metadata.h"
+#include <gis/raster_metadata.h>
 
 /*********************************************************************
 *
@@ -205,7 +206,7 @@ int G_write_quant(char *name, char *mapset, struct Quant *quant)
     }
 
     /* first actually write the rules */
-    if (G__quant_export(name, owner.data(), quant) < 0)
+    if (G_quant_export(name, owner.data(), quant) < 0)
     {
         G_warning(_("Cannot write quant rules for map %s"), name);
         return -1;
@@ -240,5 +241,5 @@ int G_read_quant(
      struct Quant *quant)
 {
      G_quant_init (quant);
-     return G__quant_import(name, mapset, quant);
+     return G_internal_quant_import(name, mapset, quant);
 }

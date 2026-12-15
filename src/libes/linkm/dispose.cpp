@@ -4,7 +4,7 @@
 **  Copyright 1992 USA-CERL   All rights reserved.
 **
 */
-#include "linkm.h"
+#include <linkm/next.h>
 
 
 void 
@@ -13,6 +13,6 @@ link_dispose (struct link_head *Head, VOID_T *ptr)
     if (NULL == ptr)
 	return;
 
-    link__set_next (ptr, Head->Unused);		/* ptr->next = Unused */
+    link_set_next (ptr, Head->Unused);		/* ptr->next = Unused */
     Head->Unused = ptr;				/* Unused = ptr */
 }

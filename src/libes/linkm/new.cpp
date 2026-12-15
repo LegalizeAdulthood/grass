@@ -6,7 +6,7 @@
 */
 #include <string.h>
 #include <stdlib.h>
-#include "linkm.h"
+#include <linkm/next.h>
 
 
 struct link_head *link_new (struct link_head *Head)
@@ -45,18 +45,18 @@ struct link_head *link_new (struct link_head *Head)
 	p = ctmp = (char *) tmp;
 	for (i = 0 ; i < Head->chunk_size - 1 ; i++)
 	{
-	    link__set_next ((VOID_T*)p,(VOID_T*)&(ctmp[(i+1)*Head->unit_size]));
+	    link_set_next ((VOID_T*)p,(VOID_T*)&(ctmp[(i+1)*Head->unit_size]));
 		/* p->next = p+1 */
 
 	    p = &(ctmp[(i+1)*Head->unit_size]);	   /* p = p->next */
 	}
-	link__set_next ((VOID_T *)p, NULL);	  /* p->next = NULL */
+	link_set_next ((VOID_T *)p, NULL);	  /* p->next = NULL */
     }
 
     tmp = Head->Unused;
 
     /* Unused = Unused->next */
-    Head->Unused =  link__get_next (Head->Unused);
+    Head->Unused =  link_get_next (Head->Unused);
 
     return (struct link_head *)tmp;
 }

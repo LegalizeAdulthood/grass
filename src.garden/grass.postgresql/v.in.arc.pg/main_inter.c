@@ -229,8 +229,8 @@ int main (int argc, char **argv)
 	}
 
 	/* open a new GRASS dig_atts file */
-	G__make_mapset_element("dig_att") ;
-	G__file_name(atts_filepath,"dig_att",dig_filename,G_mapset()) ;
+	G_make_mapset_element("dig_att") ;
+	G_file_name(atts_filepath,"dig_att",dig_filename,G_mapset()) ;
 	if ((atts_file=fopen(atts_filepath,"w"))==NULL)
 	{
 		fprintf (stdout,_("Can't open dig_atts <%s>\n"),atts_filepath);

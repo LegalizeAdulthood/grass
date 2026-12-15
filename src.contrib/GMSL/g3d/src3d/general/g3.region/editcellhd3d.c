@@ -113,11 +113,11 @@ edit_3dcellhd (cellhd)
     char buf[64], buf2[30];
     short ok ;
     int line;
-    char *prj, *G__projection_name();
+    char *prj, *G_internal_projection_name();
     char *err, *G_adjust_Cell_head();
     char path[1000];
 
-    G__file_name (path, "", G3D_DEFAULT_WINDOW_ELEMENT, G3D_PERMANENT_MAPSET);
+    G_file_name (path, "", G3D_DEFAULT_WINDOW_ELEMENT, G3D_PERMANENT_MAPSET);
     if (G3d_readWindow (&def_wind, path) == 0) return -1 ;
     if(cellhd->proj < 0) {
       cellhd->proj = def_wind.proj ;
@@ -125,7 +125,7 @@ edit_3dcellhd (cellhd)
     } else 
       if(cellhd->zone < 0) cellhd->zone = def_wind.zone ;
 
-    prj = G__projection_name (cellhd->proj);
+    prj = G_internal_projection_name (cellhd->proj);
     if (!prj) prj = "** unknown **";
     sprintf ( projection, "%d (%s)", cellhd->proj, prj) ;
 

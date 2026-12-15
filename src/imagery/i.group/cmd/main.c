@@ -218,7 +218,7 @@ char xname[512], xmapset[512];
 		strcpy(tmp_name, rasters[m]);
 		mapset = G_mapset();
 		/* Parse out mapset */
-		if (G__name_is_fully_qualified(tmp_name, xname, xmapset))
+		if (G_name_is_fully_qualified(tmp_name, xname, xmapset))
 		{
 		strcpy (tmp_name, xname);
 		strcpy (mapset, xmapset);
@@ -267,7 +267,7 @@ char xname[512], xmapset[512];
 		strcpy(tmp_name, rasters[m]);
 		mapset = G_mapset();
 		/* Parse out mapset */
-		if (G__name_is_fully_qualified(tmp_name, xname, xmapset))
+		if (G_name_is_fully_qualified(tmp_name, xname, xmapset))
 		{
 		strcpy (tmp_name, xname);
 		strcpy (mapset, xmapset);

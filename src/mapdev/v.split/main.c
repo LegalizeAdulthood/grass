@@ -115,7 +115,7 @@ type_opt->options = "line,boundary";
     if (G_find_file ("dig_att", in_opt->answer, mapset) != NULL)
     {
         fprintf (stderr, "Copying attributes.\n");
-	G__make_mapset_element("dig_att");
+	G_make_mapset_element("dig_att");
         sprintf (instruction, "cp %s/%s/dig_att/%s %s/%s/dig_att/%s",
 	         G_location_path (), mapset, in_opt->answer,
 	         G_location_path (), G_mapset(), out_opt->answer);
@@ -124,7 +124,7 @@ type_opt->options = "line,boundary";
     if (G_find_file ("dig_cats", in_opt->answer, mapset) != NULL)
     {
         fprintf (stderr, "Copying categories.\n");
-	G__make_mapset_element("dig_cats");
+	G_make_mapset_element("dig_cats");
         sprintf (instruction, "cp %s/%s/dig_cats/%s %s/%s/dig_cats/%s",
 	         G_location_path (), mapset, in_opt->answer,
 	         G_location_path (), G_mapset(), out_opt->answer);

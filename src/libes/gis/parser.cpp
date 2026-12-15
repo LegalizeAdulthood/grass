@@ -100,7 +100,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <string>
-#include "gis_terminal.h"
+#include <gis/gis_terminal.h>
 #include "gis.h"
 #include "glocale.h"
 

@@ -167,8 +167,8 @@ main (int argc, char **argv)
   }
 
   /* get fullpath to vector file names */
-  G__file_name (att_file, ATT_DIR, parm.vect->answer, mapset);
-  G__file_name (cat_file, DIG_CAT_DIR, parm.vect->answer, mapset);
+  G_file_name (att_file, ATT_DIR, parm.vect->answer, mapset);
+  G_file_name (cat_file, DIG_CAT_DIR, parm.vect->answer, mapset);
   Mapi.att_file = att_file;
 
   /* start opening vector files */
@@ -192,12 +192,12 @@ main (int argc, char **argv)
   if (points)
   {
     /* check for existence of support directories  */
-    G__make_mapset_element (ATT_DIR);
-    G__make_mapset_element (DIG_CAT_DIR);
+    G_make_mapset_element (ATT_DIR);
+    G_make_mapset_element (DIG_CAT_DIR);
 
     /* get fullpath to file names */
-    G__file_name (att_file, ATT_DIR, parm.output->answer, mapset);
-    G__file_name (cat_file, DIG_CAT_DIR, parm.output->answer, mapset);
+    G_file_name (att_file, ATT_DIR, parm.output->answer, mapset);
+    G_file_name (cat_file, DIG_CAT_DIR, parm.output->answer, mapset);
     Mapo.att_file = att_file;
 
     /* start opening files */

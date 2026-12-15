@@ -53,7 +53,7 @@ int ask_target (char *group, char *location, char *mapset)
 	}
 	else
 	{
-	    G__setenv ("LOCATION_NAME", location);
+	    G_setenv_in_memory ("LOCATION_NAME", location);
 	    if (*mapset == 0 || strcmp (mapset, "list") == 0)
 		list_mapsets();
 	    else if (mapset_ok(mapset))
@@ -114,7 +114,7 @@ int list_mapsets (void)
 		fprintf (stderr, "\n");
 		tot_len = len;
 	    }
-	    if(ok = (G__mapset_permissions(buf) == 1))
+	    if(ok = (G_mapset_permissions(buf) == 1))
 		any_ok = 1;
 	    fprintf (stderr, "%s%-*s", ok?"(+)":"   ", len, buf);
 	}
@@ -132,7 +132,7 @@ int list_mapsets (void)
 
 int mapset_ok (char *mapset)
 {
-    switch (G__mapset_permissions(mapset))
+    switch (G_mapset_permissions(mapset))
     {
     case 1: return 1;
     case 0: fprintf (stderr, "\n** <%s> - permission to mapset denied **\n",

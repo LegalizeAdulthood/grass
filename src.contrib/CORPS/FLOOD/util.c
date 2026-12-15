@@ -39,7 +39,7 @@ do_init( program )
    /*-----------------------*/
    /* Log user transactions */
    /*-----------------------*/
-   G__file_name( log_fname, felement, log_fconv, f_mapset ); 
+   G_file_name( log_fname, felement, log_fconv, f_mapset );
    fid = fopen( log_fname, "w" );
    if ( fid )
    {
@@ -511,7 +511,7 @@ double dist_factor( base_unit, new_unit )
    /* Get map info */
    /*--------------*/
    if ( base_unit == PROJECTION )
-      base_unit = G__projection_units( G_projection() );
+      base_unit = G_internal_projection_units( G_projection() );
    factor   = 1.0;
 
    /*----------------*/

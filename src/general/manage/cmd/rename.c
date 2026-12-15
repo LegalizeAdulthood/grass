@@ -57,7 +57,7 @@ main (int argc, char *argv[])
 	}
     }
 
-    location_path = G__location_path();
+    location_path = G_internal_location_path();
     mapset = G_mapset();
 
     for (n = 0; n < nlist; n++)

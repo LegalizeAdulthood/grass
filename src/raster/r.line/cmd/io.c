@@ -433,15 +433,15 @@ int open_file (char *cell,char *digit)
 	G_get_window(&cell_head);
 	/* open digit file */
 
-	G__make_mapset_element("dig");
-	G__make_mapset_element("dig_att");
+	G_make_mapset_element("dig");
+	G_make_mapset_element("dig_att");
 
 	if (which_outputs & BINARY)
 	    Vect_open_new (&Map, digit);
 	
 	Points = Vect_new_line_struct ();
 
-	G__file_name (lab_name, "dig_att", digit, G_mapset());
+	G_file_name (lab_name, "dig_att", digit, G_mapset());
 
 	first_read = 1;
 	last_read = 0;

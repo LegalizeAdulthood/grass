@@ -21,7 +21,7 @@ static struct utsname attname;
 #endif
 
 char *
-G__machine_name()
+G_machine_name()
 {
     static char name[128];
 

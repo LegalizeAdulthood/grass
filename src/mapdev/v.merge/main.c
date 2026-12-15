@@ -87,7 +87,7 @@ int main (int argc, char *argv[])
 	   mem = 1;
              /* get categories from SUBJ file */
            G_suppress_warnings (1);
-	   G__read_cats ("SUBJ", subj_file, G_mapset(), &cats, 1);
+	   G_internal_read_cats ("SUBJ", subj_file, G_mapset(), &cats, 1);
   	   G_suppress_warnings (0);
 	   }
         else

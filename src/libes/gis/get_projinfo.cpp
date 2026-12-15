@@ -1,7 +1,7 @@
-#include "projection_metadata.h"
-#include "gis_fd.h"
+#include <gis/projection_metadata.h>
+#include <gis/gis_fd.h>
 #include <cstdlib>
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include  "gis.h"
 #include  "glocale.h"
 static struct Key_Value *read_projection_file(const char *name)

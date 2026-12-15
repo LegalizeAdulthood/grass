@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
-#include "raster_metadata.h"
+#include <gis/raster_metadata.h>
 
 static constexpr char null_string[] = "null";
 static int reclass_type(FILE *file, char *name, char *mapset);

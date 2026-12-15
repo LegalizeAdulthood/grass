@@ -29,7 +29,7 @@ infxQry(selectFile,key,raster,rastout,label)
            }
 
         sprintf(buf,"isql %s %s > %s",
-		G__getenv("DATABASE"),selectFile,tmpfile_out);
+		G_getenv_optional("DATABASE"),selectFile,tmpfile_out);
         system(buf);
 	
 	if((fpin = fopen(tmpfile_out,"r")) == NULL) {

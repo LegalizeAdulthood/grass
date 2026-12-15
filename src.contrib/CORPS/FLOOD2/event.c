@@ -69,7 +69,7 @@ read_events (char *mapset, char *fname, char ***list, FILE **fid)
    /*-------------------*/
    /* Open control file */
    /*-------------------*/
-   G__file_name( path, felement, fname, mapset );
+   G_file_name( path, felement, fname, mapset );
    if ( (*fid = fopen( path, "r" )) == NULL )
    {
       fprintf (stdout, "    ERROR: cannot open control file '%s'.\n", path );
@@ -291,7 +291,7 @@ file_list (char *element, char *basename, char ***list)
    /*---------------------*/
    /* Open directory path */
    /*---------------------*/
-   G__file_name( path, element, "", f_mapset );
+   G_file_name( path, element, "", f_mapset );
    dir_id = opendir( path );
    if ( !dir_id )
       return(0);

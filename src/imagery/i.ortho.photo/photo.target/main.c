@@ -22,9 +22,9 @@ int main (int argc, char *argv[])
     group = argv[1];
 
     I_get_target (group, location, mapset);
-    G__create_alt_env();
+    G_create_alt_env();
     ask_target (group, location, mapset);
-    G__switch_env();
+    G_switch_env();
     I_put_target (group, location, mapset);
 
     fprintf (stderr, "Group [%s] targeted for location [%s], mapset [%s]\n",

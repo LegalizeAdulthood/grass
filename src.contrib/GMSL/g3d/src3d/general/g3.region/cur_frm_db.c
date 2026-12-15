@@ -9,13 +9,13 @@ cur_from_db()
     struct Cell_head window2d;
     G3D_Region window;
     char *err;
-    char *G__get_window();
+    char *G_internal_get_window();
 
     mapset = G_ask_old_ext ("Select a region",
 	name,window_dir,"region","with region values", lister2d);
     if (!mapset) return 1;
 
-    if ((err = G__get_window (&window2d, window_dir, name, mapset)))
+    if ((err = G_internal_get_window (&window2d, window_dir, name, mapset)))
 	fprintf (stderr, "region [%s] in mapset [%s] %s. can't select.\n",
 		name, mapset, err);
     else

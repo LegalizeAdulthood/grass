@@ -331,7 +331,7 @@ during the import procedure, which is restricted to a single partition.
 	if (0 > Vect_open_new (&Map, cur_vectname))
 	  G_fatal_error ("Not able to create vector file ");
 
-    G__make_mapset_element (ATT);
+    G_make_mapset_element (ATT);
 	if (! (fp_att = G_fopen_new (ATT, cur_vectname)) )
 	  G_fatal_error ("Not able to create att file ");
 
@@ -754,7 +754,7 @@ check_projection (proj)
    if ((i = G_projection ()) != proj)
      {
        fprintf (stderr, "Warning: Current GRASS projection (%s) does not match SDTS data set projection (%s)\n", 
-	  G__projection_name (i), G__projection_name (proj));
+	  G_internal_projection_name (i), G_internal_projection_name (proj));
        fprintf (stderr, "Entering 'Information Only' mode\n");
        info_flag = 1;
      }

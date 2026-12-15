@@ -15,7 +15,7 @@ new_db()
 	    return 1;
 
     
-    G__file_name (fullName, "", G3D_DEFAULT_WINDOW_ELEMENT, 
+    G_file_name (fullName, "", G3D_DEFAULT_WINDOW_ELEMENT,
 		  G3D_PERMANENT_MAPSET);
     if (! (G3d_readWindow (&window, fullName)))
       fprintf (stderr, "region [%s] in mapset [%s]. can't select.\n",

@@ -451,10 +451,10 @@ static int dump (struct Cell_head *window)
     struct Cell_head cur;
 
     fprintf (stdout,"window----------------\n");
-    G__write_Cell_head (stdout, window, 0);
+    G_write_Cell_head (stdout, window, 0);
     fprintf (stdout,"cur-------------------\n");
     G_get_set_window (&cur);
-    G__write_Cell_head (stdout, &cur, 0);
+    G_write_Cell_head (stdout, &cur, 0);
 
     return 0;
 }

@@ -42,11 +42,11 @@ open_att_files (struct file_info *Readfile, struct file_info *Writefile)
 {
 
 /*  check for existance of support directories  */
-	G__make_mapset_element(ATTS_DIR) ;
+	G_make_mapset_element(ATTS_DIR) ;
 
-	G__file_name( Readfile->full_name, ATTS_DIR, Readfile->name, Readfile->mapset) ;
+	G_file_name( Readfile->full_name, ATTS_DIR, Readfile->name, Readfile->mapset) ;
 
-	G__file_name( Writefile->full_name, ATTS_DIR, Writefile->name, Writefile->mapset) ;
+	G_file_name( Writefile->full_name, ATTS_DIR, Writefile->name, Writefile->mapset) ;
 
 	if ( (Readfile->fp = fopen(Readfile->full_name, "r"))  ==  NULL)
 		return(-1) ;

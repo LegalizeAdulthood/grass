@@ -51,7 +51,7 @@ char *argv[];
 		G_set_cat( (CELL)z, buf, &cats);
 		z++;
 	}
-	G__write_cats("SUBJ", name, &cats);
+	G_internal_write_cats("SUBJ", name, &cats);
 			/* start at next subject  number */
 
 	fp2 = G_fopen_append("SUBJ", name);

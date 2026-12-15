@@ -24,32 +24,33 @@
  *
  ***************************************************************
  * char *
- * G__getenv (name)
+ * G_getenv_optional (name)
  *
  *   returns char pointer to value for name
  *   returns NULL if name not set
  *
  ***************************************************************
- * G__setenv (name, value)
+ * G_setenv_in_memory (name, value)
  *
  *   sets environment name to value
  *   does NOT update .gisrc
  *
  ***************************************************************
- * G__write_env()
+ * G_write_env()
  *
  *   writes current environment to .gisrc
  ***************************************************************
  * char *
- * G__env_name (n)
+ * G_env_name (n)
  *
  *   returns environment variable name n
  *   for eample:
  *     for (n = 0; ; n++)
- *       if ((name = G__env_name(n)) == NULL)
+ *       if ((name = G_env_name(n)) == NULL)
  *          break;
  ***************************************************************/
 
+#include <gis/implementation.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -255,14 +256,14 @@ char *G_getenv(const char *name)
 {
     char *value;
 
-    if ((value = G__getenv(name)))
+    if ((value = G_getenv_optional(name)))
 	return value;
 
     G_fatal_error(_("%s not set"), name);
     return NULL;
 }
 
-char *G__getenv (const char *name)
+char *G_getenv_optional (const char *name)
 {
     if (strcmp (name, "GISBASE") == 0)
 	return getenv (name);
@@ -290,7 +291,7 @@ int G_setenv (const char *name, const char *value)
     return 0;
 }
 
-int G__setenv (const char *name, const char *value)
+int G_setenv_in_memory (const char *name, const char *value)
 {
     read_env();
     set_env (name, value);
@@ -307,7 +308,7 @@ int G_unsetenv (const char *name)
 }
 
 int 
-G__write_env (void)
+G_write_env (void)
 {
     if (init)
 	write_env();
@@ -315,7 +316,7 @@ G__write_env (void)
     return 0;
 }
 
-char *G__env_name (int n)
+char *G_env_name (int n)
 {
     int i;
 
@@ -327,14 +328,14 @@ char *G__env_name (int n)
     return NULL;
 }
 
-int G__read_env (void)
+int G_read_env (void)
 {
     init = 0;
 
     return 0;
 }
 
-int G__set_gisrc_file(const char *name)
+int G_set_gisrc_file(const char *name)
 {
     gisrc = NULL;
     if (name && *name)
@@ -343,12 +344,12 @@ int G__set_gisrc_file(const char *name)
     return 0;
 }
 
-char *G__get_gisrc_file (void)
+char *G_get_gisrc_file (void)
 {
     return gisrc;
 }
 
-int G__create_alt_env (void)
+int G_create_alt_env (void)
 {
     int i;
 
@@ -365,7 +366,7 @@ int G__create_alt_env (void)
     return 0;
 }
 
-int G__switch_env (void)
+int G_switch_env (void)
 {
     ENV *tmp;
     int n;

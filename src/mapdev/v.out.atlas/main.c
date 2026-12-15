@@ -81,8 +81,8 @@ opt3->options = "A,a,L,l";
     if ((mapset = G_find_file2 ("dig", opt1->answer, "")) == NULL)
 	G_fatal_error ("Could not find DIG file %s\n", opt1->answer);
     
-    G__make_mapset_element("atlas") ;
-    G__file_name(prefix, "atlas", opt2->answer, G_mapset()) ;
+    G_make_mapset_element("atlas") ;
+    G_file_name(prefix, "atlas", opt2->answer, G_mapset()) ;
 
     G_strcpy(lin_filename,prefix);
     G_strcat(lin_filename,".bna");

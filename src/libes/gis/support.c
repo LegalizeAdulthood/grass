@@ -11,7 +11,7 @@ G_open_support_old (element, name, mapset)
     char support[500];
     char xname[512], xmapset[512];
 
-    if (G__name_is_fully_qualified (name, xname, xmapset))
+    if (G_name_is_fully_qualified (name, xname, xmapset))
     {
 	if (strcmp (xmapset, mapset) != 0)
 	    return -1;
@@ -55,7 +55,7 @@ G_open_support_new (element, name, mapset)
     char support[500];
     char xname[512], xmapset[512];
 
-    if (G__name_is_fully_qualified (name, xname, xmapset))
+    if (G_name_is_fully_qualified (name, xname, xmapset))
     {
 	if (strcmp (xmapset, mapset) != 0)
 	    return -1;

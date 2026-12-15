@@ -43,7 +43,7 @@ make_done()
       sprintf(RIM_db_path, "%s/%s/rim/sites", G_location_path(), G_mapset() );
 
     /* make sure that the directory exists... */
-      G__make_mapset_element("rim/sites");
+      G_make_mapset_element("rim/sites");
 
       fprintf(Outfile,"Building the RIM database in directory %s\n",
             RIM_db_path);

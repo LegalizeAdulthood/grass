@@ -56,7 +56,7 @@ int main (int argc, char *argv[])
 	 * if current region not valid, set it from default
 	 * note: G_get_default_window() dies upon error
 	 */
-	if (G__get_window (&window, "", "WIND", G_mapset()) != NULL)
+	if (G_internal_get_window (&window, "", "WIND", G_mapset()) != NULL)
 	{
 		G_get_default_window (&window);
 		G_put_window (&window);
@@ -181,7 +181,7 @@ int main (int argc, char *argv[])
 		mapset = G_find_file("windows", name, "");
 		if (!mapset)
 			G_fatal_error("region <%s> not found", name);
-		if (G__get_window(&window, "windows", name, mapset) != NULL)
+		if (G_internal_get_window(&window, "windows", name, mapset) != NULL)
 			G_fatal_error("can't read region <%s> in <%s>", name, mapset);
 	}
 

@@ -12,7 +12,7 @@ begin_mapgraph (void)
 {
     FILE *popen();
     fd = NULL;
-    if (G__getenv("MONITOR"))
+    if (G_getenv_optional("MONITOR"))
     {
 	if(fd = popen ("d.mapgraph","w"))
 	    fprintf (fd, "color white\n");

@@ -334,10 +334,10 @@ FILE *tf;
     *num = 0;
     tfile = G_tempfile();
     /* build list of filenames */
-    for(n=0; (mapset = G__mapset_name (n)); n++){
+    for(n=0; (mapset = G_mapset_name (n)); n++){
 	if (strcmp (mapset,".") == 0)
 	    mapset = G_mapset();
-	G__file_name (path, element, "", mapset);
+	G_file_name (path, element, "", mapset);
 	if(access(path, 0) == 0) {
 	    sprintf(cmd, "cd %s; \\ls %s >> %s 2> /dev/null", 
 		path, wildarg, tfile);

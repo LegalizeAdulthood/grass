@@ -283,7 +283,7 @@ int main (int argc, char *argv[])
 	{
 		fprintf (stdout,"\n\n Creating region files with names `quad.#`...") ;
     	/*  make sure directory is there  */
-		G__make_mapset_element( WIND_DIR) ;
+		G_make_mapset_element( WIND_DIR) ;
 		G_get_window(&work_window) ;
 
 		window_quads ( &quads_info, &work_window) ;

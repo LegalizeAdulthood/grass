@@ -3,7 +3,7 @@
 int 
 write_window (struct Cell_head *win)
 {
-    G__write_Cell_head (stdout, win, 0);
+    G_write_Cell_head (stdout, win, 0);
 
     return 0;
 }

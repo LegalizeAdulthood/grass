@@ -14,7 +14,7 @@ infxTables(sqlFile)
 
            
         sprintf(buf,"isql %s %s > %s",
-		G__getenv("DATABASE"), sqlFile, tmpfile);
+		G_getenv_optional("DATABASE"), sqlFile, tmpfile);
         
         system(buf);
 
@@ -24,7 +24,7 @@ infxTables(sqlFile)
            }
 
 	fprintf (stdout,"The following tables are available in database: %s\n\n",
-		G__getenv("DATABASE") );
+		G_getenv_optional("DATABASE") );
 
 	/* use G_getl to read line and toss CR check lib/gis for call seq  */
         while (!feof(fp) )

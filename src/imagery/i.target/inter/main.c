@@ -26,9 +26,9 @@ main (int argc, char *argv[])
     if (!I_ask_group_old ("Enter group that needs a target",group))
 	exit(0);
     I_get_target (group, location, mapset);
-    G__create_alt_env();
+    G_create_alt_env();
     ask_target (group, location, mapset);
-    G__switch_env();
+    G_switch_env();
     I_put_target (group, location, mapset);
 
     fprintf (stderr, "group [%s] targeted for location [%s], mapset [%s]\n",

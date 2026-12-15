@@ -1,5 +1,6 @@
-#include "gis_paths.h"
-#include "gis_paths.h"
+#include <gis/implementation.h>
+#include <gis/gis_paths.h>
+#include <gis/gis_paths.h>
 #include <string.h>
 #include "gis.h"
 #include "glocale.h"
@@ -31,7 +32,7 @@ char *G_database_unit_name(int plural)
     case PROJECTION_UTM:
     case PROJECTION_LL:
     case PROJECTION_SP:
-	return G__unit_name(G__projection_units(n), plural);
+	return G_internal_unit_name(G_internal_projection_units(n), plural);
     }
 
     if(!lookup (UNIT_FILE, plural?"units":"unit", name, sizeof(name)))
@@ -62,7 +63,7 @@ char *G_database_projection_name()
     case PROJECTION_UTM:
     case PROJECTION_LL:
     case PROJECTION_SP:
-	return G__projection_name(n);
+	return G_internal_projection_name(n);
     }
     if(!lookup (PROJECTION_FILE, "name", name, sizeof(name)))
 	strcpy (name, _("Unknown projection"));
@@ -185,7 +186,7 @@ static int lookup(const char *file, const char *key, char *value, int len)
 {
 
 /*
-    G__file_name (path, "", file, G_mapset());
+    G_file_name (path, "", file, G_mapset());
     if (access(path,0) == 0)
 	return G_lookup_key_value_from_file(path, key, value, len) == 1;
 */

@@ -66,10 +66,10 @@ static int current_process_id()
 
 char *G_tempfile(void)
 {
-    return G__tempfile(0);
+    return G_internal_tempfile(0);
 }
 
-char *G__tempfile (int pid)
+char *G_internal_tempfile (int pid)
 {
     char path[1024];
     char name[32];
@@ -79,29 +79,29 @@ char *G__tempfile (int pid)
 
     if (pid <= 0)
 	pid = current_process_id();
-    G__temp_element(element);
+    G_temp_element(element);
     do
     {
 	sprintf (name, "%d.%u", pid, uniq++) ;
-	G__file_name (path, element, name, G_mapset()) ;
+	G_file_name (path, element, name, G_mapset()) ;
     }
     while (stat(path, &st) == 0) ;
 
     return G_store (path);
 }
 
-int G__temp_element(char *element)
+int G_temp_element(char *element)
 {
     char *machine;
 
     strcpy (element, ".tmp");
-    machine = G__machine_name();
+    machine = G_machine_name();
     if (machine != NULL && *machine != 0)
     {
 	strcat (element, "/");
 	strcat (element, machine);
     }
-    G__make_mapset_element (element);
+    G_make_mapset_element (element);
 
     return 0;
 }

@@ -145,9 +145,9 @@ main (int argc, char **argv)
    }
    else
    {
-      G__file_name( fname, "dig", mod_xsect_vname, f_mapset );
+      G_file_name( fname, "dig", mod_xsect_vname, f_mapset );
       unlink( fname );
-      G__file_name( fname, "dig_att", mod_xsect_vname, f_mapset );
+      G_file_name( fname, "dig_att", mod_xsect_vname, f_mapset );
       unlink( fname );
    }
    R_close_driver();

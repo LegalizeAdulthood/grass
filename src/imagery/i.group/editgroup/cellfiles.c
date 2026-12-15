@@ -8,7 +8,7 @@ find_all_cellfiles (FILE *fd, struct Ref *ref)
     char command[1024];
     char name[40];
     char *dir;
-    char *G__mapset_name();
+    char *G_mapset_name();
     int any;
     int i, n;
     FILE *ls, *popen();
@@ -16,10 +16,10 @@ find_all_cellfiles (FILE *fd, struct Ref *ref)
     strcpy (command, "ls ");
     dir = command + strlen (command);
 
-    for (n=0; (mapset = G__mapset_name(n)) != NULL; n++)
+    for (n=0; (mapset = G_mapset_name(n)) != NULL; n++)
     {
 	any = 0;
-	G__file_name (dir, "cell", "", mapset);
+	G_file_name (dir, "cell", "", mapset);
 	if (access (dir,0) != 0)
 	    continue;
 	ls = popen (command, "r");

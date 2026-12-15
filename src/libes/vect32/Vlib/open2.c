@@ -30,7 +30,7 @@ int V2_open_old ( struct Map_info  *Map, char *name,char *mapset)
     Map->level = LEVEL_2;
     Map->mode = MODE_READ;
 
-    G__file_name (name_buf, "dig", name, mapset);
+    G_file_name (name_buf, "dig", name, mapset);
     Map->digit_file = G_store (name_buf); 
 
     Map->name = G_store (name);
@@ -58,7 +58,7 @@ int V2__open_new_1 (	/* for digit  (unsupported) */
     Map->level = LEVEL_2;
     Map->mode = MODE_RW;
 
-    G__file_name (name_buf, "dig", name, G_mapset());
+    G_file_name (name_buf, "dig", name, G_mapset());
     Map->digit_file = G_store (name_buf);
 
     Map->name = G_store (name);
@@ -111,7 +111,7 @@ V2__init_for_create_plus (
     Map->level = LEVEL_2;
     Map->mode = MODE_RW;
 
-    G__file_name (name_buf, "dig", name, G_mapset());
+    G_file_name (name_buf, "dig", name, G_mapset());
     Map->digit_file = G_store (name_buf);
 
     Map->name = G_store (name);
@@ -146,7 +146,7 @@ int V2__open_update_1 (
     Map->level = LEVEL_2;
     Map->mode = MODE_RW;
 
-    G__file_name (name_buf, "dig", name, G_mapset());
+    G_file_name (name_buf, "dig", name, G_mapset());
     Map->digit_file = G_store (name_buf);
 
     Map->name = G_store (name);

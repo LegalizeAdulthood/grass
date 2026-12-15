@@ -5,14 +5,14 @@
  *      write the current mapset window
  **********************************************************************
  *
- * G__put_window (window, dir, name)
+ * G_internal_put_window (window, dir, name)
  *      write the window 'name' in 'mapset'
  *      returns -1  error
  *               1  ok
  *********************************************************************/
 
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 
 /*!
  * \brief write the database region
@@ -32,16 +32,16 @@
 int G_put_window (struct Cell_head *window )
 {
     char name[] = "WIND";
-    return G__put_window(window, nullptr, name);
+    return G_internal_put_window(window, nullptr, name);
 }
 
-int G__put_window(struct Cell_head *window, char *dir, char *name)
+int G_internal_put_window(struct Cell_head *window, char *dir, char *name)
 {
     FILE *fd = gis_create_mapset_file(dir, name);
     if (!fd)
         return -1;
 
-    const int status = G__write_Cell_head(fd, window, 0);
+    const int status = G_write_Cell_head(fd, window, 0);
     const int close_status = fclose(fd);
     return status == 1 && close_status == 0 ? 1 : -1;
 }

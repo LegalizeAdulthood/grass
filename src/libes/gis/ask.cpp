@@ -388,7 +388,7 @@ static char *ask (
 	    continue;
 	}
 
-	if((name_is_qualified = G__name_is_fully_qualified (input, xname, xmapset)))
+	if((name_is_qualified = G_name_is_fully_qualified (input, xname, xmapset)))
 	    ok = G_legal_filename (xname) >= 0;
 	else
 	    ok = G_legal_filename (input) >= 0;

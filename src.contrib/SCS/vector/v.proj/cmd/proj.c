@@ -455,7 +455,7 @@ out_zone = 0;
         fprintf(stderr,"\nCreating Att file...\n");
 
 		/* update the dig_att file by removing lower case atts*/
-        G__file_name(att_file, ATT_DIR, map_name, mapset);
+        G_file_name(att_file, ATT_DIR, map_name, mapset);
 	if ( (in = fopen (att_file, "r")) == NULL)
 		G_fatal_error("Reading input att file.") ;
          
@@ -506,7 +506,7 @@ out_zone = 0;
         unlink(out1);
 
 		/* get the dig_cats file name*/
-        if (access(G__file_name(cat_file, CAT_DIR, map_name, mapset), 0) == 0)
+        if (access(G_file_name(cat_file, CAT_DIR, map_name, mapset), 0) == 0)
 	   {
            fprintf(stderr,"\nCreating category file...\n");
                 /* copy dig_cats file to this location */
@@ -543,7 +543,7 @@ scs_open_new (Map, name, mapset)
 /*DEBUG debugf ("Openning file %s level 1 WRITE\n", name);*/
 /*  if (NULL == (fp = G_fopen_new ("dig", name)))*/
 
-    G__file_name (name_buf, "dig", name, mapset);
+    G_file_name (name_buf, "dig", name, mapset);
     if (access(name_buf,0) != 0)
           close (creat (name_buf, 0666));
     if (NULL == (fp = fopen(name_buf, "w")))
@@ -551,7 +551,7 @@ scs_open_new (Map, name, mapset)
 
     Map->dig_fp = fp;
 
-    G__file_name (name_buf, "dig", name, mapset);
+    G_file_name (name_buf, "dig", name, mapset);
     Map->digit_file = G_store (name_buf); /*need?*/
     Map->open  = VECT_OPEN_CODE;
     Map->level = LEVEL_1;

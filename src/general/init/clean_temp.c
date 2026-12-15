@@ -43,8 +43,8 @@ main (int argc, char *argv[])
 	sscanf(argv[1],"%d", &ppid);
 
 /* chdir to mapset temp directory */
-    G__temp_element(element);
-    G__file_name (buf, element, "", mapset = G_mapset());
+    G_temp_element(element);
+    G_file_name (buf, element, "", mapset = G_mapset());
     if (chdir (buf) < 0)
 	    exit(0);
 

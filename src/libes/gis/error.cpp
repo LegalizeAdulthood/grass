@@ -318,7 +318,7 @@ static int log_error ( char *msg,int fatal)
 /* write the 2 possible error log files */
     if((gisbase = G_gisbase ()))
 	write_error (msg, fatal, gisbase, ticks, cwd);
-    home = G__home();
+    home = G_internal_home();
     if (home && gisbase && strcmp (home, gisbase))
 	write_error (msg, fatal, home, ticks, cwd);
 

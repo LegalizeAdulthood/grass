@@ -21,8 +21,8 @@
 #include <cmath>
 #include <limits>
 #include "gis.h"
-#include "gis_paths.h"
-#include "raster_metadata.h"
+#include <gis/gis_paths.h>
+#include <gis/raster_metadata.h>
 #define PRECISION 30
 #define THRESHOLD .0000000000000000000000000000005
 /* .5 * 10 ^(-30) */
@@ -96,7 +96,7 @@ int G_write_colors(char *name, char *mapset, struct Colors *colors)
     if (!file)
         return -1;
 
-    const int status = G__write_colors(file, colors);
+    const int status = G_internal_write_colors(file, colors);
     const int closed = fclose(file);
     if (status < 0 || closed != 0)
         return -1;
@@ -105,7 +105,7 @@ int G_write_colors(char *name, char *mapset, struct Colors *colors)
     return status;
 }
 
-int G__write_colors ( FILE *fd, struct Colors *colors)
+int G_internal_write_colors ( FILE *fd, struct Colors *colors)
 {
     int status;
     if (getenv("FORCE_GRASS3_COLORS"))

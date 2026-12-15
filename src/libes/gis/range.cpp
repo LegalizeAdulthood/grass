@@ -76,11 +76,12 @@
  *    [D]CELL *min, *max;
  **********************************************************************/
 
+#include <gis/implementation.h>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
 #include "grass_xdr.h"
-#include "raster_metadata.h"
+#include <gis/raster_metadata.h>
 
 #define DEFAULT_CELL_MIN 1
 #define DEFAULT_CELL_MAX 255
@@ -91,7 +92,7 @@
 /* range functions for type "Range" */
 
 /*-------------------------------------------------------------------------*/
-int G__remove_fp_range(char *name)
+int G_remove_fp_range(char *name)
 {
     const char *mapset = G_mapset();
     const std::string filename = gis_raster_name(name, mapset);
@@ -490,14 +491,14 @@ int G_update_fp_range ( DCELL val, struct FPRange *range)
 
 int G_row_update_range ( CELL *cell,int n, struct Range *range)
 {
-    G__row_update_range (cell, n, range, 0);
+    G_internal_row_update_range (cell, n, range, 0);
 
     return 0;
 }
 
 /*-------------------------------------------------------------------------*/
 
-int G__row_update_range (
+int G_internal_row_update_range (
     CELL *cell,int n,
     struct Range *range,
     int ignore_zeros)

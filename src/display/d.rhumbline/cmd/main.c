@@ -55,7 +55,7 @@ int main (int argc, char *argv[])
 
 	if (G_projection() != PROJECTION_LL)
 		G_fatal_error ("%s: database is not a %s database",
-	                    argv[0], G__projection_name(PROJECTION_LL));
+	                    argv[0], G_internal_projection_name(PROJECTION_LL));
 
 	use_mouse = 1;
 	if (parm.coor->answer)

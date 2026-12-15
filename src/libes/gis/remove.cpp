@@ -44,12 +44,12 @@ int G_remove ( char *element, char *name)
 
 /* name in mapset legal only if mapset is current mapset */
     mapset = G_mapset();
-    if (G__name_is_fully_qualified (name, xname, xmapset)
+    if (G_name_is_fully_qualified (name, xname, xmapset)
     && strcmp (mapset, xmapset))
 	    return -1;
 
 /* if file does not exist, return 0 */
-    G__file_name(path, element, name, mapset);
+    G_file_name(path, element, name, mapset);
     std::error_code error;
     const std::uintmax_t removed = std::filesystem::remove_all(path, error);
     if (error)

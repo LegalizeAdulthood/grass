@@ -21,8 +21,8 @@ int do_copy (int n, char *old, char *mapset, char *new)
 	fflush (stdout);
 
 
-	G__make_mapset_element (list[n].element[i]);
-	G__file_name (path, list[n].element[i], old, mapset);
+	G_make_mapset_element (list[n].element[i]);
+	G_file_name (path, list[n].element[i], old, mapset);
 	if (access (path, 0) != 0)
 	{
 	    G_remove (list[n].element[i], new);
@@ -30,7 +30,7 @@ int do_copy (int n, char *old, char *mapset, char *new)
 	    continue;
 	}
 	sprintf (command, "%s/etc/copy '%s' '", G_gisbase(), path);
-	G__file_name (path, list[n].element[i], new, G_mapset());
+	G_file_name (path, list[n].element[i], new, G_mapset());
 	strcat (command, path);
 	strcat (command, "'");
 	system (command);

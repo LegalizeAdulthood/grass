@@ -15,13 +15,13 @@
  *
  *************************************************************************
  * char *
- * G__get_window (window, element, name, mapset)
+ * G_internal_get_window (window, element, name, mapset)
  *      read the window 'name' in 'element' in 'mapset'
  *      returns NULL if ok, error message if not
  ************************************************************************/
 
-#include "gis_paths.h"
-#include "window_state.h"
+#include <gis/gis_paths.h>
+#include <gis/window_state.h>
 #include "gis.h"
 #include "glocale.h"
 
@@ -53,7 +53,7 @@ int G_get_window (struct Cell_head *window )
 	char *err;
 
 		char wind[] = "WIND";
-	if ((err = G__get_window(&dbwindow, nullptr, wind, G_mapset())))
+	if ((err = G_internal_get_window(&dbwindow, nullptr, wind, G_mapset())))
 	{
 	    G_fatal_error (_("region for current mapset %s\nrun \"g.region\""), err);
 	}
@@ -90,14 +90,14 @@ int G_get_default_window ( struct Cell_head *window )
 
     char name[] = "DEFAULT_WIND";
     char mapset[] = "PERMANENT";
-    if ((err = G__get_window(window, nullptr, name, mapset)))
+    if ((err = G_internal_get_window(window, nullptr, name, mapset)))
     {
 	G_fatal_error (_("default region %s"), err);
     }
     return 1;
 }
 
-char *G__get_window(struct Cell_head *window, char *element, char *name, char *mapset)
+char *G_internal_get_window(struct Cell_head *window, char *element, char *name, char *mapset)
 {
     *window = {};
     FILE *fd = gis_open_mapset_file(element, name, mapset);
@@ -105,13 +105,13 @@ char *G__get_window(struct Cell_head *window, char *element, char *name, char *m
     {
 /*
 char path[1024];
-G__file_name (path,element,name,mapset);
-fprintf (stderr, "G__get_window(%s)\n",path);
+G_file_name (path,element,name,mapset);
+fprintf (stderr, "G_internal_get_window(%s)\n",path);
 */
         return G_store(_("is not set"));
     }
 
-    char *err = G__read_Cell_head(fd, window, 0);
+    char *err = G_read_Cell_head(fd, window, 0);
     fclose(fd);
 
     if (err)

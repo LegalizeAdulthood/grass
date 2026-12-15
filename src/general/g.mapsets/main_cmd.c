@@ -76,7 +76,7 @@ main (int argc, char *argv[])
 	    char *mapset;
 
 	    mapset = *ptr;
-	    if (G__mapset_permissions (mapset) < 0)
+	    if (G_mapset_permissions (mapset) < 0)
 	    {
 		char command[1024];
 
@@ -100,7 +100,7 @@ main (int argc, char *argv[])
 	Path[0] = '\0';
 	
 	/* read existing mapsets from SEARCH_PATH */
-        for (n = 0; (oldname = G__mapset_name(n)) ; n++)
+        for (n = 0; (oldname = G_mapset_name(n)) ; n++)
 	{
 	  strcat (Path, oldname);
 	  strcat (Path, " "); 
@@ -112,7 +112,7 @@ main (int argc, char *argv[])
 	    char *mapset;
 
 	    mapset = *ptr;
-	    if (G__mapset_permissions (mapset) < 0)
+	    if (G_mapset_permissions (mapset) < 0)
 	    {
 		char command[1024];
 

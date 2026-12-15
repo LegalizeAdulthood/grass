@@ -55,7 +55,7 @@ main (int argc, char **argv)
 	FILE *fp;
 	char buf[300];
 
-	G__file_name (buf, "dig_plus", dig_name, mapset);
+	G_file_name (buf, "dig_plus", dig_name, mapset);
 	if (NULL != (fp = fopen (buf, "r")))
 	{
 	    fclose (fp);

@@ -7,7 +7,7 @@ char *get_current_painter()
     char *PAINTER;
     char *drivers();
 
-    PAINTER = G__getenv ("PAINTER");
+    PAINTER = G_getenv_optional ("PAINTER");
     if (PAINTER && access(drivers(PAINTER),0) != 0)
     {
 	G_unsetenv ("PAINTER");

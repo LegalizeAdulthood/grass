@@ -30,7 +30,7 @@ read_cfg (void)
     char *ps_painter;
     FILE *fp;
 
-    ps_painter = G__getenv("PSPAINTER");
+    ps_painter = G_getenv_optional("PSPAINTER");
     sprintf(path, "%s/etc/paint/ps.devices/", G_gisbase());
     if (ps_painter != NULL) strcat(path, ps_painter);
     if (ps_painter && access(path, 0) != 0)

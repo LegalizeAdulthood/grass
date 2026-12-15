@@ -36,7 +36,7 @@ G3d_writeCats (name, cats) /* adapted from G_write_cats */
   DCELL val1, val2;
   char str1[100], str2[100], buf[200], buf2[200], xname[512], xmapset[512];
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     sprintf (buf, "%s/%s", G3D_DIRECTORY, xname);
     sprintf (buf2, "%s@%s", G3D_CATS_ELEMENT, xmapset); /* == cats@mapset */
   } else {
@@ -81,7 +81,7 @@ G3d_writeCats (name, cats) /* adapted from G_write_cats */
 /*---------------------------------------------------------------------------*/
 
 static int
-read_cats (name, mapset, pcats) /* adapted from G__read_cats */
+read_cats (name, mapset, pcats) /* adapted from G_internal_read_cats */
 
      char *name;
      char *mapset;
@@ -95,7 +95,7 @@ read_cats (name, mapset, pcats) /* adapted from G__read_cats */
   int old;
   long num = -1;
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     sprintf (buff, "%s/%s", G3D_DIRECTORY, xname);
     sprintf (buf2, "%s@%s", G3D_CATS_ELEMENT, xmapset); /* == cats@mapset */
   } else {
@@ -189,7 +189,7 @@ G3d_readCats (name, mapset, pcats) /* adapted from G_read_cats */
 {
   char err[100];
   char *type;
-  CELL G__read_cats();
+  CELL G_internal_read_cats();
 
   switch (read_cats (name, mapset, pcats)) {
   case -2:

@@ -121,8 +121,8 @@ int export (char *dig_name, char *mapset, char *dlg_name)
 	    fprintf (stderr, "\n\nYou must first run Support.vect (option 1) on this data.\n");
 	    exit (1);
 	}
-	G__make_mapset_element("dlg") ;
-	G__file_name(out_name, "dlg", dlg_name, G_mapset()) ;
+	G_make_mapset_element("dlg") ;
+	G_file_name(out_name, "dlg", dlg_name, G_mapset()) ;
 	out = fopen (out_name, "w");
 
 	/*

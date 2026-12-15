@@ -12,7 +12,7 @@ new_db (void)
 
     G_get_default_window (&window);
     if(!edit_window (&window)) return 1;
-    if(G__put_window (&window, window_dir, name) < 0)
+    if(G_internal_put_window (&window, window_dir, name) < 0)
     {
 	fprintf (stderr, "** can't write region [%s]. ", name) ;
 	return 0;

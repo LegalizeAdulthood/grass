@@ -120,8 +120,8 @@ for (j=0;j <= cnt;j++)
 	if (out) {
 		fclose(tmp);
                      /* open the stats file */
-      G__make_mapset_element("dig_stats") ;
-      G__file_name(stat_name, "dig_stats", in_name, mapset) ;
+      G_make_mapset_element("dig_stats") ;
+      G_file_name(stat_name, "dig_stats", in_name, mapset) ;
 	  if (access(stat_name,F_OK))
 		{
 	  	sprintf(buff,"rm %s",stat_name);

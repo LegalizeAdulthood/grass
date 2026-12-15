@@ -1,3 +1,4 @@
+#include <gis/implementation.h>
 #include <cmath>
 #include "gis.h"
 
@@ -82,15 +83,15 @@ int G_lookup_c_raster_colors (
     int n,
     struct Colors *colors)
 {
-    G__organize_colors (colors); /* make sure the lookup tables are in place */
+    G_internal_organize_colors (colors); /* make sure the lookup tables are in place */
 
     G_zero ((char *) set, n*sizeof(unsigned char));
 
 /* first lookup the fixed colors */
-    G__lookup_colors ((void *)cell, red, grn, blu, set, n, colors, 0, 0, CELL_TYPE);
+    G_internal_lookup_colors ((void *)cell, red, grn, blu, set, n, colors, 0, 0, CELL_TYPE);
 
 /* now lookup unset colors using the modular rules */
-    G__lookup_colors ((void *)cell, red, grn, blu, set, n, colors, 1, 0, CELL_TYPE);
+    G_internal_lookup_colors ((void *)cell, red, grn, blu, set, n, colors, 1, 0, CELL_TYPE);
 
     return 0;
 }
@@ -125,16 +126,16 @@ int G_lookup_raster_colors (
     struct Colors *colors,
     RASTER_MAP_TYPE map_type)
 {
-    G__organize_colors (colors); /* make sure the lookup tables are in place */
+    G_internal_organize_colors (colors); /* make sure the lookup tables are in place */
     /* in case of float color rules, fp_lookup table is created */
 
     G_zero ((char *) set, n*sizeof(unsigned char));
 
 /* first lookup the fixed colors */
-    G__lookup_colors (raster, red, grn, blu, set, n, colors, 0, 0, map_type);
+    G_internal_lookup_colors (raster, red, grn, blu, set, n, colors, 0, 0, map_type);
 
 /* now lookup unset colors using the modular rules */
-    G__lookup_colors (raster, red, grn, blu, set, n, colors, 1, 0, map_type);
+    G_internal_lookup_colors (raster, red, grn, blu, set, n, colors, 1, 0, map_type);
 
     return 0;
 }
@@ -161,16 +162,16 @@ int G_lookup_f_raster_colors(FCELL *fcell, unsigned char *red,
     unsigned char *grn, unsigned char *blu, unsigned char *set, int n,
     struct Colors *colors)
 {
-    G__organize_colors (colors); /* make sure the lookup tables are in place */
+    G_internal_organize_colors (colors); /* make sure the lookup tables are in place */
     /* in case of float color rules, fp_lookup table is created */
 
     G_zero ((char *) set, n*sizeof(unsigned char));
 
 /* first lookup the fixed colors */
-    G__lookup_colors ((void *) fcell, red, grn, blu, set, n, colors, 0, 0, FCELL_TYPE);
+    G_internal_lookup_colors ((void *) fcell, red, grn, blu, set, n, colors, 0, 0, FCELL_TYPE);
 
 /* now lookup unset colors using the modular rules */
-    G__lookup_colors ((void *) fcell, red, grn, blu, set, n, colors, 1, 0, FCELL_TYPE);
+    G_internal_lookup_colors ((void *) fcell, red, grn, blu, set, n, colors, 1, 0, FCELL_TYPE);
 
     return 0;
 }
@@ -197,16 +198,16 @@ int G_lookup_d_raster_colors(DCELL *dcell, unsigned char *red,
     unsigned char *grn, unsigned char *blu, unsigned char *set, int n,
     struct Colors *colors)
 {
-    G__organize_colors (colors); /* make sure the lookup tables are in place */
+    G_internal_organize_colors (colors); /* make sure the lookup tables are in place */
     /* in case of float color rules, fp_lookup table is created */
 
     G_zero ((char *) set, n*sizeof(unsigned char));
 
 /* first lookup the fixed colors */
-    G__lookup_colors ((void *) dcell, red, grn, blu, set, n, colors, 0, 0, DCELL_TYPE);
+    G_internal_lookup_colors ((void *) dcell, red, grn, blu, set, n, colors, 0, 0, DCELL_TYPE);
 
 /* now lookup unset colors using the modular rules */
-    G__lookup_colors ((void *) dcell, red, grn, blu, set, n, colors, 1, 0, DCELL_TYPE);
+    G_internal_lookup_colors ((void *) dcell, red, grn, blu, set, n, colors, 1, 0, DCELL_TYPE);
 
     return 0;
 }
@@ -225,7 +226,7 @@ static int less(double x, double y)
 }
 
 
-int G__lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
+int G_internal_lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
     unsigned char *blu, unsigned char *set, int n, struct Colors *colors,
     int mod, int rules_only, RASTER_MAP_TYPE data_type)
 {
@@ -244,7 +245,7 @@ int G__lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
     else
 	cp = &colors->fixed;
 
-/* rules_only will be true only when called by G__organize_colors()
+/* rules_only will be true only when called by G_internal_organize_colors()
  * when building the integer lookup talbes from the rules,
  * so do not shift, invert, use lookup table or modulate cats.
  * these operations will happen when lookup is called by user code
@@ -432,7 +433,7 @@ int G__lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
 
 	if (rule)
 	{
-	    G__interpolate_color_rule (val, red, grn, blu, rule);
+	    G_interpolate_color_rule (val, red, grn, blu, rule);
 	    found = 1;
         }
 	if (!found)
@@ -451,7 +452,7 @@ int G__lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
     return 0;
 }
 
-int G__interpolate_color_rule(DCELL val, unsigned char *red, unsigned char *grn,
+int G_interpolate_color_rule(DCELL val, unsigned char *red, unsigned char *grn,
     unsigned char *blu, struct _Color_Rule_ *rule)
 {
     DCELL delta;

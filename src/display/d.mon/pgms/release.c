@@ -43,8 +43,8 @@ main (int argc, char *argv[])
 
     G_gisinit(argv[0]) ;
     if (argc > 1)
-        G__setenv("MONITOR",argv[1]);
-    monitor = G__getenv("MONITOR");
+        G_setenv_in_memory("MONITOR",argv[1]);
+    monitor = G_getenv_optional("MONITOR");
     if (!monitor) exit(1);
 
     if (override)

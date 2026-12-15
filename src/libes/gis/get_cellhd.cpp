@@ -24,7 +24,7 @@
 
 #include "gis.h"
 #include "glocale.h"
-#include "raster_metadata.h"
+#include <gis/raster_metadata.h>
 
 
 /*!
@@ -67,7 +67,7 @@ int G_get_cellhd(char *name, char *mapset, struct Cell_head *cellhd)
         return -1;
     }
 
-    char *error = G__read_Cell_head(file, cellhd, 1);
+    char *error = G_read_Cell_head(file, cellhd, 1);
     const int closed = fclose(file);
     if (!error && closed == 0)
         return 0;

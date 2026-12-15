@@ -228,11 +228,11 @@ int main (int argc, char **argv)
 		G_fatal_error("Can't get projection key values of output map");
 
 	/* Change the location 		 */
-	G__create_alt_env();
-	G__setenv("GISDBASE", indbase->answer ? indbase->answer : G_gisdbase());
-	G__setenv("LOCATION_NAME", inlocation->answer);
+	G_create_alt_env();
+	G_setenv_in_memory("GISDBASE", indbase->answer ? indbase->answer : G_gisdbase());
+	G_setenv_in_memory("LOCATION_NAME", inlocation->answer);
 
-	permissions = G__mapset_permissions(setname);
+	permissions = G_mapset_permissions(setname);
 	if (permissions < 0)	/* can't access mapset 	 */
 		G_fatal_error("Mapset [%s] in input location [%s] - %s\n",
 			      setname, inlocation->answer,
@@ -316,7 +316,7 @@ int main (int argc, char **argv)
 
 	/* And switch back to original location */
 
-	G__switch_env();
+	G_switch_env();
 
 	/* Adjust borders of output map */
 
@@ -369,13 +369,13 @@ int main (int argc, char **argv)
 	fprintf(stderr, "ns-res:	%f\n", outcellhd.ns_res);
 
 	/* open and read the relevant parts of the input map and close it */
-	G__switch_env();
+	G_switch_env();
 	G_set_window(&incellhd);
 	fdi = G_open_cell_old(inmap->answer, setname);
 	ibuffer = (FCELL **) readcell(fdi);
 	G_close_cell(fdi);
 
-	G__switch_env();
+	G_switch_env();
 	G_set_window(&outcellhd);
 
 	if (strcmp(interpol->answer, "nearest") == 0)

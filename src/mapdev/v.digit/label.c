@@ -902,7 +902,7 @@ int ask_for_name (char *prompt, struct Categories *pcats)
 	{
 #ifdef SCS_MODS
 	    /* Make Master Category dir, if not existing */
-	    G__make_mapset_element("SUBJ") ;
+	    G_make_mapset_element("SUBJ") ;
 	    while(1)
 	    {
 		ans = -1;
@@ -927,7 +927,7 @@ int ask_for_name (char *prompt, struct Categories *pcats)
 
 		/* read category file , if it exists*/
 		G_suppress_warnings (1);
-		ier = G__read_cats ("SUBJ", N_subj_file, G_mapset(), pcats);
+		ier = G_internal_read_cats ("SUBJ", N_subj_file, G_mapset(), pcats);
 		G_suppress_warnings (0); 
 		if (ier < 0)
 		{ 
@@ -1040,7 +1040,7 @@ int ask_name (int cat_number, struct Categories *pcats)
 	 G_set_cat ((CELL)icode, nptr, pcats);  /* create entry */
          G_sort_cats (pcats);
 #ifdef SCS_MODS
-         ier = G__write_cats ("SUBJ", N_subj_file, &pcats);
+         ier = G_internal_write_cats ("SUBJ", N_subj_file, &pcats);
 #else
          ier = G_write_vector_cats (N_name, pcats);
 #endif

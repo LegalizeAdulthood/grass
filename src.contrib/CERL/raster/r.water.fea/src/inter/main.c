@@ -98,7 +98,7 @@ int main (int argc, char *argv[])
 		else
 			strcpy(mflag,"-m");
 
-		G__make_mapset_element(element);	
+		G_make_mapset_element(element);
 		write_stop_at(1);
 		sprintf(command,"g.region align=%s",drain);
 		system(command);

@@ -94,7 +94,7 @@ int main( int argc, char *argv[] )
           if ( ! mapset)
 	         exit(0);
 
-          if (G__file_name(name, "", list_name, G_mapset()) == NULL)
+          if (G_file_name(name, "", list_name, G_mapset()) == NULL)
 	           G_fatal_error ("Could not find list file %s\n", list_name);
 
           if (conv_file(n_flag,&cats,name,tmp_file) > 0)  exit(-1);

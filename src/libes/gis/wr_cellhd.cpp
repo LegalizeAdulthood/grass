@@ -2,7 +2,7 @@
 
 #include "gis.h"
 
-int G__write_Cell_head ( FILE *fd,
+int G_write_Cell_head ( FILE *fd,
     struct Cell_head *cellhd,int is_cellhd)
 {
     char buf[1024];

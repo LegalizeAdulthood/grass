@@ -18,7 +18,7 @@
 
 #include <math.h>
 #include "gis.h"
-#include "pi.h"
+#include <gis/pi.h>
 
 static double TAN_A, TAN1, TAN2, L;
 static int parallel;

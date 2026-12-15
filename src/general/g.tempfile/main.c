@@ -8,7 +8,7 @@ int main (int argc, char *argv[])
 {
 	struct GModule *module;
     struct Option *pid;
-    char *tempfile, *G__tempfile();
+    char *tempfile, *G_internal_tempfile();
     int p;
 
 
@@ -32,7 +32,7 @@ int main (int argc, char *argv[])
 	G_usage();
 	exit(1);
     }
-    tempfile = G__tempfile(p);
+    tempfile = G_internal_tempfile(p);
     umask(0);
 /* create tempfile so next run of this program will create a unique name */
     close(creat(tempfile,0666));

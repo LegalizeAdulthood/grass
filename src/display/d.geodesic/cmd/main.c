@@ -55,7 +55,7 @@ int main (int argc, char *argv[])
     if (G_projection() != PROJECTION_LL)
     {
 	sprintf (msg, "%s: database is not a %s\n",
-		argv[0], G__projection_name(PROJECTION_LL));
+		argv[0], G_internal_projection_name(PROJECTION_LL));
 	G_fatal_error (msg);
 	exit(1);
     }

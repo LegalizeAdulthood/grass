@@ -17,7 +17,7 @@
  **********************************************************************/
 
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
 
 
@@ -63,7 +63,7 @@ G_location(void)
     return G_getenv ("LOCATION_NAME");
 }
 
-char *G__location_path(void)
+char *G_internal_location_path(void)
 {
     return G_store(gis_location_path().c_str());
 }

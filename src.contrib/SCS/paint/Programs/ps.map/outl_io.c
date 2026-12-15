@@ -340,10 +340,10 @@ char *cell, *digit;
     }
     G_set_window(&cell_head);
 
-    G__file_name (lab_name, "dig_att", digit, G_mapset());
+    G_file_name (lab_name, "dig_att", digit, G_mapset());
 
-    G__make_mapset_element("dig_att");
-    G__make_mapset_element("dig");
+    G_make_mapset_element("dig_att");
+    G_make_mapset_element("dig");
 
     Vect_open_new (&Map, digit);
 

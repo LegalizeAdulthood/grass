@@ -57,8 +57,8 @@ CELL *G_allocate_c_raster_buf(void);
 FCELL *G_allocate_f_raster_buf(void);
 DCELL *G_allocate_d_raster_buf(void);
 char *G_allocate_null_buf(void);
-unsigned char *G__allocate_null_bits(int columns);
-int G__null_bitstream_size(int columns);
+unsigned char *G_allocate_null_bits(int columns);
+int G_null_bitstream_size(int columns);
 
 /* area.cpp */
 int G_begin_cell_area_calculations(void);
@@ -117,7 +117,6 @@ char *G_ask_vector_any(char *prompt, char *name);
 char *G_ask_vector_in_mapset(char *prompt, char *name);
 
 /* auto_mask.cpp */
-int G__check_for_auto_masking(void);
 int G_suppress_masking(void);
 int G_unsuppress_masking(void);
 
@@ -129,7 +128,7 @@ int G_read_cats(char *name, char *mapset, struct Categories *cats);
 int G_read_raster_cats(char *name, char *mapset, struct Categories *cats);
 int G_read_vector_cats(char *name, char *mapset, struct Categories *cats);
 CELL G_number_of_cats(char *name, char *mapset);
-CELL G__read_cats(char *element, char *name, char *mapset,
+CELL G_internal_read_cats(char *element, char *name, char *mapset,
     struct Categories *cats, int full);
 char *G_get_cats_title(struct Categories *cats);
 char *G_get_raster_cats_title(struct Categories *cats);
@@ -164,7 +163,7 @@ int G_set_raster_cat(void *low, void *high, char *label, struct Categories *cats
 int G_write_cats(char *name, struct Categories *cats);
 int G_write_raster_cats(char *name, struct Categories *cats);
 int G_write_vector_cats(char *name, struct Categories *cats);
-int G__write_cats(char *element, char *name, struct Categories *cats);
+int G_internal_write_cats(char *element, char *name, struct Categories *cats);
 char *G_get_ith_d_raster_cat(struct Categories *cats, int index, DCELL *low, DCELL *high);
 char *G_get_ith_f_raster_cat(struct Categories *cats, int index, void *low, void *high);
 char *G_get_ith_c_raster_cat(struct Categories *cats, int index, void *low, void *high);
@@ -210,7 +209,6 @@ int G_clicker (void);
 /* closecell.cpp */
 int G_close_cell(int fd);
 int G_unopen_cell(int fd);
-int G__write_fp_format(int fd);
 
 /* color_asp.cpp */
 int G_make_aspect_colors(struct Colors *colors, CELL min, CELL max);
@@ -219,10 +217,6 @@ int G_add_aspect_colors(struct Colors *colors, CELL min, CELL max);
 
 /* color_free.cpp */
 int G_free_colors(struct Colors *colors);
-int G__color_free_rules(struct _Color_Info_ *cp);
-int G__color_free_lookup(struct _Color_Info_ *cp);
-int G__color_free_fp_lookup(struct _Color_Info_ *cp);
-int G__color_reset(struct Colors *colors);
 
 /* color_get.cpp */
 int G_get_color(CELL n, int *red, int *grn, int *blu, struct Colors *colors);
@@ -262,8 +256,6 @@ int G_make_histogram_log_colors(struct Colors *colors, struct Cell_stats *statf,
 int G_init_colors(struct Colors *colors);
 
 /* color_insrt.cpp */
-int G__insert_color_into_lookup(CELL cat, int red, int grn, int blu,
-    struct _Color_Info_ *cp);
 
 /* color_invrt.cpp */
 int G_invert_colors(struct Colors *colors);
@@ -280,14 +272,8 @@ int G_lookup_f_raster_colors(FCELL *fcell, unsigned char *red, unsigned char *gr
     unsigned char *blu, unsigned char *set, int n, struct Colors *colors);
 int G_lookup_d_raster_colors(DCELL *dcell, unsigned char *red, unsigned char *grn,
     unsigned char *blu, unsigned char *set, int n, struct Colors *colors);
-int G__lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
-    unsigned char *blu, unsigned char *set, int n, struct Colors *colors, int mod,
-    int rules_only, RASTER_MAP_TYPE data_type);
-int G__interpolate_color_rule(DCELL val, unsigned char *red, unsigned char *grn,
-    unsigned char *blu, struct _Color_Rule_ *rule);
 
 /* color_org.cpp */
-int G__organize_colors(struct Colors *colors);
 
 /* color_rain.cpp */
 int G_make_rainbow_colors(struct Colors *colors, CELL min, CELL max);
@@ -366,7 +352,7 @@ int G_add_wave_colors(struct Colors *colors, CELL min, CELL max);
 
 /* color_write.cpp */
 int G_write_colors(char *name, char *mapset, struct Colors *colors);
-int G__write_colors(FILE *fd, struct Colors *colors);
+int G_internal_write_colors(FILE *fd, struct Colors *colors);
 
 /* commas.cpp */
 int G_insert_commas(char *buf);
@@ -417,17 +403,15 @@ int G_is_little_endian(void);
 
 /* env.cpp */
 char *G_getenv(const char *name);
-char *G__getenv(const char *name);
+char *G_getenv_optional(const char *name);
 int G_setenv(const char *name, const char *value);
-int G__setenv(const char *name, const char *value);
+int G_setenv_in_memory(const char *name, const char *value);
 int G_unsetenv(const char *name);
-int G__write_env(void);
-char *G__env_name(int index);
-int G__read_env(void);
-int G__set_gisrc_file(const char *name);
-char *G__get_gisrc_file(void);
-int G__create_alt_env(void);
-int G__switch_env(void);
+int G_write_env(void);
+char *G_env_name(int index);
+int G_read_env(void);
+int G_create_alt_env(void);
+int G_switch_env(void);
 
 /* error.cpp */
 int G_fatal_error(const char *message, ...) __attribute__((format(printf,1,2),__noreturn__));
@@ -438,7 +422,7 @@ int G_set_error_routine(int (*handler)(char *message, int fatal));
 int G_unset_error_routine(void);
 
 /* file_name.cpp */
-char *G__file_name(char *path, char *element, char *name, char *mapset);
+char *G_file_name(char *path, char *element, char *name, char *mapset);
 
 /* find_cell.cpp */
 char *G_find_cell(char *name, char *mapset);
@@ -463,9 +447,6 @@ int G_zlib_write_noCompress(int fd, unsigned char *src, int nbytes);
 int G_fork(void);
 
 /* format.cpp */
-int G__check_format(int fd);
-int G__read_row_ptrs(int fd);
-int G__write_row_ptrs(int fd);
 
 /* fpreclass.cpp */
 void G_fpreclass_clear(struct FPReclass *r);
@@ -559,7 +540,7 @@ int G_get_raster_row_colors(int fd, int row, struct Colors *colors,
 /* get_window.cpp */
 int G_get_window(struct Cell_head *window);
 int G_get_default_window(struct Cell_head *window);
-char *G__get_window(struct Cell_head *window, char *element, char *name, char *mapset);
+char *G_internal_get_window(struct Cell_head *window, char *element, char *name, char *mapset);
 
 /* getl.cpp */
 int G_getl(char *buffer, int size, FILE *stream);
@@ -579,7 +560,6 @@ int G_gishelp(char *, char *);
 /* gisinit.cpp */
 int G_gisinit(char *program);
 int G_no_gisinit(void);
-int G__check_gisinit(void);
 
 #ifndef SWIGGING
 /* grid_dist1.c */
@@ -617,7 +597,7 @@ int G_short_history(char *name, char *type, struct History *history);
 
 /* home.cpp */
 char *G_home(void);
-char *G__home(void);
+char *G_internal_home(void);
 
 /* ialloc.c */
 int *G_alloc_ivector(int);
@@ -630,8 +610,6 @@ char *G_index(char *text, int delimiter);
 char *G_rindex(char *text, int delimiter);
 
 /* init_map.cpp */
-int G__random_d_initialize_0(int fd, int nofRows, int nofCols);
-int G__random_f_initialize_0(int fd, int nofRows, int nofCols);
 
 /* intersect.cpp */
 int G_intersect_line_segments(double ax1, double ay1, double ax2, double ay2,
@@ -689,7 +667,7 @@ int G_llres_scan(char *buffer, double *resolution);
 /* location.cpp */
 char *G_location_path(void);
 char *G_location(void);
-char *G__location_path(void);
+char *G_internal_location_path(void);
 
 /* lu.c */
 int G_ludcmp(double **, int, int *, double *);
@@ -716,7 +694,7 @@ int G_lzw_transfer_expand(int, int, int);
 #endif
 
 /* mach_name.cpp */
-char *G__machine_name(void);
+char *G_machine_name(void);
 
 /* make_colr.c */
 int G_make_colors(char *, char *, struct Colors *);
@@ -731,21 +709,19 @@ char *G_toucase(char *string);
 
 /* mapset.cpp */
 char *G_mapset(void);
-char *G__mapset(void);
 
 /* mapset_msc.cpp */
-int G__make_mapset_element(char *element);
-int G__mapset_permissions(char *mapset);
+int G_make_mapset_element(char *element);
+int G_mapset_permissions(char *mapset);
 
 /* mapset_nme.cpp */
-char *G__mapset_name(int index);
-int G__create_alt_search_path(void);
-int G__switch_search_path(void);
+char *G_mapset_name(int index);
+int G_create_alt_search_path(void);
+int G_switch_search_path(void);
 int G_reset_mapsets(void);
 
 /* mask_info.cpp */
 char *G_mask_info(void);
-int G__mask_info(char *name, char *mapset);
 
 /* maskfd.cpp */
 int G_maskfd(void);
@@ -761,14 +737,10 @@ char *G_color_name(int index);
 void G_newlines_to_spaces(char *text);
 
 /* nme_in_mps.cpp */
-int G__name_in_mapset(char *input, char *name, char *mapset);
-int G__name_is_fully_qualified(char *input, char *name, char *mapset);
+int G_name_is_fully_qualified(char *input, char *name, char *mapset);
 char *G_fully_qualified_name(char *name, char *mapset);
 
 /* null_val.cpp */
-void G__init_null_patterns(void);
-void G__set_null_value(void *raster, int count, int null_is_zero,
-    RASTER_MAP_TYPE data_type);
 void G_set_null_value(void *raster, int count, RASTER_MAP_TYPE data_type);
 void G_set_c_null_value(CELL *cells, int count);
 void G_set_f_null_value(FCELL *cells, int count);
@@ -782,15 +754,8 @@ int G_insert_null_values(void *raster, char *null_row, int columns,
 int G_insert_c_null_values(CELL *cells, char *null_row, int columns);
 int G_insert_f_null_values(FCELL *cells, char *null_row, int columns);
 int G_insert_d_null_values(DCELL *cells, char *null_row, int columns);
-int G__check_null_bit(unsigned char *flags, int bit, int columns);
-int G__set_flags_from_01_random(char *zero_ones, unsigned char *flags,
-    int column, int count, int columns);
-int G__convert_01_flags(char *zero_ones, unsigned char *flags, int count);
-int G__convert_flags_01(char *zero_ones, unsigned char *flags, int count);
-int G__init_null_bits(unsigned char *flags, int columns);
 
 /* open.cpp */
-int G__open(char *element, char *name, char *mapset, int mode);
 int G_open_new(char *element, char *name);
 int G_open_old(char *element, char *name, char *mapset);
 int G_open_update(char *element, char *name);
@@ -801,7 +766,6 @@ FILE *G_fopen_modify(char *element, char *name);
 
 /* opencell.cpp */
 int G_open_cell_old(char *name, char *mapset);
-int G__open_cell_old(char *name, char *mapset);
 int G_open_cell_new(char *name);
 int G_open_cell_new_random(char *name);
 int G_open_cell_new_uncompressed(char *name);
@@ -810,10 +774,6 @@ int G_set_cell_format(int n);
 int G_cellvalue_format(CELL v);
 int G_open_fp_cell_new(char *name);
 int G_open_fp_cell_new_uncompressed(char *name);
-int G__reallocate_work_buf(int bytes_per_cell);
-int G__reallocate_null_buf(void);
-int G__reallocate_mask_buf(void);
-int G__reallocate_temp_buf(void);
 int G_set_fp_type(RASTER_MAP_TYPE map_type);
 int G_open_raster_new(char *name, RASTER_MAP_TYPE wr_type);
 int G_open_raster_new_uncompressed(char *name, RASTER_MAP_TYPE wr_type);
@@ -861,9 +821,8 @@ int G_set_program_name(const char *name);
 int G_projection(void);
 
 /* proj2.cpp */
-int G__projection_units(int n);
-char *G__unit_name(int unit, int plural);
-char *G__projection_name(int n);
+int G_internal_projection_units(int n);
+char *G_internal_projection_name(int n);
 
 /* proj3.cpp */
 char *G_database_unit_name(int plural);
@@ -879,22 +838,18 @@ int G_put_cellhd(char *name, struct Cell_head *cellhd);
 int G_zeros_r_nulls(int zeros_r_nulls);
 int G_put_map_row(int fd, CELL *buf);
 int G_put_map_row_random(int fd, CELL *buf, int row, int col, int n);
-int G__put_null_value_row(int fd, char *buf);
 int G_put_raster_row(int fd, void *buf, RASTER_MAP_TYPE data_type);
 int G_put_c_raster_row(int fd, CELL *buf);
 int G_put_f_raster_row(int fd, FCELL *buf);
 int G_put_d_raster_row(int fd, DCELL *buf);
-int G__write_data(int fd, int row, int n);
-int G__write_data_compressed(int fd, int row, int n);
-int G__open_null_write(int fd);
-int G__write_null_bits(int null_fd, unsigned char *flags, int row, int cols, int fd);
+int G_write_null_bits(int null_fd, unsigned char *flags, int row, int cols, int fd);
 
 /* put_title.cpp */
 int G_put_cell_title(char *name, char *title);
 
 /* put_window.cpp */
 int G_put_window(struct Cell_head *window);
-int G__put_window(struct Cell_head *window, char *element, char *name);
+int G_internal_put_window(struct Cell_head *window, char *element, char *name);
 
 /* putenv.c */
 void G_putenv(const char *, const char *);
@@ -902,7 +857,6 @@ void G_putenv(const char *, const char *);
 /* quant.cpp */
 void G_quant_clear(struct Quant *quant);
 void G_quant_free(struct Quant *quant);
-int G__quant_organize_fp_lookup(struct Quant *quant);
 int G_quant_init(struct Quant *quant);
 int G_quant_is_truncate(struct Quant *quant);
 int G_quant_is_round(struct Quant *quant);
@@ -923,12 +877,8 @@ void G_quant_reverse_rule_order(struct Quant *quant);
 CELL G_quant_get_cell_value(struct Quant *quant, DCELL value);
 void G_quant_perform_d(struct Quant *quant, DCELL *input, CELL *output, int count);
 void G_quant_perform_f(struct Quant *quant, FCELL *input, CELL *output, int count);
-struct Quant_table *G__quant_get_rule_for_d_raster_val(struct Quant *quant,
-    DCELL value);
 
 /* quant_io.cpp */
-int G__quant_import(char *name, char *mapset, struct Quant *quant);
-int G__quant_export(char *name, char *mapset, struct Quant *quant);
 
 /* quant_rw.cpp */
 int G_truncate_fp_map(char *name, char *mapset);
@@ -945,7 +895,6 @@ double G_transverse_radius_of_curvature(double lon, double a, double e2);
 double G_radius_of_conformal_tangent_sphere(double lon, double a, double e2);
 
 /* range.cpp */
-int G__remove_fp_range(char *name);
 int G_construct_default_range(struct Range *range);
 int G_read_fp_range(char *name, char *mapset, struct FPRange *range);
 int G_read_range(char *name, char *mapset, struct Range *range);
@@ -954,7 +903,6 @@ int G_write_fp_range(char *name, struct FPRange *range);
 int G_update_range(CELL value, struct Range *range);
 int G_update_fp_range(DCELL value, struct FPRange *range);
 int G_row_update_range(CELL *row, int count, struct Range *range);
-int G__row_update_range(CELL *row, int count, struct Range *range, int ignore_zeros);
 int G_row_update_fp_range(void *row, int count, struct FPRange *range,
     RASTER_MAP_TYPE data_type);
 int G_init_range(struct Range *range);
@@ -965,7 +913,6 @@ int G_get_fp_range_min_max(struct FPRange *range, DCELL *min, DCELL *max);
 /* raster_type.cpp */
 int G_raster_map_is_fp(char *name, char *mapset);
 RASTER_MAP_TYPE G_raster_map_type(char *name, char *mapset);
-RASTER_MAP_TYPE G__check_fp_type(char *name, char *mapset);
 
 /* raster.cpp */
 void *G_incr_void_ptr(void *ptr, int size);
@@ -979,7 +926,7 @@ FCELL G_get_raster_value_f(void *raster, RASTER_MAP_TYPE data_type);
 DCELL G_get_raster_value_d(void *raster, RASTER_MAP_TYPE data_type);
 
 /* rd_cellhd.cpp */
-char *G__read_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);
+char *G_read_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);
 
 /* reclass.cpp */
 int G_is_reclass(char *name, char *mapset, char *parent, char *parent_mapset);
@@ -1055,7 +1002,6 @@ int G_open_support_old(char *, char *, char *);
 FILE *G_fopen_support_old(char *, char *, char *);
 int G_open_support_new(char *, char *, char *);
 FILE *G_fopen_support_new(char *, char *, char *);
-int G__getsome (FILE *, char *, int, int, int);
 #endif
 
 /* svd.c */
@@ -1068,15 +1014,14 @@ int G_system(char *);
 
 /* tempfile.cpp */
 char *G_tempfile(void);
-char *G__tempfile(int pid);
-int G__temp_element(char *element);
+char *G_internal_tempfile(int pid);
+int G_temp_element(char *element);
 
 /* timestamp.cpp */
 void G_init_timestamp(struct TimeStamp *timestamp);
 void G_set_timestamp(struct TimeStamp *timestamp, DateTime *date);
 void G_set_timestamp_range(struct TimeStamp *timestamp, DateTime *start, DateTime *end);
-int G__read_timestamp(FILE *stream, struct TimeStamp *timestamp);
-int G__write_timestamp(FILE *stream, struct TimeStamp *timestamp);
+int G_write_timestamp_stream(FILE *stream, struct TimeStamp *timestamp);
 int G_get_timestamps(struct TimeStamp *timestamp, DateTime *start, DateTime *end, int *count);
 int G_read_raster_timestamp(char *name, char *mapset, struct TimeStamp *timestamp);
 int G_read_vector_timestamp(char *name, char *mapset, struct TimeStamp *timestamp);
@@ -1145,7 +1090,6 @@ int G_scan_easting(char *buffer, double *easting, int projection);
 int G_scan_resolution(char *buffer, double *resolution, int projection);
 
 /* window_map.c */
-int G__create_window_mapping(int fd);
 int G_row_repeat_nomask(int fd, int row);
 
 /* window_map.cpp */
@@ -1157,10 +1101,9 @@ double G_row_to_northing(double row, struct Cell_head *window);
 double G_col_to_easting(double col, struct Cell_head *window);
 int G_window_rows(void);
 int G_window_cols(void);
-int G__init_window(void);
 
 /* wr_cellhd.cpp */
-int G__write_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);
+int G_write_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);
 
 /* writ_zeros.cpp */
 int G_write_zeros(int fd, long n);

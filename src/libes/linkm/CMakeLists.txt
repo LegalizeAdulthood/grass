@@ -4,5 +4,7 @@ add_library(grass-linkm STATIC
     next.cpp
     oom.cpp
     dispose.cpp)
-target_include_directories(grass-linkm PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
+target_include_directories(grass-linkm
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/private"
+    PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_folder(grass-linkm "Libraries")

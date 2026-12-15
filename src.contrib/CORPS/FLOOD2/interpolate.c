@@ -11,12 +11,9 @@ fee is granted.
  
 *******************************************************************************/
 
-#include "G.h"
+#include "gis.h"
 #include "rsv.h"
 
-#define AUTO_MASKING G__.auto_mask
-#define MASK_FD      G__.mask_fd
-#define MASK_BUF     G__.mask_buf
 
 interpolate( nsites )
    int nsites;
@@ -40,6 +37,7 @@ interpolate( nsites )
    CELL  *input_buffer;
    CELL  *output_buffer;
    CELL  *mask_buffer;
+   int    mask_fd;
 
    /*-----------------*/
    /* initializations */
@@ -48,20 +46,21 @@ interpolate( nsites )
    erase_color   = D_translate_color( "black" );
    input_buffer  = G_allocate_cell_buf();
    output_buffer = G_allocate_cell_buf();
-   mask_buffer   = MASK_BUF;
+   mask_fd       = G_maskfd();
+   mask_buffer   = mask_fd >= 0 ? G_allocate_cell_buf() : NULL;
 
    for( row = 0; row < wind.rows; row++ )
    {
       G_get_map_row( input_rid, input_buffer, row );
-      if ( AUTO_MASKING )
-         G_get_map_row_nomask (MASK_FD, mask_buffer, row);
+      if ( mask_fd >= 0 )
+         G_get_map_row_nomask (mask_fd, mask_buffer, row);
 
       for ( col = 0; col < wind.cols; col++ )
       {
          /*---------------------------*/
          /* see if cell is masked out */
          /*---------------------------*/
-         if ( AUTO_MASKING  &&  mask_buffer[col] == 0 )
+         if ( mask_fd >= 0 && mask_buffer[col] == 0 )
          {
             /*------------------------*/
             /* move on to next column */
@@ -170,4 +169,7 @@ interpolate( nsites )
       G_put_map_row( output_rid, output_buffer );
    }
    G_percent( 1, 1, 1 );
+   G_free(input_buffer);
+   G_free(output_buffer);
+   G_free(mask_buffer);
 }

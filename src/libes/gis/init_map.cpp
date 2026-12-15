@@ -6,20 +6,21 @@
 
    returns 1 if successful and 0 for any kind of error. */
 
-#include "raster_state.h"
-#define FCB          G__.fileinfo[fd]
+#include <gis/implementation.h>
+#include <gis/raster_state.h>
+#define FCB          gis_raster_state.fileinfo[fd]
 
 /*--------------------------------------------------------------------------*/
 
 int
-G__random_d_initialize_0 (int fd, int nofRows, int nofCols)
+G_internal_random_d_initialize_0 (int fd, int nofRows, int nofCols)
 {
   int row, col;
   double zeroVal, *zeroValP;
   RasterStream * xdrs;
   
   xdrs = &FCB.xdrstream; /* xdr stream is initialized to write into */
-  *xdrs = {G__.work_buf, static_cast<std::size_t>(FCB.nbytes) * nofCols, 0, true};  /* G__.work_buf in 'opencell.c' */
+  *xdrs = {gis_raster_state.work_buf, static_cast<std::size_t>(FCB.nbytes) * nofCols, 0, true};  /* gis_raster_state.work_buf in 'opencell.c' */
 
   zeroVal = 0;
   zeroValP = &zeroVal;
@@ -32,7 +33,7 @@ G__random_d_initialize_0 (int fd, int nofRows, int nofCols)
     }
 
   for (row = 0; row < nofRows; row++) 
-    if (G__write_data (fd, row, nofCols) == -1) {
+    if (G_write_data (fd, row, nofCols) == -1) {
       G_warning( "G_random_d_initialize_0: write failed in row %d.\n", row);
       return -1;
     }
@@ -50,7 +51,7 @@ G__random_d_initialize_0 (int fd, int nofRows, int nofCols)
 
 
 int
-G__random_f_initialize_0 (int fd, int nofRows, int nofCols)
+G_internal_random_f_initialize_0 (int fd, int nofRows, int nofCols)
 {
   int row, col;
   float zeroVal, *zeroValP;
@@ -58,7 +59,7 @@ G__random_f_initialize_0 (int fd, int nofRows, int nofCols)
   
   
   xdrs = &FCB.xdrstream; /* xdr stream is initialized to write into */
-  *xdrs = {G__.work_buf, static_cast<std::size_t>(FCB.nbytes) * nofCols, 0, true};  /* G__.work_buf in 'opencell.c' */
+  *xdrs = {gis_raster_state.work_buf, static_cast<std::size_t>(FCB.nbytes) * nofCols, 0, true};  /* gis_raster_state.work_buf in 'opencell.c' */
 
   zeroVal = 0;
   zeroValP = &zeroVal;
@@ -71,7 +72,7 @@ G__random_f_initialize_0 (int fd, int nofRows, int nofCols)
     }
 
   for (row = 0; row < nofRows; row++) 
-    if (G__write_data (fd, row, nofCols) == -1) {
+    if (G_write_data (fd, row, nofCols) == -1) {
       G_warning( "G_random_f_initialize_0: write failed in row %d.\n", row);
       return 0;
     }

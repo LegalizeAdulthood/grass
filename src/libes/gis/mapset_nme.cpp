@@ -1,6 +1,6 @@
 /*************************************************************************
  *
- *  G__mapset_name(n)
+ *  G_mapset_name(n)
  *      given the index, return the char string name of the n'th mapset
  *      from the mapset_name[] list. The first call will initialize
  *      the list.
@@ -20,7 +20,7 @@
 #include <cstring>
 #include <fstream>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
 
 static char **mapset_name ;
@@ -30,7 +30,7 @@ static int nmapset2 = 0;
 static int new_mapset(const char *name);
 static int get_list_of_mapsets(void);
 
-char *G__mapset_name (int n)
+char *G_mapset_name (int n)
 {
 /*
  * first call will detect no mapsets in list
@@ -57,7 +57,7 @@ static int get_list_of_mapsets(void)
     mapset_name = NULL;
     std::ifstream path(gis_file_path(nullptr, "SEARCH_PATH", G_mapset()));
     while (path >> name)
-        if (G__mapset_permissions(name.data()) >= 0)
+        if (G_mapset_permissions(name.data()) >= 0)
             new_mapset(name.c_str());
 /*
  * if no list, then set the list to the current mapset followed
@@ -71,7 +71,7 @@ static int get_list_of_mapsets(void)
 	cur = G_mapset();
 
 	new_mapset (cur);
-	if (strcmp(perm, cur) != 0 && G__mapset_permissions (perm) >= 0)
+	if (strcmp(perm, cur) != 0 && G_mapset_permissions (perm) >= 0)
 	    new_mapset (perm);
     }
 
@@ -95,7 +95,7 @@ static int new_mapset(const char *name)
 }
 
 
-int G__create_alt_search_path(void)
+int G_create_alt_search_path(void)
 {
     nmapset2 = nmapset;
     mapset_name2 = mapset_name;
@@ -105,7 +105,7 @@ int G__create_alt_search_path(void)
     return 0;
 }
 
-int G__switch_search_path(void)
+int G_switch_search_path(void)
 {
     int n;
     char **names;

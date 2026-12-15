@@ -64,7 +64,7 @@ int runPg(SQL_stmt, map, mapset, color, fillcolor)
     /* Read SQL output and draw vectors */
     printf("Executing\n%s;\n\n", SQL_stmt);
 
-    pghost = G__getenv("PG_HOST");
+    pghost = G_getenv_optional("PG_HOST");
 
     pg_conn = PQsetdb(pghost, NULL, NULL, NULL, G_getenv("PG_DBASE"));
     if (PQstatus(pg_conn) == CONNECTION_BAD) {

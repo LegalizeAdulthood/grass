@@ -22,7 +22,7 @@ infxColumn(tabname,flag, sqlFile)
 
            
         sprintf(buf,"isql %s %s > %s\n",
-		G__getenv("DATABASE"),sqlFile,tmpfile);
+		G_getenv_optional("DATABASE"),sqlFile,tmpfile);
         
         system(buf);
 	if((fp = fopen(tmpfile,"r")) == NULL) {

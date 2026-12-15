@@ -215,7 +215,7 @@ main (int argc, char **argv)
 		fprintf (stdout,"ARC Area/Polygon data being created\n");
 		write_areas(dig_name,mapset,&Map,lin_file,lab_file,txt_file);
 		/*dig_P_fini(&Map);*/
-		G__file_name(dig_filepath,"dig",dig_name,mapset);
+		G_file_name(dig_filepath,"dig",dig_name,mapset);
 		/*
 		dig_fp = fopen(dig_filepath,"r");
 		*/

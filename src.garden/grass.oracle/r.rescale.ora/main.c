@@ -91,7 +91,7 @@ char **argv ;
 	G_gisinit(argv[0]) ;
 
 	/* Check DATABASE env variable */
-        if ((dbname=G__getenv("DATABASE")) == NULL) {
+        if ((dbname=G_getenv_optional("DATABASE")) == NULL) {
             fprintf(stderr,
                   "Please run g.select.ora to identify a current user.\n");
 	    exit(-1);

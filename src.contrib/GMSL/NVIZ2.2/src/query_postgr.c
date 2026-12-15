@@ -32,7 +32,7 @@ char *query_postgr(name, keytable, col, x, y)
     memset(long_str, '\0', sizeof(long_str));
 
     /* Check DATABASE env variable */
-    if ((dbname = G__getenv("PG_DBASE")) == NULL) {
+    if ((dbname = G_getenv_optional("PG_DBASE")) == NULL) {
 	sprintf(buf, "Please run g.select.pg first\n");
 	return buf;
     }
@@ -105,7 +105,7 @@ char *query_pg_site(name, xcol, ycol, dist, x, y)
     memset(long_str, '\0', sizeof(long_str));
 
 /* Check DATABASE env variable */
-    if ((dbname = G__getenv("PG_DBASE")) == NULL) {
+    if ((dbname = G_getenv_optional("PG_DBASE")) == NULL) {
 	sprintf(buf, "Please run g.select.pg first\n");
 	return buf;
     }

@@ -141,7 +141,7 @@ char *argv[];
 	   }
 
            /*** Get projection info for input mapset ***/
-          G__file_name (ipath, "", PROJECTION_FILE, iset_name);
+          G_file_name (ipath, "", PROJECTION_FILE, iset_name);
           while (access(ipath,0) != 0)
             {
             fprintf(stderr,"ifile %s\n",ipath);
@@ -166,7 +166,7 @@ char *argv[];
 /************** END of input projection **********************/
 
 	     /****** get the output projection parameters ******/
-        G__file_name (opath,"",PROJECTION_FILE,oset_name);
+        G_file_name (opath,"",PROJECTION_FILE,oset_name);
         while (access(opath,0) != 0)
           {
           fprintf(stderr,"PROJ_INFO file not found  for mapset %s\n",oset_name);

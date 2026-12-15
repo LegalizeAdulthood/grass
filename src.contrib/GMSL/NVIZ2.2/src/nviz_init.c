@@ -224,7 +224,7 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
      *     Nviz_AutoSurfColors
      * If this resource isn't specified, it defaults to true.
      */
-    autoload = G__getenv("Nviz_AutoSurfColors");
+    autoload = G_getenv_optional("Nviz_AutoSurfColors");
     if ((autoload != NULL) && (!strcmp(autoload, "false")))
 	aload = 0;
 

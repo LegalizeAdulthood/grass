@@ -38,8 +38,8 @@ main(argc,argv)
 
 /*  check for existance of support directories  */
 /* unnecessary, done by real v.build:
-	G__make_mapset_element(PLUS_DIR) ;
-	G__make_mapset_element(ATT_DIR) ;
+	G_make_mapset_element(PLUS_DIR) ;
+	G_make_mapset_element(ATT_DIR) ;
 */
 
 

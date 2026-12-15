@@ -37,7 +37,7 @@ regionfile (char *name, char *mapset)
 
     sprintf (fullname, "%s in %s", name, mapset);
 
-    if (G__get_window (&window, "windows", name, mapset) < 0)
+    if (G_internal_get_window (&window, "windows", name, mapset) < 0)
     {
 	error (fullname,"","can't read region definition file");
 	gobble_input();

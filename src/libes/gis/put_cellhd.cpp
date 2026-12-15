@@ -28,7 +28,7 @@ int G_put_cellhd (char *name, struct Cell_head *cellhd)
 	return -1;
     }
 
-    G__write_Cell_head (fd, cellhd, 1);
+    G_write_Cell_head (fd, cellhd, 1);
     fclose (fd);
 
     return 0;

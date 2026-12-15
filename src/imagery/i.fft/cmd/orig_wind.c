@@ -13,9 +13,9 @@ get_orig_window (struct Cell_head *hd, char *rmapset, char *imapset)
 
   /* get the windows for both the real and imaginary parts */
   sprintf(buffer, "cell_misc/%s", Cellmap_real);
-  G__get_window(hd, buffer, FFTWINDOW, rmapset);
+  G_internal_get_window(hd, buffer, FFTWINDOW, rmapset);
   sprintf(buffer, "cell_misc/%s", Cellmap_imag);
-  G__get_window(&tmphd, buffer, FFTWINDOW, imapset);
+  G_internal_get_window(&tmphd, buffer, FFTWINDOW, imapset);
 
   /* compare them */
   if (hd->proj != tmphd.proj ||
@@ -38,9 +38,9 @@ int put_orig_window (struct Cell_head *hd)
 
   /* save the window */
   sprintf(buffer, "cell_misc/%s", Cellmap_real);
-  G__put_window(hd, buffer, FFTWINDOW);
+  G_internal_put_window(hd, buffer, FFTWINDOW);
   sprintf(buffer, "cell_misc/%s", Cellmap_imag);
-  G__put_window(hd, buffer, FFTWINDOW);
+  G_internal_put_window(hd, buffer, FFTWINDOW);
 
   return 0;
 }

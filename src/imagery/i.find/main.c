@@ -45,12 +45,12 @@ main (int argc, char *argv[])
 
 /*
  * this code assumes that the SEARCH PATH is not read
- * until we call G__mapset_name() in find()
+ * until we call G_mapset_name() in find()
  */
     tempfile = G_tempfile();
 
-    G__setenv ("LOCATION_NAME", argv[1]);
-    G__setenv ("MAPSET", argv[2]);
+    G_setenv_in_memory ("LOCATION_NAME", argv[1]);
+    G_setenv_in_memory ("MAPSET", argv[2]);
 
     for (n = 3; n < argc; n += 2)
     {
@@ -98,9 +98,9 @@ find (FILE *fd, char *element)
     fseek (fd, 0L, 0);
     fwrite (&len1, sizeof(len1), 1, fd);
     fwrite (&len2, sizeof(len2), 1, fd);
-    for (n=0; (mapset = G__mapset_name(n)) != NULL; n++)
+    for (n=0; (mapset = G_mapset_name(n)) != NULL; n++)
     {
-	G__file_name (dir, element, "", mapset);
+	G_file_name (dir, element, "", mapset);
 	if (access (dir,0) != 0)
 	    continue;
 	ls = popen (command, "r");

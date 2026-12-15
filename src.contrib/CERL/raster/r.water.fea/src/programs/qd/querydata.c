@@ -287,7 +287,7 @@ main (int argc, char *argv[])
 	/* query for the file and then check if it exists */
 	if(flag.two->answer == 1){
 		sprintf(timeelement,"%s/timefiles",element);
-		G__make_mapset_element(timeelement);
+		G_make_mapset_element(timeelement);
 		mapset = G_ask_any("Enter the name of the time file",timefile,timeelement,"",0);
 		if(mapset == NULL)
 			exit(0);

@@ -92,9 +92,9 @@ int main(int   argc, char *argv[])
     	fprintf (fd, "name='%s'\n",name);
     	fprintf (fd, "mapset='%s'\n",mapset);
     	fprintf (fd, "fullname='%s'\n",G_fully_qualified_name(name,mapset));
-    	G__file_name (file, opt3->answer, name, mapset);
+	G_file_name (file, opt3->answer, name, mapset);
     	fprintf (fd, "file='%s'\n",file);
-    	G__make_mapset_element (opt3->answer);
+	G_make_mapset_element (opt3->answer);
     }
     else
     {

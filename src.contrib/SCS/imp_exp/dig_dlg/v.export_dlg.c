@@ -74,7 +74,7 @@ main(argc, argv)
           /*** Get projection info for input mapset ***/
      if (G_projection() != 3)
          {          /* check input projection parameters file */
-         G__file_name (ipath, "", PROJECTION_FILE, mapset);
+         G_file_name (ipath, "", PROJECTION_FILE, mapset);
          while (access(ipath,0) != 0)
             {
             fprintf(stderr,"PROJ_INFO file not found  for mapset %s\n",mapset);
@@ -129,9 +129,9 @@ export(dig_name, mapset, dlg_name)
 
         fprintf(stderr,"\nLoading <%s> vector information.\n",dig_name);
 
-	G__make_mapset_element("dlg") ;
-	G__file_name(out_name, "dlg", dlg_name, G_mapset()) ;
-	G__file_name(cat_name, "dig_cats", dig_name, G_mapset()) ;
+	G_make_mapset_element("dlg") ;
+	G_file_name(out_name, "dlg", dlg_name, G_mapset()) ;
+	G_file_name(cat_name, "dig_cats", dig_name, G_mapset()) ;
 	out = fopen (out_name, "w");
 /*-->*/
 	fcat = fopen (cat_name, "r");

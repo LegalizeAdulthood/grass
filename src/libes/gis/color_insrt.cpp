@@ -1,8 +1,9 @@
 /* This routine is public only because source is in different files.
  * It should NEVER be called directly.
- * It is used by G_add_color_rule() and G__read_old_colors().
+ * It is used by G_add_color_rule() and G_read_old_colors().
  * These routines know when it is approriate to call this routine.
  */
+#include <gis/implementation.h>
 #include <limits>
 #include "gis.h"
 #define umalloc(n) (unsigned char *) G_malloc((int)n)
@@ -10,7 +11,7 @@
 
 #define LIMIT(x) if (x < 0) x = 0; else if (x > 255) x = 255;
 
-int G__insert_color_into_lookup (
+int G_insert_color_into_lookup (
     CELL cat,
     int red,int grn,int blu,
     struct _Color_Info_ *cp)

@@ -145,12 +145,12 @@ main(int argc, char **argv)
 		G_fatal_error("Can't get projection key values of output map");
 
    /* Change the location 		 */
-	G__create_alt_env();
-	G__setenv("GISDBASE", indbase->answer == NULL
+	G_create_alt_env();
+	G_setenv_in_memory("GISDBASE", indbase->answer == NULL
 		  ? G_gisdbase()
 		  : indbase->answer);
-	G__setenv("LOCATION_NAME", inlocation->answer);
-	permissions = G__mapset_permissions(setname);
+	G_setenv_in_memory("LOCATION_NAME", inlocation->answer);
+	permissions = G_mapset_permissions(setname);
 
 	if (permissions >= 0) {
 
@@ -213,12 +213,12 @@ main(int argc, char **argv)
         {
 	struct Cell_head dbwindow;
 
-	G__get_window (&dbwindow,"","WIND","PERMANENT");
+	G_internal_get_window (&dbwindow,"","WIND","PERMANENT");
 	oldproj = dbwindow.proj;
 
 	}
 
-	G__switch_env();
+	G_switch_env();
 
 
 	if(outfile){ /* also write G_recreate_command as comment */
@@ -250,7 +250,7 @@ main(int argc, char **argv)
 	    si = G_site_new_struct(rtype,ndim,nstr,ndec); 
 	}
 
-	while (G__site_get (infile, si, oldproj) >= 0) {
+	while (G_site_get_with_projection (infile, si, oldproj) >= 0) {
         
 	    xcoord = si->east;
 	    ycoord = si->north;
@@ -263,7 +263,7 @@ main(int argc, char **argv)
 
 	    si->east = xcoord;
 	    si->north = ycoord;
-	    G__site_put (outfile, si, newproj);
+	    G_site_put_with_projection (outfile, si, newproj);
 	   
 	    if(!((++nsites)%1000)) 
                 fprintf(stderr,"%10ld sites\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b", nsites);

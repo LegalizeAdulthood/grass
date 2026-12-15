@@ -56,10 +56,10 @@ stop_mon (char *name, int forced)
     int unset;
 
     unset = 0;
-    cur = G__getenv("MONITOR");
+    cur = G_getenv_optional("MONITOR");
     if (cur != NULL && strcmp (cur, name) == 0)
 	unset = 1;
-    G__setenv("MONITOR",name);
+    G_setenv_in_memory("MONITOR",name);
     if (forced)
 	R_release_driver();
     R__open_quiet();			/* call open_driver in quiet mode */

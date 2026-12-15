@@ -27,7 +27,7 @@ char *PSpainter_name (void)
     char *name;
     static char *none = "none selected, using default configuration";
 
-    name = G__getenv("PSPAINTER");
+    name = G_getenv_optional("PSPAINTER");
     if (name == NULL) return none;
     return name;
 }

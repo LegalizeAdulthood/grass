@@ -30,11 +30,11 @@ extern float **G_alloc_fmatrix();
 extern float *G_alloc_fvector();
 
 extern char **G_tokenize () ;
-extern char *G__file_name () ;
-extern char *G__getenv () ;
-extern char *G__home () ;
-extern char *G__location_path () ;
-extern char *G__mapset_name () ;
+extern char *G_file_name () ;
+extern char *G_getenv_optional () ;
+extern char *G_internal_home () ;
+extern char *G_internal_location_path () ;
+extern char *G_mapset_name () ;
 extern char *G_ask_any () ;
 extern char *G_ask_any_ext () ;
 extern char *G_ask_cell_in_mapset () ;

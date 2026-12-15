@@ -189,14 +189,14 @@ int main (int argc, char *argv[])
 /* Change the location here and then come back */
 	
            select_target_env();
-           G__setenv ("GISDBASE", gbase);
-           G__setenv ("LOCATION_NAME", iloc_name);
-           stat = G__mapset_permissions(iset_name);
+           G_setenv_in_memory ("GISDBASE", gbase);
+           G_setenv_in_memory ("LOCATION_NAME", iloc_name);
+           stat = G_mapset_permissions(iset_name);
 
 /*DEBUG*/
 {
 	char path[256];
-        G__file_name (path,"","",iset_name);
+        G_file_name (path,"","",iset_name);
 /*
 	fprintf (stderr, "MAPSET: '%s'\n", path);
 */
@@ -215,7 +215,7 @@ int main (int argc, char *argv[])
 		   exit(0); /* leave v.proj after listing*/
 		}
 
-        	G__setenv ("MAPSET", iset_name);
+	G_setenv_in_memory ("MAPSET", iset_name);
                 /* Make sure map is available */
 	        mapset = G_find_vector (map_name, iset_name) ;
         	if (mapset == NULL)
@@ -247,9 +247,9 @@ int main (int argc, char *argv[])
                     G_fatal_error("You must run v.support on this file.") ;
                     exit(-1) ;
                  }
-                 G__file_name(att_file, ATT_DIR, map_name, mapset);
+                 G_file_name(att_file, ATT_DIR, map_name, mapset);
 	         in = fopen (att_file, "r");
-                 G__file_name(cat_file, CAT_DIR, map_name, mapset);
+                 G_file_name(cat_file, CAT_DIR, map_name, mapset);
            }
            else if (stat < 0)	/* allow 0 (i.e. denied permission) */
 				/* need to be able to read from others */
@@ -551,7 +551,7 @@ scs_open_new (struct Map_info *Map, char *name, char *mapset)
 /*DEBUG debugf ("Openning file %s level 1 WRITE\n", name);*/
 /*  if (NULL == (fp = G_fopen_new ("dig", name)))*/
 
-    G__file_name (name_buf, "dig", name, mapset);
+    G_file_name (name_buf, "dig", name, mapset);
     if (access(name_buf,0) != 0)
           close (creat (name_buf, 0666));
     if (NULL == (fp = fopen(name_buf, "w")))
@@ -559,7 +559,7 @@ scs_open_new (struct Map_info *Map, char *name, char *mapset)
 
     Map->dig_fp = fp;
 
-    G__file_name (name_buf, "dig", name, mapset);
+    G_file_name (name_buf, "dig", name, mapset);
     Map->digit_file = G_store (name_buf); /*need?*/
     Map->open  = VECT_OPEN_CODE;
     Map->level = LEVEL_1;

@@ -28,7 +28,7 @@ G3d_removeColor (name) /* adapted from G_remove_colr */
 {
   char buf[200], secondary[500], buf2[200], xname[512], xmapset[512];
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     sprintf (buf, "%s/%s", G3D_DIRECTORY, xname);
     sprintf (buf2, "%s@%s", G3D_COLOR_ELEMENT, xmapset); /* == color@mapset */
   } else {
@@ -76,7 +76,7 @@ G3d_readColors (name, mapset, colors) /* adapted from G_read_colors */
 
   G_init_colors (colors);
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     if (strcmp (xmapset, mapset) != 0) return -1;
     name = xname;
   }
@@ -87,7 +87,7 @@ G3d_readColors (name, mapset, colors) /* adapted from G_read_colors */
   G_mark_colors_as_fp (colors);
 
 /* now look for the regular color table */
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     sprintf (buf, "%s/%s", G3D_DIRECTORY, xname);
     sprintf (buf2, "%s@%s", G3D_COLOR_ELEMENT, xmapset); /* == color@mapset */
   } else {
@@ -147,7 +147,7 @@ G3d_writeColors (name, mapset, colors) /* adapted from G_write_colors */
   FILE *fd;
   int stat;
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     if (strcmp (xmapset, mapset) != 0) return -1;
     name = xname;
   }
@@ -162,7 +162,7 @@ G3d_writeColors (name, mapset, colors) /* adapted from G_write_colors */
   if (strcmp (mapset, G_mapset()) == 0) {
     G_remove (element, name); /* get rid of existing colr2, if any */
 
-    if (G__name_is_fully_qualified (name, xname, xmapset)) {
+    if (G_name_is_fully_qualified (name, xname, xmapset)) {
       sprintf (buf, "%s/%s", G3D_DIRECTORY, xname);
       sprintf (buf2, "%s@%s", G3D_COLOR_ELEMENT, xmapset); /* == color@mapset */
     } else {
@@ -175,7 +175,7 @@ G3d_writeColors (name, mapset, colors) /* adapted from G_write_colors */
     if (! (fd = G_fopen_new (element, name))) return -1;
   }
 
-  stat = G__write_colors (fd, colors);
+  stat = G_internal_write_colors (fd, colors);
   fclose (fd);
   return stat;
 }

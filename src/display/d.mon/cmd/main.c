@@ -80,8 +80,8 @@ int main(int argc, char *argv[])
     if (!select->answer && !no_auto_select->answer)
 	select->answer = start->answer;
 
-    G__read_env();
-    mon_name = G__getenv("MONITOR"); /* remember old monitor name */
+    G_read_env();
+    mon_name = G_getenv_optional("MONITOR"); /* remember old monitor name */
 
     error = 0;
     if (status->answer)
@@ -100,9 +100,9 @@ int main(int argc, char *argv[])
             if(mon_name != NULL)
 	    {
 		/* restore the previous environ. */
-		G__setenv("MONITOR", mon_name); 
+		G_setenv_in_memory("MONITOR", mon_name);
 		/* write the name to the .gisrc file */
-		G__write_env();
+		G_write_env();
 	    }
 	}
     }
@@ -119,9 +119,9 @@ int main(int argc, char *argv[])
             if(mon_name != NULL)
               {
 		 /* restore the previous environ. */
-                 G__setenv("MONITOR", mon_name); 
+                 G_setenv_in_memory("MONITOR", mon_name);
                  /* write the name to the .gisrc file */
-                 G__write_env();
+                 G_write_env();
 	       }
            }
 	error += oops;

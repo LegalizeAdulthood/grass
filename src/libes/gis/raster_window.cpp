@@ -1,5 +1,5 @@
 /*************************************************************
- * G__create_window_mapping(fd)
+ * G_create_window_mapping(fd)
  *    int fd                   file descriptor for map to be mapped
  *
  * function:
@@ -24,18 +24,19 @@
  *      any user program
  *************************************************************/
 
+#include <gis/implementation.h>
 #include <stdlib.h>
 #include "gis.h"
-#include "raster_state.h"
+#include <gis/raster_state.h>
 
-#define FCB     G__.fileinfo[fd]
+#define FCB     gis_raster_state.fileinfo[fd]
 #define CMAP    FCB.col_map
 #define CELLHD  FCB.cellhd
 #define WINDOW  grass_window
 #define WINDOW_NCOLS  WINDOW.cols
 #define WINDOW_NROWS  WINDOW.rows
 
-int G__create_window_mapping (int fd)
+int G_create_window_mapping (int fd)
 {
     COLUMN_MAPPING *col;
     int i;
@@ -43,7 +44,7 @@ int G__create_window_mapping (int fd)
     double C1, C2;
     double west;
 
-    G__init_window () ;
+    G_init_window () ;
 
     if (FCB.open_mode >= 0 && FCB.open_mode != OPEN_OLD)  /* open for write? */
         return 0;

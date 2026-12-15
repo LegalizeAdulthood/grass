@@ -135,7 +135,7 @@ int main (int argc, char *argv[])
 
 
 	   /*** Get projection info for input mapset ***/
-	G__file_name (unitfile, "", UNIT_FILE, mapset);
+	G_file_name (unitfile, "", UNIT_FILE, mapset);
 	while (access(unitfile,0) != 0)
 		{
 		fprintf(stderr,"ifile %s\n",unitfile);

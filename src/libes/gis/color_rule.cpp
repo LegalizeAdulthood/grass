@@ -1,3 +1,4 @@
+#include <gis/implementation.h>
 #include <cmath>
 #include <limits>
 #include "gis.h"
@@ -342,8 +343,8 @@ static int add_color_rule (void *pt1, int r1, int g1, int b1, void *pt2, int r2,
 	for (DCELL cat = std::fmax(std::trunc(min), std::numeric_limits<CELL>::min()+1.0);
              cat <= std::trunc(max) && cat <= std::numeric_limits<CELL>::max(); ++cat)
 	{
-	    G__interpolate_color_rule ((DCELL) cat, &red, &grn, &blu, rule);
-	    if (G__insert_color_into_lookup(static_cast<CELL>(cat), red, grn, blu, cp) < 0)
+	    G_interpolate_color_rule ((DCELL) cat, &red, &grn, &blu, rule);
+	    if (G_insert_color_into_lookup(static_cast<CELL>(cat), red, grn, blu, cp) < 0)
                 break;
 	}
 	G_free (rule);
@@ -375,8 +376,8 @@ static int add_color_rule (void *pt1, int r1, int g1, int b1, void *pt2, int r2,
 	}
 
     /* free lookup array, if allocated */
-	G__color_free_lookup(cp);
-	G__color_free_fp_lookup(cp);
+	G_color_free_lookup(cp);
+	G_color_free_fp_lookup(cp);
     }
 
     return 0;

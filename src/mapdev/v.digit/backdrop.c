@@ -43,7 +43,7 @@ ask_backdrop (void)
     strcpy (back_mapset, mapset);
     N_backdrop = back_name;
     N_backdrop_mapset = back_mapset;
-    G__file_name (back_file, "cell", back_name, mapset) ;
+    G_file_name (back_file, "cell", back_name, mapset) ;
     enable_backdrop ();
 
     if (!Terse_On)

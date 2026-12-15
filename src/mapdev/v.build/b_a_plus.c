@@ -37,7 +37,7 @@ int main (int argc, char *argv[])
         }
 
 
-	G__file_name (pfile, "dig_plus", file, mapset);
+	G_file_name (pfile, "dig_plus", file, mapset);
 	if ( (binary = fopen(pfile, "r") ) == NULL )
 	{
 		fprintf (stdout,"Not able to open <%s>\n", pfile) ;

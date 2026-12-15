@@ -42,7 +42,7 @@ runInfxFile(sqlin, map,  plotargs )
 
 	/* Execute SQL command				*/
         sprintf(sysbuf,"sqlplus -s %s @%s > %s",
-		G__getenv("DATABASE"),sqlin,SQLOUT);
+		G_getenv_optional("DATABASE"),sqlin,SQLOUT);
         system(sysbuf);
 
         /* Open file containing output from SQL command	*/

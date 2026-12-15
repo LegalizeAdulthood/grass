@@ -21,7 +21,7 @@ int display_mapset_path(int verbose)
     }
 
     nleft = 78;
-    for (n = 0; name = G__mapset_name(n); n++)
+    for (n = 0; name = G_mapset_name(n); n++)
     {
         /* match each mapset to its numeric equivalent */
         if (verbose) 

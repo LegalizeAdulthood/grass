@@ -33,7 +33,7 @@ main (int argc, char *argv[])
   printf("nbr \t name\n\n");
   
   for (i=0; ; i++) {
-    prj = G__projection_name(i);
+    prj = G_internal_projection_name(i);
     if (prj == NULL)
       break;
     printf("%d \t %s\n",i+1,prj);

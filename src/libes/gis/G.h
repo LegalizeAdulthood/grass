@@ -1,5 +1,5 @@
 #include "gis.h"
-#include "window_state.h"
+#include <gis/window_state.h>
 #define MAXFILES    256
 #include <rpc/types.h>
 #include <rpc/xdr.h>
@@ -16,7 +16,7 @@
 */
 typedef int COLUMN_MAPPING ;
 
-struct G__                         /*  Structure of library globals */
+struct gis_raster_state                         /*  Structure of library globals */
 {
     int fp_nbytes;                   /* size of cell in floating maps */
     RASTER_MAP_TYPE fp_type;         /* type for writing floating maps */
@@ -68,7 +68,7 @@ struct G__                         /*  Structure of library globals */
     fileinfo[MAXFILES] ;
 };
 
-extern struct G__ G__ ;     /* allocated in gisinit */
+extern struct gis_raster_state gis_raster_state ;     /* allocated in gisinit */
 
 #define OPEN_OLD              1
 #define OPEN_NEW_COMPRESSED   2

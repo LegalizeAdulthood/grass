@@ -1,5 +1,5 @@
 /*****************************************************************
- * G__name_in_mapset (name_in, name_out, mapset)
+ * G_name_in_mapset (name_in, name_out, mapset)
  *
  * checks to see if 'name_in' is in the format: <name> in <mapset>
  *
@@ -11,12 +11,13 @@
  *              name_out and mapset are undefined (changed)
  ****************************************************************/
 
+#include <gis/implementation.h>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include <string.h>
 
 #ifndef COMMENTED_OUT
-int G__name_in_mapset (
+int G_name_in_mapset (
     char *name_in,
     char *name_out,
     char *mapset)
@@ -35,7 +36,7 @@ const char *gis_mapset_separator(const char *name)
     return separator && separator != name && separator[1] ? separator : nullptr;
 }
 
-int G__name_is_fully_qualified (
+int G_name_is_fully_qualified (
     char *fullname,
     char *name,char *mapset)
 {

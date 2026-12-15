@@ -1,7 +1,8 @@
-#include "gis_fd.h"
+#include <gis/implementation.h>
+#include <gis/gis_fd.h>
 #include "gis.h"
 #include "glocale.h"
-#include "raster_state.h"
+#include <gis/raster_state.h>
 
 #include <limits>
 #include <vector>
@@ -33,7 +34,7 @@
    0 0 0 74        offset of end of data
  \endverbatim
 
- See G__write_row_ptrs() below for the code which writes this data.
+ See G_write_row_ptrs() below for the code which writes this data.
  However, note that the row offsets are initially zero;
  they get overwritten later (if you are writing compressed data,
  you don't know how much space it will require until you've compressed
@@ -47,7 +48,7 @@
 
 /**********************************************************************
  *
- *   G__check_format(int fd)
+ *   G_check_format(int fd)
  *
  *   Check to see if map with file descriptor "fd" is in compressed
  *   format.   If it is, the offset table at the beginning of the
@@ -58,9 +59,9 @@
  *   returns:    1 if row pointers were read successfully, -1 otherwise
  **********************************************************************/
 
-int G__check_format(int fd)
+int G_check_format(int fd)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     unsigned char compress[4];
 
     /*
@@ -91,7 +92,7 @@ int G__check_format(int fd)
     fcb->row_ptr = static_cast<std::int64_t *>(G_calloc(fcb->cellhd.rows + 1, sizeof(std::int64_t)));
 
     /* read the row address array */
-    if (G__read_row_ptrs(fd) == 1)
+    if (G_read_row_ptrs(fd) == 1)
         return 1;
     G_free(fcb->row_ptr);
     fcb->row_ptr = nullptr;
@@ -144,9 +145,9 @@ static bool read_offsets(int fd, struct fileinfo &file)
     return true;
 }
 
-int G__read_row_ptrs(int fd)
+int G_read_row_ptrs(int fd)
 {
-    struct fileinfo &file = G__.fileinfo[fd];
+    struct fileinfo &file = gis_raster_state.fileinfo[fd];
     if (read_offsets(fd, file))
         return 1;
     G_warning(_("Fail of initial read of compressed file [%s in %s]"),
@@ -154,9 +155,9 @@ int G__read_row_ptrs(int fd)
     return -1;
 }
 
-int G__write_row_ptrs(int fd)
+int G_write_row_ptrs(int fd)
 {
-    const struct fileinfo &file = G__.fileinfo[fd];
+    const struct fileinfo &file = gis_raster_state.fileinfo[fd];
     const int count = file.cellhd.rows + 1;
     if (count <= 0 || !file.row_ptr || count > (std::numeric_limits<int>::max() - 1) / 8)
         return 0;

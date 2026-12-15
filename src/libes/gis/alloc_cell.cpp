@@ -124,14 +124,14 @@ G_allocate_null_buf(void)
 }
 
 unsigned char *
-G__allocate_null_bits(int cols)
+G_allocate_null_bits(int cols)
 {
-    return static_cast<unsigned char *>(G_calloc (G__null_bitstream_size(cols)+1,
+    return static_cast<unsigned char *>(G_calloc (G_null_bitstream_size(cols)+1,
                                sizeof(unsigned char)));
 }
 
 int
-G__null_bitstream_size(int cols)
+G_null_bitstream_size(int cols)
 {
   if (cols <= 0 ) return -1;
   return (cols/8 + (cols % 8 != 0));

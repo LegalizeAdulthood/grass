@@ -78,8 +78,8 @@ support_vector( mapname )
 {
    char command[BUFFLEN];
 
-   G__make_mapset_element(ATT) ;
-   G__make_mapset_element(PLUS) ;
+   G_make_mapset_element(ATT) ;
+   G_make_mapset_element(PLUS) ;
 
    sprintf( command, "%s/etc/v.build  %s >> %s", 
                      G_gisbase(), mapname, log_fname ) ;

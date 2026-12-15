@@ -18,7 +18,7 @@ list()
   fprintf(Outfile,
           "\nLOCATION <%s>.  AVAILABLE v.db.rim DATA BASES:", G_location());
 
-  for (n=0; mapset=G__mapset_name(n); n++) {
+  for (n=0; mapset=G_mapset_name(n); n++) {
     count = 0;
 
     sprintf(cmd,"%s/%s/%s",G_location_path(),mapset,RIM_SUB_DIR);

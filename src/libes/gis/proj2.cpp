@@ -1,7 +1,8 @@
+#include <gis/implementation.h>
 #include "gis.h"
 #include "glocale.h"
 
-int G__projection_units(int n)
+int G_internal_projection_units(int n)
 {
     switch (n)
     {
@@ -18,7 +19,7 @@ int G__projection_units(int n)
     }
 }
 
-char *G__unit_name (int unit,int plural)
+char *G_internal_unit_name (int unit,int plural)
 {
     switch (unit)
     {
@@ -35,7 +36,7 @@ char *G__unit_name (int unit,int plural)
     }
 }
 
-char *G__projection_name(int n)
+char *G_internal_projection_name(int n)
 {
     switch (n)
     {

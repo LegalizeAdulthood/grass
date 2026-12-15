@@ -96,18 +96,19 @@
  *
  ***********************************************************/
 
-#include "gis_fd.h"
+#include <gis/implementation.h>
+#include <gis/gis_fd.h>
 #include <cstdlib>
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include "raster_state.h"
+#include <gis/raster_state.h>
 #include "gis.h"
 #include "glocale.h"
-#include "raster_metadata.h"
+#include <gis/raster_metadata.h>
 
-#define FCB G__.fileinfo[fd]
+#define FCB gis_raster_state.fileinfo[fd]
 #define WINDOW grass_window
 #define DATA_NROWS  FCB.cellhd.rows
 #define DATA_NCOLS  FCB.cellhd.cols
@@ -152,7 +153,7 @@ static int allocate_compress_buf(int);
  */
 
 
-static int G__open_raster_new(char *name, int open_mode);
+static int G_open_raster_with_mode(char *name, int open_mode);
 
 int G_open_cell_old (
     char *name,
@@ -160,7 +161,7 @@ int G_open_cell_old (
 {
     int fd;
 
-    if ((fd = G__open_cell_old (name, mapset)) < 0)
+    if ((fd = G_open_cell_without_mask_check (name, mapset)) < 0)
     {
         G_warning (_("unable to open raster map [%s in %s]"),
             name, mapset);
@@ -168,10 +169,10 @@ int G_open_cell_old (
     }
 
 /* turn on auto masking, if not already on */
-    G__check_for_auto_masking();
+    G_check_for_auto_masking();
 /*
-    if(G__.auto_mask <= 0)
-         G__.mask_buf = G_allocate_cell_buf();
+    if(gis_raster_state.auto_mask <= 0)
+         gis_raster_state.mask_buf = G_allocate_cell_buf();
     now we don't ever free it!, so no need to allocate it  (Olga)
 */
     /* mask_buf is used for reading MASK file when mask is set and
@@ -182,7 +183,7 @@ int G_open_cell_old (
 
 
 /********************************************************************
- * G__open_cell_old (name, mapset)
+ * G_open_cell_without_mask_check (name, mapset)
  *
  * function:
  *   This is the work horse. It is used to open cell files, supercell
@@ -209,9 +210,9 @@ int G_open_cell_old (
  * note:
  *  this routine does NOT open the MASK layer. If it did we would get
  *  infinite recursion.  This routine is called to open the mask by
- *  G__check_for_auto_masking() which is called by G_open_cell().
+ *  G_check_for_auto_masking() which is called by G_open_cell().
  ***********************************************************************/
-int G__open_cell_old (
+int G_open_cell_without_mask_check (
     char *name,
     char *mapset)
 {
@@ -228,7 +229,7 @@ int G__open_cell_old (
     struct Reclass reclass;
 
 /* make sure window is set    */
-    G__init_window ();
+    G_init_window ();
 
     // Keep the resolved mapset for the data and its support files.
     std::string raster_name = name ? name : "";
@@ -286,7 +287,7 @@ int G__open_cell_old (
     {
         G_warning (
             _("[%s] in mapset [%s] - in different projection than current region:\n found map [%s] in: <%s>, should be <%s> "),
-            name, mapset, name, G__projection_name(cellhd.proj), G__projection_name(grass_window.proj));
+            name, mapset, name, G_internal_projection_name(cellhd.proj), G_internal_projection_name(grass_window.proj));
         return -1;
     }
     if (cellhd.zone != grass_window.zone)
@@ -344,8 +345,8 @@ int G__open_cell_old (
 
     /* allocate null bitstream buffers for reading null rows */
     for (i=0;i< NULL_ROWS_INMEM; i++)
-       FCB.NULL_ROWS[i] = G__allocate_null_bits(WINDOW.cols);
-    FCB.null_work_buf = G__allocate_null_bits(FCB.cellhd.cols);
+       FCB.NULL_ROWS[i] = G_allocate_null_bits(WINDOW.cols);
+    FCB.null_work_buf = G_allocate_null_bits(FCB.cellhd.cols);
     /* initialize : no NULL rows in memory */
     FCB.min_null_row = (-1) * NULL_ROWS_INMEM; 
 
@@ -355,7 +356,7 @@ int G__open_cell_old (
 /* save name and mapset */
     {
     char xname[512], xmapset[512];
-    if (G__name_is_fully_qualified(name, xname, xmapset))
+    if (G_name_is_fully_qualified(name, xname, xmapset))
 	FCB.name   = G_store (xname);
     else
 	FCB.name   = G_store (name);
@@ -372,14 +373,14 @@ int G__open_cell_old (
 	G_copy ((char *) &FCB.reclass, (char *) &reclass, sizeof(reclass));
 
 /* check for compressed data format, making initial reads if necessary */
-    if(G__check_format (fd) < 0)
+    if(G_check_format (fd) < 0)
     {
         gis_fd_close (fd); /* warning issued by check_format() */
         return -1;
     }
 
 /* create the mapping from cell file to window */
-    G__create_window_mapping (fd);
+    G_create_window_mapping (fd);
 
 /*
  * allocate the data buffer
@@ -387,14 +388,14 @@ int G__open_cell_old (
  */
 
     /* for reading FCB.data is allocated to be FCB.cellhd.cols * FCB.nbytes 
-      (= XDR_FLOAT/DOUBLE_NBYTES) and G__.work_buf to be WINDOW.cols * 
+      (= XDR_FLOAT/DOUBLE_NBYTES) and gis_raster_state.work_buf to be WINDOW.cols *
       sizeof(CELL or DCELL or FCELL) */
     FCB.data = (unsigned char *) G_calloc (FCB.cellhd.cols, MAP_NBYTES);
     
-    G__reallocate_work_buf(INTERN_SIZE);
-    G__reallocate_mask_buf();
-    G__reallocate_null_buf();
-    G__reallocate_temp_buf();
+    G_reserve_work_buffer(INTERN_SIZE);
+    G_reserve_mask_buffer();
+    G_reserve_null_buffer();
+    G_reserve_temp_buffer();
     /* work_buf is used as intermediate buf for conversions */
 /*
  * allocate/enlarge the compressed data buffer needed by get_map_row()
@@ -436,9 +437,9 @@ static RASTER_MAP_TYPE WRITE_MAP_TYPE = CELL_TYPE;
 
 static int COMPRESSION_TYPE = 0;
 
-#define FP_NBYTES G__.fp_nbytes
+#define FP_NBYTES gis_raster_state.fp_nbytes
 /* bytes per cell for writing floating point maps */
-#define FP_TYPE  G__.fp_type
+#define FP_TYPE  gis_raster_state.fp_type
 /* a type of floating maps to be open */
 static int FP_TYPE_SET=0;  /* wether or not the f.p. type was set explicitly
 			 by calling G_set_fp_type() */
@@ -453,7 +454,7 @@ int G_open_cell_new (char *name)
     strcpy(cell_dir, "cell");
     /* bytes per cell for current map */
     WRITE_NBYTES = NBYTES;
-    return G__open_raster_new (name, OPEN_NEW_COMPRESSED);
+    return G_open_raster_with_mode (name, OPEN_NEW_COMPRESSED);
 }
 
 int G_open_cell_new_random (char *name)
@@ -462,7 +463,7 @@ int G_open_cell_new_random (char *name)
     /* bytes per cell for current map */
     WRITE_NBYTES = NBYTES;
     strcpy(cell_dir, "cell");
-    return G__open_raster_new (name, OPEN_NEW_RANDOM);
+    return G_open_raster_with_mode (name, OPEN_NEW_RANDOM);
 }
 
 int G_open_cell_new_uncompressed (char *name)
@@ -471,12 +472,12 @@ int G_open_cell_new_uncompressed (char *name)
     strcpy(cell_dir, "cell");
     /* bytes per cell for current map */
     WRITE_NBYTES = NBYTES;
-    return G__open_raster_new (name, OPEN_NEW_UNCOMPRESSED);
+    return G_open_raster_with_mode (name, OPEN_NEW_UNCOMPRESSED);
 }
 
 int G_want_histogram (int flag)
 {
-    G__.want_histogram = flag;
+    gis_raster_state.want_histogram = flag;
 
     return 0;
 }
@@ -529,7 +530,7 @@ int G_open_fp_cell_new (char *name)
     WRITE_NBYTES = FP_NBYTES;
      
     strcpy(cell_dir, "fcell");
-    return G__open_raster_new (name, OPEN_NEW_COMPRESSED);
+    return G_open_raster_with_mode (name, OPEN_NEW_COMPRESSED);
 }	
 
 int 
@@ -553,7 +554,7 @@ G_open_fp_cell_new_uncompressed (char *name)
     WRITE_NBYTES = FP_NBYTES;
      
     strcpy(cell_dir, "fcell");
-    return G__open_raster_new (name, OPEN_NEW_UNCOMPRESSED);
+    return G_open_raster_with_mode (name, OPEN_NEW_UNCOMPRESSED);
 }	
 
 static int
@@ -592,7 +593,7 @@ clean_check_raster_name (char *inmap, char **outmap, char **outmapset)
 }
 	
 /* opens a f-cell or cell file depending on WRITE_MAP_TYPE */
-static int G__open_raster_new (char *name, int open_mode)
+static int G_open_raster_with_mode (char *name, int open_mode)
 {
     int i, null_fd, fd;
     char *tempname;
@@ -613,14 +614,14 @@ static int G__open_raster_new (char *name, int open_mode)
     }
 
 /* make sure window is set */
-    G__init_window();
+    G_init_window();
 
 /* open a tempfile name */
     tempname = G_tempfile ();
     fd = gis_fd_open(tempname, O_WRONLY | O_CREAT | O_EXCL);
     if (fd < 0)
     {   
-        G_warning ("G__open_raster_new: no temp files available");
+        G_warning ("G_open_raster_with_mode: no temp files available");
         G_free (tempname);
 	G_free (map);
 	G_free (mapset);
@@ -633,7 +634,7 @@ static int G__open_raster_new (char *name, int open_mode)
 	G_free (map);
 	G_free (mapset);
         gis_fd_close (fd);
-        G_warning("G__open_raster_new: too many open files");
+        G_warning("G_open_raster_with_mode: too many open files");
         return -1;
     }
 
@@ -641,19 +642,19 @@ static int G__open_raster_new (char *name, int open_mode)
  * since we are bypassing the normal open logic
  * must create the cell element 
  */
-    G__make_mapset_element (cell_dir);
+    G_make_mapset_element (cell_dir);
 
 /* mark closed */
     FCB.map_type = WRITE_MAP_TYPE;
     FCB.open_mode = -1;
 
     /* for writing FCB.data is allocated to be WINDOW.cols * 
-       sizeof(CELL or DCELL or FCELL) and G__.work_buf to be WINDOW.cols *
+       sizeof(CELL or DCELL or FCELL) and gis_raster_state.work_buf to be WINDOW.cols *
        FCB.nbytes (= XDR_FLOAT/DOUBLE_NBYTES) */
     FCB.data = (unsigned char *) G_calloc (WINDOW.cols, 
 		  G_raster_size(FCB.map_type));
 
-    G__reallocate_null_buf();
+    G_reserve_null_buffer();
     /* we need null buffer to automatically write embeded nulls in put_row */
 
     if (open_mode == OPEN_NEW_COMPRESSED && !COMPRESSION_TYPE)
@@ -679,14 +680,14 @@ static int G__open_raster_new (char *name, int open_mode)
     if (open_mode == OPEN_NEW_COMPRESSED && FCB.map_type == CELL_TYPE)
     {
 	FCB.row_ptr = static_cast<std::int64_t *>(G_calloc(DATA_NROWS + 1, sizeof(std::int64_t)));
-	G__write_row_ptrs (fd);
+	G_write_row_ptrs (fd);
 	FCB.cellhd.compressed = COMPRESSION_TYPE;
 
 	allocate_compress_buf(fd);
 	FCB.nbytes = 1;		/* to the minimum */
-        G__reallocate_work_buf(sizeof(CELL));
-        G__reallocate_mask_buf();
-        G__reallocate_temp_buf();
+        G_reserve_work_buffer(sizeof(CELL));
+        G_reserve_mask_buffer();
+        G_reserve_temp_buffer();
     }
     else
     {
@@ -694,14 +695,14 @@ static int G__open_raster_new (char *name, int open_mode)
         if(open_mode == OPEN_NEW_COMPRESSED)
         {
 	      FCB.row_ptr = static_cast<std::int64_t *>(G_calloc(DATA_NROWS + 1, sizeof(std::int64_t)));
-	      G__write_row_ptrs (fd);
+	      G_write_row_ptrs (fd);
 	      FCB.cellhd.compressed = COMPRESSION_TYPE;
         }
         else
 	      FCB.cellhd.compressed = 0;
-        G__reallocate_work_buf(FCB.nbytes);
-        G__reallocate_mask_buf();
-        G__reallocate_temp_buf();
+        G_reserve_work_buffer(FCB.nbytes);
+        G_reserve_mask_buffer();
+        G_reserve_temp_buffer();
 
         if(FCB.map_type != CELL_TYPE)
         {
@@ -715,12 +716,12 @@ static int G__open_raster_new (char *name, int open_mode)
                     G_write_zeros (fd, (long) WRITE_NBYTES * DATA_NCOLS * DATA_NROWS);
             else if(FCB.map_type == FCELL_TYPE)
             {
-                    if (G__random_f_initialize_0 (fd, DATA_NROWS, DATA_NCOLS)<0)
+                    if (G_internal_random_f_initialize_0 (fd, DATA_NROWS, DATA_NCOLS)<0)
                           return -1;
             }
             else
             {
-                    if (G__random_d_initialize_0 (fd, DATA_NROWS, DATA_NCOLS)<0)
+                    if (G_internal_random_d_initialize_0 (fd, DATA_NROWS, DATA_NCOLS)<0)
                           return -1;
             }
         }
@@ -768,14 +769,14 @@ static int G__open_raster_new (char *name, int open_mode)
 
     /* allocate null bitstream buffers for writing */
     for (i=0;i< NULL_ROWS_INMEM; i++)
-       FCB.NULL_ROWS[i] = G__allocate_null_bits(FCB.cellhd.cols);
+       FCB.NULL_ROWS[i] = G_allocate_null_bits(FCB.cellhd.cols);
     FCB.min_null_row = (-1) * NULL_ROWS_INMEM;
-    FCB.null_work_buf = G__allocate_null_bits(FCB.cellhd.cols);
+    FCB.null_work_buf = G_allocate_null_bits(FCB.cellhd.cols);
 
 /* init cell stats */
 /* now works only for int maps */
 if(FCB.map_type == CELL_TYPE)
-    if ((FCB.want_histogram = G__.want_histogram))
+    if ((FCB.want_histogram = gis_raster_state.want_histogram))
 	G_init_cell_stats (&FCB.statf);
 
 /* init range and if map is double/float init d/f_range */
@@ -801,13 +802,13 @@ static int allocate_compress_buf(int fd)
 {
     int n;
     n = FCB.cellhd.cols * (sizeof(CELL) + 1) + 1;
-    if (FCB.cellhd.compressed && FCB.map_type == CELL_TYPE && (n > G__.compressed_buf_size))
+    if (FCB.cellhd.compressed && FCB.map_type == CELL_TYPE && (n > gis_raster_state.compressed_buf_size))
     {
-        if (G__.compressed_buf_size <= 0)
-            G__.compressed_buf = (unsigned char *) G_malloc (n);
+        if (gis_raster_state.compressed_buf_size <= 0)
+            gis_raster_state.compressed_buf = (unsigned char *) G_malloc (n);
         else
-            G__.compressed_buf = (unsigned char *) G_realloc((char *) G__.compressed_buf,n);
-        G__.compressed_buf_size  = n;
+            gis_raster_state.compressed_buf = (unsigned char *) G_realloc((char *) gis_raster_state.compressed_buf,n);
+        gis_raster_state.compressed_buf_size  = n;
     }
 
     return 0;

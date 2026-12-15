@@ -18,6 +18,7 @@
 /*============================= Include Files ==============================*/
 
 /* System include files */
+#include <gis/implementation.h>
 #include <cstring>
 #include <limits>
 
@@ -125,7 +126,7 @@ static void InitError (void)
 /*========================== Library Functions =============================*/
 
 /****************************************************************************
-* void G__init_null_patterns (void)
+* void G_init_null_patterns (void)
 *
 * PURPOSE: 	To initialize the three null patterns for CELL, FCELL, and
 *   	    	DCELL data types. It also sets the initialized flag to TRUE.
@@ -133,7 +134,7 @@ static void InitError (void)
 * INPUT VARS:	none
 * RETURN VAL:	none
 *****************************************************************************/
-void G__init_null_patterns (void)
+void G_init_null_patterns (void)
 {
     unsigned char   *bytePtr;	    /* pointer to traverse FCELL and DCELL */
 
@@ -178,7 +179,7 @@ void G__init_null_patterns (void)
 }
 
 /****************************************************************************
-* void G__set_null_value (void *rast, int numVals, int null_is_zero,
+* void G_internal_set_null_value (void *rast, int numVals, int null_is_zero,
 *   RASTER_MAP_TYPE data_type)
 *
 * PURPOSE: 	To set one or more raster values to null. It also sets null
@@ -189,7 +190,7 @@ void G__init_null_patterns (void)
 *   	    	data_type   	=>  type of raster - CELL, FCELL, DCELL
 * RETURN VAL:	none
 *****************************************************************************/
-void G__set_null_value (void *rast, int numVals, int null_is_zero,
+void G_internal_set_null_value (void *rast, int numVals, int null_is_zero,
     RASTER_MAP_TYPE data_type)
 {
     if (null_is_zero)
@@ -592,7 +593,7 @@ int G_insert_d_null_values (DCELL *dcellVal, char *null_row, int ncols)
 }
 
 /****************************************************************************
-* int G__check_null_bit (unsigned char *flags, int bit_num, int n)
+* int G_check_null_bit (unsigned char *flags, int bit_num, int n)
 *
 * PURPOSE: 	To...
 * INPUT VARS:	flags	=>  ??
@@ -600,19 +601,19 @@ int G_insert_d_null_values (DCELL *dcellVal, char *null_row, int ncols)
 *   	    	n   	=>  ??
 * RETURN VAL:	??
 *****************************************************************************/
-int G__check_null_bit (unsigned char *flags, int bit_num, int n)
+int G_check_null_bit (unsigned char *flags, int bit_num, int n)
 {
     int ind;
     int	offset;
 
     /* find the index of the unsigned char in which this bit appears */
-    ind = G__null_bitstream_size(bit_num + 1) - 1;
+    ind = G_null_bitstream_size(bit_num + 1) - 1;
 
     /* find how many unsigned chars the buffer with bit_num+1 (counting from 0
       has and subtract 1 to get unsigned char index */
-    if (ind > G__null_bitstream_size(n) - 1 )
+    if (ind > G_null_bitstream_size(n) - 1 )
     {
-    	G_warning("G__check_null_bit: can't access index %d. Size of flags is %d (bit # is %d", ind, G__null_bitstream_size(n) - 1, bit_num);
+	G_warning("G_check_null_bit: can't access index %d. Size of flags is %d (bit # is %d", ind, G_null_bitstream_size(n) - 1, bit_num);
       	return -1;
     }
 
@@ -622,7 +623,7 @@ int G__check_null_bit (unsigned char *flags, int bit_num, int n)
 }
 
 /****************************************************************************
-* int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
+* int G_set_flags_from_01_random (char *zero_ones, unsigned char *flags,
 *   int col, int n, int ncols)
 *
 * PURPOSE: 	given array of 0/1 of length n starting from column col
@@ -635,7 +636,7 @@ int G__check_null_bit (unsigned char *flags, int bit_num, int n)
 *   	    	ncols	    =>	??
 * RETURN VAL:	??
 *****************************************************************************/
-int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
+int G_set_flags_from_01_random (char *zero_ones, unsigned char *flags,
     int col, int n, int ncols)
 {
     unsigned char   v;
@@ -645,12 +646,12 @@ int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
 
     if (col==0 && n == ncols)
     {
-    	G__convert_01_flags(zero_ones, flags, n);
+	G_convert_01_flags(zero_ones, flags, n);
         return 0;
     }
 
     count = 0;
-    size = G__null_bitstream_size(ncols);
+    size = G_null_bitstream_size(ncols);
 
     for (i = 0; i < size; i++)
     {
@@ -666,7 +667,7 @@ int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
             else if(count < ncols)
 	    {
             	v = v |
-		    ((unsigned char) G__check_null_bit(flags, count, ncols) << k);
+		    ((unsigned char) G_check_null_bit(flags, count, ncols) << k);
 	    }
 
 	    /* otherwise  keep this bit the same as it was */
@@ -680,7 +681,7 @@ int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
 }
 
 /****************************************************************************
-* int G__convert_01_flags (char *zero_ones, unsigned char *flags, int n)
+* int G_convert_01_flags (char *zero_ones, unsigned char *flags, int n)
 *
 * PURPOSE: 	To...
 * INPUT VARS:	zero_ones   =>	??
@@ -688,7 +689,7 @@ int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
 *   	    	n   	    =>	??
 * RETURN VAL:	??
 *****************************************************************************/
-int G__convert_01_flags (char *zero_ones, unsigned char *flags, int n)
+int G_convert_01_flags (char *zero_ones, unsigned char *flags, int n)
 {
     unsigned char   *v;
     int	    	    count;
@@ -697,7 +698,7 @@ int G__convert_01_flags (char *zero_ones, unsigned char *flags, int n)
 
     /* pad the flags with 0's to make size multiple of 8 */
     v = flags;
-    size = G__null_bitstream_size(n);
+    size = G_null_bitstream_size(n);
     count = 0;
 
     for (i = 0; i < size; i++)
@@ -722,7 +723,7 @@ int G__convert_01_flags (char *zero_ones, unsigned char *flags, int n)
 }
 
 /****************************************************************************
-* int G__convert_flags_01 (char *zero_ones, unsigned char *flags, int n)
+* int G_convert_flags_01 (char *zero_ones, unsigned char *flags, int n)
 *
 * PURPOSE: 	To...
 * INPUT VARS:	zero_ones   =>	??
@@ -730,7 +731,7 @@ int G__convert_01_flags (char *zero_ones, unsigned char *flags, int n)
 *   	    	n   	    =>	??
 * RETURN VAL:	??
 *****************************************************************************/
-int G__convert_flags_01 (char *zero_ones, unsigned char *flags, int n)
+int G_convert_flags_01 (char *zero_ones, unsigned char *flags, int n)
 {
     unsigned char   *v;
     int      	    count;
@@ -739,7 +740,7 @@ int G__convert_flags_01 (char *zero_ones, unsigned char *flags, int n)
 
     count = 0;
     v = flags;
-    size = G__null_bitstream_size(n);
+    size = G_null_bitstream_size(n);
 
     for (i = 0; i < size; i++)
     {
@@ -761,14 +762,14 @@ int G__convert_flags_01 (char *zero_ones, unsigned char *flags, int n)
 }
 
 /****************************************************************************
-* int G__init_null_bits (unsigned char *flags, int cols)
+* int G_init_null_bits (unsigned char *flags, int cols)
 *
 * PURPOSE: 	To...
 * INPUT VARS:	flags	=>  ??
 *   	    	cols	=>  ??
 * RETURN VAL:	??
 *****************************************************************************/
-int G__init_null_bits (unsigned char *flags, int cols)
+int G_init_null_bits (unsigned char *flags, int cols)
 {
     unsigned char   *v;
     int     	    size;
@@ -776,7 +777,7 @@ int G__init_null_bits (unsigned char *flags, int cols)
 
     /* pad the flags with 0's to make size multiple of 8 */
     v = flags;
-    size = G__null_bitstream_size(cols);
+    size = G_null_bitstream_size(cols);
 
     for (i = 0; i < size; i++)
     {

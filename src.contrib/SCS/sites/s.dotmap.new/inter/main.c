@@ -173,7 +173,7 @@ sscanf(covopt->answer,"%lf",&tcov);
 
 
 	   /*** Get projection info for input mapset ***/
-	G__file_name (unitfile, "", UNIT_FILE, mapset);
+	G_file_name (unitfile, "", UNIT_FILE, mapset);
 	while (access(unitfile,0) != 0)
 {
 fprintf(stderr,"ifile %s\n",unitfile);
@@ -203,7 +203,7 @@ G_fatal_error(buffr) ;
 }
 
 /********* Get/create dig_stats file  ********************/
-	G__file_name(dig_stat,"dig_stats",mapopt->answer,mapset);
+	G_file_name(dig_stat,"dig_stats",mapopt->answer,mapset);
 	while (access(dig_stat,0) != 0)
 {
 fprintf(stderr,"CREATING a dig_stats file for %s\nThis ma take a while\n",mapopt->answer);

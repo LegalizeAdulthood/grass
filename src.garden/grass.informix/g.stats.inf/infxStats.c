@@ -28,7 +28,7 @@ infxStats(tabname, colname,sqlFile)
 
     statsFile = G_tempfile() ;
     sprintf(buf,"isql %s %s > %s",
-		G__getenv("DATABASE"),sqlFile,statsFile);
+		G_getenv_optional("DATABASE"),sqlFile,statsFile);
     system(buf);
     if((fp = fopen(statsFile,"r")) == NULL) {
             fprintf(stderr, "File read error on temporary file\n");

@@ -45,10 +45,10 @@ int G_rename ( char *element,
 
 /* name in mapset legal only if mapset is current mapset */
     mapset = G_mapset();
-    if (G__name_is_fully_qualified (oldname, xname, xmapset)
+    if (G_name_is_fully_qualified (oldname, xname, xmapset)
     && strcmp (mapset, xmapset))
 	    return -1;
-    if (G__name_is_fully_qualified (newname, xname, xmapset)
+    if (G_name_is_fully_qualified (newname, xname, xmapset)
     && strcmp (mapset, xmapset))
 	    return -1;
 
@@ -56,13 +56,13 @@ int G_rename ( char *element,
     path = mv + strlen (mv);
 
 /* if file does not exist return 0 */
-    if (access (G__file_name (path, element, oldname, mapset),0) != 0)
+    if (access (G_file_name (path, element, oldname, mapset),0) != 0)
 	    return 0;
 
 /* now add new name to mv command */
     path = mv + strlen (mv);
     *path++ = ' ';
-    G__file_name (path, element, newname, mapset);
+    G_file_name (path, element, newname, mapset);
 
 /* return result of the mv command */
     return system (mv) == 0 ? 1 : -1;

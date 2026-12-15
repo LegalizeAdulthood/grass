@@ -85,7 +85,7 @@ set_coord_menu(caller)
         n += 2;
         V_line(n++,"        If you selected A, complete one(!) of these:");
       }
-      if (G__getenv("MONITOR") != NULL) {
+      if (G_getenv_optional("MONITOR") != NULL) {
         V_line(++n,"        1. x to select target point with mouse");
         V_ques(mouse,'s',n,50,1);
       }

@@ -123,7 +123,7 @@ place_new_values (int analysed_basin, char *tempfile)
 	fclose(fptemp);
 	fclose(fp);
 
-	G__file_name (path, element, "disch_file", G_mapset());
+	G_file_name (path, element, "disch_file", G_mapset());
 	sprintf(command,"rm %s",path);
 	system(command);
 

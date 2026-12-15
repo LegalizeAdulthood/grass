@@ -43,7 +43,7 @@ int V1_open_old (
     Map->dig_fp = fp;
 
 
-    G__file_name (name_buf, "dig", name, mapset);
+    G_file_name (name_buf, "dig", name, mapset);
 
     Map->digit_file = G_store (name_buf); /*need?*/
     Map->name = G_store (name);
@@ -76,7 +76,7 @@ int V1_open_new (
 
 	struct stat info;
 
-	G__file_name (name_buf, "dig_plus", name, G_mapset());
+	G_file_name (name_buf, "dig_plus", name, G_mapset());
 	if (stat (name_buf, &info) == 0)	/* file exists? */
 	{
 	    remove ( name_buf );
@@ -84,7 +84,7 @@ int V1_open_new (
     }
 
 
-    G__file_name (name_buf, "dig", name, G_mapset());
+    G_file_name (name_buf, "dig", name, G_mapset());
     Map->digit_file = G_store (name_buf); /*need?*/
 
     Map->open  = VECT_OPEN_CODE;
@@ -118,7 +118,7 @@ V1__open_update_1 ( struct Map_info *Map, char *name)
 
     Map->dig_fp = fp;
 
-    G__file_name (name_buf, "dig", name, G_mapset());
+    G_file_name (name_buf, "dig", name, G_mapset());
     Map->digit_file = G_store (name_buf); 
 
     Map->open = VECT_OPEN_CODE;

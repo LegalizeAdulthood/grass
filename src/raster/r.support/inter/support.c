@@ -101,9 +101,9 @@ int main (int argc, char *argv[])
     {
 	G_clear_screen();
 	/* write a file of no-nulls */
-	null_bits = (unsigned char *) G__allocate_null_bits (cellhd.cols);
+	null_bits = (unsigned char *) G_allocate_null_bits (cellhd.cols);
 	/* init all cells to 0's */
-	for (col = 0; col < G__null_bitstream_size(cellhd.cols); col++)
+	for (col = 0; col < G_null_bitstream_size(cellhd.cols); col++)
 	     null_bits[col] = 0;
 
         if (is_reclass)
@@ -119,7 +119,7 @@ int main (int argc, char *argv[])
 	for(row=0; row < cellhd.rows; row++)
 	{
 	   G_percent (row, cellhd.rows, 1);
-	   if( G__write_null_bits(null_fd, null_bits, row, cellhd.cols, 0) < 0)
+	   if( G_write_null_bits(null_fd, null_bits, row, cellhd.cols, 0) < 0)
 	   {
 	       sprintf(buf, "Error writing null row %d", row); 
 	       G_fatal_error(buf);
@@ -145,7 +145,7 @@ int main (int argc, char *argv[])
 	fprintf(stdout, "Removing null file for [%s]... ", name);
 	sprintf(element,"cell_misc/%s",name);
 	null_fd = G_open_new (element, "null");
-        G__file_name(path, element, "null", G_mapset());
+        G_file_name(path, element, "null", G_mapset());
 	unlink (path);
 	fprintf(stdout, "Done.\n");
 

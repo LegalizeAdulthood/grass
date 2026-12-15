@@ -49,8 +49,8 @@
 #include <signal.h>
 #include <vector>
 #include "gis.h"
-#include "gis_paths.h"
-#include "gis_terminal.h"
+#include <gis/gis_paths.h>
+#include <gis/gis_terminal.h>
 #include "glocale.h"
 
 static volatile sig_atomic_t broken_pipe;
@@ -103,7 +103,7 @@ int G_list_element(char *element, const char *desc, char *mapset, G_element_list
     int count = 0;
     if (!mapset || !*mapset)
     {
-        for (int index = 0; !broken_pipe && (mapset = G__mapset_name(index)); ++index)
+        for (int index = 0; !broken_pipe && (mapset = G_mapset_name(index)); ++index)
             count += list_element(output, element, desc, mapset, lister);
     }
     else

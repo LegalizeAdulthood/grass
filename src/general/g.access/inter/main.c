@@ -13,7 +13,7 @@ main (int argc, char *argv[])
     G_gisinit(argv[0]);
 
 /* get the unix file name for the mapset directory */
-    G__file_name (path, "", "", G_mapset());
+    G_file_name (path, "", "", G_mapset());
 
 /* get the current permissions */
     if(get_perms (path, &perms, &group, &other) < 0)

@@ -19,7 +19,7 @@ int getdbname(dbtemp)
     int ok = 1;
     int rec_num;
 
-    pghost = (char *) G__getenv("PG_HOST");
+    pghost = (char *) G_getenv_optional("PG_HOST");
 
     pg_conn = PQsetdb(pghost, NULL, NULL, NULL, "template1");
 

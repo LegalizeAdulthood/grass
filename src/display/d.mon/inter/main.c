@@ -95,8 +95,8 @@ select_mon (void)
 	    break;
         else 
            {
-              G__setenv("MONITOR", monitor_sv);
-              G__write_env();
+              G_setenv_in_memory("MONITOR", monitor_sv);
+              G_write_env();
               /* restore old environment */
             }
     }
@@ -113,8 +113,8 @@ start_mon (void)
 	get_monitor();
 	if(monitor==NULL) 
 	   {
-	     G__setenv("MONITOR", monitor_sv);
-	     G__write_env();
+	     G_setenv_in_memory("MONITOR", monitor_sv);
+	     G_write_env();
 	     /* restore old environment */
            }
 	hitreturn();
@@ -190,6 +190,6 @@ hitreturn (void)
 static void 
 get_monitor (void)
 {
-    G__read_env();
-    monitor = G__getenv ("MONITOR");
+    G_read_env();
+    monitor = G_getenv_optional ("MONITOR");
 }

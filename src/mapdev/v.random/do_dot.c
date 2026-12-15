@@ -192,8 +192,8 @@ do_dots (char *in_name, char *out_name, char *dot_name, int name_opt, int verbos
     else
       {
                      /* open the sites file */
-      G__make_mapset_element("site_lists") ;
-      G__file_name(site_name, "site_lists", out_name, G_mapset()) ;
+      G_make_mapset_element("site_lists") ;
+      G_file_name(site_name, "site_lists", out_name, G_mapset()) ;
       if ((of = fopen(site_name,"w")) == NULL)
           {
           G_fatal_error("Creating site_list file.") ;

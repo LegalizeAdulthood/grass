@@ -17,17 +17,17 @@ make_location (char *gisdbase, char *location_name)
     fprintf (stderr, "To create a new LOCATION, you will need the following information:\n");
     fprintf (stderr, "\n");
     fprintf (stderr, "1. The coordinate system for the database\n");
-    /*for (i = 1; name = G__projection_name(i); i++)*/
-    fprintf (stderr, "        %s (for imagery and other unreferenced data)\n", G__projection_name(PROJECTION_XY));
-    fprintf (stderr, "        %s\n", G__projection_name(PROJECTION_LL));
-    fprintf (stderr, "        %s\n", G__projection_name(PROJECTION_UTM));
-    fprintf (stderr, "        %s\n", G__projection_name(PROJECTION_OTHER));
+    /*for (i = 1; name = G_internal_projection_name(i); i++)*/
+    fprintf (stderr, "        %s (for imagery and other unreferenced data)\n", G_internal_projection_name(PROJECTION_XY));
+    fprintf (stderr, "        %s\n", G_internal_projection_name(PROJECTION_LL));
+    fprintf (stderr, "        %s\n", G_internal_projection_name(PROJECTION_UTM));
+    fprintf (stderr, "        %s\n", G_internal_projection_name(PROJECTION_OTHER));
     fprintf (stderr, "2. The zone for the %s database\n",
-		       G__projection_name(PROJECTION_UTM));
+		       G_internal_projection_name(PROJECTION_UTM));
     fprintf (stderr, "   and all the necessary parameters for projections other than\n");
-    fprintf (stderr, "   %s, %s, and %s\n", G__projection_name(PROJECTION_LL), 
-				   G__projection_name(PROJECTION_XY),
-				   G__projection_name(PROJECTION_UTM));
+    fprintf (stderr, "   %s, %s, and %s\n", G_internal_projection_name(PROJECTION_LL),
+				   G_internal_projection_name(PROJECTION_XY),
+				   G_internal_projection_name(PROJECTION_UTM));
     fprintf (stderr, "3. The coordinates of the area to become the default region\n");
     fprintf (stderr, "   and the grid resolution of this region\n");
     fprintf (stderr, "4. A short, one-line description or title for the location\n");
@@ -43,10 +43,10 @@ make_location (char *gisdbase, char *location_name)
 	G_clear_screen();
         fprintf (stderr, "Please specify the coordinate system for location <%s>\n\n",
 		location_name);
-        fprintf (stderr, "A   %s\n", G__projection_name(PROJECTION_XY));
-        fprintf (stderr, "B   %s\n", G__projection_name(PROJECTION_LL));
-        fprintf (stderr, "C   %s\n", G__projection_name(PROJECTION_UTM));
-        fprintf (stderr, "D   %s\n", G__projection_name(PROJECTION_OTHER));
+        fprintf (stderr, "A   %s\n", G_internal_projection_name(PROJECTION_XY));
+        fprintf (stderr, "B   %s\n", G_internal_projection_name(PROJECTION_LL));
+        fprintf (stderr, "C   %s\n", G_internal_projection_name(PROJECTION_UTM));
+        fprintf (stderr, "D   %s\n", G_internal_projection_name(PROJECTION_OTHER));
         fprintf (stderr, "RETURN to cancel\n");
         fprintf (stderr, "\n");
         fprintf (stderr, "> ");
@@ -84,7 +84,7 @@ make_location (char *gisdbase, char *location_name)
 	   break;
 	default: continue;
 	}
-	name = G__projection_name(i);
+	name = G_internal_projection_name(i);
 	if (name == NULL)
 	    continue;
         fprintf (stderr, "\n");
@@ -97,7 +97,7 @@ make_location (char *gisdbase, char *location_name)
     while (window.proj == PROJECTION_UTM)
     {
         fprintf (stderr, " ("Please specify the %s zone for location <%s>\n",
-	    G__projection_name(window.proj), location_name);
+	    G_internal_projection_name(window.proj), location_name);
         fprintf (stderr, " ("or RETURN to cancel\n");
         fprintf (stderr, " ("\n");
         fprintf (stderr, " ("> ");
@@ -144,8 +144,8 @@ make_location (char *gisdbase, char *location_name)
 	*/
 
     mapset = "PERMANENT";
-    G__setenv ("MAPSET", mapset);
-    G__setenv ("LOCATION_NAME", location_name);
+    G_setenv_in_memory ("MAPSET", mapset);
+    G_setenv_in_memory ("LOCATION_NAME", location_name);
 
     sprintf (buf, "mkdir '%s'/'%s'", gisdbase, location_name);
     if(system(buf)) return 0;
@@ -163,8 +163,8 @@ make_location (char *gisdbase, char *location_name)
     window.zone = 0.;
     /* make a dummy default window for location */
     /* later after calling g.setrpj we will let user create a real default window */
-    G__put_window (&window, "", "DEFAULT_WIND");
-    G__put_window (&window, "", "WIND");
+    G_internal_put_window (&window, "", "DEFAULT_WIND");
+    G_internal_put_window (&window, "", "WIND");
     sprintf (buf, "echo '%s' >  '%s'/'%s'/'%s'/MYNAME", myname, gisdbase, location_name, mapset);
     system(buf);
     return 1;

@@ -80,7 +80,7 @@ next:
 		b++;
     }
 same:
-    for (n = 0; b = G__mapset_name (n); n++)
+    for (n = 0; b = G_mapset_name (n); n++)
     {
 	int i;
 	for (i = 0; i < nmapsets; i++)

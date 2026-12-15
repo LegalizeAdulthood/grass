@@ -54,9 +54,9 @@ rmedge (char *in_name, char *out_name)
 		return(-1) ;
 		}
  
-	G__make_mapset_element(DIG_DIR) ;
-	G__make_mapset_element(ATT_DIR) ;
-	G__make_mapset_element(CAT_DIR) ;
+	G_make_mapset_element(DIG_DIR) ;
+	G_make_mapset_element(ATT_DIR) ;
+	G_make_mapset_element(CAT_DIR) ;
 
                      /* Open output "dig" file */
 	if (Vect_open_new(&Out_Map, out_name) < 0)
@@ -65,12 +65,12 @@ rmedge (char *in_name, char *out_name)
 	   return (-1);
 	   }
 		  /* setup to copy "dig_att" file */
-	G__file_name(name, ATT_DIR, in_name, mapset) ;
+	G_file_name(name, ATT_DIR, in_name, mapset) ;
 	command1[0] = '\0';
         sprintf(command1,"cp %s %s/%s/dig_att/",name,G_location_path(),G_mapset());
         strcat(command1,out_name);
 		  /* and setup to copy "dig_cats" file */
-	G__file_name(name, CAT_DIR, in_name, mapset) ;
+	G_file_name(name, CAT_DIR, in_name, mapset) ;
 	command2[0] = '\0';
         if ((ret = access(name,0)) != -1)
            {            /* the category file exists, copy categ. file */

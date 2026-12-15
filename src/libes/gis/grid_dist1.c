@@ -1,5 +1,5 @@
 #include "gis.h"
-#include "pi.h"
+#include <gis/pi.h>
 
 /* I don't think the formula used here is correct */
 

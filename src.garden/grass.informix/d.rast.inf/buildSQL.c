@@ -42,7 +42,7 @@ char *buildSQL(key, col, table, input, output, joinargs )
         /* Execute SQL command                          */
 /*
         sprintf(buf,"isql %s %s > %s",
-                G__getenv("DATABASE"),sqlFile,tmpfile_out);
+                G_getenv_optional("DATABASE"),sqlFile,tmpfile_out);
         system(buf);
 */
 	return tmpfile_out;

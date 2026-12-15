@@ -29,9 +29,10 @@
  *
  */
 
+#include <gis/implementation.h>
 #include <cerrno>
 #include <cstring>
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "gis.h"
 #include "glocale.h"
 
@@ -55,7 +56,7 @@ void G_set_timestamp_range (
     ts->count = 2;
 }
 
-int G__read_timestamp (FILE *fd, struct TimeStamp *ts)
+int G_read_timestamp_stream (FILE *fd, struct TimeStamp *ts)
 {
     char buf[1024];
     char comment[2];
@@ -69,7 +70,7 @@ int G__read_timestamp (FILE *fd, struct TimeStamp *ts)
     return -2; /* nothing in the file */
 }
 
-int G__write_timestamp ( FILE *fd, struct TimeStamp *ts)
+int G_write_timestamp_stream ( FILE *fd, struct TimeStamp *ts)
 {
     char buf[1024];
 
@@ -297,7 +298,7 @@ static int read_timestamp(
         return -1;
     }
 
-    const int status = G__read_timestamp(fd, ts);
+    const int status = G_read_timestamp_stream(fd, ts);
     fclose(fd);
     if (status == 0)
         return 1;

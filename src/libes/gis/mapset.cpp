@@ -9,6 +9,7 @@
  *
  **********************************************************************/
 
+#include <gis/implementation.h>
 #include <string>
 #include <stdlib.h>
 #include "gis.h"
@@ -31,7 +32,7 @@ char *
 G_mapset(void)
 {
     static std::string mapset;
-    const char *current = G__mapset();
+    const char *current = G_internal_mapset();
     if (!current)
         G_fatal_error(_("MAPSET is not set"));
 
@@ -39,7 +40,7 @@ G_mapset(void)
         return mapset.data();
 
     mapset = current;
-    switch (G__mapset_permissions(mapset.data()))
+    switch (G_mapset_permissions(mapset.data()))
     {
     case 0:
     case 1:
@@ -56,7 +57,7 @@ G_mapset(void)
 }
 
 char *
-G__mapset(void)
+G_internal_mapset(void)
 {
-    return G__getenv("MAPSET");
+    return G_getenv_optional("MAPSET");
 }

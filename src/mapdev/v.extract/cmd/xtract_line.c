@@ -60,7 +60,7 @@ xtract_line (int num_index, int num_array[], char *in_name, char *out_name, int 
                 }
 
                      /* Open output "dig" and "dig_att" files */
-	G__make_mapset_element(DIG_DIR) ;
+	G_make_mapset_element(DIG_DIR) ;
                      /* Open output "dig" file */
 	if ( Vect_open_new(&Out_Map, out_name) < 0)
 	   {
@@ -68,8 +68,8 @@ xtract_line (int num_index, int num_array[], char *in_name, char *out_name, int 
 	   return (-1);
 	   }
 
-	G__make_mapset_element(ATT_DIR) ;
-	G__file_name(name, ATT_DIR, out_name, G_mapset()) ;
+	G_make_mapset_element(ATT_DIR) ;
+	G_file_name(name, ATT_DIR, out_name, G_mapset()) ;
 	if ( (outa = fopen (name, "w")) == NULL)
 	   {
 	   fprintf(stderr,"Can't create output attribute file <%s> \n", name) ;

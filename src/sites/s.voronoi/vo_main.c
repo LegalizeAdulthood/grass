@@ -155,12 +155,12 @@ main (int argc, char **argv)
   mapset = G_store (G_mapset ());
 
   /* check for existance of support directories  */
-  G__make_mapset_element (ATT_DIR);
-  G__make_mapset_element (DIG_CAT_DIR);
+  G_make_mapset_element (ATT_DIR);
+  G_make_mapset_element (DIG_CAT_DIR);
 
   /* get fullpath to file names -> it seems unnecessary to me */
-  /* G__file_name (att_file, ATT_DIR, parm.output->answer, mapset);
-     G__file_name (cat_file, DIG_CAT_DIR, parm.output->answer, mapset);
+  /* G_file_name (att_file, ATT_DIR, parm.output->answer, mapset);
+     G_file_name (cat_file, DIG_CAT_DIR, parm.output->answer, mapset);
      Map.att_file = att_file; */
 
   /* start opening files */

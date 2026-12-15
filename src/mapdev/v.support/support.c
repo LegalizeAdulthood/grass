@@ -316,7 +316,7 @@ ask_for_name (char *file_name, char *header, char *name, char *dir, char *file_d
 	if ( ! mapset)
 		exit(0) ;
 
-	G__file_name( file_name, dir, name, mapset) ;
+	G_file_name( file_name, dir, name, mapset) ;
 
 	return (0);
 }    /**  ask_for_name()  **/
@@ -329,8 +329,8 @@ run_support_vect (char *command, char *name, int ram)
 
 	snap=  G_yes(" Do you want to snap nodes to other nodes within a threshold ", 0)  ;
 
-	G__make_mapset_element(ATT) ;
-	G__make_mapset_element(PLUS) ;
+	G_make_mapset_element(ATT) ;
+	G_make_mapset_element(PLUS) ;
 
 /* OLD
 *  Usage:  build.vect  mapset  file_name snap=["yes", "no"] ram=["yes", "no"]

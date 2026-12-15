@@ -61,8 +61,8 @@ int main (int argc, char *argv[])
 
 
     /*  make sure dig directory is there  */
-	G__make_mapset_element( B_DIG) ;
-	G__make_mapset_element("dig_cats") ;
+	G_make_mapset_element( B_DIG) ;
+	G_make_mapset_element("dig_cats") ;
 
 /*  information we need to collect from user: origin point x and y (lower left),
 *   shift in x, shift in y,  number of rows, number of cols

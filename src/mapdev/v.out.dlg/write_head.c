@@ -104,7 +104,7 @@ line4 (struct Map_info *map, struct dig_head *d_head, FILE *fp)
 	    break;
     }
 
-    switch (G__projection_units (G_projection())) {
+    switch (G_internal_projection_units (G_projection())) {
 	case 0:
 	    units = OTH_CODE;
 	    break;

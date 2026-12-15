@@ -326,9 +326,9 @@
 #include <numeric>
 #include <vector>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
-#include "raster_metadata.h"
+#include <gis/raster_metadata.h>
 
 static void get_cond(const char *&format, std::string &label, DCELL value);
 static bool get_fmt(const char *&format, int &index, int &precision);
@@ -589,7 +589,7 @@ static CELL read_cats(const char *element, char *name, char *mapset,
     return 0;
 }
 
-CELL G__read_cats(char *element, char *name, char *mapset,
+CELL G_internal_read_cats(char *element, char *name, char *mapset,
                   struct Categories *cats, int full)
 {
     return read_cats(element, name, mapset, cats, full);
@@ -1259,7 +1259,7 @@ static int write_cats(const char *element, char *name, struct Categories *cats)
     if (filename.empty())
         return -1;
 
-    /* DEBUG fprintf(stderr,"G__write_cats(*element = '%s', name = '%s', cats = %p\n",element,name,cats); */
+    /* DEBUG fprintf(stderr,"G_internal_write_cats(*element = '%s', name = '%s', cats = %p\n",element,name,cats); */
     FILE *file = gis_create_mapset_file(element, filename.c_str());
     if (!file)
         return -1;
@@ -1267,7 +1267,7 @@ static int write_cats(const char *element, char *name, struct Categories *cats)
     /* If the map is integer or a vector map, sort labels. */
     const bool floating = std::strncmp(element, "dig", 3) != 0 &&
         gis_raster_map_type(filename.c_str(), mapset) != CELL_TYPE;
-    /* DEBUG fprintf(stderr,"G__write_cats(): fp_map = %d\n",floating); */
+    /* DEBUG fprintf(stderr,"G_internal_write_cats(): fp_map = %d\n",floating); */
     if (!floating)
         G_sort_cats(cats);
 
@@ -1302,11 +1302,11 @@ static int write_cats(const char *element, char *name, struct Categories *cats)
     }
     const bool written = !ferror(file);
     const int close_status = fclose(file);
-    /* DEBUG fprintf(stderr,"G__write_cats(): done\n"); */
+    /* DEBUG fprintf(stderr,"G_internal_write_cats(): done\n"); */
     return written && close_status == 0 ? 1 : -1;
 }
 
-int G__write_cats(char *element, char *name, struct Categories *cats)
+int G_internal_write_cats(char *element, char *name, struct Categories *cats)
 {
     return write_cats(element, name, cats);
 }

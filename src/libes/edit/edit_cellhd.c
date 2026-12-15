@@ -177,7 +177,7 @@ int E_edit_cellhd (struct Cell_head *cellhd , int type)
 	    cellhd->zone        = def_wind.zone ;
     }
 
-    prj = G__projection_name (cellhd->proj);
+    prj = G_internal_projection_name (cellhd->proj);
     if (!prj) prj = "** unknown **";
     sprintf (projection, "%d (%s)", cellhd->proj, prj) ;
 

@@ -130,7 +130,7 @@ char *argv[];
           }
        }
                      /* Open output "dig_cats" file*/
-    G__file_name(file_name, CAT_DIR, output, G_mapset()) ;
+    G_file_name(file_name, CAT_DIR, output, G_mapset()) ;
     if ( (catf = fopen (file_name, "w")) == NULL)
        {
        fprintf(stderr,"Can't create output dig_cats file <%s> \n", file_name) ;

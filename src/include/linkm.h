@@ -34,9 +34,6 @@ struct link_head *link_init(int size);
 void link_cleanup(struct link_head *head);
 /* new.cpp */
 struct link_head *link_new(struct link_head *head);
-/* next.cpp */
-VOID_T *link__get_next(VOID_T *list);
-void link__set_next(VOID_T *list, VOID_T *next);
 /* oom.cpp */
 int link_out_of_memory(void);
 

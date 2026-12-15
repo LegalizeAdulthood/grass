@@ -1,6 +1,6 @@
 #include <math.h>
 #include "gis.h"
-#include "pi.h"
+#include <gis/pi.h>
 
 /* WARNING: this code is preliminary and may be changed,
  * including calling sequences to any of the functions

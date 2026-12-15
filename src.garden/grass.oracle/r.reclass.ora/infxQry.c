@@ -26,7 +26,7 @@ infxQry(selectFile,raster,rastout,label)
            }
 
         sprintf(buf,"sqlplus -s %s @%s | awk '{ if (NF == 1) { print $1 } else { print $0 } }' > %s",
-		G__getenv("DATABASE"),selectFile,tmpfile_out);
+		G_getenv_optional("DATABASE"),selectFile,tmpfile_out);
         system(buf);
 	
 	if((fpin = fopen(tmpfile_out,"r")) == NULL) {

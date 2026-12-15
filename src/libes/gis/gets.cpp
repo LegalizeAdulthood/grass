@@ -1,5 +1,5 @@
 #include "gis.h"
-#include "gis_terminal.h"
+#include <gis/gis_terminal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

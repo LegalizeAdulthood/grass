@@ -12,7 +12,7 @@
 #include <filesystem>
 #include <string>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
 
 int G_put_cell_title (char *name, char *title)

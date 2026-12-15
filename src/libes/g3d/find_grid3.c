@@ -28,7 +28,7 @@ G_find_grid3 (cell, mset)
     if (cell == NULL || *cell == 0)
         return 0;
 
-    if(G__name_is_fully_qualified (cell, name, mapset))
+    if(G_name_is_fully_qualified (cell, name, mapset))
         sprintf (element, "grid3/%s", name);
     else
         sprintf (element, "grid3/%s", cell);

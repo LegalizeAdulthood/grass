@@ -273,7 +273,7 @@ R_open_driver(void)
 
     name = getenv("MONITOR_OVERRIDE");
     if (!name)
-	name = G__getenv("MONITOR");
+	name = G_getenv_optional("MONITOR");
 
     if (!name)
     {
@@ -618,7 +618,7 @@ lockfile(char *file)
     mkdir (lock_dir,01777);
 
 /* get machine name, if it has one */
-    hostname = G__machine_name();
+    hostname = G_machine_name();
     if (hostname)
     {
         for(name=hostname; *name!='\0'; name++) /* use only first part */

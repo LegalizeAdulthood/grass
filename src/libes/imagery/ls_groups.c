@@ -24,7 +24,7 @@ int I_list_groups (int full)
 	tempfile = G_tempfile();
 
     element = "group";
-    G__make_mapset_element (element);
+    G_make_mapset_element (element);
 
     temp = fopen (tempfile, "w");
     if (temp == NULL)
@@ -34,7 +34,7 @@ int I_list_groups (int full)
 
     any = 0;
     strcpy (buf, "cd ");
-    G__file_name (buf+strlen(buf), element, "", G_mapset());
+    G_file_name (buf+strlen(buf), element, "", G_mapset());
     strcat (buf, ";ls");
     if (!full) strcat (buf, " -C");
     if(ls = popen (buf, "r"))
@@ -89,7 +89,7 @@ int I_list_subgroups (char *group,int full)
 	tempfile = G_tempfile();
 
     sprintf (element, "group/%s/subgroup", group);
-    G__make_mapset_element (element);
+    G_make_mapset_element (element);
 
     temp = fopen (tempfile, "w");
     if (temp == NULL)
@@ -99,7 +99,7 @@ int I_list_subgroups (char *group,int full)
 
     any = 0;
     strcpy (buf, "cd ");
-    G__file_name (buf+strlen(buf), element, "", G_mapset());
+    G_file_name (buf+strlen(buf), element, "", G_mapset());
     strcat (buf, ";ls");
     if (!full) strcat (buf, " -C");
     if(ls = popen (buf, "r"))

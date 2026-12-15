@@ -81,10 +81,10 @@ int zoom()
 		G_fatal_error ("No graphics device selected");
 
 /* Draw cell map */
-	/* G__get_window called here because we need to read the current window
+	/* G_internal_get_window called here because we need to read the current window
 	 * which may have changed.  G_get_window reads the window only once.
 	 */
-	G__get_window (&wind,"","WIND",G_mapset()) ;
+	G_internal_get_window (&wind,"","WIND",G_mapset()) ;
 	G_set_window(&wind) ;
 	Dchoose(MAP.name) ;
 	Derase("black") ;

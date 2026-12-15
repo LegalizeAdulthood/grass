@@ -29,7 +29,7 @@ int runPg(SQL_stmt, print_out)
 	vert = 1;
     fprintf(stderr, "\n\nExecuting\n%s\n---------------------\n", sqlcmd);
 
-    pghost = G__getenv("PG_HOST");
+    pghost = G_getenv_optional("PG_HOST");
     pg_conn = PQsetdb(pghost, NULL, NULL, NULL, G_getenv("PG_DBASE"));
 
     if (PQstatus(pg_conn) == CONNECTION_BAD) {

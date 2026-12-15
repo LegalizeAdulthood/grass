@@ -65,8 +65,8 @@ int reclass (char *in_name, char *out_name, dbCatValI *new, int ncat, unsigned i
 	}
 
 	/* create dig directory, if not existing */
-	G__make_mapset_element("dig") ;
-	G__make_mapset_element("dig_att") ;
+	G_make_mapset_element("dig") ;
+	G_make_mapset_element("dig_att") ;
 
 	/* Open output "dig" file */
 	if ( Vect_open_new(&Out_Map, out_name) < 0)
@@ -76,7 +76,7 @@ int reclass (char *in_name, char *out_name, dbCatValI *new, int ncat, unsigned i
 	}
 
 	/* Open output "dig_att" file */
-	G__file_name(name, ATT_DIR, out_name, G_mapset()) ;
+	G_file_name(name, ATT_DIR, out_name, G_mapset()) ;
 	if ( (outa = fopen (name, "w")) == NULL)
 	{
 		fprintf(stderr,"Can't create output attribute file <%s> \n", name) ;

@@ -58,7 +58,7 @@ main (int argc, char *argv[])
 
 /*  get current digitizer from .gisrc  */
 
-	if ( (env_digitizer = G__getenv("DIGITIZER")) == NULL)
+	if ( (env_digitizer = G_getenv_optional("DIGITIZER")) == NULL)
 		env_digitizer = NULL_STRING ;
 
 /*  let them select another digitizer if they wish  */

@@ -76,17 +76,18 @@
  *
  **********************************************************************/
 
+#include <gis/implementation.h>
 #include <limits>
 #include <string.h>
 #include <sys/types.h>
 
-#include "gis_fd.h"
+#include <gis/gis_fd.h>
 /* The former system RPC headers needed rpc/types.h on SGI. */
 
 #include "config.h"
 #include "glocale.h"
 
-#include "raster_state.h"
+#include <gis/raster_state.h>
 
 /*--------------------------------------------------------------------------*/
 
@@ -100,7 +101,7 @@ static int embed_nulls(int, void *, int, RASTER_MAP_TYPE, int, int);
 
 static int compute_window_row(int fd, int row, int *cellRow)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     double f;
     int r;
 
@@ -131,7 +132,7 @@ static int compute_window_row(int fd, int row, int *cellRow)
 
 static void do_reclass_int(int fd, void *cell, int null_is_zero)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     CELL *c = static_cast<CELL *>(cell);
     CELL *reclass_table = fcb->reclass.table;
     CELL min = fcb->reclass.min;
@@ -167,7 +168,7 @@ static void do_reclass_int(int fd, void *cell, int null_is_zero)
 
 static int read_data_fp_compressed(int fd, int row, unsigned char *data_buf, int *nbytes)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     std::int64_t t1 = fcb->row_ptr[row];
     std::int64_t t2 = fcb->row_ptr[row + 1];
     if (t1 < 0 || t2 <= t1 || t2 - t1 > std::numeric_limits<int>::max())
@@ -217,13 +218,13 @@ static bool rle_decompress(
 
 static int read_data_compressed(int fd, int row, unsigned char *data_buf, int *nbytes)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     std::int64_t t1 = fcb->row_ptr[row];
     std::int64_t t2 = fcb->row_ptr[row + 1];
-    if (t1 < 0 || t2 <= t1 || t2 - t1 > G__.compressed_buf_size)
+    if (t1 < 0 || t2 <= t1 || t2 - t1 > gis_raster_state.compressed_buf_size)
         return -1;
     int readamount = static_cast<int>(t2 - t1);
-    unsigned char *cmp = G__.compressed_buf;
+    unsigned char *cmp = gis_raster_state.compressed_buf;
     int n;
 
     if (gis_fd_seek(fd, t1, 0) < 0)
@@ -263,7 +264,7 @@ static int read_data_compressed(int fd, int row, unsigned char *data_buf, int *n
 
 static int read_data_uncompressed(int fd, int row, unsigned char *data_buf, int *nbytes)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     int bufsize = fcb->cellhd.cols * fcb->nbytes;
 
     *nbytes = fcb->nbytes;
@@ -283,7 +284,7 @@ static int read_data_uncompressed(int fd, int row, unsigned char *data_buf, int 
 
 static int read_data(int fd, int row, unsigned char *data_buf, int *nbytes)
 {
-  struct fileinfo *fcb = &G__.fileinfo[fd];
+  struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
 
   if (!fcb->cellhd.compressed)
     return read_data_uncompressed(fd, row, data_buf, nbytes);
@@ -356,7 +357,7 @@ static void cell_values_float(
     int fd, unsigned char *data, COLUMN_MAPPING *cmap, int nbytes,
     void *cell, int n)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     FCELL *c = static_cast<FCELL *>(cell);
     COLUMN_MAPPING cmapold = 0;
     RasterStream * xdrs = &fcb->xdrstream;
@@ -403,7 +404,7 @@ static void cell_values_double(
     int fd, unsigned char *data, COLUMN_MAPPING *cmap, int nbytes,
     void *cell, int n)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     DCELL *c = static_cast<DCELL *>(cell);
     COLUMN_MAPPING cmapold = 0;
     RasterStream * xdrs = &fcb->xdrstream;
@@ -450,11 +451,11 @@ static void cell_values_double(
 
 /* transfer_to_cell_XY takes bytes from fcb->data, converts these bytes with
    the appropriate procedure (e.g. XDR or byte reordering) into type X 
-   values which are put into array G__.work_buf.  
-   finally the values in G__.work_buf are converted into 
+   values which are put into array gis_raster_state.work_buf.
+   finally the values in gis_raster_state.work_buf are converted into
    type Y and put into 'cell'.
    if type X == type Y the intermediate step of storing the values in 
-   G__.work_buf might be ommited. check the appropriate function for XY to
+   gis_raster_state.work_buf might be ommited. check the appropriate function for XY to
    determine the procedure of conversion. 
 */
 
@@ -467,7 +468,7 @@ static void transfer_to_cell_XX(int fd, void *cell)
 	cell_values_float,
 	cell_values_double
     };
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
 
     (cell_values_type[fcb->map_type])(
 	fd, fcb->data, fcb->col_map, fcb->cur_nbytes, cell, grass_window.cols);
@@ -477,28 +478,28 @@ static void transfer_to_cell_XX(int fd, void *cell)
 
 static void transfer_to_cell_fi(int fd, void *cell)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     int i;
 
-    transfer_to_cell_XX(fd, G__.work_buf);
+    transfer_to_cell_XX(fd, gis_raster_state.work_buf);
 
     for (i = 0; i < grass_window.cols; i++)
 	((CELL *) cell)[i] = (fcb->col_map[i] == 0)
 	    ? 0
-	    : G_quant_get_cell_value(&fcb->quant, ((FCELL *) G__.work_buf)[i]);
+	    : G_quant_get_cell_value(&fcb->quant, ((FCELL *) gis_raster_state.work_buf)[i]);
 }
 
 static void transfer_to_cell_di(int fd, void *cell)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     int i;
 
-    transfer_to_cell_XX(fd, G__.work_buf);
+    transfer_to_cell_XX(fd, gis_raster_state.work_buf);
 
     for (i = 0; i < grass_window.cols; i++)
 	((CELL *) cell)[i] = (fcb->col_map[i] == 0)
 	    ? 0
-	    : G_quant_get_cell_value(&fcb->quant, ((DCELL *) G__.work_buf)[i]);
+	    : G_quant_get_cell_value(&fcb->quant, ((DCELL *) gis_raster_state.work_buf)[i]);
 }
 
 /*--------------------------------------------------------------------------*/
@@ -507,20 +508,20 @@ static void transfer_to_cell_if(int fd, void *cell)
 {
     int i;
 
-    transfer_to_cell_XX(fd, G__.work_buf);
+    transfer_to_cell_XX(fd, gis_raster_state.work_buf);
 
     for (i = 0; i < grass_window.cols; i++)
-	((FCELL *) cell)[i] = ((CELL *) G__.work_buf)[i];
+	((FCELL *) cell)[i] = ((CELL *) gis_raster_state.work_buf)[i];
 }
 
 static void transfer_to_cell_df(int fd, void *cell)
 {
     int i;
 
-    transfer_to_cell_XX(fd, G__.work_buf);
+    transfer_to_cell_XX(fd, gis_raster_state.work_buf);
 
     for (i = 0; i < grass_window.cols; i++)
-	((FCELL *) cell)[i] = ((DCELL *) G__.work_buf)[i];
+	((FCELL *) cell)[i] = ((DCELL *) gis_raster_state.work_buf)[i];
 }
 
 /*--------------------------------------------------------------------------*/
@@ -529,20 +530,20 @@ static void transfer_to_cell_id(int fd, void *cell)
 {
     int i;
 
-    transfer_to_cell_XX(fd, G__.work_buf);
+    transfer_to_cell_XX(fd, gis_raster_state.work_buf);
 
     for (i = 0; i < grass_window.cols; i++)
-	((DCELL *) cell)[i] = ((CELL *) G__.work_buf)[i];
+	((DCELL *) cell)[i] = ((CELL *) gis_raster_state.work_buf)[i];
 }
 
 static void transfer_to_cell_fd(int fd, void *cell)
 {
     int i;
 
-    transfer_to_cell_XX(fd, G__.work_buf);
+    transfer_to_cell_XX(fd, gis_raster_state.work_buf);
 
     for (i = 0; i < grass_window.cols; i++)
-	((DCELL *) cell)[i] = ((FCELL *) G__.work_buf)[i];
+	((DCELL *) cell)[i] = ((FCELL *) gis_raster_state.work_buf)[i];
 }
 
 /*--------------------------------------------------------------------------*/
@@ -555,7 +556,7 @@ static int get_map_row_nomask(int fd, void *rast, int row, RASTER_MAP_TYPE data_
 	{{transfer_to_cell_XX, transfer_to_cell_if, transfer_to_cell_id},
 	 {transfer_to_cell_fi, transfer_to_cell_XX, transfer_to_cell_fd},
 	 {transfer_to_cell_di, transfer_to_cell_df, transfer_to_cell_XX}};
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     int r;
     int rowStatus;
 
@@ -619,7 +620,7 @@ static int get_map_row(
     int fd, void *rast, int row, RASTER_MAP_TYPE data_type,
     int null_is_zero, int with_mask)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     int size = G_raster_size(data_type);
     void *buf;
     int type;
@@ -628,7 +629,7 @@ static int get_map_row(
 
     if (fcb->reclass_flag && data_type != CELL_TYPE)
     {
-	buf = G__.temp_buf;
+	buf = gis_raster_state.temp_buf;
 	type = CELL_TYPE;
     }
     else
@@ -654,7 +655,7 @@ static int get_map_row(
 
     for (i = 0; i < grass_window.cols; i++)
     {
-	G_set_raster_value_c(rast, G__.temp_buf[i], data_type);
+	G_set_raster_value_c(rast, gis_raster_state.temp_buf[i], data_type);
 	rast = G_incr_void_ptr(rast, size);
     }
 
@@ -868,7 +869,7 @@ int G_get_d_raster_row(int fd, DCELL *buf, int row)
 
 static int open_null_read(int fd)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     char *name, *mapset, *dummy;
     int null_fd;
     char dir_name[200];
@@ -922,14 +923,14 @@ static int read_null_bits(
 
     if (compute_window_row(fd, row, &R) <= 0) 
     {
-	G__init_null_bits(flags, cols);
+	G_init_null_bits(flags, cols);
 	return 1;
     }
 
     if (null_fd < 0)
 	return -1;
 
-    size = G__null_bitstream_size(cols);
+    size = G_null_bitstream_size(cols);
     offset = (std::int64_t) size * R;
 
     if (gis_fd_seek(null_fd, offset, 0) < 0)
@@ -948,7 +949,7 @@ static int read_null_bits(
 
 static void get_null_value_row_nomask(int fd, char *flags, int row)
 { 
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     int i, j, null_fd;
 
     if (row > grass_window.rows || row < 0)
@@ -981,12 +982,12 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 		{
 		    /*
 		      If can't read null row, assume  that all map 0's are nulls 
-		      use allocated G__.mask_buf to read map row */
-		    get_map_row_nomask(fd, (void *) G__.mask_buf, i+fcb->min_null_row, 
+		      use allocated gis_raster_state.mask_buf to read map row */
+		    get_map_row_nomask(fd, (void *) gis_raster_state.mask_buf, i+fcb->min_null_row,
 				       CELL_TYPE);
 		    for (j = 0; j < grass_window.cols; j++)
 		    {
-			if (G__.mask_buf[j] == 0)
+			if (gis_raster_state.mask_buf[j] == 0)
 			    flags[j] = 1;
 			else
 			    flags[j] = 0;
@@ -1009,7 +1010,7 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 		    if (!fcb->col_map[j])
 			flags[j] = 1;
 		    else
-			flags[j] = G__check_null_bit(fcb->null_work_buf,
+			flags[j] = G_check_null_bit(fcb->null_work_buf,
 						     fcb->col_map[j]-1, fcb->cellhd.cols);
 		}
 	    }
@@ -1017,10 +1018,10 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 	 
 	    /*bf-We should take of the size - or we get 
 	      zeros running on their own after flags convertions -A.Sh.*/
-	    const int size = G__null_bitstream_size(grass_window.cols) + 1;
+	    const int size = G_null_bitstream_size(grass_window.cols) + 1;
 	    fcb->NULL_ROWS[i] = static_cast<unsigned char *>(G_realloc(fcb->NULL_ROWS[i], size));
 		
-	    G__convert_01_flags(flags, fcb->NULL_ROWS[i], grass_window.cols);
+	    G_convert_01_flags(flags, fcb->NULL_ROWS[i], grass_window.cols);
 
 	}  /* for loop */
 
@@ -1030,7 +1031,7 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 
     /* copy null file data translated by column mapping to user null row */
     /* the user requested flags row is of size grass_window.cols */
-    G__convert_flags_01(flags, fcb->NULL_ROWS[row - fcb->min_null_row], grass_window.cols);
+    G_convert_flags_01(flags, fcb->NULL_ROWS[row - fcb->min_null_row], grass_window.cols);
 }
 
 /*--------------------------------------------------------------------------*/
@@ -1041,17 +1042,17 @@ static void embed_mask(char *flags, int row)
 {
     int i;
 
-    if (G__.auto_mask <= 0)
+    if (gis_raster_state.auto_mask <= 0)
 	return;
 
-    if (get_map_row_nomask(G__.mask_fd, G__.mask_buf, row, CELL_TYPE) < 0)
+    if (get_map_row_nomask(gis_raster_state.mask_fd, gis_raster_state.mask_buf, row, CELL_TYPE) < 0)
 	return;
 
-    if (G__.fileinfo[G__.mask_fd].reclass_flag) 
-	do_reclass_int(G__.mask_fd, G__.mask_buf, 1);
+    if (gis_raster_state.fileinfo[gis_raster_state.mask_fd].reclass_flag)
+	do_reclass_int(gis_raster_state.mask_fd, gis_raster_state.mask_buf, 1);
 
     for (i = 0; i < grass_window.cols; i++)
-	if (G__.mask_buf[i] == 0)
+	if (gis_raster_state.mask_buf[i] == 0)
 	    flags[i] = 1;
 }
 
@@ -1067,26 +1068,26 @@ static int embed_nulls(
     int fd, void *buf, int row, RASTER_MAP_TYPE map_type,
     int null_is_zero, int with_mask)
 {
-    struct fileinfo *fcb = &G__.fileinfo[fd];
+    struct fileinfo *fcb = &gis_raster_state.fileinfo[fd];
     int i;
 
     /* this is because without null file the nulls can be only due to 0's
        in data row or mask */
     if (null_is_zero && !fcb->null_file_exists
-	&& (G__.auto_mask<=0 || !with_mask))
+	&& (gis_raster_state.auto_mask<=0 || !with_mask))
 	return 1;
 
-    get_null_value_row(fd, G__.null_buf, row, with_mask);
+    get_null_value_row(fd, gis_raster_state.null_buf, row, with_mask);
 
     for (i = 0; i < grass_window.cols; i++)
     {
 	/* also check for nulls which might be already embedded by quant
 	   rules in case of fp map. */
-	if (G__.null_buf[i] || G_is_null_value(buf, map_type))
+	if (gis_raster_state.null_buf[i] || G_is_null_value(buf, map_type))
 	{
-	    /* G__set_[f/d]_null_value() sets it to 0 is the embedded mode
+	    /* G_set_[f/d]_null_value() sets it to 0 is the embedded mode
 	       is not set and calls G_set_[f/d]_null_value() otherwise */
-	    G__set_null_value(buf, 1, null_is_zero, map_type);
+	    G_internal_set_null_value(buf, 1, null_is_zero, map_type);
 	}
 	buf = G_incr_void_ptr(buf, G_raster_size(map_type));
     }

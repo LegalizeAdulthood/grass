@@ -1,4 +1,4 @@
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 /***********************************************************************
  * GRASS 5.0 gis library
  * get_datum.c, get datum parameters from location database

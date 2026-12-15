@@ -48,7 +48,7 @@ main (int argc, char *argv[])
     }
 
   sprintf (path, "dig_misc/%s/sdts_meta", map_opt->answer);
-  G__make_mapset_element (path);
+  G_make_mapset_element (path);
 
   if (valid_meta (meta_opt->answer))
     {

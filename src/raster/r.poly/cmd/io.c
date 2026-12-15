@@ -650,11 +650,11 @@ int open_file(char *cell, char *digit)
     G_get_window(&cell_head);
     strcpy(dig_name, digit);
 
-    G__file_name(lab_name, "dig_att", digit, G_mapset());
+    G_file_name(lab_name, "dig_att", digit, G_mapset());
 
-    G__make_mapset_element("dig_att");
-    G__make_mapset_element("dig");
-    G__make_mapset_element("cats_dig");
+    G_make_mapset_element("dig_att");
+    G_make_mapset_element("dig");
+    G_make_mapset_element("cats_dig");
 
     if (which_outputs & BINARY)
 	Vect_open_new(&Map, digit);

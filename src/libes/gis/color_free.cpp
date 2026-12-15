@@ -1,3 +1,4 @@
+#include <gis/implementation.h>
 #include <stdlib.h>
 #include "gis.h"
 
@@ -17,18 +18,18 @@
 int G_free_colors (
     struct Colors *colors)
 {
-    G__color_reset (colors);
+    G_color_reset (colors);
     G_init_colors (colors);
 
     return 0;
 }
 
 /*******************************************
- * G__color* routines only to be used by other routines in this
+ * G_color_info* routines only to be used by other routines in this
  * library
  *******************************************/
 
-int G__color_free_rules (
+int G_color_free_rules (
     struct _Color_Info_ *cp)
 {
     struct _Color_Rule_ *rule, *next;
@@ -44,7 +45,7 @@ int G__color_free_rules (
     return 0;
 }
 
-int G__color_free_lookup (
+int G_color_free_lookup (
     struct _Color_Info_ *cp)
 {
     if (cp->lookup.active)
@@ -59,7 +60,7 @@ int G__color_free_lookup (
     return 0;
 }
 
-int G__color_free_fp_lookup ( struct _Color_Info_ *cp)
+int G_color_free_fp_lookup ( struct _Color_Info_ *cp)
 {
     if (cp->fp_lookup.active)
     {
@@ -71,15 +72,15 @@ int G__color_free_fp_lookup ( struct _Color_Info_ *cp)
     return 0;
 }
 
-int G__color_reset (
+int G_color_reset (
     struct Colors *colors)
 {
-    G__color_free_lookup(&colors->fixed);
-    G__color_free_lookup(&colors->modular);
-    G__color_free_fp_lookup(&colors->fixed);
-    G__color_free_fp_lookup(&colors->modular);
-    G__color_free_rules(&colors->fixed);
-    G__color_free_rules(&colors->modular);
+    G_color_free_lookup(&colors->fixed);
+    G_color_free_lookup(&colors->modular);
+    G_color_free_fp_lookup(&colors->fixed);
+    G_color_free_fp_lookup(&colors->modular);
+    G_color_free_rules(&colors->fixed);
+    G_color_free_rules(&colors->modular);
     colors->version = 0;
 	/* this routine should NOT init the colors */
 

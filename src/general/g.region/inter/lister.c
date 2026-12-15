@@ -15,7 +15,7 @@ int lister (char *name, char *mapset, char *text)
 	return 0;
     }
 
-    if(err = G__get_window (&window, window_dir, name, mapset))
+    if(err = G_internal_get_window (&window, window_dir, name, mapset))
     {
 	strcpy (text, "** error reading region **");
 	return 1;

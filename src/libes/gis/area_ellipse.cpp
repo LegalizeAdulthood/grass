@@ -1,5 +1,5 @@
 #include <math.h>
-#include "pi.h"
+#include <gis/pi.h>
 #include "gis.h"
 
 static double E;

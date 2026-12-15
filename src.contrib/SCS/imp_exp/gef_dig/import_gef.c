@@ -85,18 +85,18 @@ main (argc, argv)
 	        if ( ! mapset)
 		        exit(0) ;
                 strcpy(dig_name,name);
-                G__file_name (file2, A_DIG, name, mapset);
+                G_file_name (file2, A_DIG, name, mapset);
 
 					/* Make Master Category dir
 							if not existing */
- 	        G__make_mapset_element("SUBJ") ;
- 	        G__make_mapset_element("dig_cats") ;
+	        G_make_mapset_element("SUBJ") ;
+	        G_make_mapset_element("dig_cats") ;
 
 	        catset = G_ask_any( " SUBJECT MATTER",
                                            name, "SUBJ", "subject", 0) ;
 	        if ( ! catset)
 		        exit(0) ;
-	        G__file_name( cat_name, SUBJ, name, catset) ;
+	        G_file_name( cat_name, SUBJ, name, catset) ;
 
 			 /* make sure command is empty */
                 command[0] = '\0';
@@ -138,7 +138,7 @@ ask_for_name( file_name, header, name, dir, file_desc)
 	if ( ! mapset )
 		exit(0) ;
 
-	G__file_name( file_name, dir, name, mapset) ;
+	G_file_name( file_name, dir, name, mapset) ;
 
         if (strcmp(header," ATTRIBUTE FILENAME ") ) return(0);
 	/* ask user if map is in same units as mapset */
@@ -198,7 +198,7 @@ run_imp_gef( command, name, ascii_gef, ascii_dig, catag_file, fmt)
         int   fmt;
 {
 
-	G__make_mapset_element(A_DIG) ;
+	G_make_mapset_element(A_DIG) ;
 
 /*  execute the SCS imp_gef program  */
         if (fmt)       /* new format */
@@ -223,8 +223,8 @@ run_a_b_vect( command, name, ascii_vector, binary_vector)
 	char	*command, *name, *ascii_vector, *binary_vector ;
 {
 
-	G__file_name( binary_vector, B_DIG, name, current_mapset) ;
-	G__make_mapset_element(B_DIG) ;
+	G_file_name( binary_vector, B_DIG, name, current_mapset) ;
+	G_make_mapset_element(B_DIG) ;
 
 
 /*  execute the program  */
@@ -247,8 +247,8 @@ run_build_vect( command, name, snap, ram)
 	int	snap,  ram ;
 {
 
-	G__make_mapset_element(ATT) ;
-	G__make_mapset_element(PLUS) ;
+	G_make_mapset_element(ATT) ;
+	G_make_mapset_element(PLUS) ;
 
 /*
 *  Usage:  build.vect  mapset  file_name snap=["yes", "no"] ram=["yes", "no"]

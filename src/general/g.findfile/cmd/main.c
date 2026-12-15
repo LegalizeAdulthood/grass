@@ -55,7 +55,7 @@ int main( int   argc, char *argv[])
 		fprintf (stdout,"name='%s'\n",name);
 		fprintf (stdout,"mapset='%s'\n",mapset);
 		fprintf (stdout,"fullname='%s'\n",G_fully_qualified_name(name,mapset));
-		G__file_name (file, opt1->answer, name, mapset);
+		G_file_name (file, opt1->answer, name, mapset);
 		fprintf (stdout,"file='%s'\n",file);
 	}
 	else

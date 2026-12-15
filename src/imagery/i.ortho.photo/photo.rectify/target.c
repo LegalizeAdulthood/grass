@@ -22,11 +22,11 @@ int get_target (char *name)
 	goto error;
     }
     select_target_env();
-    G__setenv ("LOCATION_NAME", location);
-    stat = G__mapset_permissions(mapset);
+    G_setenv_in_memory ("LOCATION_NAME", location);
+    stat = G_mapset_permissions(mapset);
     if (stat > 0)
     {
-	G__setenv ("MAPSET", mapset);
+	G_setenv_in_memory ("MAPSET", mapset);
 	G_get_window (&target_window);
 	select_current_env();
 	return 1;

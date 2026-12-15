@@ -64,7 +64,7 @@ line1 (ghead, fp)
             proj = PROJECTION_LL;
 	    break;
 	default:                 /* get input projection parameters */
-            G__file_name (ipath, "", PROJECTION_FILE, G_mapset());
+            G_file_name (ipath, "", PROJECTION_FILE, G_mapset());
             in_proj_keys = G_read_key_value_file(ipath,&in_stat);
             if (in_stat != 0)
                {

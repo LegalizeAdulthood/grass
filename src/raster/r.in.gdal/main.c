@@ -509,7 +509,7 @@ int main (int argc, char *argv[])
                                    / def_wind.ew_res);
         def_wind.east = def_wind.west + def_wind.cols * def_wind.ew_res;
         
-        G__put_window( &def_wind, "../PERMANENT", "DEFAULT_WIND" );
+        G_internal_put_window( &def_wind, "../PERMANENT", "DEFAULT_WIND" );
     } 
 
     exit (0);
@@ -545,11 +545,11 @@ static void SetupReprojector( const char *pszSrcWKT, const char *pszDstLoc,
 /* -------------------------------------------------------------------- */
 
     /* Change to user defined target location for GCPs transformation */
-    G__create_alt_env();
-    G__setenv("LOCATION_NAME", (char *) pszDstLoc);
+    G_create_alt_env();
+    G_setenv_in_memory("LOCATION_NAME", (char *) pszDstLoc);
     sprintf(target_mapset, "PERMANENT"); /* to find PROJ_INFO */
 
-    permissions = G__mapset_permissions(target_mapset);
+    permissions = G_mapset_permissions(target_mapset);
     if (permissions >= 0) {
 
         /* Get projection info from target location */
@@ -571,7 +571,7 @@ static void SetupReprojector( const char *pszSrcWKT, const char *pszDstLoc,
     } /* permission check */
                 
     /* And switch back to original location */
-    G__switch_env();
+    G_switch_env();
 }
 
 

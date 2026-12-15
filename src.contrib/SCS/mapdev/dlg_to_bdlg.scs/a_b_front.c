@@ -20,7 +20,7 @@ main(argc,argv)
 	if ( ! mapset)
 		exit(0) ;
 
-	G__file_name( old_file, "dlg", name, mapset) ;
+	G_file_name( old_file, "dlg", name, mapset) ;
 
 	mapset = G_ask_new( " FILENAME TO STORE BINARY DLG",
 		name, "bdlg", "binary dlg") ;
@@ -28,8 +28,8 @@ main(argc,argv)
 	if ( ! mapset)
 		exit(0) ;
 
-	G__make_mapset_element("bdlg") ;
-	G__file_name( new_file, "bdlg", name, mapset) ;
+	G_make_mapset_element("bdlg") ;
+	G_file_name( new_file, "bdlg", name, mapset) ;
 
 	sprintf( name, "%s/etc/a.b.dlg  %s  %s  ", G_gisbase(),
 		old_file, new_file) ;

@@ -7,16 +7,17 @@
  *  for details.
  **********************************************************************/
 
+#include <gis/implementation.h>
 #include <chrono>
 #include <cstdlib>
 #include <thread>
-#include "gis_fd.h"
+#include <gis/gis_fd.h>
 #include "gis.h"
-#include "gis_paths.h"
-#include "raster_state.h"
+#include <gis/gis_paths.h>
+#include <gis/raster_state.h>
 #include "glocale.h"
 
-struct G__ G__ ;
+struct gis_raster_state gis_raster_state ;
 static int initialized = 0;
 static void gisinit();
 
@@ -46,7 +47,7 @@ int G_gisinit(char *program)
     /* Make sure location and mapset are set. */
     gis_location_path();
     char *mapset = G_mapset();
-    switch (G__mapset_permissions(mapset))
+    switch (G_mapset_permissions(mapset))
     {
     case 1:
         break;
@@ -68,7 +69,7 @@ int G_no_gisinit(void)
     return 0;
 }
 
-int G__check_gisinit(void)
+int G_check_gisinit(void)
 {
     if (initialized)
         return 1;
@@ -84,23 +85,23 @@ static void gisinit()
 
     /* Mark the window unset and start with no histograms. */
     grass_window_set = 0;
-    G__ = {};
+    gis_raster_state = {};
 
     /* Mark all cell files closed. All shared raster buffers start empty. */
-    for (struct fileinfo &file : G__.fileinfo)
+    for (struct fileinfo &file : gis_raster_state.fileinfo)
         file.open_mode = -1;
 
     /* The mask buffer is always allocated, even before the window is read. */
-    G__reallocate_mask_buf();
+    G_reserve_mask_buffer();
 
     /* Default to writing floating-point maps in single precision. */
-    G__.fp_type = FCELL_TYPE;
-    G__.fp_nbytes = XDR_FLOAT_NBYTES;
+    gis_raster_state.fp_type = FCELL_TYPE;
+    gis_raster_state.fp_nbytes = XDR_FLOAT_NBYTES;
 
     /* Set masking state to unknown and initialize the embedded NULL values. */
-    G__.mask_fd = -1;
-    G__.auto_mask = -1;
-    G__init_null_patterns();
+    gis_raster_state.mask_fd = -1;
+    gis_raster_state.auto_mask = -1;
+    G_init_null_patterns();
 
 #ifdef HAVE_IO_H
     _umask(022);

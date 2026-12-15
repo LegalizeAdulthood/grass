@@ -147,7 +147,7 @@
  * **********************************************************************
  *
  *  struct Quant_table *
- *  G__quant_get_rule_for_d_raster_val (q, val)
+ *  G_quant_get_rule_for_d_raster_val (q, val)
  *
  *       struct Quant *q;
  *       DCELL val;
@@ -282,6 +282,7 @@
 
 /*--------------------------------------------------------------------------*/
 
+#include <gis/implementation.h>
 #include <algorithm>
 #include <cstdlib>
 #include "gis.h"
@@ -335,7 +336,7 @@ void G_quant_free (struct Quant *q)
 
 /*--------------------------------------------------------------------------*/
 
-int G__quant_organize_fp_lookup (struct Quant *q)
+int G_internal_quant_organize_fp_lookup (struct Quant *q)
 {
   int i;
   DCELL val;
@@ -381,7 +382,7 @@ int G__quant_organize_fp_lookup (struct Quant *q)
        fprintf (stderr, "%lf %lf ", q->fp_lookup.vals[i], q->fp_lookup.vals[i+1]);
        */
        val = (q->fp_lookup.vals[i] + q->fp_lookup.vals[i+1])/2.;
-       q->fp_lookup.rules[i] = G__quant_get_rule_for_d_raster_val (q, val);
+       q->fp_lookup.rules[i] = G_quant_get_rule_for_d_raster_val (q, val);
        /* debug
        if(q->fp_lookup.rules[i])
        fprintf (stderr, "%lf %lf %d %d\n", q->fp_lookup.rules[i]->dLow, q->fp_lookup.rules[i]->dHigh, q->fp_lookup.rules[i]->cLow, q->fp_lookup.rules[i]->cHigh);
@@ -805,7 +806,7 @@ CELL G_quant_get_cell_value ( struct Quant *q, DCELL dcellVal)
 
   if (NO_EXPLICIT_RULE) return NO_DATA;
 
-  if(USE_LOOKUP && (q->fp_lookup.active || G__quant_organize_fp_lookup(q) > 0))
+  if(USE_LOOKUP && (q->fp_lookup.active || G_internal_quant_organize_fp_lookup(q) > 0))
   {
      /* first check if values fall within range */
      /* if value is below the range */
@@ -872,7 +873,7 @@ CELL G_quant_get_cell_value ( struct Quant *q, DCELL dcellVal)
 
   if (! NO_FINITE_RULE)
   {
-      p = G__quant_get_rule_for_d_raster_val (q, dcellVal);
+      p = G_quant_get_rule_for_d_raster_val (q, dcellVal);
       if (!p)
           return NO_DATA;
       return quant_interpolate (p->dLow, p->dHigh, p->cLow, p->cHigh,
@@ -938,7 +939,7 @@ static int double_comp(const void *xx,const void *yy)
 
 /*--------------------------------------------------------------------------*/
 
-struct Quant_table *G__quant_get_rule_for_d_raster_val (
+struct Quant_table *G_quant_get_rule_for_d_raster_val (
    struct Quant *q,
    DCELL val)
 {

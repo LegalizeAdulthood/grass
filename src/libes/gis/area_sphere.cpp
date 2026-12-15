@@ -1,6 +1,6 @@
 #include <math.h>
 #include "gis.h"
-#include "pi.h"
+#include <gis/pi.h>
 
 static double M;
 

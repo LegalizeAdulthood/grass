@@ -33,12 +33,12 @@ int
 db_get_connection( connection )
     dbConnection   *connection;
 {
-    connection->driverName = G__getenv("DB_DRIVER");
-    connection->databaseName = G__getenv("DB_DATABASE");    
-    connection->location = G__getenv("DB_LOCATION");
-    connection->user = G__getenv("DB_USER");
-    connection->password = G__getenv("DB_PASSWORD");
-    connection->keycol = G__getenv("DB_KEYCOL");
+    connection->driverName = G_getenv_optional("DB_DRIVER");
+    connection->databaseName = G_getenv_optional("DB_DATABASE");
+    connection->location = G_getenv_optional("DB_LOCATION");
+    connection->user = G_getenv_optional("DB_USER");
+    connection->password = G_getenv_optional("DB_PASSWORD");
+    connection->keycol = G_getenv_optional("DB_KEYCOL");
 
     return DB_OK;
 }

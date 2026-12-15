@@ -206,7 +206,7 @@ main(int argc, char **argv)
   }
   
   /* process sites file */
-  while (G__site_get (infile, si, proj) >= 0) {
+  while (G_site_get_with_projection (infile, si, proj) >= 0) {
     
     xcoord = si->north;
     ycoord = si->east;
@@ -233,7 +233,7 @@ main(int argc, char **argv)
     si->north = xcoord;
     si->east = ycoord;
 
-    G__site_put (outfile, si, proj);
+    G_site_put_with_projection (outfile, si, proj);
     
   }
   

@@ -12,13 +12,13 @@ main (int argc, char *argv[])
     char *fmt = "%-15s %-30s %s\n";
     char *mon_name;
 
-    mon_name = G__getenv("MONITOR");
+    mon_name = G_getenv_optional("MONITOR");
 
     fprintf (stdout,fmt, "name","description","status");
     fprintf (stdout,fmt, "----","-----------","------");
     while ((cap = R_parse_monitorcap(MON_NEXT,"")) != NULL)
     {
-        G__setenv("MONITOR",cap->name);
+        G_setenv_in_memory("MONITOR",cap->name);
         R__open_quiet();
         switch(R_open_driver())
         {

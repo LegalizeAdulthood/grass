@@ -226,7 +226,7 @@ G3d_readRegionMap (name, mapset, region)
   char fullName[1000];
   char xname[512], xmapset[512];
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) 
+  if (G_name_is_fully_qualified (name, xname, xmapset))
     G3d_filename (fullName, G3D_HEADER_ELEMENT, xname, mapset);
   else
     G3d_filename (fullName, G3D_HEADER_ELEMENT, name, mapset);

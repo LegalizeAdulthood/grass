@@ -18,15 +18,15 @@ main(argc,argv)
 	if ( ! mapset)
 		exit(0) ;
 
-	G__file_name( old_file, "bdlg", name, mapset ) ;
+	G_file_name( old_file, "bdlg", name, mapset ) ;
 
 	mapset = G_ask_new( " FILENAME TO STORE ASCII DLG", name,
 				"dlg", "ascii dlg") ;
 	if ( ! mapset)
 		exit(0) ;
 
-	G__make_mapset_element("dlg") ;
-	G__file_name( new_file, "dlg", name, mapset ) ;
+	G_make_mapset_element("dlg") ;
+	G_file_name( new_file, "dlg", name, mapset ) ;
 
 	sprintf( name, "%s/etc/b.a.dlg  %s  %s  ", G_gisbase(),
 		old_file, new_file) ;

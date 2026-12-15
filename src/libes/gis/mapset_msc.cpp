@@ -1,5 +1,5 @@
 /*********************************************************
- * G__make_mapset_element (element)
+ * G_make_mapset_element (element)
  *     char *element           element to be created in mapset
  *
  * make the specified element in the current mapset
@@ -11,7 +11,7 @@
 #include <config.h>
 #include <filesystem>
 #include "gis.h"
-#include "gis_paths.h"
+#include <gis/gis_paths.h>
 #include "glocale.h"
 
 #ifdef HAVE_STAT_UID
@@ -19,7 +19,7 @@
 #include <unistd.h>
 #endif
 
-int G__make_mapset_element(char *element)
+int G_make_mapset_element(char *element)
 {
     if (!*element)
         return 0;
@@ -56,13 +56,13 @@ int G__make_mapset_element(char *element)
 }
 
 /****************************************************************
-* G__mapset_permissions (mapset)
+* G_mapset_permissions (mapset)
 *
 * returns: 1 mapset exists, and user has permission
 *          0 mapset exists, BUT user denied permission
 *         -1 mapset does not exist
 ****************************************************************/
-int G__mapset_permissions(char *mapset)
+int G_mapset_permissions(char *mapset)
 {
     const std::string path = gis_file_path(nullptr, nullptr, mapset);
 #ifdef HAVE_STAT_UID

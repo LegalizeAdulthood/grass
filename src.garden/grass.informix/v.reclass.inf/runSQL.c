@@ -29,7 +29,7 @@ runSQL(sqlin, input, output, key, col, ALLOPTS, vtype, disolve )
 
 	/* Execute SQL command				*/
         sprintf(sysbuf,"isql %s %s > %s",
-		G__getenv("DATABASE"),sqlin,tmpfile_out);
+		G_getenv_optional("DATABASE"),sqlin,tmpfile_out);
         system(sysbuf);
 
 	/* Check SQL output type row or column and -s flag options	*/

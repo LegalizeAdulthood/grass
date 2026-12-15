@@ -118,7 +118,7 @@ int write_window (
 	WW->west = west + t * ew_res ;
 
 	sprintf( name, "quad.%d", window_num) ;
-	G__put_window( WW, WIND_DIR, name) ;
+	G_internal_put_window( WW, WIND_DIR, name) ;
 
 	return 0;
 }

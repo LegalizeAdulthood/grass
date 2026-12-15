@@ -1,5 +1,5 @@
 #include "gis.h"
-#include "raster_state.h"
+#include <gis/raster_state.h>
 
 
 /*!
@@ -32,7 +32,7 @@ G_get_raster_row_colors(
 	static int set_size;
 
 	int cols = grass_window.cols;
-	int type = G__.fileinfo[fd].map_type;
+	int type = gis_raster_state.fileinfo[fd].map_type;
 	int size = G_raster_size(type);
 	void *p;
 	int i;

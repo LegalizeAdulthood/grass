@@ -28,7 +28,7 @@ chktype(tabname, colname, sqlFile)
 	fclose(fp);
 
         sprintf(buf,"isql %s %s > %s",
-		G__getenv("DATABASE"),sqlFile,tmpfile);
+		G_getenv_optional("DATABASE"),sqlFile,tmpfile);
 
 	system(buf);
 	unlink(sqlFile);

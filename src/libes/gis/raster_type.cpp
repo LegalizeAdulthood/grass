@@ -1,7 +1,8 @@
+#include <gis/implementation.h>
 #include <cstring>
 #include "gis.h"
-#include "gis_paths.h"
-#include "raster_metadata.h"
+#include <gis/gis_paths.h>
+#include <gis/raster_metadata.h>
 #include "glocale.h"
 
 static RASTER_MAP_TYPE gis_fp_type(const char *name, const char *mapset);
@@ -72,7 +73,7 @@ RASTER_MAP_TYPE gis_raster_map_type(const char *name, const char *mapset)
     return CELL_TYPE;
 }
 
-RASTER_MAP_TYPE G__check_fp_type(char *name, char *mapset)
+RASTER_MAP_TYPE G_check_fp_type(char *name, char *mapset)
 /* determines whether the flotsing points cell file has double or float type */
 /* returns DCELL_TYPE for double, FCELL_TYPE for float, -1 for error */
 /* f_format file:

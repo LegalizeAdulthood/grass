@@ -103,9 +103,9 @@ infxQry(selectFile, input, output, mapset )
                if (strlen(G_squeeze(buf1)) >0)  {
 			if( catcnt != curcat )  {	 /* update cats file */
                     		fprintf (stdout,"%s category %d",
-				G__getenv("DATABASE"),line_cat);
+				G_getenv_optional("DATABASE"),line_cat);
                     		sprintf(label,"%s category %d",
-				G__getenv("DATABASE"),line_cat);
+				G_getenv_optional("DATABASE"),line_cat);
                     		G_set_cat(line_cat,label,&newcats);
                     		G_write_vector_cats(output,&newcats);
 				curcat++ ;

@@ -34,7 +34,7 @@ main (int argc, char *argv[])
 	}
 
 	/* change the environment variable */
-	G__setenv("MONITOR",argv[1]);
+	G_setenv_in_memory("MONITOR",argv[1]);
 
 /* now try to run the monitor to see if it is running and to lock it
  * set the font
@@ -54,6 +54,6 @@ main (int argc, char *argv[])
 	R_close_driver();
 
 	/* write the name to the .gisrc file */
-	G__write_env();
+	G_write_env();
 	exit(0);
 }

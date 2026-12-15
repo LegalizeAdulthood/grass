@@ -35,7 +35,7 @@ char **argv ;
 
 
 	/* Check DATABASE env variable */
-        if ((dbname=G__getenv("DATABASE")) == NULL) {
+        if ((dbname=G_getenv_optional("DATABASE")) == NULL) {
             fprintf(stderr,
                   "Please run g.select.inf to identify a current database.\n");
 	    exit(-1);

@@ -39,7 +39,7 @@
  */
  
 
-int G__make_location( 
+int G_internal_make_location(
     char *location_name,
     struct Cell_head *wind, 
     struct Key_Value *proj_info, 
@@ -61,17 +61,17 @@ int G__make_location(
         return -1;
 
     /* make these the new current location and mapset */
-    G__setenv( "LOCATION_NAME", location_name );
-    G__setenv( "MAPSET", "PERMANENT" );
+    G_setenv_in_memory( "LOCATION_NAME", location_name );
+    G_setenv_in_memory( "MAPSET", "PERMANENT" );
 
     /* Create the default, and current window files */
-    G__put_window( wind, "", "DEFAULT_WIND" );
-    G__put_window( wind, "", "WIND" );
+    G_internal_put_window( wind, "", "DEFAULT_WIND" );
+    G_internal_put_window( wind, "", "WIND" );
 
     /* Write out the PROJ_INFO, and PROJ_UNITS if available. */
     if( proj_info != NULL )
     {
-        G__file_name( path, "", "PROJ_INFO", "PERMANENT" );
+        G_file_name( path, "", "PROJ_INFO", "PERMANENT" );
         G_write_key_value_file( path, proj_info, &out_stat );
         if( out_stat != 0 )
             return -2;
@@ -79,7 +79,7 @@ int G__make_location(
 
     if( proj_units != NULL )
     {
-        G__file_name( path, "", "PROJ_UNITS", "PERMANENT" );
+        G_file_name( path, "", "PROJ_UNITS", "PERMANENT" );
         G_write_key_value_file( path, proj_units, &out_stat );
         if( out_stat != 0 )
             return -2;
@@ -98,7 +98,7 @@ int G_make_location(
 {
     int	err;
 
-    err = G__make_location( location_name, wind, proj_info, proj_units, 
+    err = G_internal_make_location( location_name, wind, proj_info, proj_units,
                             report_file );
 
     if( err == 0 )

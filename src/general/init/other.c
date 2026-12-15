@@ -9,7 +9,7 @@
 static char *filename (char *name, char *mapset)
 {
     static char path[1024];
-    G__file_name (path, "", name, mapset);
+    G_file_name (path, "", name, mapset);
     return path;
 }
 
@@ -17,7 +17,7 @@ int mapset_permissions (char *mapset)
 {
     int stat;
 
-    stat = G__mapset_permissions (mapset);
+    stat = G_mapset_permissions (mapset);
     if (stat == 1)
     {
 	if(access(filename (".lock", mapset), 0) == 0)

@@ -71,7 +71,7 @@ G3d_readRange (name, mapset, drange) /* adapted from G_read_fp_range */
 
   fd = -1;
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     sprintf (buf, "%s/%s", G3D_DIRECTORY, xname);
     sprintf (buf2, "%s@%s", G3D_RANGE_ELEMENT, xmapset); /* == range@mapset */
   } else {
@@ -171,7 +171,7 @@ writeRange (name, range) /* adapted from G_write_fp_range */
   char buf[200], xdr_buf[100], buf2[200], xname[512], xmapset[512];
   XDR xdr_str;
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
+  if (G_name_is_fully_qualified (name, xname, xmapset)) {
     sprintf (buf, "%s/%s", G3D_DIRECTORY, xname);
     sprintf (buf2, "%s@%s", G3D_RANGE_ELEMENT, xmapset); /* == range@mapset */
   } else {

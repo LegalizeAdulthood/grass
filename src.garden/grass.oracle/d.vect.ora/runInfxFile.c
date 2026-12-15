@@ -35,7 +35,7 @@ runInfxFile(sqlin, map, mapset, color )
 
 	/* Execute SQL command				*/
         sprintf(sysbuf,"sqlplus -s  %s @%s > %s",
-		G__getenv("DATABASE"),sqlin,tmpfile_out);
+		G_getenv_optional("DATABASE"),sqlin,tmpfile_out);
         system(sysbuf);
 
         /* Open file containing output from SQL command	*/

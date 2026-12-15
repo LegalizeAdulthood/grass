@@ -64,7 +64,7 @@ int main(argc, argv)
     }   
 
                /* Check for "DATUM_INFO" file */
-    G__file_name(buf, "../PERMANENT", "DATUM_INFO", G_mapset()) ;
+    G_file_name(buf, "../PERMANENT", "DATUM_INFO", G_mapset()) ;
     if (access(buf,0) == 0) {
        G_lookup_key_value_from_file(buf, "datum", resp, 10);
        ptr = resp;

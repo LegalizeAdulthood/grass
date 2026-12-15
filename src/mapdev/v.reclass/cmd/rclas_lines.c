@@ -55,7 +55,7 @@ int rclas_line (char *in_name, char *out_name, struct Reclass *new)
                 }
 
                      /* Open output "dig" and "dig_att" files */
-	G__make_mapset_element(DIG_DIR) ;
+	G_make_mapset_element(DIG_DIR) ;
                      /* Open output "dig" file */
 	if ( Vect_open_new(&Out_Map, out_name) < 0)
 	   {
@@ -63,8 +63,8 @@ int rclas_line (char *in_name, char *out_name, struct Reclass *new)
 	   return (-1);
 	   }
 
-	G__make_mapset_element(ATT_DIR) ;
-	G__file_name(name, ATT_DIR, out_name, G_mapset()) ;
+	G_make_mapset_element(ATT_DIR) ;
+	G_file_name(name, ATT_DIR, out_name, G_mapset()) ;
 	if ( (outa = fopen (name, "w")) == NULL)
 	   {
 	   fprintf(stderr,"Can't create output attribute file <%s> \n", name) ;

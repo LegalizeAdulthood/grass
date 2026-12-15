@@ -7,7 +7,7 @@ get_current_painter (void)
     char *PAINTER;
     char *ps_devices();
 
-    PAINTER = G__getenv("PSPAINTER");
+    PAINTER = G_getenv_optional("PSPAINTER");
     if (PAINTER && access(ps_devices(PAINTER), 0) != 0)
     {
 	G_unsetenv("PSPAINTER");

@@ -43,11 +43,11 @@ int doit (char *dig_name, char *a_dlg_name,
 	fprintf (stderr, "Ascii DLG file <%s> not found.\n", a_dlg_name);
 	exit(-1);
     }
-    G__file_name (a_dlgfile, A_DLG, a_dlg_name, mapset);
+    G_file_name (a_dlgfile, A_DLG, a_dlg_name, mapset);
     mymapset = G_mapset();
 
-    G__file_name (att_name, ATT, dig_name, mymapset);
-    G__make_mapset_element(ATT);
+    G_file_name (att_name, ATT, dig_name, mymapset);
+    G_make_mapset_element(ATT);
 
 
     if ( (dlg = fopen(a_dlgfile, "r")) == NULL)

@@ -51,7 +51,7 @@
  * was creating a site struct with the *wrong* cattype.
  *
  * Revision 1.5  2000/10/13 00:54:52  eric
- * Small modifications to G__site_get() to fix missing the first attribute
+ * Small modifications to G_site_get_with_projection() to fix missing the first attribute
  * when no cat exists and returning a spurious error code when everything
  * was okay.  s.to.rast should now work fine with sites like
  * east|north|%double
@@ -60,7 +60,7 @@
  * Bill Brown: fix to parse multiple strings in site_list properly
  *
  * Revision 1.3  1999/12/30 10:24:19  markus
- * G__site_get, G__site_put: added return statements
+ * G_site_get_with_projection, G_site_put_with_projection: added return statements
  *
  * Revision 1.2  1999/12/30 10:20:40  markus
  * added several G_free statements
@@ -69,7 +69,7 @@
  * initial CVS import
  *
  * Revision 1.41  1999/10/18  brown
- * Created G__site_put as G_site_put with format option and changed
+ * Created G_site_put_with_projection as G_site_put with format option and changed
  * G_site_put into a wrapper (for s.proj).
  *
  * Revision 1.40a  1997/05/07  brown
@@ -371,11 +371,11 @@ Site *G_site_new_struct (RASTER_MAP_TYPE cattype,
 int G_site_get ( FILE *fptr, Site *s)
 /* Writes a site to file open on fptr. */
 {
-    return G__site_get (fptr, s, G_projection() );
+    return G_site_get_with_projection (fptr, s, G_projection() );
 }
 
 
-int G__site_get ( FILE *ptr, Site *s, int fmt)
+int G_site_get_with_projection ( FILE *ptr, Site *s, int fmt)
 /*-
  * Reads ptr and returns 0 on success,
  *                      -1 on EOF,
@@ -534,11 +534,11 @@ int G__site_get ( FILE *ptr, Site *s, int fmt)
 int G_site_put ( FILE *fptr, Site *s)
 /* Writes a site to file open on fptr. */
 {
-    return G__site_put (fptr, s, G_projection() );
+    return G_site_put_with_projection (fptr, s, G_projection() );
 }
 
 
-int G__site_put ( FILE *fptr, Site *s, int fmt)
+int G_site_put_with_projection ( FILE *fptr, Site *s, int fmt)
 /* Writes a site to file open on fptr. */
 {
   char ebuf[MAX_SITE_STRING], nbuf[MAX_SITE_STRING];

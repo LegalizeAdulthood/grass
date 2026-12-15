@@ -191,7 +191,7 @@ ask_for_name( file_name, header, name, dir, file_desc)
 	if ( ! mapset)
 		exit(0) ;
 
-	G__file_name( file_name, dir, name, mapset) ;
+	G_file_name( file_name, dir, name, mapset) ;
 
 
 
@@ -253,8 +253,8 @@ run_a_b_dlg( command, name, ascii_dlg, binary_dlg)
 	char	*command, *name, *ascii_dlg, *binary_dlg ;
 {
 
-	G__file_name( binary_dlg, B_DLG, name, current_mapset) ;
-	G__make_mapset_element(B_DLG) ;
+	G_file_name( binary_dlg, B_DLG, name, current_mapset) ;
+	G_make_mapset_element(B_DLG) ;
 
 /*  execute the a.b.dlg program  */
 	sprintf( command, "%s/etc/a.b.dlg %s %s ", gbase, ascii_dlg, binary_dlg) ;
@@ -274,11 +274,11 @@ run_dlg_to_digit( command, name, binary_dlg, binary_dig, att, force_areas)
 	int	force_areas ;
 {
 
-	G__file_name( binary_dig, B_DIG, name, current_mapset) ;
-	G__make_mapset_element(B_DIG) ;
+	G_file_name( binary_dig, B_DIG, name, current_mapset) ;
+	G_make_mapset_element(B_DIG) ;
 
-	G__file_name( att, ATT, name, current_mapset) ;
-	G__make_mapset_element(ATT) ;
+	G_file_name( att, ATT, name, current_mapset) ;
+	G_make_mapset_element(ATT) ;
 
 /*  execute the program  */
 	sprintf( command, "%s/etc/dlg.to.digit %s %s %s ", gbase, binary_dlg, binary_dig, att) ;
@@ -304,8 +304,8 @@ run_a_b_vect( command, name, ascii_vector, binary_vector)
 	char	*command, *name, *ascii_vector, *binary_vector ;
 {
 
-	G__file_name( binary_vector, B_DIG, name, current_mapset) ;
-	G__make_mapset_element(B_DIG) ;
+	G_file_name( binary_vector, B_DIG, name, current_mapset) ;
+	G_make_mapset_element(B_DIG) ;
 
 
 /*  execute the program  */
@@ -328,8 +328,8 @@ run_build_vect( command, name, snap, ram)
 	int	snap,  ram ;
 {
 
-	G__make_mapset_element(ATT) ;
-	G__make_mapset_element(PLUS) ;
+	G_make_mapset_element(ATT) ;
+	G_make_mapset_element(PLUS) ;
 
 /*
 *  Usage:  build.vect  mapset  file_name snap=["yes", "no"] ram=["yes", "no"]

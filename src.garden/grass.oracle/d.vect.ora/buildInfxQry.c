@@ -52,7 +52,7 @@ buildInfxQry(key, where, table, map, joinargs, mapset, color)
 
 	/* Execute SQL command				*/
         sprintf(sysbuf,"sqlplus -s %s @%s > %s",
-		G__getenv("DATABASE"),sqlFile,tmpfile_out);
+		G_getenv_optional("DATABASE"),sqlFile,tmpfile_out);
         system(sysbuf);
 
         /* Open file containing output from SQL command	*/

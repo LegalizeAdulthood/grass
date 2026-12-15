@@ -324,11 +324,11 @@ int set_otype (char *p, int *t_cars, int *t_column)
       char c,*tf,tfs[9*TFIELDS];
 
       if (!strncmp(p ,"att",3)) {
-        G__make_mapset_element("dig_att");
+        G_make_mapset_element("dig_att");
         return (ATTS);
       }
       else if (!strncmp(p ,"sit",3)) {
-        G__make_mapset_element("site_lists");
+        G_make_mapset_element("site_lists");
         return (SITE);
       }
       else if (!strncmp(p ,"-",1)) {

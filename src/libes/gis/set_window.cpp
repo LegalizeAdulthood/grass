@@ -14,9 +14,10 @@
  *   'window'.
  *******************************************************************/
 
+#include <gis/implementation.h>
 #include "gis.h"
 #include "glocale.h"
-#include "raster_state.h"
+#include <gis/raster_state.h>
 
 int G_set_window (struct Cell_head *window)
 {
@@ -39,13 +40,13 @@ int G_set_window (struct Cell_head *window)
 /* except for MASK, cell files open for read must have same projection
  * and zone as new window
  */
-    maskfd = G__.auto_mask > 0 ? G__.mask_fd : - 1;
+    maskfd = gis_raster_state.auto_mask > 0 ? gis_raster_state.mask_fd : - 1;
     for (i = 0; i < MAXFILES; i++)
     {
-	if (G__.fileinfo[i].open_mode == OPEN_OLD)
+	if (gis_raster_state.fileinfo[i].open_mode == OPEN_OLD)
 	{
-	    if (G__.fileinfo[i].cellhd.zone == window->zone &&
-	        G__.fileinfo[i].cellhd.proj == window->proj)
+	    if (gis_raster_state.fileinfo[i].cellhd.zone == window->zone &&
+	        gis_raster_state.fileinfo[i].cellhd.proj == window->proj)
 		    continue;
 	    if (i != maskfd)
 	    {
@@ -56,12 +57,12 @@ int G_set_window (struct Cell_head *window)
     }
 
 /* close the mask */
-    if (G__.auto_mask > 0)
+    if (gis_raster_state.auto_mask > 0)
     {
 	G_close_cell (maskfd);
-/*	free (G__.mask_buf);*/
-	G__.mask_fd = -1;
-	G__.auto_mask = -1;	/* turn off masking */
+/*	free (gis_raster_state.mask_buf);*/
+	gis_raster_state.mask_fd = -1;
+	gis_raster_state.auto_mask = -1;	/* turn off masking */
     }
 
 /* copy the window to the current window */
@@ -76,55 +77,55 @@ int G_set_window (struct Cell_head *window)
 */
     for (i = 0; i < MAXFILES; i++)
     {
-        if(G__.fileinfo[i].open_mode != OPEN_OLD &&
-           G__.fileinfo[i].open_mode != OPEN_NEW_UNCOMPRESSED &&
-           G__.fileinfo[i].open_mode != OPEN_NEW_COMPRESSED &&
-           G__.fileinfo[i].open_mode != OPEN_NEW_RANDOM)
+        if(gis_raster_state.fileinfo[i].open_mode != OPEN_OLD &&
+           gis_raster_state.fileinfo[i].open_mode != OPEN_NEW_UNCOMPRESSED &&
+           gis_raster_state.fileinfo[i].open_mode != OPEN_NEW_COMPRESSED &&
+           gis_raster_state.fileinfo[i].open_mode != OPEN_NEW_RANDOM)
               continue;
 
-	if (G__.fileinfo[i].open_mode == OPEN_OLD)
+	if (gis_raster_state.fileinfo[i].open_mode == OPEN_OLD)
 	{
-	    G__create_window_mapping (i);
-	    G__.fileinfo[i].min_null_row = -NULL_ROWS_INMEM;
+	    G_create_window_mapping (i);
+	    gis_raster_state.fileinfo[i].min_null_row = -NULL_ROWS_INMEM;
 	}
 /* code commented 10/1999 due to problems */
 /*      else */
         /* opened for writing */
 /*      {
-            free(G__.fileinfo[i].data);
-            G__.fileinfo[i].data = (unsigned char *) G_calloc (grass_window.cols,
-                 G_raster_size(G__.fileinfo[i].map_type));
+            free(gis_raster_state.fileinfo[i].data);
+            gis_raster_state.fileinfo[i].data = (unsigned char *) G_calloc (grass_window.cols,
+                 G_raster_size(gis_raster_state.fileinfo[i].map_type));
         }
 */
         /* allocate null bitstream buffers for reading/writing null rows */
 /*      for (j=0;j< NULL_ROWS_INMEM; j++)
         {
-           free(G__.fileinfo[i].NULL_ROWS[j]);
-           G__.fileinfo[i].NULL_ROWS[j] = G__allocate_null_bits(grass_window.cols);
+           free(gis_raster_state.fileinfo[i].NULL_ROWS[j]);
+           gis_raster_state.fileinfo[i].NULL_ROWS[j] = G_allocate_null_bits(grass_window.cols);
         }
 */
 
         /* initialize : no NULL rows in memory */
-/*      G__.fileinfo[i].min_null_row = (-1) * NULL_ROWS_INMEM;
-        if(G__.fileinfo[i].null_cur_row > 0)
+/*      gis_raster_state.fileinfo[i].min_null_row = (-1) * NULL_ROWS_INMEM;
+        if(gis_raster_state.fileinfo[i].null_cur_row > 0)
         {
             G_warning(
              "Calling G_set_window() in the middle of writing map %s", 
-                       G__.fileinfo[i].name);
-            G__.fileinfo[i].null_cur_row = 0;
+                       gis_raster_state.fileinfo[i].name);
+            gis_raster_state.fileinfo[i].null_cur_row = 0;
         }
 */
     }
 
 /* turn masking (back) on if necessary */
-    G__check_for_auto_masking ();
+    G_check_for_auto_masking ();
 
-/* reallocate/enlarge the G__. buffers for reading raster maps */
-    G__reallocate_null_buf();
-    G__reallocate_mask_buf();
-    G__reallocate_temp_buf();
-    G__reallocate_work_buf(sizeof(DCELL));
-    G__reallocate_work_buf(XDR_DOUBLE_NBYTES);
+/* reallocate/enlarge the gis_raster_state. buffers for reading raster maps */
+    G_reserve_null_buffer();
+    G_reserve_mask_buffer();
+    G_reserve_temp_buffer();
+    G_reserve_work_buffer(sizeof(DCELL));
+    G_reserve_work_buffer(XDR_DOUBLE_NBYTES);
     /* we want the number of bytes per cell to be maximum
        so that there is enough memory for reading and writing rows */
 

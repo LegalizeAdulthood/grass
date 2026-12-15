@@ -296,8 +296,8 @@ int main (int argc, char **argv)
 	}while (try_again);
 
 	/*obsolete
-G__make_mapset_element("dig") ;
-G__file_name(dig_filepath,"dig",dig_filename,G_mapset()) ; 
+G_make_mapset_element("dig") ;
+G_file_name(dig_filepath,"dig",dig_filename,G_mapset()) ;
 if ((dig_file=fopen(dig_filepath,"w"))==NULL)
    {
    fprintf (stdout,"Not able to open dig file <%s>\n",dig_filepath);
@@ -311,8 +311,8 @@ if ((dig_file=fopen(dig_filepath,"w"))==NULL)
 	}
 
 	/* open a new GRASS dig_atts file */
-	G__make_mapset_element("dig_att") ;
-	G__file_name(atts_filepath,"dig_att",dig_filename,G_mapset()) ;
+	G_make_mapset_element("dig_att") ;
+	G_file_name(atts_filepath,"dig_att",dig_filename,G_mapset()) ;
 	if ((atts_file=fopen(atts_filepath,"w"))==NULL)
 	{
 		fprintf (stdout,"Not able to open dig_atts file <%s>\n",atts_filepath);

@@ -37,7 +37,7 @@ main (int argc, char *argv[])
 		exit(0) ;
 
 	/*
-	G__file_name( in_name, "dig", name, mapset) ;
+	G_file_name( in_name, "dig", name, mapset) ;
 	*/
 	/*strcpy (in_name, name);*/
 	in_name = G_fully_qualified_name (name, mapset);

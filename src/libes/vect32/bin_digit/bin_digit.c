@@ -81,7 +81,7 @@ fprintf (stderr, "\nThere are NO arguments required.\n\n");
 
 /*  get current digitizer from .gisrc  */
 
-	if ( (env_digitizer = G__getenv("DIGITIZER")) == NULL)
+	if ( (env_digitizer = G_getenv_optional("DIGITIZER")) == NULL)
 		env_digitizer = NULL_STRING ;
 
 /*  let them select another digitizer if they wish  */
@@ -127,7 +127,7 @@ askagain:
 		exit(0) ;
 
     /*  CHANGE  create current map path  */
-	G__file_name( map_path, "", "", mapset) ;
+	G_file_name( map_path, "", "", mapset) ;
 
 
 	/* ask user if map is in same units as mapset */
@@ -164,10 +164,10 @@ askagain:
 	}
 
 
-	G__make_mapset_element ("dig");
-	G__make_mapset_element ("dig_plus");
-	G__make_mapset_element ("dig_att");
-	G__make_mapset_element ("reg");
+	G_make_mapset_element ("dig");
+	G_make_mapset_element ("dig_plus");
+	G_make_mapset_element ("dig_att");
+	G_make_mapset_element ("reg");
 
 
 /********  everything is okay, block signals and lock the digitizer  */

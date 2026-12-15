@@ -27,7 +27,7 @@ infxStats(tabname, colname,sqlFile)
 
     fprintf (stdout,"Statistics for column: %s\n\n",colname);
     sprintf(buf,"sqlplus -s %s @%s",
-		G__getenv("DATABASE"),sqlFile);
+		G_getenv_optional("DATABASE"),sqlFile);
     system(buf);
     fprintf (stdout,"\n");
 

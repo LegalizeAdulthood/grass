@@ -194,7 +194,7 @@ int main(int argc, char *argv[])
     if (print_header) {
 	fprintf (stdout, "\nGRASS Region for %s\n", v5d_file);
 	fflush (stdout);
-	G__write_Cell_head (stdout, &v5d_region, 0);
+	G_write_Cell_head (stdout, &v5d_region, 0);
     }
 
     return 1;
