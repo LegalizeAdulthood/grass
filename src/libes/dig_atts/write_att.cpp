@@ -80,10 +80,8 @@
 #define DEAD_AREA 5
 #define DEAD_DOT 6
 
-static char * float_point ();
-static int n_index ();
-static char fbuf1[100];
-static char fbuf2[100];
+static char *float_point(char *buf, int size, double number);
+static int n_index(char *str, int character);
 
 static int make_code (char type)
 {
@@ -119,6 +117,7 @@ int write_att (
 {
 
 	char	buf[80] ;
+	char fbuf1[100], fbuf2[100];
 
     /*  don't let them label categories with zero  */
 	if (!cat)
@@ -126,9 +125,7 @@ int write_att (
 
 	type = (char) make_code (type);
 	sprintf( buf, WRITE_ATT_FORMAT, type, float_point (fbuf1, FlSIZ, x), float_point (fbuf2, FlSIZ, y), cat) ;
-	fprintf( fp, "%-49s\n", buf) ;
-
-	return(0) ;
+	return fprintf(fp, "%-49s\n", buf) < 0 ? -1 : 0;
 
 }	/*  write_att()  */
 
@@ -137,12 +134,11 @@ int write_att_struct (FILE *fp, struct attribute *att)
 {
 
 	char	buf[80] ;
+	char fbuf1[100], fbuf2[100];
 
 	att->type = (char) make_code (att->type);
 	sprintf( buf, WRITE_ATT_FORMAT, att->type, float_point (fbuf1, FlSIZ, att->x), float_point (fbuf2, FlSIZ, att->y), att->cat) ;
-	fprintf( fp, "%-49s\n", buf) ;
-
-	return(0) ;
+	return fprintf(fp, "%-49s\n", buf) < 0 ? -1 : 0;
 
 }	/*  write_att_struct()  */
 
@@ -156,6 +152,7 @@ int write_att_line (
 	int  which_coor ;
 	double  x,  y ;
 	char	buf[80] ;
+	char fbuf1[100], fbuf2[100];
 
 
     /*  don't let them label categories with zero  */
@@ -172,9 +169,7 @@ int write_att_line (
 		which_coor = n_coors / 2 ;
 		sprintf( buf, WRITE_ATT_FORMAT, 'L', float_point (fbuf1, FlSIZ, x_coors[which_coor]),
 			float_point (fbuf2, FlSIZ, y_coors[which_coor]), cat) ;
-		fprintf( fp, "%-49s\n", buf) ;
-
-		return(0) ;
+		return fprintf(fp, "%-49s\n", buf) < 0 ? -1 : 0;
 	 }
 
     /*  calculate the middle of line with only two points  */
@@ -182,9 +177,7 @@ int write_att_line (
 	x = (x_coors[0] + x_coors[1]) / 2 ;
 	y = (y_coors[0] + y_coors[1]) / 2 ;
 	sprintf( buf, WRITE_ATT_FORMAT, 'L', float_point (fbuf1, FlSIZ, x), float_point (fbuf2, FlSIZ, y), cat) ;
-	fprintf( fp, "%-49s\n", buf) ;
-
-	return(0) ;
+	return fprintf(fp, "%-49s\n", buf) < 0 ? -1 : 0;
 
 }	/*  write_att_line()  */
 
@@ -195,7 +188,7 @@ static char *float_point (
     double num)
 {
     char tmp[100];
-    register int whole, frac;
+    int whole, frac;
 
     sprintf (tmp, "%f", num);
     whole = n_index (tmp, '.');
@@ -208,7 +201,7 @@ static int n_index (
     char *str,
     int chr)
 {
-    register int cnt;
+    int cnt;
 
     for (cnt = 0 ; *str ; str++, cnt++)
 	if (*str == chr)

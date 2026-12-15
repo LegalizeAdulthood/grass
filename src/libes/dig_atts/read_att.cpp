@@ -62,7 +62,7 @@
 #include <stdio.h>
 #include "dig_atts.h"
 
-static int check_type(char *);
+static int check_type(char *type);
 
 
 #define		BUFFERSIZE	128
@@ -73,7 +73,8 @@ int read_area_att (
 	struct attribute *att,
     	int num)
 {
-	if (fseek(fp, atts_index->area_off[num], 0) != 0)
+	if (num < 1 || num > atts_index->max_areas ||
+	    fseek(fp, atts_index->area_off[num], SEEK_SET) != 0)
 		return(-1) ;
 	return( read_att_struct(fp, att)) ;
 
@@ -86,7 +87,8 @@ int read_line_att (
 	struct attribute *att,
     	int num)
 {
-	if (fseek(fp, atts_index->line_off[num], 0) != 0)
+	if (num < 1 || num > atts_index->max_lines ||
+	    fseek(fp, atts_index->line_off[num], SEEK_SET) != 0)
 		return(-1) ;
 	return( read_att_struct(fp, att)) ;
 
@@ -95,21 +97,7 @@ int read_line_att (
 
 int read_att_struct (FILE *fp, struct attribute *att)
 {
-	int	num_read ;
-	char	buf[BUFFERSIZE];
-
-	att->offset = ftell(fp) ;
-
-	if ( fgets( buf, BUFFERSIZE-1, fp ) == NULL)
-		return(1) ;
-
-	num_read = sscanf( buf, READ_ATT_FORMAT, &att->type, &att->x, &att->y,
-		&att->cat) ;
-
-	if (num_read != 4)
-		return(-1) ;
-	return( check_type(&(att->type)) ? 0 : -1) ;
-
+	return read_att(fp, &att->type, &att->x, &att->y, &att->cat, &att->offset);
 }	/*  read_att_struct()  */
 
 
@@ -124,9 +112,11 @@ int read_att (
 	char	buf[BUFFERSIZE];
 
 	*offset = ftell(fp) ;
+	if (*offset < 0)
+		return -1;
 
 	if ( fgets( buf, BUFFERSIZE-1, fp ) == NULL)
-		return(1) ;
+		return ferror(fp) ? -1 : 1;
 
 	num_read = sscanf( buf, READ_ATT_FORMAT, type, x, y, cat) ;
 
@@ -142,8 +132,8 @@ int read_att (
 
 static int check_type(char *type)
 {
-	register int i;
-	register char  *ptr ;
+	int i;
+	const char *ptr;
 
 	ptr = ATT_TYPES;
 	for ( i=0; ptr[i] != '\0'; i++)

@@ -1,6 +1,7 @@
-#ifndef _STDIO_H
+#ifndef GRASS_DIG_ATTS_H
+#define GRASS_DIG_ATTS_H
+
 #include <stdio.h>
-#endif
 
 /*
 #define		WRITE_ATT_FORMAT	"%c  %12.2lf  %12.2lf  %8d"
@@ -48,12 +49,22 @@ struct atts_index
 	int max_atts ;
 } ;
 
-int atts_init(FILE *, struct atts_index *);
-int free_atts(struct atts_index *);
-int read_area_att(FILE *, struct atts_index *, struct attribute *, int);
-int read_line_att(FILE *, struct atts_index *, struct attribute *, int);
-int read_att_struct(FILE *, struct attribute *);
-int read_att(FILE *, char *, double *, double *, int *, long *);
-int write_att(FILE *, char, double, double, int);
-int write_att_struct(FILE *, struct attribute *);
-int write_att_line(FILE *, double *, double *, int, int);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int atts_init(FILE *stream, struct atts_index *index);
+int free_atts(struct atts_index *index);
+int read_area_att(FILE *stream, struct atts_index *index, struct attribute *att, int number);
+int read_line_att(FILE *stream, struct atts_index *index, struct attribute *att, int number);
+int read_att_struct(FILE *stream, struct attribute *att);
+int read_att(FILE *stream, char *type, double *x, double *y, int *cat, long *offset);
+int write_att(FILE *stream, char type, double x, double y, int cat);
+int write_att_struct(FILE *stream, struct attribute *att);
+int write_att_line(FILE *stream, double *x, double *y, int count, int cat);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

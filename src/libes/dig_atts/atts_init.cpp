@@ -16,11 +16,12 @@
  *
  **********************************************************************/
 
+#include <algorithm>
 #include <stdlib.h>
 #include "gis.h"
 #include "dig_atts.h"
 
-static char *check_alloc(int,int *,char *,int);
+static long *check_alloc(int number, int *allocated, long *offsets);
 
 #define ALLOC_AMT	512
 
@@ -53,17 +54,13 @@ int atts_init( FILE *fp, struct atts_index *atts_ptr )
 	while( (stat =  read_att_struct( fp, &att)) == 0 ) 
 	{
 
-		switch(att.type)
+		switch(ATT_TYPES[static_cast<unsigned char>(att.type)])
 		{
 
 		case 'A':
 			++max_areas ;
 
-			atts_ptr->area_off = (long *)check_alloc(
-				max_areas,
-				&atts_ptr->area_alloc,
-				(char *)atts_ptr->area_off,
-				sizeof(long)) ;
+			atts_ptr->area_off = check_alloc(max_areas, &atts_ptr->area_alloc, atts_ptr->area_off) ;
 
 			atts_ptr->area_off[max_areas] = att.offset ;
 			break ;
@@ -71,11 +68,7 @@ int atts_init( FILE *fp, struct atts_index *atts_ptr )
 		case 'L':
 			++max_lines ;
 
-			atts_ptr->line_off = (long *)check_alloc(
-				max_lines,
-				&atts_ptr->line_alloc,
-				(char *)atts_ptr->line_off,
-				sizeof(long)) ;
+			atts_ptr->line_off = check_alloc(max_lines, &atts_ptr->line_alloc, atts_ptr->line_off) ;
 
 			atts_ptr->line_off[max_lines] = att.offset ;
 			break ;
@@ -83,24 +76,25 @@ int atts_init( FILE *fp, struct atts_index *atts_ptr )
 		case 'P':
 			++max_points ;
 
-			atts_ptr->point_off = (long *)check_alloc(
-				max_points,
-				&atts_ptr->point_alloc,
-				(char *)atts_ptr->point_off,
-				sizeof(long)) ;
+			atts_ptr->point_off = check_alloc(max_points, &atts_ptr->point_alloc, atts_ptr->point_off) ;
 
 			atts_ptr->point_off[max_points] = att.offset ;
 			break ;
 
 		default:
 			fprintf(stderr, "ERROR: Undefined type in attribute file\n") ;
-			return(-1) ;
+			free_atts(atts_ptr);
+			return -1;
 		}
 
-		if (stat <0)
-			return(-1) ;
 	}
 
+
+	if (stat < 0)
+	{
+		free_atts(atts_ptr);
+		return -1;
+	}
 
 	atts_ptr->max_areas = max_areas ;
 	atts_ptr->max_lines = max_lines ;
@@ -110,49 +104,24 @@ int atts_init( FILE *fp, struct atts_index *atts_ptr )
 }
 
 
-int free_atts(atts_ptr)
-	struct atts_index *atts_ptr ;
+int free_atts(struct atts_index *atts_ptr)
 {
 	free(atts_ptr->area_off) ;
 	free(atts_ptr->line_off) ;
 	free(atts_ptr->point_off) ;
+	*atts_ptr = {};
 
 	return 0;
 }
 
-static char *check_alloc(int num ,int *n_alloc ,char *arr ,int size )
+static long *check_alloc(int number, int *allocated, long *offsets)
 {
-	int orig_alloc ;
-	char *ptr ;
+	if (number < *allocated)
+		return offsets;
 
-	if (num < *n_alloc)
-		return (arr) ;
-
-	orig_alloc = *n_alloc ;
-
-	while (num >= *n_alloc)
-		*n_alloc += ALLOC_AMT;
-
-	ptr = calloc (*n_alloc, size) ;
-	if (ptr == NULL)
-	{
-		fprintf(stderr,"ERROR: ran out of memory [requested (%d,%d)]\n",
-			*n_alloc, size) ;
-		exit(-1) ;
-	}
-
-	{
-		register char *a ;
-		register char *b ;
-		register int n ;
-		n = orig_alloc * size ;
-		a = ptr ;
-		b = arr ;
-		while(n--)
-			*a++ = *b++ ;
-	}
-
-	free(arr) ;
-	return(ptr) ;
+	const int previous = *allocated;
+	*allocated += ALLOC_AMT;
+	offsets = static_cast<long *>(G_realloc(offsets, *allocated * sizeof(long)));
+	std::fill(offsets + previous, offsets + *allocated, 0L);
+	return offsets;
 }
-
