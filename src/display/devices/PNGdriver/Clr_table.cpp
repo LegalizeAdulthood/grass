@@ -1,4 +1,4 @@
-     
+
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -73,7 +73,7 @@ init_colors_indexed(void)
 
 	NCOLORS = 256;
 
-	xpixels = G_realloc(xpixels, NCOLORS * sizeof(unsigned int));
+	xpixels = static_cast<unsigned int *>(G_realloc(xpixels, NCOLORS * sizeof(unsigned int)));
 	n_pixels = 0;
 
 	for (r = 0; r < 6; r++)
@@ -92,6 +92,7 @@ init_colors_indexed(void)
 	}
 
 	transparent = n_pixels++;
+	palette[transparent][3] = 255;
 
 	while (n_pixels < NCOLORS)
 		set_color(n_pixels++, 0, 0, 0);
@@ -210,4 +211,3 @@ get_table_type(void)
 {
 	return table_type;
 }
-

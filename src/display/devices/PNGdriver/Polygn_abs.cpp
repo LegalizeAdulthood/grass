@@ -12,8 +12,8 @@ struct point
 static int
 cmp_int(const void *aa, const void *bb)
 {
-	const int *a = aa;
-	const int *b = bb;
+	const int *a = static_cast<const int *>(aa);
+	const int *b = static_cast<const int *>(bb);
 
 	return *a - *b;
 }
@@ -75,7 +75,7 @@ line(const struct point *p, int n, int y)
 		if (num_x >= max_x)
 		{
 			max_x += 20;
-			xs = G_realloc(xs, max_x * sizeof(int));
+			xs = static_cast<int *>(G_realloc(xs, max_x * sizeof(int)));
 		}
 
 		xs[num_x++] = x;
@@ -130,8 +130,8 @@ Polygon_abs(int *xarray, int *yarray, int count)
 	if (max_points < count + 1)
 	{
 		max_points = count + 1;
-		points = G_realloc(
-			points, sizeof(struct point) * max_points);
+		points = static_cast<point *>(G_realloc(
+			points, sizeof(struct point) * max_points));
 	}
 
 	for (i = 0; i < count; i++)
@@ -149,4 +149,3 @@ Polygon_abs(int *xarray, int *yarray, int count)
 
 	return 0;
 }
-

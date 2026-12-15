@@ -11,7 +11,7 @@ Graph_Close(void)
 {
 	write_image();
 	G_free(grid);
+	G_free(xpixels);
 
 	return 0;
 }
-

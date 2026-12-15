@@ -5,7 +5,7 @@
 
 #include "pngdriver.h"
 
-int 
+int
 can_do_float (void)
 {
 	return !true_color ;

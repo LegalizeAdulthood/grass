@@ -24,6 +24,11 @@ if(GRASS_BUILD_LINALG)
     list(APPEND VCPKG_MANIFEST_FEATURES linalg)
 endif()
 
+option(GRASS_BUILD_PNG_DRIVER "Build the legacy PNG workstation driver" OFF)
+if(GRASS_BUILD_PNG_DRIVER)
+    list(APPEND VCPKG_MANIFEST_FEATURES png-driver)
+endif()
+
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
 include(CTest)

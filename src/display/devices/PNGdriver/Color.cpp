@@ -27,4 +27,3 @@ int color(int number)
 
     return 0;
 }
-

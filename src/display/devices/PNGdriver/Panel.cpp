@@ -1,4 +1,4 @@
-/* Saves all bit plane information for the screen area 
+/* Saves all bit plane information for the screen area
  * described by top, bottom, left, and right borders.  Associates
  * the saved information with the string "name".  This name is a
  * local system file name which may actually be used to store the
@@ -25,4 +25,3 @@ int Panel_delete(char *name)
     remove(name);
     return 0;
 }
-

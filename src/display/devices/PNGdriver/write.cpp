@@ -1,6 +1,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <cstring>
 #include <png.h>
 
 #include "gis.h"
@@ -9,9 +10,8 @@
 static void
 write_png(void)
 {
-	static jmp_buf jbuf;
-	static png_struct *png_ptr;
-	static png_info *info_ptr;
+	png_struct *png_ptr;
+	png_info *info_ptr;
 	FILE *output;
 	int x, y;
 	unsigned int *p;
@@ -20,7 +20,7 @@ write_png(void)
 	int compress;
 
 	png_ptr = png_create_write_struct(
-		PNG_LIBPNG_VER_STRING, &jbuf, NULL, NULL);
+		PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
 	if (!png_ptr)
 		G_fatal_error("PNG: couldn't allocate PNG structure");
 
@@ -28,13 +28,19 @@ write_png(void)
 	if (!info_ptr)
 		G_fatal_error("PNG: couldn't allocate PNG structure");
 
-	if (setjmp(png_jmpbuf(png_ptr)))
-		G_fatal_error("error writing PNG file");
-
 	output = fopen(file_name, "wb");
 	if (!output)
 		G_fatal_error("PNG: couldn't open output file %s", file_name);
 
+    line = static_cast<png_bytep>(G_malloc(static_cast<size_t>(width) * 4));
+    if (setjmp(png_jmpbuf(png_ptr)))
+    {
+        G_free(line);
+        png_destroy_write_struct(&png_ptr, &info_ptr);
+        fclose(output);
+        G_fatal_error("error writing PNG file");
+        return;
+    }
 	png_init_io(png_ptr, output);
 
 	png_set_IHDR(
@@ -48,7 +54,7 @@ write_png(void)
 	if (!true_color)
 	{
 		png_color png_pal[256];
-		png_byte trans = (png_byte) transparent;
+		png_byte alpha[256];
 		int i;
 
 		for (i = 0; i < 256; i++)
@@ -56,22 +62,23 @@ write_png(void)
 			png_pal[i].red   = palette[i][0];
 			png_pal[i].green = palette[i][1];
 			png_pal[i].blue  = palette[i][2];
+			alpha[i] = static_cast<png_byte>(255 - palette[i][3]);
 		}
 
 		png_set_PLTE(png_ptr, info_ptr, png_pal, 256);
 
-		png_set_tRNS(png_ptr, info_ptr, &trans, 1, NULL);
+		if (has_alpha)
+			png_set_tRNS(png_ptr, info_ptr, alpha, 256, nullptr);
 	}
 
-	png_set_invert_alpha(png_ptr);
+	else
+		png_set_invert_alpha(png_ptr);
 
 	str = getenv("GRASS_PNG_COMPRESSION");
 	if (str && sscanf(str, "%d", &compress) == 1)
 		png_set_compression_level(png_ptr, compress);
 
 	png_write_info(png_ptr, info_ptr);
-
-	line = G_malloc(width * 4);
 
 	for (y = 0, p = grid; y < height; y++)
 	{
@@ -93,9 +100,8 @@ write_png(void)
 		png_write_row(png_ptr, line);
 	}
 
-	G_free(line);
-
 	png_write_end(png_ptr, info_ptr);
+	G_free(line);
 
 	png_destroy_write_struct(&png_ptr, &info_ptr);
 
@@ -176,22 +182,21 @@ write_pgm(void)
 void
 write_image(void)
 {
-	char *p = file_name + strlen(file_name) - 4;
+	const char *p = std::strrchr(file_name, '.');
 
 	if (!modified)
 		return;
 
-	if (G_strcasecmp(p, ".png") == 0)
+	if (p && G_strcasecmp(p, ".png") == 0)
 		write_png();
-	else if (G_strcasecmp(p, ".ppm") == 0)
+	else if (p && G_strcasecmp(p, ".ppm") == 0)
 	{
 		write_ppm();
 		if (has_alpha)
 			write_pgm();
 	}
 	else
-		G_fatal_error("Graph_Close: unknown file type: %s", p);
+		G_fatal_error("Graph_Close: unknown file type: %s", file_name);
 
 	modified = 0;
 }
-

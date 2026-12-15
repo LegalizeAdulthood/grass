@@ -17,7 +17,7 @@ store_xy(int x, int y)
 	grid[y * width + x] = currentColor;
 }
 
-int 
+int
 draw_line(int x1, int y1, int x2, int y2)
 {
 	int x, y, x_end, y_end;
@@ -65,7 +65,7 @@ draw_line(int x1, int y1, int x2, int y2)
 
 		while (x != x_end)
 		{
-		
+
 			store_xy(x, y);
 
 			if(error > 0)
@@ -89,7 +89,7 @@ draw_line(int x1, int y1, int x2, int y2)
 
 		while (y != y_end)
 		{
-		
+
 			store_xy(x, y);
 
 			if(error > 0)
@@ -110,4 +110,3 @@ draw_line(int x1, int y1, int x2, int y2)
 
 	return 0;
 }
-

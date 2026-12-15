@@ -22,6 +22,10 @@
         { "name": "unixodbc", "platform": "linux | osx" }
       ]
     },
+    "png-driver": {
+      "description": "Build the legacy PNG workstation driver",
+      "dependencies": [ "libpng" ]
+    },
     "win32": {
       "description": "Enable the Windows workstation configuration",
       "supports": "windows"

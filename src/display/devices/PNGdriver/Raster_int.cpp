@@ -5,7 +5,7 @@ int Raster_int(int num, int nrows, int *array, int withzeros, int color_type)
 {
 	int (*set_color)(int);
 	int x, y;
-	
+
 	set_color = color_type
 		? Color
 		: color;
@@ -32,4 +32,3 @@ int Raster_int(int num, int nrows, int *array, int withzeros, int color_type)
 
 	return 0;
 }
-

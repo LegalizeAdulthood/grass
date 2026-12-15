@@ -7,7 +7,7 @@
  * coordinate system used by the applications programs has the (0,0) origin
  * in the upper left-hand corner.  Hence,
  *    screen_left < screen_right
- *    screen_top  < screen_bottom 
+ *    screen_top  < screen_bottom
  *
  * NCOLORS is set to the total number of colors available on the device.  This
  * most certainly needs to be more than 100 (or so).  If you are writing a
@@ -22,7 +22,7 @@
 #include "gis.h"
 #include "pngdriver.h"
 
-char *file_name;
+const char *file_name;
 int currentColor;
 unsigned int *xpixels;
 int true_color;
@@ -35,13 +35,11 @@ unsigned char palette[256][4];
 unsigned int transparent;
 int modified;
 
-static void 
-clear(int color)
+static void
+clear(unsigned int color)
 {
-	int n = width * height;
-	int i;
-
-	for (i = 0; i < n; i++)
+	const size_t n = static_cast<size_t>(width) * height;
+	for (size_t i = 0; i < n; ++i)
 		grid[i] = color;
 }
 
@@ -49,9 +47,10 @@ int
 Graph_Set(int argc, char **argv)
 {
 	unsigned int bgcol;
-	char *p;
+	const char *p;
 
-	G_gisinit("PNG driver") ;
+	char driverName[] = "PNG driver";
+	G_gisinit(driverName);
 
 	p = getenv("GRASS_PNGFILE");
 	if (!p || strlen(p) == 0)
@@ -71,7 +70,10 @@ Graph_Set(int argc, char **argv)
 	width = screen_right - screen_left;
 	height = screen_bottom - screen_top;
 
-	grid = G_malloc(width * height * sizeof(unsigned int));
+    if (width <= 0 || height <= 0)
+        G_fatal_error("PNG: monitor dimensions must be positive");
+    grid = static_cast<unsigned int *>(
+        G_calloc(static_cast<size_t>(width) * height, sizeof(unsigned int)));
 
 	NCOLORS = true_color ? (1<<24) : 256;
 
@@ -99,7 +101,7 @@ Graph_Set(int argc, char **argv)
 	p = getenv("GRASS_TRANSPARENT");
 	if (p && strcmp(p, "TRUE") == 0)
 	{
-		int color = true_color
+		const unsigned int color = true_color
 			? 0xff000000
 			: transparent;
 
@@ -114,4 +116,3 @@ Graph_Set(int argc, char **argv)
 
 	return 0;
 }
-

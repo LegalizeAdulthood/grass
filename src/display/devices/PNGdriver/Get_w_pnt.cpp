@@ -8,7 +8,7 @@
  *
  * This is called directly by the application programs.
  *
- * A pointer is used. This can be a crosshair, pointer, or cursor. 
+ * A pointer is used. This can be a crosshair, pointer, or cursor.
  * It starts out at (*wx, *wy) and then tracks the mouse.
  * Upon button depression, the current coordinate is returned in (*wx, *wy) and
  * the button pressed in returned in *button.

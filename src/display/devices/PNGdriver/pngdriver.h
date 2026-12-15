@@ -7,7 +7,7 @@
 
 #define FILE_NAME  "map.png"
 
-extern char *file_name;
+extern const char *file_name;
 extern FILE *output;
 extern int currentColor;
 extern unsigned int *xpixels;
@@ -21,4 +21,5 @@ extern unsigned char palette[256][4];
 extern unsigned int transparent;
 extern int modified;
 
-extern void write_image(void);
+void write_image(void);
+void InitColorTableFixed(void);
