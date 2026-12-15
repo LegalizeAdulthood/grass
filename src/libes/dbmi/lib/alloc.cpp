@@ -1,22 +1,27 @@
+#include <limits.h>
 #include <string.h>
 #include <stdlib.h>
 #include "dbmi.h"
 
 char *
-db_store(s)
-    char *s;
+db_store(const char *s)
 {
     char *a;
 
-    a = db_malloc (strlen(s) + 1);
+    const size_t size = strlen(s) + 1;
+    if (size > INT_MAX)
+    {
+        db_memory_error();
+        return nullptr;
+    }
+    a = static_cast<char *>(db_malloc(static_cast<int>(size)));
     if (a)
 	strcpy (a, s);
     return a;
 }
 
 void *
-db_malloc(n)
-    int n;
+db_malloc(int n)
 {
     void *s;
 
@@ -29,9 +34,7 @@ db_malloc(n)
 }
 
 void *
-db_calloc(n,m)
-    int n;
-    int m;
+db_calloc(int n, int m)
 {
     void *s;
 
@@ -46,9 +49,7 @@ db_calloc(n,m)
 }
 
 void *
-db_realloc(s,n)
-    void *s;
-    int n;
+db_realloc(void *s, int n)
 {
     if (n <= 0)
 	n = 1;

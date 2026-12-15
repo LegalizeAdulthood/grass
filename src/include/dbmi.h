@@ -2,6 +2,9 @@
  * $Id$
  */
 
+#ifndef GRASS_DBMI_H
+#define GRASS_DBMI_H
+
 #include <stdio.h>
 #include <gis.h>
 
@@ -242,4 +245,14 @@ typedef struct
     char **label;   /* array of new category labels */
 }dbRclsRule;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "proto_dbmi.h"
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
