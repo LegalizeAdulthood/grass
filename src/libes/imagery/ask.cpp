@@ -26,7 +26,7 @@ PARMS:		prompt: prompt to print
 #include <stdlib.h>
 #include <string.h>
 
-int I_ask ( char *prompt, char *answer, int nullok)
+int I_ask ( const char *prompt, char *answer, int nullok)
 {
     char *a;
     char *b;

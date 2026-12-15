@@ -5,7 +5,8 @@
 #define OLD 1
 #define NEW 2
 
-static int ask ( char **, char *,char *, int , int, char *);
+static int ask(char **info, char *group, char *subgroup, int type,
+               int both, char *cancel_message);
 
 int I_vask_group_new (
     char **info,
@@ -86,17 +87,17 @@ static int ask (
     if (both)
     {
 	V_line (line, "GROUP:                                     (list will show available groups)");
-	V_ques (group, 's', line++, 10, INAME_LEN);
+	V_ques (group, 's', line++, 10, INAME_LEN-1);
     }
     else
     {
 	V_line (line, "GROUP:");
-	V_const (group, 's', line++, 10, INAME_LEN);
+	V_const (group, 's', line++, 10, INAME_LEN-1);
     }
     if (subgroup != NULL)
     {
 	V_line (line, "SUBGROUP:                                  (list will show available subgroups)");
-	V_ques (subgroup, 's', line++, 10, INAME_LEN);
+	V_ques (subgroup, 's', line++, 10, INAME_LEN-1);
     }
 
 

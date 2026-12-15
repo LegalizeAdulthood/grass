@@ -18,13 +18,13 @@
 #include <stdio.h>
 #include "imagery.h"
 
-static prev = -1;
+static int prev = -1;
 int I_percent (int n,int d,int s)
 {
-    register int x;
+    int x;
 
     x = n*100/d ;
-    if (x % s) return;
+    if (x % s) return 0;
     if (n <= 0 || n >= d || x != prev)
     {
 	prev = x;
@@ -36,4 +36,5 @@ int I_percent (int n,int d,int s)
 	fprintf (stdout,"\n");
 	prev = -1;
     }
+    return 0;
 }

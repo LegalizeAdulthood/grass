@@ -1,7 +1,7 @@
 #include <string.h>
 #include "imagery.h"
 
-static int lister(char *,char *,char *);
+static int lister(char *name, char *mapset, char *description);
 static char *g;
 static char *sg;
 static int nfiles;

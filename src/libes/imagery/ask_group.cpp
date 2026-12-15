@@ -8,7 +8,7 @@
 #include <string.h>
 #include "gis.h"
 #include "imagery.h"
-static int ask_group(char *,char *);
+static int ask_group(const char *prompt, char *group);
 
 
 /*!
@@ -23,7 +23,7 @@ static int ask_group(char *,char *);
  */
 
 int I_ask_group_old (
-    char *prompt,
+    const char *prompt,
     char *group)
 {
     while(1)
@@ -51,7 +51,7 @@ int I_ask_group_old (
  */
 
 int I_ask_group_new (
-    char *prompt,
+    const char *prompt,
     char *group)
 {
     while(1)
@@ -79,7 +79,7 @@ int I_ask_group_new (
  */
 
 int I_ask_group_any (
-    char *prompt,
+    const char *prompt,
     char *group)
 {
     if (*prompt == 0)
@@ -87,7 +87,7 @@ int I_ask_group_any (
     return ask_group(prompt, group);
 }
 
-static int ask_group( char *prompt,char *group)
+static int ask_group( const char *prompt,char *group)
 {
     char buf[1024];
 
@@ -108,7 +108,7 @@ static int ask_group( char *prompt,char *group)
 	    I_list_groups(0);
 	else if (strcmp (buf, "list -f") == 0)
 	    I_list_groups(1);
-	else if (G_legal_filename(buf) < 0)
+	else if (strlen(buf) >= INAME_LEN || G_legal_filename(buf) < 0)
 	    fprintf (stderr,"\n** <%s> - illegal name **\n\n", buf);
 	else
 	    break;

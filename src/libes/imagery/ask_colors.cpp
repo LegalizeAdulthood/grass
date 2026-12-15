@@ -2,7 +2,7 @@
 #include "gis.h"
 #include "imagery.h"
 #include "vask.h"
-static int show_color(char *,int,struct Ref *);
+static int show_color(const char *label, int index, struct Ref *ref);
 
 /******************************************************************************
 * I_ask_ref_colors (title, ref)
@@ -20,7 +20,7 @@ static int show_color(char *,int,struct Ref *);
 #define MAX_DISPLAY 34
 
 int I_ask_ref_colors (
-    char *title,
+    const char *title,
     struct Ref *ref)
 {
     char display_name[NFILES][MAX_DISPLAY+1];
@@ -35,9 +35,9 @@ int I_ask_ref_colors (
     char *c;
     int nfiles;
 
-    static char *used = "<<< r,g,b can only be specified once >>>";
-    static char *huh =  "<<< please specify r,g,b only >>>";
-    static char *divider =
+    static const char *used = "<<< r,g,b can only be specified once >>>";
+    static const char *huh =  "<<< please specify r,g,b only >>>";
+    static const char *divider =
 "----------------------------------------------------------------------------";
 
     nfiles = ref->nfiles;
@@ -200,7 +200,7 @@ ASK:
     return 1;
 }
 
-static int show_color(char *label,int n,struct Ref *ref)
+static int show_color(const char *label,int n,struct Ref *ref)
 {
     fprintf (stderr,"%s", label);
     if (n < 0)

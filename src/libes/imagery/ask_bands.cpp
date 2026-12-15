@@ -6,8 +6,8 @@
 
 #define MAX 11
 static char prefix[100];
-static int prefix_ok(int *,int);
-static int ask_bandname_prefix(int *,int);
+static int prefix_ok(int *numbers, int bands);
+static int ask_bandname_prefix(int *numbers, int bands);
 
 char *I_bandname (int n)
 {
@@ -17,7 +17,7 @@ char *I_bandname (int n)
     return name;
 }
 
-char *I_bandname_prefix()
+char *I_bandname_prefix(void)
 {
     return prefix;
 }
@@ -47,7 +47,7 @@ int *I_ask_bands (int nbands)
     {
 	line = i%15 + 3;
 	col  = (i/15)*7 + 2;
-	x[i] = G_malloc (2);
+	x[i] = static_cast<char *>(G_malloc (2));
 	x[i][0] = 0;
 	if (i > 35) continue;	/* limit in V_const() is 40 */
 	num[i] = i+1;

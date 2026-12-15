@@ -1,6 +1,11 @@
 add_library(grass-imagery STATIC
     add_cov.cpp
     alloc.cpp
+    ask_bands.cpp
+    ask_colors.cpp
+    ask_group.cpp
+    ask_subgrp.cpp
+    ask.cpp
     c_assign.cpp
     c_begin.cpp
     c_clear.cpp
@@ -27,18 +32,25 @@ add_library(grass-imagery STATIC
     histo.cpp
     image.cpp
     list_subgp.cpp
+    loc_info.cpp
+    ls_groups.cpp
     nfiles.cpp
     open.cpp
+    percent.cpp
     points.cpp
     proj.cpp
     ref.cpp
     sig.cpp
     sig2cats.cpp
+    sigfile.cpp
     sigset.cpp
+    sigsetfile.cpp
     target.cpp
     title.cpp
-    var.cpp)
+    v_exec.cpp
+    var.cpp
+    vask_group.cpp)
 target_include_directories(grass-imagery
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
-target_link_libraries(grass-imagery PRIVATE grass-gmath grass-gis)
+target_link_libraries(grass-imagery PRIVATE grass-gmath grass-vask grass-gis)
 target_folder(grass-imagery "Libraries")

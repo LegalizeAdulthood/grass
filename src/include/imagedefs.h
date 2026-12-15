@@ -13,22 +13,22 @@ int I_free_int2(int **x);
 int I_free_double2(double **x);
 double ***I_alloc_double3(int layers, int rows, int columns);
 int I_free_double3(double ***x);
-/* ask.c */
-int I_ask(char *, char *, int);
-/* ask_bands.c */
-char *I_bandname(int);
+/* ask.cpp */
+int I_ask(const char *prompt, char *answer, int nullok);
+/* ask_bands.cpp */
+char *I_bandname(int band);
 char *I_bandname_prefix(void);
-int I_set_band_prefix(char *);
-int *I_ask_bands(int);
-/* ask_colors.c */
-int I_ask_ref_colors(char *, struct Ref *);
-/* ask_group.c */
-int I_ask_group_old(char *, char *);
-int I_ask_group_new(char *, char *);
-int I_ask_group_any(char *, char *);
-/* ask_subgrp.c */
-int I_ask_subgroup_old(char *, char *, char *);
-int I_ask_subgroup_new(char *, char *, char *);
+int I_set_band_prefix(char *prefix);
+int *I_ask_bands(int bands);
+/* ask_colors.cpp */
+int I_ask_ref_colors(const char *title, struct Ref *ref);
+/* ask_group.cpp */
+int I_ask_group_old(const char *prompt, char *group);
+int I_ask_group_new(const char *prompt, char *group);
+int I_ask_group_any(const char *prompt, char *group);
+/* ask_subgrp.cpp */
+int I_ask_subgroup_old(const char *prompt, char *group, char *subgroup);
+int I_ask_subgroup_new(const char *prompt, char *group, char *subgroup);
 /* band_io.c */
 int I_open_band_new(int);
 int I_close_band(int, struct Tape_Info *, int);
@@ -124,19 +124,19 @@ int I_translate_image_data(CELL *c, unsigned char *buf, CELL min, CELL max, unsi
 int I_close_image(struct Ref *Ref);
 /* list_subgp.cpp */
 int I_list_subgroup(char *group, char *subgroup, struct Ref *ref, FILE *file);
-/* loc_info.c */
-int I_location_info(char *, char *);
-/* ls_groups.c */
-int I_list_groups(int);
-int I_list_subgroups(char *, int);
+/* loc_info.cpp */
+int I_location_info(char *buffer, char *middle);
+/* ls_groups.cpp */
+int I_list_groups(int full);
+int I_list_subgroups(char *group, int full);
 /* nfiles.cpp */
 int I_number_of_group_ref_files(char *group);
 int I_number_of_subgroup_ref_files(char *group, char *subgroup);
 /* open.cpp */
 int I_open_group_file_new(char *group, char *file);
 int I_open_group_file_old(char *group, char *file);
-/* percent.c */
-int I_percent(int, int, int);
+/* percent.cpp */
+int I_percent(int count, int total, int increment);
 /* points.cpp */
 int I_read_control_points(FILE *file, struct Control_Points *points);
 int I_new_control_point(struct Control_Points *points, double e1, double n1, double e2, double n2, int status);
@@ -161,11 +161,11 @@ int I_read_signatures(FILE *fd, struct Signature *S);
 int I_write_signatures(FILE *fd, struct Signature *S);
 /* sig2cats.cpp */
 int I_signature_to_cats(struct Signature *S, struct Categories *cats);
-/* sigfile.c */
-int I_ask_signature_file_any(char *, char *, char *, char *);
-int I_ask_signature_file_old(char *, char *, char *, char *);
-FILE *I_fopen_signature_file_new(char *, char *, char *);
-FILE *I_fopen_signature_file_old(char *, char *, char *);
+/* sigfile.cpp */
+int I_ask_signature_file_any(char *prompt, char *group, char *subgroup, char *name);
+int I_ask_signature_file_old(char *prompt, char *group, char *subgroup, char *name);
+FILE *I_fopen_signature_file_new(char *group, char *subgroup, char *name);
+FILE *I_fopen_signature_file_old(char *group, char *subgroup, char *name);
 /* sigset.cpp */
 int I_SigSetNClasses(struct SigSet *S);
 struct ClassData *I_AllocClassData(struct SigSet *S, struct ClassSig *C, int npixels);
@@ -179,11 +179,11 @@ const char *I_GetSigTitle(struct SigSet *S);
 int I_SetClassTitle(struct ClassSig *C, const char *title);
 const char *I_GetClassTitle(struct ClassSig *signature);
 int I_WriteSigSet(FILE *fd, struct SigSet *S);
-/* sigsetfile.c */
-int I_ask_sigset_file_any(char *, char *, char *, char *);
-int I_ask_sigset_file_old(char *, char *, char *, char *);
-FILE *I_fopen_sigset_file_new(char *, char *, char *);
-FILE *I_fopen_sigset_file_old(char *, char *, char *);
+/* sigsetfile.cpp */
+int I_ask_sigset_file_any(char *prompt, char *group, char *subgroup, char *name);
+int I_ask_sigset_file_old(char *prompt, char *group, char *subgroup, char *name);
+FILE *I_fopen_sigset_file_new(char *group, char *subgroup, char *name);
+FILE *I_fopen_sigset_file_old(char *group, char *subgroup, char *name);
 /* tape_info.c */
 int I_clear_tape_info(struct Tape_Info *);
 int I_edit_tape_info(struct Tape_Info *);
@@ -193,13 +193,13 @@ int I_put_target(char *group, char *location, char *mapset);
 /* title.cpp */
 int I_get_group_title(char *group, char *title, int length);
 int I_put_group_title(char *group, char *title);
-/* v_exec.c */
+/* v_exec.cpp */
 int I_v_exec(void);
 /* var.cpp */
 double I_variance(double sum, double sum2, int n);
 double I_stddev(double sum, double sum2, int n);
-/* vask_group.c */
-int I_vask_group_new(char **, char *, char *);
-int I_vask_group_old(char **, char *, char *);
-int I_vask_subgroup_new(char **, char *, char *, int, char *);
-int I_vask_subgroup_old(char **, char *, char *, int, char *);
+/* vask_group.cpp */
+int I_vask_group_new(char **info, char *group, char *cancel_message);
+int I_vask_group_old(char **info, char *group, char *cancel_message);
+int I_vask_subgroup_new(char **info, char *group, char *subgroup, int both, char *cancel_message);
+int I_vask_subgroup_old(char **info, char *group, char *subgroup, int both, char *cancel_message);

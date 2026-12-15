@@ -8,14 +8,17 @@
 #include "gis.h"
 #include "imagery.h"
 
-static int ask_subgroup( char *, char *, char *);
+static int ask_subgroup(const char *prompt, char *group, char *subgroup);
 
-int I_ask_subgroup_old ( char *prompt, char *group, char *subgroup)
+int I_ask_subgroup_old ( const char *prompt, char *group, char *subgroup)
 {
     char pmt[100];
 
     if (*prompt == 0)
-	sprintf(prompt=pmt, "Select a subgroup from group [%s]", group);
+    {
+	snprintf(pmt, sizeof pmt, "Select a subgroup from group [%s]", group);
+	prompt = pmt;
+    }
     while(1)
     {
 	if (!ask_subgroup(prompt, group, subgroup))
@@ -27,14 +30,17 @@ int I_ask_subgroup_old ( char *prompt, char *group, char *subgroup)
 }
 
 int I_ask_subgroup_new (
-    char *prompt,
+    const char *prompt,
     char *group,
     char *subgroup)
 {
     char pmt[100];
 
     if (*prompt == 0)
-	sprintf(prompt=pmt, "Enter a new subgroup for group [%s]", group);
+    {
+	snprintf(pmt, sizeof pmt, "Enter a new subgroup for group [%s]", group);
+	prompt = pmt;
+    }
     while(1)
     {
 	if (!ask_subgroup(prompt, group, subgroup))
@@ -45,7 +51,7 @@ int I_ask_subgroup_new (
     }
 }
 
-static int ask_subgroup( char *prompt, char *group, char *subgroup)
+static int ask_subgroup( const char *prompt, char *group, char *subgroup)
 {
     char buf[1024];
 
@@ -66,7 +72,7 @@ static int ask_subgroup( char *prompt, char *group, char *subgroup)
 	    I_list_subgroups (group, 0);
 	else if (strcmp (buf, "list -f") == 0)
 	    I_list_subgroups (group, 1);
-	else if (G_legal_filename(buf) < 0)
+	else if (strlen(buf) >= INAME_LEN || G_legal_filename(buf) < 0)
 	    fprintf (stderr,"\n** <%s> - illegal name **\n\n", buf);
 	else
 	    break;
