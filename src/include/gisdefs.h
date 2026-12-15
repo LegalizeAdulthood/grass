@@ -907,55 +907,57 @@ void G_quant_perform_f(struct Quant *quant, FCELL *input, CELL *output, int coun
 struct Quant_table *G__quant_get_rule_for_d_raster_val(struct Quant *quant,
     DCELL value);
 
-/* quant_io.c */
-int G__quant_import(char *, char *, struct Quant *);
-int G__quant_export(char *, char *, struct Quant *);
+/* quant_io.cpp */
+int G__quant_import(char *name, char *mapset, struct Quant *quant);
+int G__quant_export(char *name, char *mapset, struct Quant *quant);
 
-/* quant_rw.c */
-int G_truncate_fp_map(char *, char *);
-int G_round_fp_map(char *, char *);
-int G_quantize_fp_map(char *, char *, CELL, CELL);
-int G_quantize_fp_map_range(char *, char *, DCELL, DCELL, CELL, CELL);
-int G_write_quant(char *, char *, struct Quant *);
-int G_read_quant(char *, char *, struct Quant *);
+/* quant_rw.cpp */
+int G_truncate_fp_map(char *name, char *mapset);
+int G_round_fp_map(char *name, char *mapset);
+int G_quantize_fp_map(char *name, char *mapset, CELL min, CELL max);
+int G_quantize_fp_map_range(char *name, char *mapset, DCELL fp_min, DCELL fp_max,
+    CELL min, CELL max);
+int G_write_quant(char *name, char *mapset, struct Quant *quant);
+int G_read_quant(char *name, char *mapset, struct Quant *quant);
 
 /* radii.c */
 double G_meridional_radius_of_curvature(double, double, double);
 double G_transverse_radius_of_curvature(double, double, double);
 double G_radius_of_conformal_tangent_sphere(double, double, double);
 
-/* range.c */
-int G__remove_fp_range(char *);
-int G_construct_default_range(struct Range *);
-int G_read_fp_range(char *, char *, struct FPRange *);
-int G_read_range(char *, char *, struct Range *);
-int G_write_range(char *, struct Range *);
-int G_write_fp_range(char *, struct FPRange *);
-int G_update_range(CELL, struct Range *);
-int G_update_fp_range(DCELL, struct FPRange *);
-int G_row_update_range(CELL *, int, struct Range *);
-int G__row_update_range(CELL *, int, struct Range *, int);
-int G_row_update_fp_range(void *, int, struct FPRange *, RASTER_MAP_TYPE);
-int G_init_range(struct Range *);
-int G_get_range_min_max(struct Range *, CELL *, CELL *);
-int G_init_fp_range(struct FPRange *);
-int G_get_fp_range_min_max(struct FPRange *, DCELL *, DCELL *);
+/* range.cpp */
+int G__remove_fp_range(char *name);
+int G_construct_default_range(struct Range *range);
+int G_read_fp_range(char *name, char *mapset, struct FPRange *range);
+int G_read_range(char *name, char *mapset, struct Range *range);
+int G_write_range(char *name, struct Range *range);
+int G_write_fp_range(char *name, struct FPRange *range);
+int G_update_range(CELL value, struct Range *range);
+int G_update_fp_range(DCELL value, struct FPRange *range);
+int G_row_update_range(CELL *row, int count, struct Range *range);
+int G__row_update_range(CELL *row, int count, struct Range *range, int ignore_zeros);
+int G_row_update_fp_range(void *row, int count, struct FPRange *range,
+    RASTER_MAP_TYPE data_type);
+int G_init_range(struct Range *range);
+int G_get_range_min_max(struct Range *range, CELL *min, CELL *max);
+int G_init_fp_range(struct FPRange *range);
+int G_get_fp_range_min_max(struct FPRange *range, DCELL *min, DCELL *max);
 
 /* raster_type.cpp */
 int G_raster_map_is_fp(char *name, char *mapset);
 RASTER_MAP_TYPE G_raster_map_type(char *name, char *mapset);
 RASTER_MAP_TYPE G__check_fp_type(char *name, char *mapset);
 
-/* raster.c */
-void *G_incr_void_ptr(void *, int);
-int G_raster_cmp(void *, void *, RASTER_MAP_TYPE);
-int G_raster_cpy(void *, void *, int, RASTER_MAP_TYPE);
-int G_set_raster_value_c(void *, CELL, RASTER_MAP_TYPE);
-int G_set_raster_value_f(void *, FCELL, RASTER_MAP_TYPE);
-int G_set_raster_value_d(void *, DCELL, RASTER_MAP_TYPE);
-CELL G_get_raster_value_c(void *, RASTER_MAP_TYPE);
-FCELL G_get_raster_value_f(void *, RASTER_MAP_TYPE);
-DCELL G_get_raster_value_d(void *, RASTER_MAP_TYPE);
+/* raster.cpp */
+void *G_incr_void_ptr(void *ptr, int size);
+int G_raster_cmp(void *left, void *right, RASTER_MAP_TYPE data_type);
+int G_raster_cpy(void *destination, void *source, int count, RASTER_MAP_TYPE data_type);
+int G_set_raster_value_c(void *raster, CELL value, RASTER_MAP_TYPE data_type);
+int G_set_raster_value_f(void *raster, FCELL value, RASTER_MAP_TYPE data_type);
+int G_set_raster_value_d(void *raster, DCELL value, RASTER_MAP_TYPE data_type);
+CELL G_get_raster_value_c(void *raster, RASTER_MAP_TYPE data_type);
+FCELL G_get_raster_value_f(void *raster, RASTER_MAP_TYPE data_type);
+DCELL G_get_raster_value_d(void *raster, RASTER_MAP_TYPE data_type);
 
 /* rd_cellhd.cpp */
 char *G__read_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);

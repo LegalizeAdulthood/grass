@@ -6,32 +6,32 @@
  *      char *name;
  *      char *mapset;
  *      struct Quant *quant;
- * 
+ *
  *  reads quantization rules for "name" in "mapset" and stores them
  *  in the quantization structure "quant". If the map is in another
  *  mapset, first checks for quant2 table for this map in current
  *  mapset.
- *  
+ *
  *  returns: -2 if raster map is of type integer.
- *           -1 if (! G__name_is_fully_qualified ()).
- *            0 if quantization file does not exist, or the file is empty, 
+ *           -1 if the map qualifier disagrees with the mapset.
+ *            0 if quantization file does not exist, or the file is empty,
  *            1 if non-empty quantization file exists.
  *                 read.
- *           
- *  note: in the case of negative return value, the result of using the 
+ *
+ *  note: in the case of negative return value, the result of using the
  *        quantization structure is not defined.
- *        in case of return value 0, calls to G_quant_perform_d () 
- *        and G_quant_perform_f () return NO_DATA (see description of 
+ *        in case of return value 0, calls to G_quant_perform_d ()
+ *        and G_quant_perform_f () return NO_DATA (see description of
  *        G_quant_perform_d () for more details). in case of
- *        return values 2 and 3, the explicit rule for quant is set:
- *        floating range is mapped to integer range.
+ *        historical return values 2 and 3, a rule was derived from the ranges.
+ *        The integer range for a floating map is now defined by its rules.
  *
  *  note: use G_quant_init () to allocate and initialize the quantization
  *        staructure quant before the first usage of G_quant_import ().
  *
  *  note: this function uses G_quant_free () to clear all previously
  *        stored rules in quant.
- * 
+ *
  **********************************************************************
  *
  *  int
@@ -47,11 +47,10 @@
  *  The rules are written in decreasing order
  *  of priority (i.e. rules added earlier are written later).
  *
- *  returns: -1 if (! G__name_is_fully_qualified) or file could not be
- *                 opened.
+ *  returns: -1 if the name or mapset is invalid, or writing fails.
  *            1 otherwise.
  *
- *  note: if no rules are defined an empty file is created. 
+ *  note: if no rules are defined an empty file is created.
  *
  **********************************************************************/
 
@@ -59,7 +58,9 @@
 
 #include "gis.h"
 #include "glocale.h"
-#include <string.h>
+#include <cstring>
+#include "gis_paths.h"
+#include "raster_metadata.h"
 
 /*--------------------------------------------------------------------------*/
 
@@ -67,112 +68,60 @@
 
 /*--------------------------------------------------------------------------*/
 
-static int quant_parse_file (FILE *,struct Quant *);
+static int quant_parse_file(FILE *file, struct Quant *quant);
 
-static int
-/* redundant: integer range doesn't exist now: it is defined by
-   the quant rules */
-quant_load_range ( 
-     struct Quant *quant,
-     char *name,
-     char *mapset)
-
+static bool read_quant_file(FILE *file, struct Quant *quant)
 {
-  struct FPRange fprange;
-  struct Range range;
-  char buf[300];
-  DCELL dMin, dMax;
-  CELL min, max;
+    const bool parsed = quant_parse_file(file, quant) != 0;
+    const bool read_ok = !ferror(file);
+    const int close_status = fclose(file);
+    if (parsed && read_ok && close_status == 0)
+        return true;
 
-  if (G_read_fp_range (name, mapset, &fprange) <= 0) return 0;
-  G_get_fp_range_min_max (&fprange, &dMin, &dMax);
-  if(G_is_d_null_value(&dMin) || G_is_d_null_value(&dMax))
-  {
-     sprintf(buf, _("The floating data range for %s@%s is empty"), name, mapset);
-     G_warning(buf);
-     return -3;
-  }
-
-  if (G_read_range (name, mapset, &range) < 0) return 0;
-  G_get_range_min_max (&range, &min, &max);
-  if(G_is_c_null_value(&min) && G_is_c_null_value(&max))
-  {
-     sprintf(buf, _("The integer data range for %s@%s is empty"), name, mapset);
-     G_warning(buf);
-     return -3;
-  }
-
-  G_quant_add_rule(quant, dMin, dMax, min, max);
-
-  return 1;
+    G_quant_free(quant);
+    G_quant_init(quant);
+    return false;
 }
 
 /*--------------------------------------------------------------------------*/
 
-int
-G__quant_import (name, mapset, quant)
-
-    char *name;
-    char *mapset;
-    struct Quant *quant;
-
+int G__quant_import(char *name, char *mapset, struct Quant *quant)
 {
-  char buf[1024];
-  char *err;
-  char xname[512], xmapset[512], element[512];
-  int parsStat;
-  FILE *fd;
-  
-  G_quant_free (quant);
+    G_quant_free(quant);
+    G_quant_init(quant);
 
-  if (G_raster_map_type (name, mapset) == CELL_TYPE) {
-    sprintf (buf,
-	     "G__quant_import: attempt to open quantization table for CELL_TYPE file [%s] in mapset {%s]", 
-	     name, mapset);
-    G_warning (buf);
-    return -2;
-  }
-  
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
-    if (strcmp (xmapset, mapset) != 0) return -1;
-    name = xname;
-  }
-  
-  /* first check if quant2/mapset/name exists in the current mapset */
-  sprintf (element, "quant2/%s", mapset);
-  if ((fd = G_fopen_old (element, name, G_mapset())))
-  {
-    parsStat = quant_parse_file (fd, quant);
-    fclose (fd);
-    if (parsStat) return 1;
-    sprintf(buf,"quantization file in quant2 for [%s] in mapset [%s] is empty",
-	     name, mapset);
-  }
+    if (!gis_raster_mapset_matches(name, mapset))
+        return -1;
+    const std::string owner = gis_find_raster_mapset(name, mapset);
+    if (owner.empty())
+        return 0;
+    if (gis_raster_map_type(name, owner.c_str()) == CELL_TYPE)
+    {
+        G_warning("G__quant_import: attempt to open quantization table for CELL_TYPE file [%s] in mapset {%s}",
+                  name, owner.c_str());
+        return -2;
+    }
 
-  /* now try reading regular : cell_misc/name/quant file */
-  sprintf (element, "cell_misc/%s", name);
+    // First check for quant2/mapset/name in the current mapset.
+    const std::string override_element = "quant2/" + owner;
+    if (FILE *file = gis_open_mapset_file(override_element.c_str(), name, G_mapset()))
+        if (read_quant_file(file, quant))
+            return 1;
 
-  if (! (fd = G_fopen_old (element, QUANT_FILE_NAME, mapset))) {
+    // Then try the raster's own cell_misc/name/f_quant file.
+    // The integer range for a floating-point raster is defined by its
+    // quant rules, so there is no fallback that derives a rule from it.
+    const std::string element = gis_raster_misc(name);
+    const char *error = "missing";
+    if (FILE *file = gis_open_mapset_file(element.c_str(), QUANT_FILE_NAME, owner.c_str()))
+    {
+        if (read_quant_file(file, quant))
+            return 1;
+        error = "empty";
+    }
 
-    /* int range doesn't exist anymore if (quant_load_range (quant, name, mapset)>0) return 3; */
-    err = "missing";
-
-  } else {
-    parsStat = quant_parse_file (fd, quant);
-    fclose (fd);
-
-    if (parsStat) return 1;
-    /* int range doesn't exist anymore if (quant_load_range (quant, name, mapset)>0) return 2; */
-
-    err = "empty";
-  }
-  
-  sprintf (buf, 
-      _("quantization file [%s] in mapset [%s] %s"), 
-      name, mapset, err);
-  G_warning (buf);
-
-  return 0;
+    G_warning(_("quantization file [%s] in mapset [%s] %s"), name, owner.c_str(), error);
+    return 0;
 }
 
 /*--------------------------------------------------------------------------*/
@@ -198,8 +147,8 @@ static int quant_parse_file (FILE *fd, struct Quant *quant)
   DCELL dLow, dHigh;
   char buf[1024];
   int foundNegInf = 0, foundPosInf = 0;
-  
-  while (fgets (buf, sizeof (buf), fd)) 
+
+  while (fgets (buf, sizeof (buf), fd))
   {
     if(strncmp(buf, "truncate", 8) == 0)
     {
@@ -216,17 +165,17 @@ static int quant_parse_file (FILE *fd, struct Quant *quant)
       case 4: G_quant_add_rule (quant, dLow, dHigh, cLow, cHigh); break;
       default:
 	switch (sscanf (buf, "*:%lf:%d", &dLow, &cLow)) {
-	  case 2: 
+	  case 2:
 	    if (! foundNegInf) {
-	      G_quant_set_neg_infinite_rule (quant, dLow, cLow); 
+	      G_quant_set_neg_infinite_rule (quant, dLow, cLow);
 	      foundNegInf = 1;
 	    }
 	    break;
 	  default:
 	    switch (sscanf (buf, "%lf:*:%d", &dLow, &cLow)) {
-	      case 2: 
+	      case 2:
 	        if (! foundPosInf) {
-		  G_quant_set_pos_infinite_rule (quant, dLow, cLow); 
+		  G_quant_set_pos_infinite_rule (quant, dLow, cLow);
 		  foundPosInf = 1;
 		}
 		break;
@@ -235,10 +184,10 @@ static int quant_parse_file (FILE *fd, struct Quant *quant)
 	}
     }
   }
-  
+
   if (G_quant_nof_rules (quant) > 0) G_quant_reverse_rule_order (quant);
 
-  return ((G_quant_nof_rules (quant) > 0) || 
+  return ((G_quant_nof_rules (quant) > 0) ||
 	  (G_quant_get_neg_infinite_rule (quant, &dLow, &cLow) > 0) ||
 	  (G_quant_get_pos_infinite_rule (quant, &dLow, &cLow) > 0));
 }
@@ -247,11 +196,7 @@ static int quant_parse_file (FILE *fd, struct Quant *quant)
 /*--------------------------------------------------------------------------*/
 
 static void
-quant_write (fd, quant)
-
-     FILE *fd;
-     struct Quant *quant;
-
+quant_write(FILE *fd, struct Quant *quant)
 {
   DCELL dLow, dHigh;
   CELL cLow, cHigh;
@@ -283,41 +228,30 @@ quant_write (fd, quant)
 
 /*--------------------------------------------------------------------------*/
 
-int
-G__quant_export (name, mapset, quant)
-     char *name, *mapset;
-     struct Quant *quant;
+int G__quant_export(char *name, char *mapset, struct Quant *quant)
 {
-  char element[512];
-  char xname[512], xmapset[512];
-  FILE *fd;
+    const char *current = G_mapset();
+    std::string owner = mapset && *mapset ? mapset : current;
+    const std::string filename = gis_raster_name(name, owner.c_str());
+    if (filename.empty() || G_legal_filename(owner.data()) == -1)
+        return -1;
 
-  if (G__name_is_fully_qualified (name, xname, xmapset)) {
-    if (strcmp (xmapset, mapset) != 0) return -1;
-    name = xname;
-  }
+    const bool local = owner == current;
+    const std::string element = local ? gis_raster_misc(filename.c_str()) :
+                                       "quant2/" + owner;
+    const char *leaf = local ? QUANT_FILE_NAME : filename.c_str();
+    FILE *file = gis_create_mapset_file(element.c_str(), leaf);
+    if (!file)
+        return -1;
 
-  if(strcmp (G_mapset(), mapset) == 0)
-  {
-     sprintf (element, "cell_misc/%s", name);
-     G_remove (element, QUANT_FILE_NAME);
-     G__make_mapset_element (element);
-     if (! (fd = G_fopen_new (element, QUANT_FILE_NAME))) return -1;
-  }
-  else
-  {
-     sprintf (element, "quant2/%s", mapset);
-     G_remove (element, name);
-     G__make_mapset_element (element);
-     if (! (fd = G_fopen_new (element, name))) return -1;
-  }
+    quant_write(file, quant);
+    const bool written = !ferror(file);
+    const int close_status = fclose(file);
+    if (written && close_status == 0)
+        return 1;
 
-
-
-  quant_write (fd, quant);
-  fclose (fd);
-
-  return 1;
+    std::remove(gis_file_path(element.c_str(), leaf, current).c_str());
+    return -1;
 }
 
 /*--------------------------------------------------------------------------*/

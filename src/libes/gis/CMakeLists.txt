@@ -57,10 +57,14 @@ add_library(grass-gis STATIC
     alloc_cell.cpp
     null_val.cpp
     quant.cpp
-    raster_type.cpp)
+    raster_type.cpp
+    quant_io.cpp
+    quant_rw.cpp
+    range.cpp
+    raster.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
-target_link_libraries(grass-gis PRIVATE grass-datetime)
+target_link_libraries(grass-gis PRIVATE grass-datetime grass-xdr)
 target_compile_definitions(grass-gis PRIVATE USE_NLS=0)
 target_folder(grass-gis "Libraries")

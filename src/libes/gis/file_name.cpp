@@ -78,7 +78,8 @@ char *G__file_name(char *path, char *element, char *name, char *mapset)
     return path;
 }
 
-std::FILE *gis_open_mapset_file(const char *element, const char *name, const char *mapset)
+std::FILE *gis_open_mapset_file(const char *element, const char *name,
+                               const char *mapset, const char *mode)
 {
     if (!name)
         return nullptr;
@@ -99,10 +100,11 @@ std::FILE *gis_open_mapset_file(const char *element, const char *name, const cha
         return nullptr;
 
     const std::string path = gis_file_path(element, filename.c_str(), owner.c_str());
-    return fopen(path.c_str(), "r");
+    return fopen(path.c_str(), mode);
 }
 
-std::FILE *gis_create_mapset_file(const char *element, const char *name)
+std::FILE *gis_create_mapset_file(const char *element, const char *name,
+                                 const char *mode)
 {
     if (!name)
         return nullptr;
@@ -129,5 +131,5 @@ std::FILE *gis_create_mapset_file(const char *element, const char *name)
     }
 
     const std::string path = gis_file_path(element, filename.c_str(), mapset);
-    return fopen(path.c_str(), "w");
+    return fopen(path.c_str(), mode);
 }

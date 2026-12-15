@@ -1,6 +1,6 @@
 #include "gis.h"
 #include "glocale.h"
-#include <string.h>
+#include "raster_metadata.h"
 
 /*********************************************************************
 *
@@ -12,7 +12,7 @@
 *   a floating range of <name> is mapped into integer range (min, max)
 *
 **********************************************************************
-* 
+*
 *   G_quantize_fp_map_range(name, mapset, d_min, d_max, min, max)
 *   char *name, *mapset;   name of the map
 *   CELL min, max;         resulting int range
@@ -26,14 +26,14 @@
 *   no matter what the min and max slope of this map is.
 *
 **********************************************************************
-* 
+*
 *   G_write_quant(name, mapset, quant)
 *        char *name, *mapset;
 *        struct Quant *quant;
 *   writes the quant rule table for the map <name>
 *
 **********************************************************************
-* 
+*
 *   G_read_quant(name, mapset, quant)
 *        char *name, *mapset;
 *
@@ -63,7 +63,6 @@
 
 int G_truncate_fp_map(char *name,char *mapset)
 {
-    char buf[300];
     struct Quant quant;
 
     G_quant_init(&quant);
@@ -71,7 +70,7 @@ int G_truncate_fp_map(char *name,char *mapset)
     /* quantize the map */
     if(G_write_quant (name, mapset, &quant) < 0)
     {
-        sprintf(buf, "G_truncate_fp_map: can't write quant rules for map %s", name);        G_warning(buf);
+        G_warning("G_truncate_fp_map: can't write quant rules for map %s", name);
         return -1;
     }
     return 1;
@@ -79,7 +78,6 @@ int G_truncate_fp_map(char *name,char *mapset)
 
 int G_round_fp_map(char *name,char *mapset)
 {
-    char buf[300];
     struct Quant quant;
 
     G_quant_init(&quant);
@@ -87,7 +85,7 @@ int G_round_fp_map(char *name,char *mapset)
     /* round the map */
     if(G_write_quant (name, mapset, &quant) < 0)
     {
-        sprintf(buf, "G_truncate_fp_map: can't write quant rules for map %s", name);        G_warning(buf);
+        G_warning("G_round_fp_map: can't write quant rules for map %s", name);
         return -1;
     }
     return 1;
@@ -95,7 +93,7 @@ int G_round_fp_map(char *name,char *mapset)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Writes
  * the <tt>f_quant</tt> file for the raster map <em>name</em> with one rule. The rule
@@ -112,31 +110,31 @@ int G_quantize_fp_map(
     char *name,char *mapset,
     CELL min,CELL max)
 {
-    char buf[300];
     DCELL d_min, d_max;
     struct FPRange fp_range;
 
-    if(G_read_fp_range(name, mapset, &fp_range) < 0)
+    if (!gis_raster_mapset_matches(name, mapset))
+        return -1;
+    std::string owner = gis_find_raster_mapset(name, mapset);
+    if (owner.empty() || G_read_fp_range(name, owner.data(), &fp_range) < 0)
     {
-        sprintf(buf, "G_quantize_fp_map: can't read fp range for map %s", name);
-        G_warning(buf);
+        G_warning("G_quantize_fp_map: can't read fp range for map %s", name);
         return -1;
     }
     G_get_fp_range_min_max(&fp_range, &d_min,  &d_max);
     if(G_is_d_null_value(&d_min) || G_is_d_null_value(&d_max))
     {
-	 sprintf(buf, "G_quantize_fp_map: raster map %s is empty", name);
-	 G_warning(buf);
+	 G_warning("G_quantize_fp_map: raster map %s is empty", name);
 	 return -1;
     }
-    return G_quantize_fp_map_range(name, mapset, d_min, d_max, min, max);
+    return G_quantize_fp_map_range(name, owner.data(), d_min, d_max, min, max);
 }
 
 /*-------------------------------------------------------------------------*/
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Writes the <tt>f_quant</tt> file for the raster map
  * <em>name</em> with one rule. The rule is generated using the floating-point
@@ -156,20 +154,18 @@ int G_quantize_fp_map(
  *  \return int
  */
 
-int G_quantize_fp_map_range(
-    char *name,char *mapset,
-    DCELL d_min,DCELL d_max,
-    CELL min,CELL max)
+int G_quantize_fp_map_range(char *name, char *mapset, DCELL d_min, DCELL d_max,
+                           CELL min, CELL max)
 {
-    char buf[300];
     struct Quant quant;
-
     G_quant_init(&quant);
     G_quant_add_rule(&quant, d_min, d_max, min, max);
     /* quantize the map */
-    if(G_write_quant (name, mapset, &quant) < 0)
+    const int status = G_write_quant(name, mapset, &quant);
+    G_quant_free(&quant);
+    if (status < 0)
     {
-        sprintf(buf, "G_quantize_fp_map_range: can't write quant rules for map %s", name);        G_warning(buf);
+        G_warning("G_quantize_fp_map_range: can't write quant rules for map %s", name);
         return -1;
     }
     return 1;
@@ -180,7 +176,7 @@ int G_quantize_fp_map_range(
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Writes the <tt>f_quant</tt> file for the raster map <em>name</em> from <em>q</em>.
  * if mapset==G_mapset() i.e. the map is in current mapset, then the original
@@ -195,46 +191,40 @@ int G_quantize_fp_map_range(
  *  \return int
  */
 
-int G_write_quant(
-     char *name,char *mapset,
-     struct Quant *quant)
+int G_write_quant(char *name, char *mapset, struct Quant *quant)
 {
-     CELL cell_min, cell_max;
-     DCELL d_min, d_max;
-     char buf[300];
+    if (!gis_raster_mapset_matches(name, mapset))
+        return -1;
+    std::string owner = gis_find_raster_mapset(name, mapset);
+    if (owner.empty())
+        return -1;
+    if (gis_raster_map_type(name, owner.c_str()) == CELL_TYPE)
+    {
+        G_warning(_("Cannot write quant rules: map %s is integer"), name);
+        return -1;
+    }
 
-     if (G_raster_map_type (name, mapset) == CELL_TYPE)
-     {
-            sprintf(buf, _("Cannot write quant rules: map %s is integer"), name);
-            G_warning(buf);
-            return -1;
-     }
-
-     G_quant_get_limits (quant, &d_min, &d_max, &cell_min, &cell_max); 
-
-     /* first actually write the rules */
-     if( G__quant_export (name, mapset, quant) < 0)
-     {
-            sprintf(buf, _("Cannot write quant rules for map %s"), name);
-            G_warning(buf);
-            return -1;
-     }
-
-     return 1;
+    /* first actually write the rules */
+    if (G__quant_export(name, owner.data(), quant) < 0)
+    {
+        G_warning(_("Cannot write quant rules for map %s"), name);
+        return -1;
+    }
+    return 1;
 }
 
 /*-------------------------------------------------------------------------*/
 
 
 /*!
- * \brief 
+ * \brief
  *
  * reads quantization rules for <tt>"name"</tt> in <tt>"mapset"</tt> and stores them
  * in the quantization structure <tt>"quant"</tt>. If the map is in another
  * mapset, first checks for quant2 table for this map in current mapset.
  * Return codes:
  * -2 if raster map is of type integer
- * -1 if (! G__name_is_fully_qualified ())
+ * -1 if the map qualifier disagrees with the mapset
  * 0 if quantization file does not exist, or the file is empty or has wrong
  * format.
  * 1 if non-empty quantization file exists.

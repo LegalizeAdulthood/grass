@@ -2,16 +2,16 @@
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Advances void
  * pointer by n bytes. returns new pointer value. Usefull in raster row
- * processing loops, substitutes 
+ * processing loops, substitutes
  \code
-  CELL *cell; 
+  CELL *cell;
   cell += n;
  \endcode
- * Now 
+ * Now
  \code
   rast = G_incr_void_ptr(rast, G_raster_size(data_type))
  \endcode
@@ -21,7 +21,7 @@
  *
  *  \param ptr
  *  \param size
- *  \return void * 
+ *  \return void *
  */
 
 void *G_incr_void_ptr(
@@ -30,12 +30,12 @@ void *G_incr_void_ptr(
    int size)
 {
    /* assuming that the size of unsigned char is 1 */
-   return (void *) ((unsigned char *) ptr + size);
+   return static_cast<unsigned char *>(ptr) + size;
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Compares raster vlues p and q. Returns 1 if p > q or only q is
  * null value -1 if p < q or only p is null value 0 if p == q or
@@ -60,19 +60,19 @@ int G_raster_cmp( void *v1,void *v2, RASTER_MAP_TYPE data_type)
 
     switch (data_type)
     {
-       case CELL_TYPE:  if(*((CELL *) v1) > *((CELL *) v2))
+       case CELL_TYPE:  if(*(static_cast<CELL *>(v1)) > *(static_cast<CELL *>(v2)))
 			     return 1;
-                        else if(*((CELL *) v1) == *((CELL *) v2))
+                        else if(*(static_cast<CELL *>(v1)) == *(static_cast<CELL *>(v2)))
 			     return 0;
                         else return -1;
-       case FCELL_TYPE: if(*((FCELL *) v1) > *((FCELL *) v2))
+       case FCELL_TYPE: if(*(static_cast<FCELL *>(v1)) > *(static_cast<FCELL *>(v2)))
 			     return 1;
-                        else if(*((FCELL *) v1) == *((FCELL *) v2))
+                        else if(*(static_cast<FCELL *>(v1)) == *(static_cast<FCELL *>(v2)))
 			     return 0;
                         else return -1;
-       case DCELL_TYPE: if(*((DCELL *) v1) > *((DCELL *) v2))
+       case DCELL_TYPE: if(*(static_cast<DCELL *>(v1)) > *(static_cast<DCELL *>(v2)))
 			     return 1;
-                        else if(*((DCELL *) v1) == *((DCELL *) v2))
+                        else if(*(static_cast<DCELL *>(v1)) == *(static_cast<DCELL *>(v2)))
 			     return 0;
                         else return -1;
      }
@@ -82,7 +82,7 @@ int G_raster_cmp( void *v1,void *v2, RASTER_MAP_TYPE data_type)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Copies raster values q into p. If q is null value, sets q to
  * null value.
@@ -105,7 +105,7 @@ int G_raster_cpy(
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If G_is_c_null_value(val) is true, sets p to null value.
  * Converts CELL val to data_type (type of p) and stores result in p. Used for
@@ -131,9 +131,9 @@ int G_set_raster_value_c(
     }
     switch (data_type)
     {
-       case CELL_TYPE: *((CELL *)rast) = cval; break;
-       case FCELL_TYPE: *((FCELL *)rast) = (FCELL ) cval; break;
-       case DCELL_TYPE: *((DCELL *)rast) = (DCELL ) cval; break;
+       case CELL_TYPE: *(static_cast<CELL *>(rast)) = cval; break;
+       case FCELL_TYPE: *(static_cast<FCELL *>(rast)) = (FCELL ) cval; break;
+       case DCELL_TYPE: *(static_cast<DCELL *>(rast)) = (DCELL ) cval; break;
     }
 
     return 0;
@@ -141,7 +141,7 @@ int G_set_raster_value_c(
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If G_is_f_null_value(val) is true, sets p to null value.
  * Converts FCELL val to data_type (type of p) and stores result in p. Used for
@@ -167,9 +167,9 @@ int G_set_raster_value_f(
     }
     switch (data_type)
     {
-       case CELL_TYPE: *((CELL *)rast) = (CELL ) fval; break;
-       case FCELL_TYPE: *((FCELL *)rast) = fval; break;
-       case DCELL_TYPE: *((DCELL *)rast) = (DCELL ) fval; break;
+       case CELL_TYPE: *(static_cast<CELL *>(rast)) = (CELL ) fval; break;
+       case FCELL_TYPE: *(static_cast<FCELL *>(rast)) = fval; break;
+       case DCELL_TYPE: *(static_cast<DCELL *>(rast)) = (DCELL ) fval; break;
     }
 
     return 0;
@@ -177,7 +177,7 @@ int G_set_raster_value_f(
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If G_is_d_null_value(val) is true, sets p to null value.
  * Converts DCELL val to data_type (type of p) and stores result in p. Used for
@@ -203,9 +203,9 @@ int G_set_raster_value_d(
     }
     switch (data_type)
     {
-       case CELL_TYPE: *((CELL *)rast) = (CELL ) dval; break;
-       case FCELL_TYPE: *((FCELL *)rast) = (FCELL ) dval; break;
-       case DCELL_TYPE: *((DCELL *)rast) = dval; break;
+       case CELL_TYPE: *(static_cast<CELL *>(rast)) = (CELL ) dval; break;
+       case FCELL_TYPE: *(static_cast<FCELL *>(rast)) = (FCELL ) dval; break;
+       case DCELL_TYPE: *(static_cast<DCELL *>(rast)) = dval; break;
     }
 
     return 0;
@@ -213,7 +213,7 @@ int G_set_raster_value_d(
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Retrieves the value of type data_type from pointer p,
  * converts it to CELL type and returns the result. If null value is stored in
@@ -238,9 +238,9 @@ CELL G_get_raster_value_c(
     }
     switch (data_type)
     {
-       case CELL_TYPE: return *((CELL *)rast);
-       case FCELL_TYPE: return (CELL) *((FCELL *)rast);
-       case DCELL_TYPE: return (CELL) *((DCELL *)rast);
+       case CELL_TYPE: return *(static_cast<CELL *>(rast));
+       case FCELL_TYPE: return (CELL) *(static_cast<FCELL *>(rast));
+       case DCELL_TYPE: return (CELL) *(static_cast<DCELL *>(rast));
     }
 
     return 0;
@@ -248,7 +248,7 @@ CELL G_get_raster_value_c(
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Retrieves the value of type data_type from pointer p,
  * converts it to FCELL type and returns the result. If null value is stored in
@@ -272,9 +272,9 @@ FCELL G_get_raster_value_f(
     }
     switch (data_type)
     {
-       case CELL_TYPE: return (FCELL) *((CELL *)rast);
-       case FCELL_TYPE: return *((FCELL *)rast);
-       case DCELL_TYPE: return (FCELL) *((DCELL *)rast);
+       case CELL_TYPE: return (FCELL) *(static_cast<CELL *>(rast));
+       case FCELL_TYPE: return *(static_cast<FCELL *>(rast));
+       case DCELL_TYPE: return (FCELL) *(static_cast<DCELL *>(rast));
     }
 
     return 0;
@@ -282,7 +282,7 @@ FCELL G_get_raster_value_f(
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Retrieves the value of type data_type from pointer p,
  * converts it to DCELL type and returns the result. If null value is stored in
@@ -306,9 +306,9 @@ DCELL G_get_raster_value_d(
     }
     switch (data_type)
     {
-       case CELL_TYPE: return (DCELL) *((CELL *)rast);
-       case FCELL_TYPE: return (DCELL) *((FCELL *)rast);
-       case DCELL_TYPE: return *((DCELL *)rast);
+       case CELL_TYPE: return (DCELL) *(static_cast<CELL *>(rast));
+       case FCELL_TYPE: return (DCELL) *(static_cast<FCELL *>(rast));
+       case DCELL_TYPE: return *(static_cast<DCELL *>(rast));
     }
 
     return 0;

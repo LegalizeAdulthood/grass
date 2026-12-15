@@ -1,9 +1,12 @@
 #include <cstring>
 #include "gis.h"
 #include "gis_paths.h"
+#include "raster_metadata.h"
 #include "glocale.h"
 
-static std::string find_raster_mapset(char *name, char *mapset)
+static RASTER_MAP_TYPE gis_fp_type(const char *name, const char *mapset);
+
+std::string gis_find_raster_mapset(char *name, char *mapset)
 {
     // G_find_cell allocates for a specific mapset and borrows for a search.
     const bool specific = (mapset && *mapset) || gis_mapset_separator(name);
@@ -40,7 +43,7 @@ static bool raster_element_exists(const char *element, const char *name,
  */
 int G_raster_map_is_fp(char *name, char *mapset)
 {
-    const std::string owner = find_raster_mapset(name, mapset);
+    const std::string owner = gis_find_raster_mapset(name, mapset);
     if (owner.empty())
         return -1;
 
@@ -53,13 +56,18 @@ RASTER_MAP_TYPE G_raster_map_type(char *name, char *mapset)
 DCELL_TYPE for double maps, FCELL_TYPE for float maps, CELL_TYPE for
 integer maps, -1 if error has occured */
 {
-    std::string owner = find_raster_mapset(name, mapset);
+    std::string owner = gis_find_raster_mapset(name, mapset);
     if (owner.empty())
         return -1;
 
-    if (raster_element_exists("fcell", name, owner))
-        return G__check_fp_type(name, owner.data());
-    if (raster_element_exists("g3dcell", name, owner))
+    return gis_raster_map_type(name, owner.c_str());
+}
+
+RASTER_MAP_TYPE gis_raster_map_type(const char *name, const char *mapset)
+{
+    if (gis_path_exists(gis_file_path("fcell", name, mapset).c_str()))
+        return gis_fp_type(name, mapset);
+    if (gis_path_exists(gis_file_path("g3dcell", name, mapset).c_str()))
         return DCELL_TYPE;
     return CELL_TYPE;
 }
@@ -72,7 +80,12 @@ RASTER_MAP_TYPE G__check_fp_type(char *name, char *mapset)
    byte_order: xdr/bytes?
 */
 {
-    const std::string element = std::string("cell_misc/") + name;
+    return gis_fp_type(name, mapset);
+}
+
+static RASTER_MAP_TYPE gis_fp_type(const char *name, const char *mapset)
+{
+    const std::string element = gis_raster_misc(name);
     std::string path = gis_file_path(element.c_str(), "f_format", mapset);
     if (!gis_path_exists(path.c_str()))
     {
@@ -113,4 +126,23 @@ RASTER_MAP_TYPE G__check_fp_type(char *name, char *mapset)
 
     G_free_key_value(keys);
     return map_type;
+}
+
+bool gis_raster_mapset_matches(const char *name, const char *mapset)
+{
+    const char *separator = gis_mapset_separator(name);
+    return !separator || !mapset || !*mapset ||
+           std::strcmp(separator + 1, mapset) == 0;
+}
+
+std::string gis_raster_name(const char *name, const char *mapset)
+{
+    if (!name || !gis_raster_mapset_matches(name, mapset))
+        return {};
+
+    const char *separator = gis_mapset_separator(name);
+    std::string filename = separator ? std::string(name, separator) : name;
+    if (G_legal_filename(filename.data()) == -1)
+        return {};
+    return filename;
 }

@@ -6,7 +6,7 @@
  *      struct Range *range          struct to hold range info
  *
  *  Reads the data range information associated with map layer "map"
- *  in mapset "mapset" 
+ *  in mapset "mapset"
  *
  *   returns:    1  if successful
  *               2  range is empty
@@ -76,11 +76,12 @@
  *    [D]CELL *min, *max;
  **********************************************************************/
 
-#include <unistd.h>
-#include <rpc/types.h> /* need this for sgi */
-#include <rpc/xdr.h>
-#include "G.h"
+#include "gis.h"
+#include "gis_paths.h"
 #include "glocale.h"
+#include "grass_xdr.h"
+#include "raster_metadata.h"
+
 #define DEFAULT_CELL_MIN 1
 #define DEFAULT_CELL_MAX 255
 
@@ -90,19 +91,20 @@
 /* range functions for type "Range" */
 
 /*-------------------------------------------------------------------------*/
-int G__remove_fp_range ( char *name)
+int G__remove_fp_range(char *name)
 {
-    char buf[200];
-
-    sprintf (buf,"cell_misc/%s", name);
-    G_remove(buf, "f_range");
-
+    const char *mapset = G_mapset();
+    const std::string filename = gis_raster_name(name, mapset);
+    if (!filename.empty())
+    {
+        const std::string element = gis_raster_misc(filename.c_str());
+        std::remove(gis_file_path(element.c_str(), "f_range", mapset).c_str());
+    }
     return 0;
 }
 
-
 /*!
- * \brief 
+ * \brief
  *
  * Sets the integer range <em>r</em> to [1,255]
  *
@@ -119,17 +121,77 @@ int G_construct_default_range ( struct Range *range)
 }
 
 
+static int read_integer_range(const char *name, const char *mapset,
+                              struct Range *range)
+{
+    const std::string element = gis_raster_misc(name);
+    if (FILE *file = gis_open_mapset_file(element.c_str(), "range", mapset))
+    {
+        char line[200];
+        // A range file can exist without any bounds.
+        const bool have_line = fgets(line, sizeof line, file) != nullptr;
+        const bool read_ok = !ferror(file);
+        const int close_status = fclose(file);
+        if (read_ok && close_status == 0)
+        {
+            if (!have_line)
+                return 2;
+
+            CELL bounds[4];
+            const int count = sscanf(line, "%d%d%d%d", &bounds[0], &bounds[1],
+                                     &bounds[2], &bounds[3]);
+            // A range line with no numbers has the wrong format.
+            if (count > 0)
+            {
+                for (int i = 0; i < count; ++i)
+                    // Four bounds mark the GRASS 4.1 format, where zero is NULL.
+                    if (count < 4 || bounds[i] != 0)
+                        G_update_range(bounds[i], range);
+                return 1;
+            }
+        }
+    }
+
+    G_warning(_("can't read range file for [%s in %s]"), name, mapset);
+    return -1;
+}
+
+static int read_floating_range(const char *name, const char *mapset,
+                               struct FPRange *range)
+{
+    const std::string element = gis_raster_misc(name);
+    if (FILE *file = gis_open_mapset_file(element.c_str(), "f_range", mapset, "rb"))
+    {
+        unsigned char bytes[2 * grass_xdr::double_size];
+        const std::size_t count = fread(bytes, 1, sizeof bytes, file);
+        const bool read_ok = !ferror(file);
+        const int close_status = fclose(file);
+        if (read_ok && close_status == 0)
+        {
+            // The legacy reader treats an empty or short file as an empty range.
+            if (count != sizeof bytes)
+                return 2;
+
+            G_update_fp_range(grass_xdr::decode_double(bytes), range);
+            G_update_fp_range(grass_xdr::decode_double(bytes + grass_xdr::double_size), range);
+            return 1;
+        }
+    }
+
+    G_warning(_("can't read f_range file for [%s in %s]"), name, mapset);
+    return -1;
+}
+
 /*!
- * \brief 
+ * \brief
  *
  * Read the floating point range file <tt>f_range</tt>. This file is
- * written in binary using XDR format. If there is no defined min/max in <em>r</em>, 
+ * written in binary using XDR format. If there is no defined min/max in <em>r</em>,
  * an empty <tt>f_range</tt>file is created.
  * An empty range file indicates that the min, max are undefined. This is a
  * valid case, and the result should be an initialized range struct with no
  * defined min/max.
- * If the range file is missing and the map is a floating-point map, this
- * function will create a default range by calling <tt>G_construct_default_range()</tt>.
+ * A missing range file is reported as an error.
  *
  *  \param r
  *  \param name
@@ -137,75 +199,29 @@ int G_construct_default_range ( struct Range *range)
  *  \return int
  */
 
-int G_read_fp_range (
-    char *name,char *mapset,
-    struct FPRange *drange)
+int G_read_fp_range(char *name, char *mapset, struct FPRange *range)
 {
-    struct Range range;
-    int fd;
-    char buf[200], xdr_buf[100];
-    DCELL dcell1, dcell2;
-    XDR xdr_str;
+    G_init_fp_range(range);
+    const std::string owner = gis_find_raster_mapset(name, mapset);
+    if (owner.empty())
+        return -1;
 
-    G_init_fp_range(drange);
-
-    if (G_raster_map_type (name, mapset) == CELL_TYPE)
+    if (gis_raster_map_type(name, owner.c_str()) == CELL_TYPE)
     {
-       /* if map is integer
-           read integer range and convert it to double */
+        // For integer maps, read the integer range and convert it to double.
+        struct Range integer_range;
+        G_init_range(&integer_range);
+        if (read_integer_range(name, owner.c_str(), &integer_range) < 0)
+            return -1;
+        // No integer bounds means the floating-point range is empty too.
+        if (integer_range.first_time)
+            return 2;
 
-       if(G_read_range (name, mapset, &range) >= 0)
-       {
-	     /* if the integer range is empty */
-	     if(range.first_time)
-		return 2;
-
-	     G_update_fp_range ((DCELL) range.min, drange);
-	     G_update_fp_range ((DCELL) range.max, drange);
-             return 1;
-       }
-       return -1;
+        G_update_fp_range(static_cast<DCELL>(integer_range.min), range);
+        G_update_fp_range(static_cast<DCELL>(integer_range.max), range);
+        return 1;
     }
-
-    fd = -1;
-
-    sprintf (buf,"cell_misc/%s", name);
-    if (G_find_file2 (buf, "f_range", mapset))
-    {
-        fd = G_open_old(buf, "f_range", mapset);
-	if (fd< 0 )
-	    goto error;
-
-        if (fd >= MAXFILES)
-        {
-           close (fd);
-           G_warning(_("Too many open files"));
-           return -1;
-        }
-
-        if(read(fd, xdr_buf, 2 * XDR_DOUBLE_NBYTES) != 2 * XDR_DOUBLE_NBYTES )
-	   return 2;
-
-	xdrmem_create (&xdr_str, xdr_buf, (u_int) XDR_DOUBLE_NBYTES * 2,
-		       XDR_DECODE);
-        
-	/* if the f_range file exists, but empty */
-        if (! xdr_double (&xdr_str, &dcell1) ||
-            ! xdr_double (&xdr_str, &dcell2)) 
-	    goto error;
-
-	G_update_fp_range (dcell1, drange);
-	G_update_fp_range (dcell2, drange);
-        close(fd) ;
-	return 1;
-    }
-
-error:
-    if (fd > 0)
-	close(fd) ;
-    sprintf (buf, _("can't read f_range file for [%s in %s]"), name, mapset);
-    G_warning (buf);
-    return -1;
+    return read_floating_range(name, owner.c_str(), range);
 }
 
 /*-------------------------------------------------------------------------*/
@@ -226,9 +242,9 @@ error:
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Old range file (those with 4 numbers) should
  * treat zeros in this file as NULL-values. New range files (those with just 2
@@ -237,99 +253,58 @@ error:
  * An empty range file indicates that the min, max are undefined. This is a
  * valid case, and the result should be an initialized range struct with no
  * defined min/max.
- * If the range file is missing and the map is a floating-point map, this
- * function will create a default range by calling <tt>G_construct_default_range()</tt>.
+ * A missing range file is reported as an error.
  *
  *  \return int
  */
 
-int G_read_range (
-    char *name,char *mapset,
-    struct Range *range)
+int G_read_range(char *name, char *mapset, struct Range *range)
 {
-    FILE *fd;
-    CELL x[4];
-    char buf[200];
-    int n, count;
-    struct Quant quant;
-    struct FPRange drange;
-
     G_init_range(range);
-    fd = NULL;
+    std::string owner = gis_find_raster_mapset(name, mapset);
+    if (owner.empty())
+        return -1;
 
-    /* if map is not integer, read quant rules, and get limits */
-    if (G_raster_map_type (name, mapset) != CELL_TYPE)
+    // For floating-point maps, derive the integer range from the quant rules.
+    if (gis_raster_map_type(name, owner.c_str()) == CELL_TYPE)
+        return read_integer_range(name, owner.c_str(), range);
+
+    struct Quant quant;
+    if (G_read_quant(name, owner.data(), &quant) < 0)
     {
-       DCELL dmin, dmax;
-       if(G_read_quant(name, mapset, &quant)<0)
-       {
-	   sprintf(buf, "G_read_range(): can't read quant rules for fp map %s@%s", name, mapset);
-	   G_warning(buf);
-	   return -1;
-       }
-       if(G_quant_is_truncate(&quant) || G_quant_is_round(&quant))
-       {
-	   if(G_read_fp_range(name, mapset, &drange)>=0)
-	   {
-               G_get_fp_range_min_max(&drange, &dmin, &dmax);
-	       if(G_quant_is_truncate(&quant))
-	       {
-		   x[0] = (CELL) dmin;
-		   x[1] = (CELL) dmax;
-               }
-	       else /* round */
-	       {
-		   if(dmin>0) x[0] = (CELL) (dmin + .5);
-		   else x[0] = (CELL) (dmin - .5);
-		   if(dmax>0) x[1] = (CELL) (dmax + .5);
-		   else x[1] = (CELL) (dmax - .5);
-               }
-            }
-	    else return -1;
-       }      
-       else
-           G_quant_get_limits (&quant, &dmin, &dmax, &x[0], &x[1]);
-
-       G_update_range (x[0], range);
-       G_update_range (x[1], range);
-       return 3;
+        G_quant_free(&quant);
+        G_warning("G_read_range(): can't read quant rules for fp map %s@%s",
+                  name, owner.c_str());
+        return -1;
     }
-	 
-    sprintf (buf,"cell_misc/%s", name);
-    if (G_find_file2 (buf, "range", mapset))
+
+    if (G_quant_is_truncate(&quant) || G_quant_is_round(&quant))
     {
-	fd = G_fopen_old (buf, "range", mapset);
-	if (!fd)
-	    goto error;
-
-	/* if range file exists but empty */
-	if (!fgets (buf, sizeof buf, fd))
-  	   return 2;
-
-	x[0]=x[1]=x[2]=x[3]=0;
-	count = sscanf (buf, "%d%d%d%d", &x[0], &x[1], &x[2], &x[3]);
-
-        /* if wrong format */
-	if (count <= 0)
-	    goto error;
-
-	for (n = 0 ; n < count ; n++)
-	{
-	   /* if count==4, the range file is old (4.1) and 0's in it
-	      have to be ignored */
-	   if(count < 4 || x[n])
-	      G_update_range ((CELL)x[n], range);
+        struct FPRange fp_range;
+        G_init_fp_range(&fp_range);
+        if (read_floating_range(name, owner.c_str(), &fp_range) < 0)
+        {
+            G_quant_free(&quant);
+            return -1;
         }
-	fclose(fd) ;
-	return 1;
+
+        if (!fp_range.first_time)
+        {
+            G_update_range(G_quant_get_cell_value(&quant, fp_range.min), range);
+            G_update_range(G_quant_get_cell_value(&quant, fp_range.max), range);
+        }
+    }
+    else
+    {
+        DCELL fp_min, fp_max;
+        CELL min, max;
+        G_quant_get_limits(&quant, &fp_min, &fp_max, &min, &max);
+        G_update_range(min, range);
+        G_update_range(max, range);
     }
 
-error:
-    if (fd)
-	fclose(fd) ;
-    sprintf (buf, _("can't read range file for [%s in %s]"), name, mapset);
-    G_warning (buf);
-    return -1;
+    G_quant_free(&quant);
+    return 3;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -348,9 +323,9 @@ error:
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * This routine only writes 2 numbers (min,max) to the range
  * file, instead of the 4 (pmin,pmax,nmin,nmax) previously written. If there is no defined
@@ -359,37 +334,29 @@ error:
  *  \return int
  */
 
-int G_write_range ( char *name, struct Range *range)
+int G_write_range(char *name, struct Range *range)
 {
-    FILE *fd;
-    char buf[200];
-
-    if (G_raster_map_type (name, G_mapset()) != CELL_TYPE)
+    char *mapset = G_mapset();
+    const std::string filename = gis_raster_name(name, mapset);
+    if (!filename.empty() && G_raster_map_type(name, mapset) == CELL_TYPE)
     {
-       sprintf(buf, "G_write_range(): the map is floating point!");
-       goto error;
-    }
-    sprintf (buf,"cell_misc/%s", name);
-    fd = G_fopen_new (buf, "range");
-    if (!fd)
-	goto error;
+        const std::string element = gis_raster_misc(filename.c_str());
+        if (FILE *file = gis_create_mapset_file(element.c_str(), "range"))
+        {
+            // A range that has never been updated is stored as an empty file.
+            const bool written = range->first_time ||
+                fprintf(file, "%ld %ld\n", static_cast<long>(range->min),
+                        static_cast<long>(range->max)) >= 0;
+            const int close_status = fclose(file);
+            if (written && close_status == 0)
+                return 0;
 
-    if(range->first_time)
-    /* if range hasn't been updated */
-    {
-       fclose (fd);
-       return 0;
+            // Remove the incomplete range file.
+            std::remove(gis_file_path(element.c_str(), "range", mapset).c_str());
+        }
     }
-    fprintf (fd, "%ld %ld\n",
-	(long)range->min, (long)range->max);
-    fclose (fd);
-    return 0;
 
-error:
-    G_remove(buf, "range"); /* remove the old file with this name */
-    sprintf (buf, _("can't write range file for [%s in %s]"),
-	name, G_mapset());
-    G_warning (buf);
+    G_warning(_("can't write range file for [%s in %s]"), name ? name : "", mapset);
     return -1;
 }
 
@@ -397,7 +364,7 @@ error:
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Write the floating point range
  * file <tt>f_range</tt>. This file is written in binary using XDR format. If
@@ -408,39 +375,35 @@ error:
  *  \return int
  */
 
-int G_write_fp_range ( char *name, struct FPRange *range)
+int G_write_fp_range(char *name, struct FPRange *range)
 {
-    int fd;
-    char buf[200], xdr_buf[100];
-    XDR xdr_str;
-
-    sprintf (buf,"cell_misc/%s", name);
-    fd = G_open_new (buf, "f_range");
-    if (fd< 0)
-	goto error;
-
-    if(range->first_time)
-    /* if range hasn't been updated, write empty file meaning Nulls */
+    const char *mapset = G_mapset();
+    const std::string filename = gis_raster_name(name, mapset);
+    if (!filename.empty())
     {
-       close (fd);
-       return 0;
+        const std::string element = gis_raster_misc(filename.c_str());
+        if (FILE *file = gis_create_mapset_file(element.c_str(), "f_range", "wb"))
+        {
+            bool written = true;
+            // A range that has never been updated is stored as an empty file.
+            if (!range->first_time)
+            {
+                unsigned char bytes[2 * grass_xdr::double_size];
+                grass_xdr::encode_double(bytes, range->min);
+                grass_xdr::encode_double(bytes + grass_xdr::double_size, range->max);
+                written = fwrite(bytes, 1, sizeof bytes, file) == sizeof bytes;
+            }
+
+            const int close_status = fclose(file);
+            if (written && close_status == 0)
+                return 0;
+
+            // Remove the incomplete range file.
+            std::remove(gis_file_path(element.c_str(), "f_range", mapset).c_str());
+        }
     }
 
-    xdrmem_create (&xdr_str, xdr_buf, (u_int) XDR_DOUBLE_NBYTES * 2,
-		   XDR_ENCODE);
-
-    if (! xdr_double (&xdr_str, &(range->min))) goto error;
-    if (! xdr_double (&xdr_str, &(range->max))) goto error;
-
-    write (fd, xdr_buf, XDR_DOUBLE_NBYTES * 2);
-    close (fd);
-    return 0;
-
-error:
-    G_remove(buf, "f_range"); /* remove the old file with this name */
-    sprintf (buf, _("can't write range file for [%s in %s]"),
-	name, G_mapset());
-    G_warning (buf);
+    G_warning(_("can't write range file for [%s in %s]"), name ? name : "", mapset);
     return -1;
 }
 
@@ -459,9 +422,9 @@ error:
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * NULL-values must be detected and ignored.
  *
@@ -564,42 +527,12 @@ int G__row_update_range (
 
 /*-------------------------------------------------------------------------*/
 
-int G_row_update_fp_range (
-    void *rast,int n,
-    struct FPRange *range,
-    RASTER_MAP_TYPE data_type)
+int G_row_update_fp_range(void *row, int count, struct FPRange *range,
+                          RASTER_MAP_TYPE data_type)
 {
-    DCELL val = 0L;
-
-    while (n-- > 0)
-    {
-	switch(data_type)
-	{
-	   case CELL_TYPE: val = (DCELL) *((CELL *) rast); break;
-	   case FCELL_TYPE: val = (DCELL) *((FCELL *) rast); break;
-	   case DCELL_TYPE: val = *((DCELL *) rast); break;
-        }
-
-        if (G_is_null_value(rast, data_type))
-	{
-           rast = G_incr_void_ptr(rast, G_raster_size(data_type));
-	   continue;
-        }
-        if (range->first_time)
-        {
-           range->first_time = 0;
-           range->min = val;
-           range->max = val;
-           continue;
-        }
-	if (val < range->min)
-	    range->min = val;
-	if (val > range->max)
-	    range->max = val;
-
-        rast = G_incr_void_ptr(rast, G_raster_size(data_type));
-    }
-
+    const int cell_size = G_raster_size(data_type);
+    for (; count > 0; --count, row = G_incr_void_ptr(row, cell_size))
+        G_update_fp_range(G_get_raster_value_d(row, data_type), range);
     return 0;
 }
 
@@ -615,9 +548,9 @@ int G_row_update_fp_range (
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Must set a flag in the range structure that indicates that
  * no min/max have been defined - probably a <tt>"first"</tt> boolean flag.
@@ -649,9 +582,9 @@ int G_init_range (struct Range *range)
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * If the range structure has no defined min/max
  * (first!=0) there will not be a valid range. In this case the min and max returned must
@@ -688,7 +621,7 @@ int G_get_range_min_max(
 /*-------------------------------------------------------------------------*/
 
 /*!
- * \brief 
+ * \brief
  *
  * Must set a flag in the range
  * structure that indicates that no min/max have been defined - probably a
@@ -711,7 +644,7 @@ int G_init_fp_range ( struct FPRange *range)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Extract the min/max from the range structure <em>r</em>.
  * If the range structure has no defined min/max (first!=0) there will not be a
