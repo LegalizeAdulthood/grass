@@ -1,5 +1,5 @@
 #include "list.h"
-int 
+int
 add_element (char *elem, char *desc)
 {
     int n;
@@ -9,9 +9,9 @@ add_element (char *elem, char *desc)
 
     n = nlist - 1;
     nelem = list[n].nelem++;
-    list[n].element = (char **) G_realloc (list[n].element, (nelem+1) * sizeof (char *));
+    list[n].element = static_cast<char **>(G_realloc(list[n].element, (nelem + 1) * sizeof(char *)));
     list[n].element[nelem] = G_store (elem);
-    list[n].desc = (char **) G_realloc (list[n].desc, (nelem+1) * sizeof (char *));
+    list[n].desc = static_cast<char **>(G_realloc(list[n].desc, (nelem + 1) * sizeof(char *)));
     list[n].desc[nelem] = G_store (desc);
 
     return 0;

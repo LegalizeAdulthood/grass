@@ -22,37 +22,36 @@ struct list
 #define COPY   3
 #define LIST   4
 
-char *ask_in_mapset();
 /* add_elem.c */
-int add_element(char *, char *);
+int add_element(char *element, char *description);
 /* ask.c */
-char *ask_old(int, char *, char *);
-char *ask_new(int, char *, char *);
-char *ask_in_mapset(int, char *, char *);
+char *ask_old(int index, char *prompt, char *name);
+char *ask_new(int index, char *prompt, char *name);
+char *ask_in_mapset(int index, char *prompt, char *name);
 /* copyfile.c */
-int copyfile(char *, char *, char *, char *);
+int copyfile(char *element, char *source, char *mapset, char *target);
 /* do_copy.c */
-int do_copy(int, char *, char *, char *);
+int do_copy(int index, char *source, char *mapset, char *target);
 /* do_list.c */
-int do_list(int, char *);
+int do_list(int index, char *mapset);
 /* do_remove.c */
-int do_remove(int, char *);
+int do_remove(int index, char *name);
 /* do_rename.c */
-int do_rename(int, char *, char *);
+int do_rename(int index, char *source, char *target);
 /* empty.c */
-int empty(char *);
+int empty(char *element);
 /* find.c */
-char *find(int, char *, char *);
+char *find(int index, char *name, char *mapset);
 /* get_len.c */
-int get_description_len(int);
+int get_description_len(int index);
 /* menu.c */
-int menu(int);
+int menu(int operation);
 int build_menu(void);
 int free_menu(void);
 int display_menu(void);
 /* read_list.c */
-int read_list(int);
+int read_list(int check_if_empty);
 /* show_elem.c */
 int show_elements(void);
 /* sighold.c */
-int hold_signals(int);
+int hold_signals(int hold);

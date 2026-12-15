@@ -1,15 +1,15 @@
 #include "signal.h"
 
-void (*sig)();
-
-int 
+int
 hold_signals (int hold)
 {
 
-    sig = hold ? SIG_IGN : SIG_DFL;
+    void (*sig)(int signum) = hold ? SIG_IGN : SIG_DFL;
 
     signal (SIGINT, sig);
+#ifdef SIGQUIT
     signal (SIGQUIT, sig);
+#endif
 #ifdef SIGTSTP
     signal (SIGTSTP, sig);
 #endif

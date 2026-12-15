@@ -1,10 +1,13 @@
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <string>
 #define MAIN
 #include "list.h"
 #include "local_proto.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
     int i,n;
@@ -13,7 +16,7 @@ main (int argc, char *argv[])
     char *name, *mapset;
     char rname[256], rmapset[256];
     int nrmaps;
-    char **rmaps, *location_path, *str, buf1[256], buf2[256];
+    char **rmaps;
     FILE *fp;
 
     init (argv[0]);
@@ -23,7 +26,7 @@ main (int argc, char *argv[])
 		"Removes data base element files from "
 		"the user's current mapset.";
 
-    parm = (struct Option **) G_calloc (nlist, sizeof(struct Option *));
+    parm = static_cast<struct Option **>(G_calloc(nlist, sizeof(struct Option *)));
 
     for (n = 0; n < nlist; n++)
     {
@@ -32,20 +35,19 @@ main (int argc, char *argv[])
 	p->type = TYPE_STRING;
 	p->required = NO;
 	p->multiple = YES;
-	p->description = G_malloc (64);
-	sprintf (p->description, "%s file(s) to be removed", list[n].alias);
+	const std::string description = std::string(list[n].alias) + " file(s) to be removed";
+	p->description = G_store(description.c_str());
     }
 
     if (G_parser(argc, argv))
 	exit(1);
 
-    location_path = G_internal_location_path();
     mapset = G_mapset();
 
     for (n = 0; n < nlist; n++)
     {
 	if (parm[n]->answers)
-	    for (i = 0; name = parm[n]->answers[i]; i++)
+	    for (i = 0; (name = parm[n]->answers[i]); i++)
 	    {
 		if(G_is_reclassed_to(name, mapset, &nrmaps, &rmaps) > 0)
 		{
@@ -65,24 +67,22 @@ main (int argc, char *argv[])
 		    char *p = strchr(rname, '@');
 		    if (p)
 			*p = '\0';
-		    sprintf (buf1, "%s/%s/cell_misc/%s/reclassed_to",
-				    location_path, rmapset, rname);
-		    sprintf(buf2, "%s@%s", name, mapset);
+		    const std::string reference = std::string(G_internal_location_path()) +
+		        "/" + rmapset + "/cell_misc/" + rname + "/reclassed_to";
+		    const std::string qualified = std::string(name) + "@" + mapset;
 
-		    if(nrmaps == 1 && !strcmp(rmaps[0], buf2))
-		    {
-			sprintf(buf2, "rm -f %s", buf1);
-			system(buf2);
-		    }
-		    else
-		    {
-		        fp = fopen(buf1, "w");
-		        for(; *rmaps; rmaps++)
-		        {
-			    if(strcmp(*rmaps, buf2))
-			        fprintf(fp, "%s\n", *rmaps);
-		        }
-		        fclose(fp);
+		    if (nrmaps == 1 && qualified == rmaps[0]) {
+		        if (remove(reference.c_str()) != 0)
+		            G_fatal_error("Cannot remove raster reference <%s>", reference.c_str());
+		    } else {
+		        fp = fopen(reference.c_str(), "w");
+		        if (fp == NULL)
+		            G_fatal_error("Cannot update raster reference <%s>", reference.c_str());
+		        for (int map = 0; rmaps[map]; map++)
+		            if (qualified != rmaps[map])
+		                fprintf(fp, "%s\n", rmaps[map]);
+		        if (fclose(fp) != 0)
+		            G_fatal_error("Cannot finish raster reference <%s>", reference.c_str());
 		    }
 		}
 		do_remove (n, name);

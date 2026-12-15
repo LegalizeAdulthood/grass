@@ -1,3 +1,4 @@
+#include <string.h>
 #include "list.h"
 
 int do_remove (int n, char *old)

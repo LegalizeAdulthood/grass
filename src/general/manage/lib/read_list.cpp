@@ -1,6 +1,5 @@
 #include <string.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include "list.h"
 
 /*******************************************************************
@@ -17,9 +16,9 @@ read the element list file
 	  .
 ******************************************************************/
 
-static int format_error (char *,int,char *);
+[[noreturn]] static void format_error(const char *element_list, int line, const char *buffer);
 
-int 
+int
 read_list (int check_if_empty)
 {
     FILE *fd;
@@ -37,10 +36,10 @@ read_list (int check_if_empty)
     list = 0;
     any = 0;
 
-    if (env = getenv ("ELEMENT_LIST"))
-	strcpy (element_list, env);
+    if ((env = getenv ("ELEMENT_LIST")))
+	snprintf (element_list, sizeof(element_list), "%s", env);
     else
-	sprintf (element_list, "%s/etc/element_list", G_gisbase());
+	snprintf (element_list, sizeof(element_list), "%s/etc/element_list", G_gisbase());
     fd = fopen (element_list, "r");
 
     if (!fd)
@@ -54,7 +53,7 @@ read_list (int check_if_empty)
 	if (*buf == ' ' || *buf == '\t')	/* support element */
 	{
 	    *desc = 0;
-	    if (sscanf (buf, "%[^:]:%[^\n]", elem, desc) < 1) continue;
+	    if (sscanf (buf, "%99[^:]:%99[^\n]", elem, desc) < 1) continue;
 	    if (*elem == '#') continue;
 	    if (nlist == 0)
 		format_error (element_list, line, buf);
@@ -65,7 +64,7 @@ read_list (int check_if_empty)
 	}
 	else					/* main element */
 	{
-	    if (sscanf (buf, "%[^:]:%[^:]:%[^:]:%[^\n]", elem, alias, desc, text) != 4)
+	    if (sscanf (buf, "%99[^:]:%99[^:]:%99[^:]:%99[^\n]", elem, alias, desc, text) != 4)
 		format_error (element_list, line, buf);
 
 	    G_strip (elem);
@@ -73,7 +72,7 @@ read_list (int check_if_empty)
 	    G_strip (desc);
 	    G_strip (text);
 
-	    list = (struct list *) G_realloc (list, (nlist+1) * sizeof (*list));
+	    list = static_cast<struct list *>(G_realloc(list, (nlist + 1) * sizeof(*list)));
 	    list[nlist].text = G_store (text);
 	    list[nlist].alias = G_store (alias);
 	    list[nlist].nelem = 0;
@@ -95,11 +94,10 @@ read_list (int check_if_empty)
     return any;
 }
 
-static int format_error (char *element_list,int line, char *buf)
+[[noreturn]] static void format_error(const char *element_list, int line, const char *buf)
 {
     fprintf (stderr, "%s ** FORMAT ERROR **\n", element_list);
     fprintf (stderr, "** line %d **\n", line);
     fprintf (stderr, "%s\n", buf);
-    sleep(3);
     exit(1);
 }

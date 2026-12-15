@@ -1,7 +1,7 @@
 #include <string.h>
 #include "list.h"
 
-int 
+int
 get_description_len (int n)
 {
     int len;
