@@ -15,6 +15,15 @@ volatile int floating_point_exception_occurred;
 
 /****************************************************************************/
 
+#ifdef GRASS_MAPCALC_VOLUME
+static const char help_text[] =
+"r3.mapcalc - 3D raster map layer data calculator\n"
+"\n"
+"usage: r3.mapcalc '<map>=<expression>'\n"
+"\n"
+"New 3D raster map layers can contain expressions involving existing\n"
+"3D raster maps, integer or floating point constants, and functions.\n";
+#else
 static const char help_text[] =
 "r.mapcalc - Raster map layer data calculator\n"
 "\n"
@@ -27,6 +36,7 @@ static const char help_text[] =
 "and functions.\n"
 "\n"
 "For more information use 'g.manual r.mapcalc'\n";
+#endif
 
 /****************************************************************************/
 
@@ -115,6 +125,10 @@ main(int argc, char **argv)
 		fputs(help_text, stderr);
 		return 0;
 	}
+
+#ifdef GRASS_MAPCALC_VOLUME
+	setup_region();
+#endif
 
 	result = (argc >= 2)
 		? parse_string(join(argc - 1, argv + 1))

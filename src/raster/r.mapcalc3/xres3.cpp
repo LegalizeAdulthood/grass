@@ -15,7 +15,7 @@ tbres() top-bottom resolution
 int 
 f_ewres(int argc, const int *argt, void **args)
 {
-	DCELL *res = args[0];
+	DCELL *res = static_cast<DCELL *>(args[0]);
 	int i;
 
 	if (argc > 0)
@@ -33,7 +33,7 @@ f_ewres(int argc, const int *argt, void **args)
 int 
 f_nsres(int argc, const int *argt, void **args)
 {
-	DCELL *res = args[0];
+	DCELL *res = static_cast<DCELL *>(args[0]);
 	int i;
 
 	if (argc > 0)
@@ -51,7 +51,7 @@ f_nsres(int argc, const int *argt, void **args)
 int 
 f_tbres(int argc, const int *argt, void **args)
 {
-	DCELL *res = args[0];
+	DCELL *res = static_cast<DCELL *>(args[0]);
 	int i;
 
 	if (argc > 0)
@@ -65,4 +65,3 @@ f_tbres(int argc, const int *argt, void **args)
 
 	return 0;
 }
-

@@ -2,7 +2,8 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <string.h>
-#include <unistd.h>
+#include <string>
+#include <vector>
 
 #include "gis.h"
 #include "G3d.h"
@@ -18,6 +19,7 @@ G3D_Region current_region3;
 
 void setup_region(void)
 {
+	G3d_initDefaults();
 	G3d_getWindow(&current_region3);
 
 	rows = current_region3.rows;
@@ -34,8 +36,7 @@ typedef struct map
 	int have_cats;
 	int have_colors;
 	int min_row, max_row;
-	void *handle;
-	int fd;
+	G3D_Map *handle;
 	struct Categories cats;
 	struct Colors colors;
 	BTREE btree;
@@ -57,17 +58,9 @@ static int max_col = -INT_MAX;
 
 /****************************************************************************/
 
-static int handle_to_fd(void *handle)
-{
-	return (int) handle;
-}
+static std::vector<G3D_Map *> outputs;
 
-static void *fd_to_handle(int fd)
-{
-	return (void *) fd;
-}
-
-static void read_row(void *handle, char *buf, int type, int depth, int row)
+static void read_row(G3D_Map *handle, void *buf, int type, int depth, int row)
 {
 	int i;
 
@@ -81,9 +74,9 @@ static void read_row(void *handle, char *buf, int type, int depth, int row)
 			G3d_getValueRegion(
 				handle, i, row, depth, (char *) &x, G3D_DOUBLE);
 			if (G3d_isNullValueNum(&x, G3D_DOUBLE))
-				SET_NULL_C(&((CELL*)buf)[i]);
+				SET_NULL_C(&static_cast<CELL *>(buf)[i]);
 			else
-				((CELL*)buf)[i] = (CELL) x;
+				static_cast<CELL *>(buf)[i] = (CELL) x;
 		}
 		break;
 	case FCELL_TYPE:
@@ -94,9 +87,9 @@ static void read_row(void *handle, char *buf, int type, int depth, int row)
 			G3d_getValueRegion(
 				handle, i, row, depth, (char *) &x, G3D_FLOAT);
 			if (G3d_isNullValueNum(&x, G3D_FLOAT))
-				SET_NULL_F(&((FCELL*)buf)[i]);
+				SET_NULL_F(&static_cast<FCELL *>(buf)[i]);
 			else
-				((FCELL*)buf)[i] = x;
+				static_cast<FCELL *>(buf)[i] = x;
 		}
 		break;
 	case DCELL_TYPE:
@@ -107,15 +100,15 @@ static void read_row(void *handle, char *buf, int type, int depth, int row)
 			G3d_getValueRegion(
 				handle, i, row, depth, (char *) &x, G3D_DOUBLE);
 			if (G3d_isNullValueNum(&x, G3D_DOUBLE))
-				SET_NULL_D(&((DCELL*)buf)[i]);
+				SET_NULL_D(&static_cast<DCELL *>(buf)[i]);
 			else
-				((DCELL*)buf)[i] = x;
+				static_cast<DCELL *>(buf)[i] = x;
 		}
 		break;
 	}
 }
 
-static void write_row(void *handle, const char *buf, int type, int depth, int row)
+static void write_row(G3D_Map *handle, const void *buf, int type, int depth, int row)
 {
 	int i;
 
@@ -126,12 +119,12 @@ static void write_row(void *handle, const char *buf, int type, int depth, int ro
 		{
 			double x;
 
-			if (IS_NULL_C(&((CELL*)buf)[i]))
+			if (IS_NULL_C(&static_cast<const CELL *>(buf)[i]))
 				G3d_setNullValue(&x, 1, G3D_DOUBLE);
 			else
-				x = ((CELL*)buf)[i];
+				x = static_cast<const CELL *>(buf)[i];
 
-			if (G3d_putValue(handle, i, row, depth, (char *) &x, G3D_DOUBLE) < 0)
+			if (!G3d_putDouble(handle, i, row, depth, x))
 				G_fatal_error("error writing data");
 		}
 		break;
@@ -140,12 +133,12 @@ static void write_row(void *handle, const char *buf, int type, int depth, int ro
 		{
 			float x;
 
-			if (IS_NULL_F(&((FCELL*)buf)[i]))
+			if (IS_NULL_F(&static_cast<const FCELL *>(buf)[i]))
 				G3d_setNullValue(&x, 1, G3D_FLOAT);
 			else
-				x = ((FCELL*)buf)[i];
+				x = static_cast<const FCELL *>(buf)[i];
 
-			if (G3d_putValue(handle, i, row, depth, (char *) &x, G3D_FLOAT) < 0)
+			if (!G3d_putFloat(handle, i, row, depth, x))
 				G_fatal_error("error writing data");
 		}
 		break;
@@ -154,12 +147,12 @@ static void write_row(void *handle, const char *buf, int type, int depth, int ro
 		{
 			double x;
 
-			if (IS_NULL_D(&((DCELL*)buf)[i]))
+			if (IS_NULL_D(&static_cast<const DCELL *>(buf)[i]))
 				G3d_setNullValue(&x, 1, G3D_DOUBLE);
 			else
-				x = ((DCELL*)buf)[i];
+				x = static_cast<const DCELL *>(buf)[i];
 
-			if (G3d_putValue(handle, i, row, depth, (char *) &x, G3D_DOUBLE) < 0)
+			if (!G3d_putDouble(handle, i, row, depth, x))
 				G_fatal_error("error writing data");
 		}
 		break;
@@ -177,10 +170,10 @@ static int compare_ints(const char *a, const char *b)
 
 static void init_colors(map *m)
 {
-	if (!red) red = G_malloc(columns);
-	if (!grn) grn = G_malloc(columns);
-	if (!blu) blu = G_malloc(columns);
-	if (!set) set = G_malloc(columns);
+	if (!red) red = static_cast<unsigned char *>(G_malloc(columns));
+	if (!grn) grn = static_cast<unsigned char *>(G_malloc(columns));
+	if (!blu) blu = static_cast<unsigned char *>(G_malloc(columns));
+	if (!set) set = static_cast<unsigned char *>(G_malloc(columns));
 
 	if (G3d_readColors((char *) m->name, (char *) m->mapset, &m->colors) < 0)
 		G_fatal_error("error reading color file for [%s in %s]\n",
@@ -327,9 +320,9 @@ static void translate_from_cats(map *m, CELL *cell, DCELL *xcell, int ncols)
 
 static void column_shift(void *buf, int res_type, int col)
 {
-	CELL *ibuf = buf;
-	FCELL *fbuf = buf;
-	DCELL *dbuf = buf;
+	CELL *ibuf = static_cast<CELL *>(buf);
+	FCELL *fbuf = static_cast<FCELL *>(buf);
+	DCELL *dbuf = static_cast<DCELL *>(buf);
 	int i;
 
 	/* if column offset, copy cell to itself shifting by col */
@@ -425,9 +418,9 @@ static void setup_map(map *m)
 static void read_map(
 	map *m, void *buf, int res_type, int depth, int row, int col)
 {
-	CELL *ibuf = buf;
-	FCELL *fbuf = buf;
-	DCELL *dbuf = buf;
+	CELL *ibuf = static_cast<CELL *>(buf);
+	FCELL *fbuf = static_cast<FCELL *>(buf);
+	DCELL *dbuf = static_cast<DCELL *>(buf);
 
 	if (row < 0 || row >= rows || depth < 0 || depth >= depths)
 	{
@@ -494,14 +487,16 @@ int map_type(const char *name, int mod)
 	switch (mod)
 	{
 	case 'M':
-		tmpname = G_store((char *) name);
-		mapset = G_find_grid3(tmpname, "");
+		tmpname = G_store(name);
+		mapset = G_find_grid3(tmpname, nullptr);
 		if (mapset)
 		{
-			void *handle = G3d_openCellOld(
+			G3D_Map *handle = static_cast<G3D_Map *>(G3d_openCellOld(
 				tmpname, mapset, &current_region3,
-				G3D_TILE_SAME_AS_FILE, G3D_NO_CACHE);
-			result = (G3d_fileTypeMap == G3D_FLOAT)
+				G3D_TILE_SAME_AS_FILE, G3D_NO_CACHE));
+			if (!handle)
+				G_fatal_error("unable to open map [%s in %s]", name, mapset);
+			result = (G3d_fileTypeMap(handle) == G3D_FLOAT)
 				? FCELL_TYPE
 				: DCELL_TYPE;
 			G3d_closeCell(handle);
@@ -538,8 +533,8 @@ int open_map(const char *name, int mod, int row, int col)
 	if (col < min_col) min_col = col;
 	if (col > max_col) max_col = col;
 
-	tmpname = G_store((char *) name);
-	mapset = G_find_grid3(tmpname, "");
+	tmpname = G_store(name);
+	mapset = G_find_grid3(tmpname, nullptr);
 	G_free(tmpname);
 
 	if (!mapset)
@@ -589,7 +584,7 @@ int open_map(const char *name, int mod, int row, int col)
 	if (num_maps >= max_maps)
 	{
 		max_maps += 10;
-		maps = G_realloc(maps, max_maps * sizeof(map));
+		maps = static_cast<map *>(G_realloc(maps, max_maps * sizeof(map)));
 	}
 
 	m = &maps[num_maps];
@@ -606,9 +601,10 @@ int open_map(const char *name, int mod, int row, int col)
 	if (use_colors)
 		init_colors(m);
 
-	m->handle = G3d_openCellOld(
-		(char *) name, (char *) mapset, &current_region3,
-		G3D_DOUBLE, G3D_USE_CACHE_DEFAULT);
+	std::string source(name);
+	m->handle = static_cast<G3D_Map *>(G3d_openCellOld(
+		source.data(), mapset, &current_region3,
+		G3D_DOUBLE, G3D_USE_CACHE_DEFAULT));
 
 	if (!m->handle)
 		G_fatal_error("unable to open map [%s in %s]", name, mapset);
@@ -637,9 +633,9 @@ void get_map_row(int idx, int mod, int depth, int row, int col, void *buf, int r
 		break;
 	case '@':
 		if (!ibuf)
-			ibuf = G_malloc(columns * sizeof(CELL));
+			ibuf = static_cast<CELL *>(G_malloc(columns * sizeof(CELL)));
 		read_map(m, ibuf, CELL_TYPE, depth, row, col);
-		translate_from_cats(m, ibuf, buf, columns);
+		translate_from_cats(m, ibuf, static_cast<DCELL *>(buf), columns);
 		break;
 	case 'r':
 	case 'g':
@@ -648,9 +644,9 @@ void get_map_row(int idx, int mod, int depth, int row, int col, void *buf, int r
 	case 'y':
 	case 'i':
 		if (!fbuf)
-			fbuf = G_malloc(columns * sizeof(DCELL));
+			fbuf = static_cast<DCELL *>(G_malloc(columns * sizeof(DCELL)));
 		read_map(m, fbuf, DCELL_TYPE, depth, row, col);
-		translate_from_colors(m, fbuf, buf, columns, mod);
+		translate_from_colors(m, fbuf, static_cast<CELL *>(buf), columns, mod);
 		break;
 	default:
 		G_fatal_error("internal error: get_map_row: invalid map modifier: '%c'", mod);
@@ -672,41 +668,34 @@ void close_maps(void)
 
 int open_output_map(const char *name, int res_type)
 {
-	void *handle;
-	int fd;
+    std::string output(name);
+    G3D_Map *handle = static_cast<G3D_Map *>(G3d_openCellNew(
+        output.data(), res_type == FCELL_TYPE ? G3D_FLOAT : G3D_DOUBLE,
+        G3D_USE_CACHE_DEFAULT, &current_region3));
+    if (!handle)
+        G_fatal_error("cannot create output map [%s]", name);
 
-	handle = G3d_openCellNew(
-		(char *) name,
-		res_type == FCELL_TYPE ? G3D_FLOAT : G3D_DOUBLE,
-		G3D_USE_CACHE_DEFAULT,
-		&current_region3);
-
-	if (!handle)
-		G_fatal_error("cannot create output map [%s]", name);
-
-	fd = handle_to_fd(handle);
-
-	return fd;
+    const int index = static_cast<int>(outputs.size());
+    outputs.push_back(handle);
+    return index;
 }
 
 void put_map_row(int fd, void *buf, int res_type)
 {
-	void *handle = fd_to_handle(fd);
-
-	write_row(handle, buf, res_type, current_depth, current_row);
+    write_row(outputs[fd], buf, res_type, current_depth, current_row);
 }
 
 void close_output_map(int fd)
 {
-	void *handle = fd_to_handle(fd);
-
-	if (!G3d_closeCell(handle))
-		G_fatal_error("unable to close output map");
+    G3D_Map *handle = outputs[fd];
+    outputs[fd] = nullptr;
+    if (handle && !G3d_closeCell(handle))
+        G_fatal_error("unable to close output map");
 }
 
 void unopen_output_map(int fd)
 {
-	close_output_map(fd);
+    close_output_map(fd);
 }
 
 /****************************************************************************/
@@ -744,4 +733,3 @@ void create_history(const char *dst, expression *e)
 }
 
 /****************************************************************************/
-

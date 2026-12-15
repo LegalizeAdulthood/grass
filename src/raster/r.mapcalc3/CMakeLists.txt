@@ -15,14 +15,13 @@ include(CheckCXXSymbolExists)
 check_cxx_symbol_exists(sigaction signal.h HAVE_SIGACTION)
 check_cxx_symbol_exists(drand48 stdlib.h HAVE_DRAND48)
 
-add_executable(grass-r-mapcalc
+add_library(grass-mapcalc-common OBJECT
     ${BISON_MapcalcParser_OUTPUTS}
     ${FLEX_MapcalcScanner_OUTPUTS}
     evaluate.cpp
     expression.cpp
     function.cpp
     check.cpp
-    main.cpp
     xabs.cpp
     xadd.cpp
     xand.cpp
@@ -62,29 +61,60 @@ add_executable(grass-r-mapcalc
     xsqrt.cpp
     xsub.cpp
     xtan.cpp
+    terminal.cpp)
+
+add_executable(grass-r-mapcalc
+    main.cpp
     map.cpp
     xcoor.cpp
-    xres.cpp
-    terminal.cpp)
-target_include_directories(grass-r-mapcalc PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}"
-    "${PROJECT_BINARY_DIR}/include")
-target_compile_definitions(grass-r-mapcalc PRIVATE
-    $<$<BOOL:${HAVE_SIGACTION}>:HAVE_SIGACTION>
-    $<$<BOOL:${HAVE_DRAND48}>:HAVE_DRAND48>)
-target_link_libraries(grass-r-mapcalc PRIVATE grass-gis grass-btree grass-rowio)
+    xres.cpp)
+target_link_libraries(grass-r-mapcalc PRIVATE grass-mapcalc-common grass-rowio)
+
+add_executable(grass-r3-mapcalc
+    main.cpp
+    map3.cpp
+    xcoor3.cpp
+    xres3.cpp)
+target_compile_definitions(grass-r3-mapcalc PRIVATE GRASS_MAPCALC_VOLUME)
+target_link_libraries(grass-r3-mapcalc PRIVATE grass-mapcalc-common grass-g3d)
+
 if(GRASS_BUILD_READLINE)
     find_package(unofficial-readline-win32 CONFIG QUIET)
     if(TARGET unofficial::readline-win32::readline)
-        target_link_libraries(grass-r-mapcalc PRIVATE unofficial::readline-win32::readline)
+        set(mapcalc_readline unofficial::readline-win32::readline)
     else()
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(Readline REQUIRED IMPORTED_TARGET readline)
-        target_link_libraries(grass-r-mapcalc PRIVATE PkgConfig::Readline)
+        set(mapcalc_readline PkgConfig::Readline)
     endif()
-    target_compile_definitions(grass-r-mapcalc PRIVATE HAVE_READLINE_READLINE_H)
 endif()
-set_target_properties(grass-r-mapcalc PROPERTIES
-    OUTPUT_NAME r.mapcalc
-    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
-target_folder(grass-r-mapcalc "Raster")
+
+target_include_directories(grass-mapcalc-common PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}"
+    "${PROJECT_BINARY_DIR}/include")
+target_compile_definitions(grass-mapcalc-common PRIVATE
+    $<$<BOOL:${HAVE_DRAND48}>:HAVE_DRAND48>)
+target_link_libraries(grass-mapcalc-common PRIVATE grass-gis grass-btree)
+if(GRASS_BUILD_READLINE)
+    target_link_libraries(grass-mapcalc-common PRIVATE "${mapcalc_readline}")
+    target_compile_definitions(grass-mapcalc-common PRIVATE HAVE_READLINE_READLINE_H)
+endif()
+target_folder(grass-mapcalc-common "Raster")
+
+foreach(command IN ITEMS r-mapcalc r3-mapcalc)
+    set(target "grass-${command}")
+    target_include_directories("${target}" PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}"
+        "${PROJECT_BINARY_DIR}/include")
+    target_compile_definitions("${target}" PRIVATE
+        $<$<BOOL:${HAVE_SIGACTION}>:HAVE_SIGACTION>)
+    target_link_libraries("${target}" PRIVATE grass-gis grass-btree)
+    if(GRASS_BUILD_READLINE)
+        target_link_libraries("${target}" PRIVATE "${mapcalc_readline}")
+    endif()
+    string(REPLACE "-" "." command_name "${command}")
+    set_target_properties("${target}" PROPERTIES
+        OUTPUT_NAME "${command_name}"
+        RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+    target_folder("${target}" "Raster")
+endforeach()
