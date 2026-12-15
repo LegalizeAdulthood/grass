@@ -7,7 +7,7 @@
 */
 #include "cell.h"
 
-int 
+int
 bres_line (int x1, int y1, int x2, int y2)
 {
 	int  x,  y,  x_end,  y_end ;
@@ -55,7 +55,7 @@ bres_line (int x1, int y1, int x2, int y2)
 
 		while (x != x_end)
 		{
-		
+
 		    store_xy (x, y);
 
 			if(error > 0)
@@ -79,7 +79,7 @@ bres_line (int x1, int y1, int x2, int y2)
 
 		while (y != y_end)
 		{
-		
+
 			store_xy (x, y);
 
 			if(error > 0)

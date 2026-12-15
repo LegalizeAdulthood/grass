@@ -20,11 +20,15 @@ extern int screen_right;
 
 int Graph_Close (void)
 {
-    struct Cell_head Window;
+    struct Cell_head Window = {};
     CELL *Cellbuf;
     struct Colors Color;
     int newmap;
     int row, i;
+    char mapName[] = FILE_NAME;
+
+    if (!Temp_fp)
+        return 0;
 
     /* now copy temp file into cell file */
     /* and write color table */
@@ -39,12 +43,13 @@ int Graph_Close (void)
     Window.ew_res=1;
     Window.ns_res=1;
 
-    G_set_window (&Window);
+    if (G_set_window(&Window) < 0)
+        G_fatal_error("Cannot set CELL driver raster dimensions");
 
     Cellbuf = G_allocate_cell_buf ();
-    if ((newmap = G_open_cell_new (FILE_NAME)) == -1)
+    if ((newmap = G_open_cell_new(mapName)) == -1)
 	G_fatal_error("Error creating map '%s'\n", FILE_NAME);
-    
+
 
     for (row = screen_top; row < screen_bottom; row++)
     {
@@ -67,10 +72,15 @@ int Graph_Close (void)
 	G_set_color (i, Color_table[i][0], Color_table[i][1], Color_table[i][2],
 	    &Color);
     }
-    G_write_colors (FILE_NAME, G_mapset(), &Color);
+    G_write_colors (mapName, G_mapset(), &Color);
 
-    unlink (Filename);
-    fclose (Temp_fp);
+    G_free_colors(&Color);
+    G_free(Cellbuf);
+    G_free(Row_buf);
+    fclose(Temp_fp);
+    Temp_fp = nullptr;
+    unlink(Filename);
+    G_free(Filename);
 
     return 0;
 }

@@ -1,4 +1,4 @@
-/* Saves all bit plane information for the screen area 
+/* Saves all bit plane information for the screen area
  * described by top, bottom, left, and right borders.  Associates
  * the saved information with the string "name".  This name is a
  * local system file name which may actually be used to store the
@@ -54,7 +54,7 @@ int Panel_save(char *name, int top, int bottom, int left, int right)
     write(fd, &xoffset, sizeof(xoffset));
     write(fd, &depth,   sizeof(depth));
 
-    buff = G_malloc(bytes);
+    buff = static_cast<unsigned char *>(G_malloc(bytes));
 
     /* write the data */
     for (i = 0; i < height; i++)
@@ -95,7 +95,7 @@ int Panel_restore(char *name)
     read(fd, &xoffset, sizeof(xoffset));
     read(fd, &depth,   sizeof(depth));
 
-    buff = G_malloc(bytes);
+    buff = static_cast<unsigned char *>(G_malloc(bytes));
 
     /* read the data */
     for (i = 0; i < height; i++)
@@ -116,4 +116,3 @@ int Panel_delete(char *name)
     unlink(name);
     return 0;
 }
-

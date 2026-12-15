@@ -1,3 +1,5 @@
+#include "driverlib.h"
+
 /*
  * Using mouse device, get a new screen coordinate and button number.
  * Button numbers must be the following values which correspond to the

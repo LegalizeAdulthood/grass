@@ -32,9 +32,9 @@ POINT
     int y;
 };
 
-static int edge(int,int,int,int);
-static int edge_point(int x,int);
-static int edge_order(const void *, const void *);
+static int edge(int x0, int y0, int x1, int y1);
+static int edge_point(int x, int y);
+static int edge_order(const void *first, const void *second);
 
 static POINT *P;
 static int np;
@@ -44,7 +44,7 @@ int polyfill (
     int *x, /* x coordinates of vertices */
     int *y, /* y coordinates of vertices */
     int n,      /* number of verticies */
-    int (*fill)(int,int,int)  /* fill routine */
+    int (*fill)(int row, int x1, int x2)  /* fill routine */
 )
 {
     int error;
@@ -93,8 +93,8 @@ int polyfill (
 
 static int edge ( int x0, int y0, int x1, int y1)
 {
-    register float m;
-    register float x;
+    float m;
+    float x;
 
     if (y0 == y1) return 0;
 
@@ -129,7 +129,8 @@ static int edge_point ( int x, int y)
 
 static int edge_order (const void *aa, const void *bb)
 {
-    const struct point *a = aa, *b = bb;
+    const point *a = static_cast<const point *>(aa);
+    const point *b = static_cast<const point *>(bb);
     if (a->y < b->y) return (-1);
     if (a->y > b->y) return (1);
 

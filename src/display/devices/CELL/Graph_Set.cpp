@@ -9,7 +9,7 @@
  * coordinate system used by the applications programs has the (0,0) origin
  * in the upper left-hand corner.  Hence,
  *    screen_left < screen_right
- *    screen_top  < screen_bottom 
+ *    screen_top  < screen_bottom
  *
  * NCOLORS is set to the total number of colors available on the device.  This
  * most certainly needs to be more than 100 (or so).  If you are writing a
@@ -33,14 +33,14 @@ FILE *Temp_fp;
 unsigned char Color_table[256][3];
 unsigned char *Row_buf;
 
-int Graph_Set (int argc, char **argv) 
+int Graph_Set (int argc, char **argv)
 {
-    char *p;
-    char buf[1024];
+    void *p;
     long f_size, file_size, bufsize;
     int i, j;
 
-    G_gisinit("CELL driver") ;
+    char driverName[] = "CELL driver";
+    G_gisinit(driverName);
 
     NCOLORS = 256;
 
@@ -55,7 +55,13 @@ int Graph_Set (int argc, char **argv)
     file_size = (screen_right - screen_left) * (screen_bottom - screen_top);
 
     Filename = G_tempfile();
-    if ((Temp_fp = fopen (Filename, "w+")) == NULL)
+    if ((Temp_fp = fopen(Filename, "w+b")) == nullptr)
+    {
+        perror(Filename);
+        G_free(Row_buf);
+        G_free(Filename);
+        return -1;
+    }
 
 
 /*DEBUG*/ fprintf (stderr, "Size of tmpfile %ld:\n", file_size);

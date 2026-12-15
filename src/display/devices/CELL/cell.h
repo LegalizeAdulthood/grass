@@ -11,12 +11,12 @@ extern FILE *Temp_fp;
 extern unsigned char Color_table[256][3];
 extern unsigned char *Row_buf;
 
-/* bresline.c */
-int bres_line(int, int, int, int);
-/* file_io.c */
-int put_row(int, int, int, const unsigned char *);
-int get_row(int, int, int, unsigned char *);
-int store_xy(int, int);
-int horiz_line(int, int, int);
-/* polyfill.c */
-int polyfill(int *, int *, int, int (*)(int,int,int));
+/* bresline.cpp */
+int bres_line(int x1, int y1, int x2, int y2);
+/* file_io.cpp */
+int put_row(int y, int x1, int x2, const unsigned char *data);
+int get_row(int y, int x1, int x2, unsigned char *data);
+int store_xy(int x, int y);
+int horiz_line(int y, int x1, int x2);
+/* polyfill.cpp */
+int polyfill(int *x, int *y, int count, int (*fill)(int y, int x1, int x2));

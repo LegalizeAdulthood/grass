@@ -1,7 +1,7 @@
 
 
 /*
-**  code to write data to tmp file 
+**  code to write data to tmp file
 */
 #include "cell.h"
 
@@ -62,4 +62,3 @@ int horiz_line (int y, int x1, int x2)
 
     return 0;
 }
-
