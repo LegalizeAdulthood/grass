@@ -5,7 +5,7 @@
  *
  *
  *   process one sql select statement.
- *   errors cause an error message to be printed to stderr and exit(1)
+ *   errors cause an error message to be printed to stderr and std::exit(1)
  *   successful execution results in exit(0)
  *
  *   fs = output field separator
@@ -17,67 +17,51 @@
  ****************************************************************/
 
 #include "gis.h"
-#include "dbmi.h"
+#include "client_session.h"
+#include "statement.h"
 #include "codes.h"
+#include <cstdlib>
 
 struct {
-	char *driver, *database, *location, *fs, *vs, *nv, *input;
+	char *driver, *database, *location, *input;
+	const char *fs, *vs, *nv;
 	int c,d,h;
 } parms;
 
-void parse_command_line();
+static void parse_command_line(int argc, char *argv[]);
+static int run_select(dbDriver *driver, dbString *statement);
+static void print_column_definition(dbColumn *column);
 
-int
-main(int argc, char *argv[])
+
+int main(int argc, char *argv[])
 {
-    dbString stmt;
-    dbDriver *driver;
-    dbHandle handle;
-    int stat;
-    FILE *fd;
+    parse_command_line(argc, argv);
 
-    parse_command_line (argc, argv);
-
-    if (parms.input)
+    std::unique_ptr<FILE, decltype(&fclose)> opened(
+        parms.input ? fopen(parms.input, "r") : nullptr, fclose);
+    if (parms.input && !opened)
     {
-	fd = fopen (parms.input, "r");
-	if (fd == NULL)
-	{
-	    perror (parms.input);
-	    exit(ERROR);
-	}
+        perror(parms.input);
+        return ERROR;
     }
-    else
-	fd = stdin;
+    FILE *input = opened ? opened.get() : stdin;
 
-    driver = db_start_driver(parms.driver);
-    if (driver == NULL)
-	exit(ERROR);
+    ClientDriver driver(db_start_driver(parms.driver), db_shutdown_driver);
+    if (!driver || open_client_database(driver.get(), parms.database, parms.location) != DB_OK)
+        return ERROR;
 
-    db_init_handle (&handle);
-    db_set_handle (&handle, parms.database, parms.location);
-    if (db_open_database(driver, &handle) != DB_OK)
-	exit(ERROR);
-
-
-    stat = OK;
-    while(stat == OK && get_stmt (fd, &stmt))
-    {
-	if(!stmt_is_empty(&stmt))
-	    stat = select(driver, &stmt);
-    }
-
-    db_close_database(driver);
-    db_shutdown_driver(driver);
-
-    exit(stat);
+    dbString statement;
+    db_init_string(&statement);
+    int status = read_statement(input, &statement) == DB_OK ? OK : ERROR;
+    if (status == OK && has_statement(&statement))
+        status = run_select(driver.get(), &statement);
+    db_free_string(&statement);
+    if (db_close_database(driver.get()) != DB_OK)
+        status = ERROR;
+    return status;
 }
-
-int select (driver, stmt)
-    dbDriver *driver;
-    dbString *stmt;
+static int print_results(dbCursor &cursor)
 {
-    dbCursor cursor;
     dbTable *table;
     dbColumn *column;
     dbValue *value;
@@ -85,8 +69,6 @@ int select (driver, stmt)
     int col, ncols;
     int more;
 
-    if (db_open_select_cursor(driver, stmt, &cursor, DB_SEQUENTIAL) != DB_OK)
-	return ERROR;
     table = db_get_cursor_table (&cursor);
     ncols = db_get_table_number_of_columns (table);
     if(parms.d)
@@ -116,8 +98,11 @@ int select (driver, stmt)
 /* fetch the data */
     while(1)
     {
-	if(db_fetch (&cursor, DB_NEXT, &more) != DB_OK)
+	if (db_fetch(&cursor, DB_NEXT, &more) != DB_OK)
+        {
+            db_free_string(&value_string);
 	    return ERROR;
+        }
 	if (!more)
 	    break;
 
@@ -125,7 +110,11 @@ int select (driver, stmt)
 	{
 	    column = db_get_table_column(table, col);
 	    value  = db_get_column_value(column);
-	    db_convert_column_value_to_string (column, &value_string);
+	    if (db_convert_column_value_to_string(column, &value_string) != DB_OK)
+            {
+                db_free_string(&value_string);
+                return ERROR;
+            }
 	    if (parms.c && !parms.h)
 		fprintf (stdout,"%s%s", db_get_column_name (column), parms.fs);
 	    if (col && parms.h)
@@ -143,11 +132,26 @@ int select (driver, stmt)
 	    fprintf (stdout,"%s\n", parms.vs);
     }
 
+    db_free_string(&value_string);
     return OK;
 }
 
-void
-parse_command_line(argc, argv) char *argv[];
+static int run_select(dbDriver *driver, dbString *statement)
+{
+    dbCursor cursor;
+    if (db_open_select_cursor(driver, statement, &cursor, DB_SEQUENTIAL) != DB_OK)
+        return ERROR;
+
+    const int status = print_results(cursor);
+    if (db_close_cursor(&cursor) != DB_OK)
+    {
+        db_free_cursor(&cursor);
+        return ERROR;
+    }
+    return status;
+}
+
+static void parse_command_line(int argc, char *argv[])
 {
     struct Option *driver, *database, *location, *fs, *vs, *nv, *input;
     struct Flag *c,*d,*h;
@@ -177,7 +181,8 @@ parse_command_line(argc, argv) char *argv[];
     fs->type 		= TYPE_STRING;
     fs->required 	= NO;
     fs->description 	= "output field separator";
-    fs->answer		= "|";
+    static char default_separator[] = "|";
+    fs->answer		= default_separator;
 
     vs 			= G_define_option();
     vs->key 		= "vs";
@@ -218,7 +223,7 @@ parse_command_line(argc, argv) char *argv[];
     "Select data from database.";
     
     if (argc > 1) {
-	if(G_parser(argc, argv)) exit(ERROR);
+	if(G_parser(argc, argv)) std::exit(ERROR);
     }
 
     parms.driver	= driver->answer;
@@ -236,47 +241,11 @@ parse_command_line(argc, argv) char *argv[];
     if (parms.input && *parms.input == 0)
     {
 	G_usage();
-	exit(1);
+	std::exit(1);
     }
 }
 
-int
-get_stmt(fd, stmt)
-    FILE *fd;
-    dbString *stmt;
-{
-    char buf[1024];
-    int n;
-    static int first = 1;
-
-    db_init_string (stmt);
-
-/* this is until get_stmt is smart enough to handle multiple stmts */
-    if (!first)
-	return 0;
-    first = 0;
-
-    while ( ( n = fread (buf, 1, sizeof(buf)-1, fd)) > 0)
-    {
-	buf[n] = 0;
-	db_append_string (stmt, buf);
-    }
-
-    return 1;
-}
-
-int
-stmt_is_empty(stmt)
-    dbString *stmt;
-{
-    char dummy[2];
-
-    return (sscanf (db_get_string(stmt), "%1s", dummy) != 1);
-}
-
-int
-print_column_definition(column)
-    dbColumn *column;
+static void print_column_definition(dbColumn *column)
 {
     fprintf (stdout,"column%s%s\n", parms.fs, db_get_column_name(column));
     fprintf (stdout,"type%s%s\n", parms.fs, db_sqltype_name(db_get_column_sqltype(column)));

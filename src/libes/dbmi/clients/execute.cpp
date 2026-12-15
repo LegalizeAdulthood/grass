@@ -9,62 +9,45 @@
 
 #include <stdlib.h>
 #include "gis.h"
-#include "dbmi.h"
+#include "client_session.h"
+#include "statement.h"
 #include "codes.h"
 
 struct {
 	char *driver, *database, *location, *input;
 } parms;
 
-void parse_command_line();
+static void parse_command_line(int argc, char *argv[]);
 
-int
-main (int argc, char *argv[])
+
+int main(int argc, char *argv[])
 {
-    dbString stmt;
-    dbDriver *driver;
-    dbHandle handle;
-    int stat;
-    FILE *fd;
+    parse_command_line(argc, argv);
 
-    parse_command_line (argc, argv);
-
-    if (parms.input)
+    std::unique_ptr<FILE, decltype(&fclose)> opened(
+        parms.input ? fopen(parms.input, "r") : nullptr, fclose);
+    if (parms.input && !opened)
     {
-	fd = fopen (parms.input, "r");
-	if (fd == NULL)
-	{
-	    perror (parms.input);
-	    exit(ERROR);
-	}
+        perror(parms.input);
+        return ERROR;
     }
-    else
-	fd = stdin;
+    FILE *input = opened ? opened.get() : stdin;
 
-    driver = db_start_driver(parms.driver);
-    if (driver == NULL)
-	exit(ERROR);
+    ClientDriver driver(db_start_driver(parms.driver), db_shutdown_driver);
+    if (!driver || open_client_database(driver.get(), parms.database, parms.location) != DB_OK)
+        return ERROR;
 
-    db_init_handle (&handle);
-    db_set_handle (&handle, parms.database, parms.location);
-    if (db_open_database(driver, &handle) != DB_OK)
-	exit(ERROR);
-
-    stat = OK;
-    while(stat == OK && get_stmt (fd, &stmt))
-    {
-	if(!stmt_is_empty(&stmt))
-	    stat = execute_immediate(driver, &stmt);
-    }
-
-    db_close_database(driver);
-    db_shutdown_driver(driver);
-
-    exit(stat);
+    dbString statement;
+    db_init_string(&statement);
+    int status = read_statement(input, &statement) == DB_OK ? OK : ERROR;
+    if (status == OK && has_statement(&statement))
+        status = db_execute_immediate(driver.get(), &statement) == DB_OK ? OK : ERROR;
+    db_free_string(&statement);
+    if (db_close_database(driver.get()) != DB_OK)
+        status = ERROR;
+    return status;
 }
-
-void
-parse_command_line(argc, argv) char *argv[];
+static void parse_command_line(int argc, char *argv[])
 {
     struct Option *driver, *database, *location, *input;
     struct GModule *module;
@@ -110,45 +93,4 @@ parse_command_line(argc, argv) char *argv[];
     parms.database	= database->answer;
     parms.location	= location->answer;
     parms.input		= input->answer;
-}
-
-int
-execute_immediate (driver, stmt)
-    dbDriver *driver;
-    dbString *stmt;
-{
-    return db_execute_immediate (driver, stmt) == DB_OK ? OK : ERROR;
-}
-
-int
-get_stmt(fd, stmt)
-    FILE *fd;
-    dbString *stmt;
-{
-    char buf[1024];
-    int n;
-    static int first = 1;
-
-    db_init_string (stmt);
-
-    if (!first)
-	return 0;
-    first = 0;
-
-    while ( ( n = fread (buf, 1, sizeof(buf)-1, fd)) > 0)
-    {
-	buf[n] = 0;
-	db_append_string (stmt, buf);
-    }
-
-    return 1;
-}
-
-int
-stmt_is_empty(stmt)
-    dbString *stmt;
-{
-    char dummy[2];
-
-    return (sscanf (db_get_string(stmt), "%1s", dummy) != 1);
 }
