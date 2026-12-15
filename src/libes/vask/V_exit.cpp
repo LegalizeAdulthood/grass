@@ -24,7 +24,7 @@ CALLS:
 
 #include "config.h"
 #include "vask.h"
-int V_exit()
+int V_exit(void)
 {
 #ifdef HAVE_KEYPAD
 	keypad(stdscr, 0);
@@ -41,7 +41,6 @@ int V_exit()
 	endwin();
 	fflush(stdout);
 	fflush(stderr);
-	fflush(stdin);
 
 /* Added 17 Sep 1990  dpg.  is a hack we have been using on Sys V machines
 **  it is not the correct way, but it seems to do the job.

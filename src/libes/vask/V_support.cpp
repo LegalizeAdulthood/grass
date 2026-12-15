@@ -1,28 +1,22 @@
 #include <stdio.h>
-#ifndef __MINGW32__
-#include <pwd.h>
-#endif
-#include <unistd.h>
-#include <sys/types.h>
-#include <curses.h>
-#include "config.h"
+#include <string>
+#include "gis.h"
 #include "vask.h"
 
-int V_dump_window()
+int V_dump_window(void)
 {
 	int atrow, atcol ;
 	FILE *file ;
-	char home[80] ;
+
 	int curx, cury ;
 
-#ifdef __MINGW32__
-        /* Quick hack in absence of understanding */ 
-        sprintf(home,"c:/visual_ask" ) ;
-#else        
-	sprintf(home,"%s/visual_ask", getpwuid(getuid())->pw_dir ) ;
-#endif
+	/* Use the current user's home directory for the screen dump. */
+	const char *home = G_internal_home();
+	if (!home)
+	    return -1;
+	const std::string path = std::string(home) + "/visual_ask";
     
-	if ((file=fopen(home, "a")) == NULL)
+	if ((file=fopen(path.c_str(), "a")) == NULL)
 	{
 		fprintf (stdout,"No Copy\n") ;
 		return(-1) ;

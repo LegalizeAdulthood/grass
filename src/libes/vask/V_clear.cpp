@@ -38,9 +38,9 @@ CALLS:
  *  \return int
  */
 
-int V_clear()
+int V_clear(void)
 {
-	static char *text = "" ;
+	static const char *text = "" ;
 	int at_answer ;
 
 	for (at_answer=0; at_answer < MAX_ANSW; at_answer++)  

@@ -90,8 +90,8 @@ CALLS:
 #include "config.h"
 #include "vask.h"
 
-static int centered(const char *);
-static int fmt(char *,int,double);
+static int centered(const char *message);
+static int fmt(char *text, int decimals, double value);
 
 /* define the V_internal_ struct defined in vask.h */
 struct V_internal_ V_internal_ ;
@@ -164,7 +164,8 @@ int V_call(void)
 		    scr_answ[incr].position[incr2] = 000 ;
 
 /* Initialize the curses windows */
-    V_init() ;
+    if (V_init() < 0)
+        return 0;
 
 /* Display text              */
     for (incr=0; incr<MAX_LINE; incr++) 
@@ -266,8 +267,9 @@ int V_call(void)
     new_answer = 0 ;
     ans_col  = 0 ;
 
-    move(ROW, COL) ;
-    refresh() ;
+    if (num_answers > 0)
+        move(ROW, COL);
+    refresh();
 
     for (done = 0; !done; )
     {
@@ -294,7 +296,8 @@ int V_call(void)
 	case KEY_UP:
 #endif
 	case UP:
-	    new_answer = (at_answer+num_answers-1) % num_answers ;
+	    if (num_answers > 0)
+	        new_answer = (at_answer+num_answers-1) % num_answers;
 	    ans_col = 0 ;
 	    break ;
 
@@ -303,7 +306,8 @@ int V_call(void)
 #endif
 	case CR:
 	case NL:
-	    new_answer = (at_answer+1) % num_answers ;
+	    if (num_answers > 0)
+	        new_answer = (at_answer+1) % num_answers;
 	    ans_col  = 0 ;
 	    if (lastchar == ESC && newchar == CR)
 		done = 1;
@@ -372,7 +376,7 @@ int V_call(void)
 	    break ;
 	}
 
-	if (new_answer != at_answer || done)
+	if (num_answers > 0 && (new_answer != at_answer || done))
 	{
 	    V_remove_trail(LENGTH, ANSWER) ;
 	    switch (TYPE) 

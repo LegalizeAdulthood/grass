@@ -20,13 +20,14 @@ CALLS:
 ***********************************************************************/
 
 #include <stdio.h>
-#include <unistd.h>
+#include <chrono>
+#include <thread>
 #include "vask.h"
 
-int V_error( char *message )
+int V_error(const char *message)
 {
 	fprintf(stderr,"V_ask error: %s\n", message) ;
-	sleep(4) ;
+	std::this_thread::sleep_for(std::chrono::seconds(4));
 
 	return 0;
 }

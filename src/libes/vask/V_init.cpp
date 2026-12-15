@@ -29,17 +29,19 @@ CALLS:
 
 /*-----------------------------------------------------------------*/
 /* Prepare to use Viewform library                                 */
-int V_init()	
+int V_init(void)
 {
     static int first = 1;
 
-    system("clear");	/* this is a kludge - xterm has problems
+    if (getenv("TERM"))	/* this is a kludge - xterm has problems
 			 * it shows what was on the screen after
 			 * endwin is called in V_exit()
 			 */
+        system("clear");
     if (first)
     {
-	initscr () ;		/* initialize curses and tty */
+	if (!initscr())		/* initialize curses and tty */
+	    return -1;
 	first = 0;
     }
 

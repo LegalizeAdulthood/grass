@@ -40,8 +40,8 @@ CALLS:
  */
 
 int V_line(
-	register int linenumber ,
-	register char *text )
+	int linenumber ,
+	const char *text )
 {
 	if (linenumber >= MAX_LINE || linenumber < 0) 
 	{

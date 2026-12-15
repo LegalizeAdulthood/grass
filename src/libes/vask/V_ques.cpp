@@ -77,9 +77,6 @@ int V_ques(
 	int   col      ,
 	int   length   )
 {
-	union target targetptr ;
-	targetptr.i = src ;
-
 	if (V_internal_.NUM_ANSW >= MAX_ANSW )
 	{
 		V_error("Too many questions in call to V_ques") ;
@@ -107,7 +104,7 @@ int V_ques(
 	if ((var_type == 's') || (var_type == 'i') || (var_type == 'f')
 	||  (var_type == 'l') || (var_type == 'd'))
 	{
-		V_internal_.usr_answ[V_internal_.NUM_ANSW].targetptr = targetptr ;
+		V_internal_.usr_answ[V_internal_.NUM_ANSW].targetptr = V_make_target(src, var_type);
 		V_internal_.usr_answ[V_internal_.NUM_ANSW].var_type  = var_type  ;
 		V_internal_.usr_answ[V_internal_.NUM_ANSW].row       = row       ;
 		V_internal_.usr_answ[V_internal_.NUM_ANSW].col       = col       ;
