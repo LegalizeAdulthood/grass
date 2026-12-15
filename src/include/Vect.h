@@ -2,6 +2,10 @@
 #define GRASS_VECT_H
 #include "vect/digit.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /*   ANSI prototypes for the libes/vect32/Vlib functions */
 struct dig_head *Vect_get_default_out_head (void);
 struct dig_head *Vect_get_default_in_head (void);
@@ -98,5 +102,9 @@ int Vect_x_Mem_Read_line ( struct line_pnts *, long );
 int Vect_x_write_head_binary ( struct Map_info *, struct dig_head *);
 int Vect_x_read_head_binary ( struct Map_info *, struct dig_head *);
 char *Vect_support_name (void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

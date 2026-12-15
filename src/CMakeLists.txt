@@ -3,6 +3,7 @@ include(CheckSymbolExists)
 include(CheckCXXSourceCompiles)
 
 check_include_file(io.h HAVE_IO_H)
+check_symbol_exists(_setmode "io.h;fcntl.h" HAVE_SETMODE)
 check_include_file(unistd.h HAVE_UNISTD_H)
 check_symbol_exists(_getpid "process.h" HAVE_GETPID_CRT)
 check_symbol_exists(getpid "unistd.h" HAVE_GETPID)

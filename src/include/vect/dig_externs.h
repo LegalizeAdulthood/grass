@@ -1,3 +1,7 @@
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void *dig_alloc_space(int,int *,int,void *,int);	/* exits on error, calls _alloc_space () */
 void *dig_internal_alloc_space(int,int *,int,void *,int); /* returns NULL on error, calls calloc(), _frealloc() */
 void *dig_falloc (int ,int);	/* exits on error, calls _falloc () */
@@ -120,3 +124,7 @@ int dig_x_Rd_P_att ( struct Map_info *, struct P_att *, FILE *);
 int dig_x_Wr_P_att ( struct Map_info *, struct P_att *, FILE *);
 int dig_x_Rd_Plus_head ( struct Map_info *, struct Plus_head *, FILE *);
 int dig_x_Wr_Plus_head ( struct Map_info *, struct Plus_head *, FILE *);
+
+#ifdef __cplusplus
+}
+#endif

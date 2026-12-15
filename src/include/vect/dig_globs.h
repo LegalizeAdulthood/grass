@@ -1,3 +1,7 @@
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #ifdef CONTROL
 #define GLOBAL
 #else
@@ -10,3 +14,7 @@ GLOBAL char *Mem_curr_position;
 
 /* Added undef 2/13/1999 WB Hughes */
 #undef GLOBAL
+
+#ifdef __cplusplus
+}
+#endif

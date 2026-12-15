@@ -3,6 +3,7 @@
 
 #cmakedefine HAVE_UNISTD_H 1
 #cmakedefine HAVE_IO_H 1
+#cmakedefine HAVE_SETMODE 1
 #cmakedefine HAVE_GETPID_CRT 1
 #cmakedefine HAVE_GETPID 1
 #cmakedefine HAVE_GETHOSTNAME 1
