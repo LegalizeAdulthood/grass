@@ -6,7 +6,7 @@ char *falloc(int nelem,int elsize)
 {
 	char *ptr ;
 
-	ptr = calloc(nelem, elsize) ;
+	ptr = static_cast<char *>(calloc(nelem, elsize));
 
 	if (!ptr)
 	   G_fatal_error ("ERROR: no more memory available") ;
@@ -18,14 +18,14 @@ char *frealloc(char *oldptr, int nelem,int elsize, int oldnelem)
 {
 	char *ptr ;
 
-	ptr = calloc(nelem, elsize) ;
+	ptr = static_cast<char *>(calloc(nelem, elsize));
 	if (!ptr)
 	    G_fatal_error ("ERROR: no more memory available") ;
 
 	{
-		register char *a ;
-		register char *b ;
-		register int n ;
+		char *a ;
+		char *b ;
+		int n ;
 		n = oldnelem * elsize ;
 		a = ptr ;
 		b = oldptr ;

@@ -8,6 +8,7 @@
 
 #define MAIN
 #include <stdio.h>
+#include <stdlib.h>
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
@@ -24,23 +25,29 @@ int main (int argc, char **argv)
 	G_gisinit(argv[0]) ;
 
 	module = G_define_module();
-	module->description =
-		"Program for generating and displaying simple graphics to the "
+	static char module_description[] = "Program for generating and displaying simple graphics to the "
 		"graphics display monitor.";
+	module->description = module_description;
 
 	opt1 = G_define_option() ;
-	opt1->key        = "input" ;
+	static char opt1_key[] = "input";
+	opt1->key = opt1_key;
 	opt1->type       = TYPE_STRING ;
 	opt1->required   = NO;
-	opt1->description= "Name of file containing graphics command" ;
-	opt1->gisprompt  = "file,file,file";
+	static char opt1_description[] = "Name of file containing graphics command";
+	opt1->description = opt1_description;
+	static char opt1_gisprompt[] = "file,file,file";
+	opt1->gisprompt = opt1_gisprompt;
 
 	opt2 = G_define_option() ;
-	opt2->key        = "color" ;
+	static char opt2_key[] = "color";
+	opt2->key = opt2_key;
 	opt2->type       = TYPE_STRING ;
-	opt2->answer     = "white" ;
+	static char opt2_answer[] = "white";
+	opt2->answer = opt2_answer;
 	opt2->options    = D_color_list();
-	opt2->description= "Color selection graphics" ;
+	static char opt2_description[] = "Color selection graphics";
+	opt2->description = opt2_description;
 
 	hsize = vsize = 5. ;
 

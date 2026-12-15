@@ -21,18 +21,23 @@ main (int argc, char *argv[])
 	struct Option *frame, *at;
 
 	frame = G_define_option();
-	frame->key = "frame";
+	static char frame_key[] = "frame";
+	frame->key = frame_key;
 	frame->type = TYPE_STRING;
 	frame->required = NO;
-	frame->description = "Name to give to the new frame";
+	static char frame_description[] = "Name to give to the new frame";
+	frame->description = frame_description;
 	frame->answer = NULL;
 
 	at = G_define_option();
-	at->key = "at";
-	at->key_desc = "bottom,top,left,right";
+	static char at_key[] = "at";
+	at->key = at_key;
+	static char at_key_desc[] = "bottom,top,left,right";
+	at->key_desc = at_key_desc;
 	at->type = TYPE_STRING;
 	at->required = NO;
-	at->description = "Where to place the frame";
+	static char at_description[] = "Where to place the frame";
+	at->description = at_description;
 	at->answer = NULL;
 
 	if (R_open_driver () != 0)

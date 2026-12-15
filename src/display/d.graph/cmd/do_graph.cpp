@@ -1,3 +1,4 @@
+#include <string.h>
 #include <stdio.h>
 #include "options.h"
 #include "display.h"
@@ -70,7 +71,8 @@ int do_color (char *buff)
 	char color[64] ;
 	int colr ;
 
-	sscanf(buff, "%*s %s", color) ;
+	if (sscanf(buff, "%*s %63s", color) != 1)
+		return -1;
 	colr = D_translate_color(color) ;
 	if (colr == 0)
 		return(-1) ;
@@ -83,10 +85,10 @@ char *do_poly (char *buff, FILE *infile)
 	int num ;
 	char origcmd[64] ;
 	float xper, yper ;
-	char *fgets() ;
 	char *to_return ;
 
-	sscanf(buff, "%s", origcmd) ;
+	if (sscanf(buff, "%63s", origcmd) != 1)
+		return NULL;
 
 	num = 0 ;
 
@@ -95,7 +97,7 @@ char *do_poly (char *buff, FILE *infile)
 		if ( (to_return = fgets(buff, 128, infile)) == NULL)
 			break ;
 
-		if (! sscanf(buff, "%f %f", &xper, &yper) )
+		if (sscanf(buff, "%f %f", &xper, &yper) != 2)
 			break ;
 
 		if (  xper<0.
@@ -142,13 +144,13 @@ int do_text (char *buff)
 	char *ptr ;
 
 /* remove new line */
-	for( ptr=buff; *ptr != 012; ptr++) ;
-	*ptr = '\0' ;
+	buff[strcspn(buff, "\r\n")] = '\0';
 
-	ptr = buff ;
-	for(; *ptr != ' '; ptr++) ;
-	for(; *ptr == ' '; ptr++) ;
-	R_text(ptr) ;
+	ptr = strpbrk(buff, " \t");
+	if (!ptr)
+		return -1;
+	ptr += strspn(ptr, " \t");
+	R_text(ptr);
 
 	return 0;
 }

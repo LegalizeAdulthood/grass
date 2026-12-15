@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "raster.h"
+#include "display.h"
 
 int get_win_w_mouse(float *top,float *bottom,float *left,float *right )
 {

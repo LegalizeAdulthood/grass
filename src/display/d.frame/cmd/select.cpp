@@ -23,10 +23,12 @@ main (int argc, char *argv[])
     struct Option *frame;
 
     frame = G_define_option();
-    frame->key = "frame";
+    static char frame_key[] = "frame";
+    frame->key = frame_key;
     frame->type= TYPE_STRING;
     frame->required = NO;
-    frame->description = "Name of frame to choose (use mouse if not specified)";
+    static char frame_description[] = "Name of frame to choose (use mouse if not specified)";
+    frame->description = frame_description;
     frame->answer = NULL;
 
     if (argc > 1 && G_parser(argc, argv))
