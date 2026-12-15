@@ -126,10 +126,10 @@ int G_make_histogram_log_colors (
     {
 	if (count <= 0)
 	    continue;
-	    
+
 	/* log transform normalized */
-	x = (int) ( log(cat)* 255. / log(max) );
-	
+	x = cat > 0 && max > 1 ? static_cast<int>(log(cat) * 255.0 / log(max)) : 0;
+
        	if (x < 0) x = 0;
 	else if (x > 255) x = 255;
 	if (first)

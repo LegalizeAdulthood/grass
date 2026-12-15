@@ -18,17 +18,21 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <cmath>
+#include <limits>
 #include "gis.h"
+#include "gis_paths.h"
+#include "raster_metadata.h"
 #define PRECISION 30
 #define THRESHOLD .0000000000000000000000000000005
 /* .5 * 10 ^(-30) */
 
-static int write_new_colors( FILE *, struct Colors *);
-static int write_rules ( FILE *, struct _Color_Rule_ *, DCELL, DCELL);
-static int write_old_colors ( FILE *, struct Colors *);
-static int forced_write_old_colors ( FILE *, struct Colors *);
-static int format_min (char *, double);
-static int format_max (char *, double);
+static int write_new_colors(FILE *file, struct Colors *colors);
+static int write_rules(FILE *file, struct _Color_Rule_ *rules, DCELL min, DCELL max);
+static int write_old_colors(FILE *file, struct Colors *colors);
+static int forced_write_old_colors(FILE *file, struct Colors *colors);
+static int format_min(char *buffer, double bound);
+static int format_max(char *buffer, double bound);
 
 
 /*!
@@ -62,9 +66,9 @@ static int format_max (char *, double);
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * The rules are written out using
  * floating-point format, removing trailing zeros (possibly producing integers).
@@ -73,51 +77,49 @@ static int format_max (char *, double);
  *  \return int
  */
 
-int G_write_colors (char *name, char *mapset, struct Colors *colors)
+int G_write_colors(char *name, char *mapset, struct Colors *colors)
 {
-    char element[512];
-    char xname[512], xmapset[512];
-    FILE *fd;
-    int stat;
+    const char *current = G_mapset();
+    std::string owner = mapset && *mapset ? mapset : current;
+    const std::string filename = gis_raster_name(name, owner.c_str());
+    if (filename.empty() || G_legal_filename(owner.data()) == -1)
+        return -1;
 
-    if (G__name_is_fully_qualified (name, xname, xmapset))
-    {
-	if (strcmp (xmapset, mapset) != 0)
-	    return -1;
-	name = xname;
-    }
-/*
- * if mapset is current mapset, remove colr2 file (created by pre 3.0 grass)
- *    and then write original color table
- * else write secondary color table
- */
-    sprintf (element, "colr2/%s", mapset);
-    if (strcmp (mapset, G_mapset()) == 0)
-    {
-	G_remove (element, name);	/* get rid of existing colr2, if any */
-	strcpy (element, "colr");
-    }
-    if (!(fd = G_fopen_new (element, name)))
-	return -1;
+    /*
+     * For the current mapset, write the original color table and remove
+     * the secondary color table created by pre-3.0 GRASS, if it exists.
+     * For another mapset, write the secondary table in the current one.
+     */
+    const std::string secondary = "colr2/" + owner;
+    const bool local = owner == current;
+    FILE *file = gis_create_mapset_file(local ? "colr" : secondary.c_str(), filename.c_str());
+    if (!file)
+        return -1;
 
-    stat = G__write_colors (fd, colors) ;
-    fclose (fd);
-    return stat;
+    const int status = G__write_colors(file, colors);
+    const int closed = fclose(file);
+    if (status < 0 || closed != 0)
+        return -1;
+    if (local)
+        std::remove(gis_file_path(secondary.c_str(), filename.c_str(), current).c_str());
+    return status;
 }
 
 int G__write_colors ( FILE *fd, struct Colors *colors)
 {
+    int status;
     if (getenv("FORCE_GRASS3_COLORS"))
-	return forced_write_old_colors (fd, colors);
+        status = forced_write_old_colors(fd, colors);
     else if (colors->version < 0)
-	return write_old_colors (fd, colors);
+        status = write_old_colors(fd, colors);
     else
-	return write_new_colors (fd, colors);
+        status = write_new_colors(fd, colors);
+    return ferror(fd) ? -1 : status;
 }
 
 static int write_new_colors( FILE *fd, struct Colors *colors)
 {
-    char str1[100], str2[100];
+    char str1[384], str2[384];
 
     format_min(str1, (double) colors->cmin);
     format_max(str2, (double) colors->cmax);
@@ -134,16 +136,16 @@ static int write_new_colors( FILE *fd, struct Colors *colors)
 
     if (colors->null_set)
     {
-        fprintf(fd, "nv:%d", colors->null_red); 
-	if (colors->null_red != colors->null_grn || colors->null_red 
+        fprintf(fd, "nv:%d", colors->null_red);
+	if (colors->null_red != colors->null_grn || colors->null_red
              != colors->null_blu)
 	    fprintf (fd, ":%d:%d", colors->null_grn, colors->null_blu);
 	fprintf (fd, "\n");
     }
     if (colors->undef_set)
     {
-        fprintf(fd, "*:%d", colors->undef_red); 
-	if (colors->undef_red != colors->undef_grn || colors->undef_red 
+        fprintf(fd, "*:%d", colors->undef_red);
+	if (colors->undef_red != colors->undef_grn || colors->undef_red
              != colors->undef_blu)
 	    fprintf (fd, ":%d:%d", colors->undef_grn, colors->undef_blu);
 	fprintf (fd, "\n");
@@ -168,7 +170,7 @@ static int write_rules (
 )
 {
     struct _Color_Rule_ *rule;
-    char str[100];
+    char str[384];
 
 /* find the end of the rules list */
     rule = crules;
@@ -214,7 +216,7 @@ static int write_old_colors ( FILE *fd, struct Colors *colors)
 
     fprintf (fd, "#%ld first color\n", (long)colors->fixed.min) ;
     if(colors->null_set)
-    { 
+    {
          fprintf (fd, "%d %d %d\n",
      	     (int)colors->null_red,
 	     (int)colors->null_grn,
@@ -224,10 +226,10 @@ static int write_old_colors ( FILE *fd, struct Colors *colors)
 
     n = colors->fixed.max - colors->fixed.min + 1;
 
-    for (i=0; i < n; i++)  
+    for (i=0; i < n; i++)
     {
 	fprintf ( fd, "%d", (int)colors->fixed.lookup.red[i]);
-	if (colors->fixed.lookup.red[i] != colors->fixed.lookup.grn[i] 
+	if (colors->fixed.lookup.red[i] != colors->fixed.lookup.grn[i]
 	||  colors->fixed.lookup.red[i] != colors->fixed.lookup.blu[i])
 	    fprintf ( fd, " %d %d",
 		(int)colors->fixed.lookup.grn[i],
@@ -241,15 +243,20 @@ static int write_old_colors ( FILE *fd, struct Colors *colors)
 static int forced_write_old_colors ( FILE *fd, struct Colors *colors)
 {
     int red,grn,blu;
-    CELL cat;
+    constexpr DCELL min_cell = std::numeric_limits<CELL>::min();
+    constexpr DCELL max_cell = std::numeric_limits<CELL>::max();
+    if (!std::isfinite(colors->cmin) || !std::isfinite(colors->cmax) ||
+        colors->cmin < min_cell || colors->cmin > max_cell ||
+        colors->cmax < min_cell || colors->cmax > max_cell)
+        return -1;
 
-    fprintf (fd, "#%ld first color\n", (long)colors->cmin) ;
+    fprintf (fd, "#%ld first color\n", (long)colors->cmin);
     G_get_color ((CELL)0, &red, &grn, &blu, colors);
     fprintf (fd, "%d %d %d\n", red, grn, blu);
 
-    for (cat = colors->cmin; cat <= colors->cmax; cat++)
+    for (DCELL cat = std::trunc(colors->cmin); cat <= colors->cmax; ++cat)
     {
-	G_get_color (cat, &red, &grn, &blu, colors);
+	G_get_color(static_cast<CELL>(cat), &red, &grn, &blu, colors);
 	fprintf ( fd, "%d", red);
 	if (red != grn || red != blu)
 	    fprintf ( fd, " %d %d", grn, blu);

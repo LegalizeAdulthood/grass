@@ -208,152 +208,161 @@ int G_close_cell(int);
 int G_unopen_cell(int);
 int G__write_fp_format(int);
 
-/* color_asp.c */
-int G_make_aspect_colors(struct Colors *, CELL, CELL);
-int G_make_aspect_fp_colors(struct Colors *, DCELL, DCELL);
-int G_add_aspect_colors(struct Colors *, CELL, CELL);
+/* color_asp.cpp */
+int G_make_aspect_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_aspect_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_add_aspect_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_free.c */
-int G_free_colors(struct Colors *);
-int G__color_free_rules(struct _Color_Info_ *);
-int G__color_free_lookup(struct _Color_Info_ *);
-int G__color_free_fp_lookup(struct _Color_Info_ *);
-int G__color_reset(struct Colors *);
+/* color_free.cpp */
+int G_free_colors(struct Colors *colors);
+int G__color_free_rules(struct _Color_Info_ *cp);
+int G__color_free_lookup(struct _Color_Info_ *cp);
+int G__color_free_fp_lookup(struct _Color_Info_ *cp);
+int G__color_reset(struct Colors *colors);
 
-/* color_get.c */
-int G_get_color(CELL, int *, int *, int *, struct Colors *);
-int G_get_raster_color(void *, int *, int *, int *, struct Colors *,
-    RASTER_MAP_TYPE);
-int G_get_c_raster_color(CELL *, int *, int *, int *, struct Colors *);
-int G_get_f_raster_color(FCELL *, int *, int *, int *, struct Colors *);
-int G_get_d_raster_color(DCELL *, int *, int *, int *, struct Colors *);
-int G_get_null_value_color(int *, int *, int *, struct Colors *);
-int G_get_default_color(int *, int *, int *, struct Colors *);
+/* color_get.cpp */
+int G_get_color(CELL n, int *red, int *grn, int *blu, struct Colors *colors);
+int G_get_raster_color(void *rast, int *red, int *grn, int *blu,
+    struct Colors *colors, RASTER_MAP_TYPE map_type);
+int G_get_c_raster_color(CELL *rast, int *red, int *grn, int *blu,
+    struct Colors *colors);
+int G_get_f_raster_color(FCELL *rast, int *red, int *grn, int *blu,
+    struct Colors *colors);
+int G_get_d_raster_color(DCELL *rast, int *red, int *grn, int *blu,
+    struct Colors *colors);
+int G_get_null_value_color(int *red, int *grn, int *blu, struct Colors *colors);
+int G_get_default_color(int *red, int *grn, int *blu, struct Colors *colors);
 
-/* color_grey.c */
-int G_make_grey_scale_colors(struct Colors *, CELL, CELL);
-int G_make_grey_scale_fp_colors(struct Colors *, double, double);
-int G_make_grey_scale(struct Colors *, CELL, CELL);
-int G_add_grey_scale_colors(struct Colors *, CELL, CELL);
+/* color_grey.cpp */
+int G_make_grey_scale_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_grey_scale_fp_colors(struct Colors *colors, double min, double max);
+int G_make_grey_scale(struct Colors *colors, CELL min, CELL max);
+int G_add_grey_scale_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_byr.c */
-int G_make_byr_colors(struct Colors *, CELL, CELL);
-int G_make_byr_fp_colors(struct Colors *, DCELL, DCELL);
-int G_add_byr_colors(struct Colors *, CELL, CELL);
+/* color_byr.cpp */
+int G_make_byr_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_byr_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_add_byr_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_gyr.c */
-int G_make_gyr_colors(struct Colors *, CELL, CELL);
-int G_make_gyr_fp_colors(struct Colors *, DCELL, DCELL);
-int G_add_gyr_colors(struct Colors *, CELL, CELL);
+/* color_gyr.cpp */
+int G_make_gyr_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_gyr_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_add_gyr_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_hist.c */
-int G_make_histogram_eq_colors(struct Colors *, struct Cell_stats *);
+/* color_hist.cpp */
+int G_make_histogram_eq_colors(struct Colors *colors, struct Cell_stats *statf);
+int G_make_histogram_log_colors(struct Colors *colors, struct Cell_stats *statf,
+    int min, int max);
 
-/* color_init.c */
-int G_init_colors(struct Colors *);
+/* color_init.cpp */
+int G_init_colors(struct Colors *colors);
 
-/* color_insrt.c */
-int G__insert_color_into_lookup(CELL, int, int, int, struct _Color_Info_ *);
+/* color_insrt.cpp */
+int G__insert_color_into_lookup(CELL cat, int red, int grn, int blu,
+    struct _Color_Info_ *cp);
 
-/* color_invrt.c */
-int G_invert_colors(struct Colors *);
+/* color_invrt.cpp */
+int G_invert_colors(struct Colors *colors);
 
-/* color_look.c */
-int G_lookup_colors(CELL *, unsigned char *, unsigned char *, unsigned char *,
-    unsigned char *, int, struct Colors *);
-int G_lookup_c_raster_colors(CELL *, unsigned char *, unsigned char *,
-    unsigned char *, unsigned char *, int, struct Colors *);
-int G_lookup_raster_colors(void *, unsigned char *, unsigned char *,
-    unsigned char *, unsigned char *, int, struct Colors *, RASTER_MAP_TYPE);
-int G_lookup_f_raster_colors(FCELL *, unsigned char *, unsigned char *,
-    unsigned char *, unsigned char *, int, struct Colors *);
-int G_lookup_d_raster_colors(DCELL *, unsigned char *, unsigned char *,
-    unsigned char *, unsigned char *, int, struct Colors *);
-int G__lookup_colors(void *, unsigned char *, unsigned char *, unsigned char *,
-    unsigned char *, int, struct Colors *, int, int, RASTER_MAP_TYPE);
-int G__interpolate_color_rule(DCELL, unsigned char *, unsigned char *,
-    unsigned char *, struct _Color_Rule_ *);
+/* color_look.cpp */
+int G_lookup_colors(CELL *cell, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, unsigned char *set, int n, struct Colors *colors);
+int G_lookup_c_raster_colors(CELL *cell, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, unsigned char *set, int n, struct Colors *colors);
+int G_lookup_raster_colors(void *raster, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, unsigned char *set, int n, struct Colors *colors,
+    RASTER_MAP_TYPE map_type);
+int G_lookup_f_raster_colors(FCELL *fcell, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, unsigned char *set, int n, struct Colors *colors);
+int G_lookup_d_raster_colors(DCELL *dcell, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, unsigned char *set, int n, struct Colors *colors);
+int G__lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, unsigned char *set, int n, struct Colors *colors, int mod,
+    int rules_only, RASTER_MAP_TYPE data_type);
+int G__interpolate_color_rule(DCELL val, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, struct _Color_Rule_ *rule);
 
-/* color_org.c */
-int G__organize_colors(struct Colors *);
+/* color_org.cpp */
+int G__organize_colors(struct Colors *colors);
 
-/* color_rain.c */
-int G_make_rainbow_colors(struct Colors *, CELL, CELL);
-int G_make_rainbow_fp_colors(struct Colors *, DCELL, DCELL);
-int G_add_rainbow_colors(struct Colors *, CELL, CELL);
+/* color_rain.cpp */
+int G_make_rainbow_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_rainbow_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_add_rainbow_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_ramp.c */
-int G_make_ramp_colors(struct Colors *, CELL, CELL);
-int G_make_ramp_fp_colors(struct Colors *, DCELL, DCELL);
-int G_make_color_ramp(struct Colors *, CELL, CELL);
-int G_add_ramp_colors(struct Colors *, CELL, CELL);
+/* color_ramp.cpp */
+int G_make_ramp_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_ramp_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_make_color_ramp(struct Colors *colors, CELL min, CELL max);
+int G_add_ramp_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_rand.c */
-int G_make_random_colors(struct Colors *, CELL, CELL);
+/* color_rand.cpp */
+int G_make_random_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_range.c */
-int G_set_color_range(CELL, CELL, struct Colors *);
-int G_set_d_color_range(DCELL, DCELL, struct Colors *);
-int G_get_color_range(CELL *, CELL *, struct Colors *);
-int G_get_d_color_range(DCELL *, DCELL *, struct Colors *);
+/* color_range.cpp */
+int G_set_color_range(CELL min, CELL max, struct Colors *colors);
+int G_set_d_color_range(DCELL min, DCELL max, struct Colors *colors);
+int G_get_color_range(CELL *min, CELL *max, struct Colors *colors);
+int G_get_d_color_range(DCELL *min, DCELL *max, struct Colors *colors);
 
-/* color_read.c */
-int G_read_colors(char *, char *, struct Colors *);
-int G_mark_colors_as_fp(struct Colors *);
+/* color_read.cpp */
+int G_read_colors(char *name, char *mapset, struct Colors *colors);
+int G_mark_colors_as_fp(struct Colors *colors);
 
-/* color_rule.c */
-int G_add_d_raster_color_rule(DCELL *, int, int, int, DCELL *, int, int, int,
-    struct Colors *);
-int G_add_f_raster_color_rule(FCELL *, int, int, int, FCELL *, int, int, int,
-    struct Colors *);
-int G_add_c_raster_color_rule(CELL *, int, int, int, CELL *, int, int, int,
-    struct Colors *);
-int G_add_raster_color_rule(void *, int, int, int, void *, int, int, int,
-    struct Colors *, RASTER_MAP_TYPE);
-int G_add_color_rule(CELL, int, int, int, CELL, int, int, int, struct Colors *);
-int G_add_modular_d_raster_color_rule(DCELL *, int, int, int, DCELL *, int,
-    int, int, struct Colors *);
-int G_add_modular_f_raster_color_rule(FCELL *, int, int, int, FCELL *, int,
-    int, int, struct Colors *);
-int G_add_modular_c_raster_color_rule(CELL *, int, int, int, CELL *, int, int,
-    int, struct Colors *);
-int G_add_modular_raster_color_rule(void *, int, int, int, void *, int, int,
-    int, struct Colors *, RASTER_MAP_TYPE);
-int G_add_modular_color_rule(CELL, int, int, int, CELL, int, int, int,
-    struct Colors *);
+/* color_rule.cpp */
+int G_add_d_raster_color_rule(DCELL *val1, int r1, int g1, int b1, DCELL *val2,
+    int r2, int g2, int b2, struct Colors *colors);
+int G_add_f_raster_color_rule(FCELL *cat1, int r1, int g1, int b1, FCELL *cat2,
+    int r2, int g2, int b2, struct Colors *colors);
+int G_add_c_raster_color_rule(CELL *cat1, int r1, int g1, int b1, CELL *cat2, int r2,
+    int g2, int b2, struct Colors *colors);
+int G_add_raster_color_rule(void *val1, int r1, int g1, int b1, void *val2, int r2,
+    int g2, int b2, struct Colors *colors, RASTER_MAP_TYPE data_type);
+int G_add_color_rule(CELL cat1, int r1, int g1, int b1, CELL cat2, int r2, int g2,
+    int b2, struct Colors *colors);
+int G_add_modular_d_raster_color_rule(DCELL *val1, int r1, int g1, int b1,
+    DCELL *val2, int r2, int g2, int b2, struct Colors *colors);
+int G_add_modular_f_raster_color_rule(FCELL *val1, int r1, int g1, int b1,
+    FCELL *val2, int r2, int g2, int b2, struct Colors *colors);
+int G_add_modular_c_raster_color_rule(CELL *val1, int r1, int g1, int b1, CELL *val2,
+    int r2, int g2, int b2, struct Colors *colors);
+int G_add_modular_raster_color_rule(void *val1, int r1, int g1, int b1, void *val2,
+    int r2, int g2, int b2, struct Colors *colors, RASTER_MAP_TYPE data_type);
+int G_add_modular_color_rule(CELL cat1, int r1, int g1, int b1, CELL cat2, int r2,
+    int g2, int b2, struct Colors *colors);
 
-/* color_byg.c */
-int G_make_byg_colors(struct Colors *, CELL, CELL);
-int G_make_byg_fp_colors(struct Colors *, DCELL, DCELL);
-int G_make_blue_yel_grn(struct Colors *, CELL, CELL);
-int G_add_byg_colors(struct Colors *, CELL, CELL);
+/* color_byg.cpp */
+int G_make_byg_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_byg_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_make_blue_yel_grn(struct Colors *colors, CELL min, CELL max);
+int G_add_byg_colors(struct Colors *colors, CELL min, CELL max);
 
 
-/* color_ryg.c */
-int G_make_ryg_colors(struct Colors *, CELL, CELL);
-int G_make_ryg_fp_colors(struct Colors *, DCELL, DCELL);
-int G_make_red_yel_grn(struct Colors *, CELL, CELL);
-int G_add_ryg_colors(struct Colors *, CELL, CELL);
+/* color_ryg.cpp */
+int G_make_ryg_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_ryg_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_make_red_yel_grn(struct Colors *colors, CELL min, CELL max);
+int G_add_ryg_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_set.c */
-int G_set_color(CELL, int, int, int, struct Colors *);
-int G_set_d_color(DCELL, int, int, int, struct Colors *);
-int G_set_null_value_color(int, int, int, struct Colors *);
-int G_set_default_color(int, int, int, struct Colors *);
+/* color_set.cpp */
+int G_set_color(CELL cat, int r, int g, int b, struct Colors *colors);
+int G_set_d_color(DCELL val, int r, int g, int b, struct Colors *colors);
+int G_set_null_value_color(int red, int grn, int blu, struct Colors *colors);
+int G_set_default_color(int red, int grn, int blu, struct Colors *colors);
 
-/* color_shift.c */
-int G_shift_colors(int, struct Colors *);
-int G_shift_d_colors(DCELL, struct Colors *);
+/* color_shift.cpp */
+int G_shift_colors(int shift, struct Colors *colors);
+int G_shift_d_colors(DCELL shift, struct Colors *colors);
 
-/* color_wave.c */
-int G_make_wave_colors(struct Colors *, CELL, CELL);
-int G_make_wave_fp_colors(struct Colors *, DCELL, DCELL);
-int G_make_color_wave(struct Colors *, CELL, CELL);
-int G_add_wave_colors(struct Colors *, CELL, CELL);
+/* color_wave.cpp */
+int G_make_wave_colors(struct Colors *colors, CELL min, CELL max);
+int G_make_wave_fp_colors(struct Colors *colors, DCELL min, DCELL max);
+int G_make_color_wave(struct Colors *colors, CELL min, CELL max);
+int G_add_wave_colors(struct Colors *colors, CELL min, CELL max);
 
-/* color_write.c */
-int G_write_colors(char *, char *, struct Colors *);
-int G__write_colors(FILE *, struct Colors *);
+/* color_write.cpp */
+int G_write_colors(char *name, char *mapset, struct Colors *colors);
+int G__write_colors(FILE *fd, struct Colors *colors);
 
 /* commas.c */
 int G_insert_commas(char *);
@@ -734,9 +743,9 @@ int G_maskfd(void);
 /* myname.c */
 char *G_myname(void);
 
-/* named_colr.c */
-int G_color_values(char *, float *, float *, float *);
-char *G_color_name(int);
+/* named_colr.cpp */
+int G_color_values(char *name, float *red, float *green, float *blue);
+char *G_color_name(int index);
 
 /* nl_to_spaces.cpp */
 void G_newlines_to_spaces(char *text);

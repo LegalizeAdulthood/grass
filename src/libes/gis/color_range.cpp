@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include "gis.h"
 
 int G_set_color_range ( CELL min,CELL max, struct Colors *colors)
@@ -16,7 +19,7 @@ int G_set_color_range ( CELL min,CELL max, struct Colors *colors)
     return 0;
 }
 
-int 
+int
 G_set_d_color_range (DCELL min, DCELL max, struct Colors *colors)
 {
     if (min < max)
@@ -45,14 +48,15 @@ G_set_d_color_range (DCELL min, DCELL max, struct Colors *colors)
  *  \return int
  */
 
-int 
+int
 G_get_color_range (CELL *min, CELL *max, struct Colors *colors)
 {
-    double floor(), ceil();
     if(!colors->is_float)
     {
-       *min = (CELL) floor(colors->cmin);
-       *max = (CELL) ceil(colors->cmax);
+       constexpr DCELL cell_min = std::numeric_limits<CELL>::min();
+       constexpr DCELL cell_max = std::numeric_limits<CELL>::max();
+       *min = static_cast<CELL>(std::clamp(std::floor(colors->cmin), cell_min, cell_max));
+       *max = static_cast<CELL>(std::clamp(std::ceil(colors->cmax), cell_min, cell_max));
     }
     else
     {
@@ -64,7 +68,7 @@ G_get_color_range (CELL *min, CELL *max, struct Colors *colors)
 }
 
 /* returns min and max values in the range */
-int 
+int
 G_get_d_color_range (DCELL *min, DCELL *max, struct Colors *colors)
 {
     *min = colors->cmin;

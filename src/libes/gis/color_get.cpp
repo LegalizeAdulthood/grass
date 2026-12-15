@@ -9,7 +9,7 @@
  * The <b>red, green</b>, and
  * <b>blue</b> intensities for the color associated with category <b>cat</b>
  * are extracted from the <b>colors</b> structure. The intensities will be in
- * the range 0 ­- 255.
+ * the range 0 to 255.
  *
  *  \param cat
  *  \param red
@@ -19,9 +19,9 @@
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Modified to return a color for the NULL-value.
  *
@@ -45,7 +45,7 @@ int G_get_color (CELL n, int *red, int *grn, int *blu, struct Colors *colors)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Looks up the rgb colors for
  * <em>v</em> in the color table <em>colors</em>
@@ -76,7 +76,7 @@ int G_get_raster_color (void *rast,
 
 
 /*!
- * \brief 
+ * \brief
  *
  *  Calls G_get_color(*v, r, g, b, colors).
  *
@@ -104,7 +104,7 @@ int G_get_c_raster_color (CELL *rast,
 
 
 /*!
- * \brief 
+ * \brief
  *
  *  Looks up the rgb colors for <em>v</em> in the color table
  * <em>colors</em>
@@ -133,7 +133,7 @@ int G_get_f_raster_color (FCELL *rast,
 
 
 /*!
- * \brief 
+ * \brief
  *
  *  Looks up the rgb colors for <em>v</em> in the color table
  * <em>colors</em>
@@ -162,7 +162,7 @@ int G_get_d_raster_color (DCELL *rast,
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Puts the red, green, and blue components of the color for the
  * NULL-value into <em>r,g,b</em>.
@@ -197,7 +197,7 @@ int G_get_null_value_color (int *red, int *grn, int *blu,
 
 
 /*!
- * \brief 
+ * \brief
  *
  *  Puts the red, green, and blue components of the
  * <tt>"default"</tt> color into <em>r,g,b</em>.

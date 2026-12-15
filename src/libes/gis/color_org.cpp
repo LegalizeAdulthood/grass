@@ -1,12 +1,14 @@
+#include <cmath>
+#include <limits>
 #include "gis.h"
 #include <stdlib.h>
 
 #define LOOKUP_COLORS 2048
 
-static int organizing = 0;
-static int organize_lookup(struct Colors *,int);
-static int organize_fp_lookup (struct Colors *, int);
-static int double_comp (const void *, const void *);
+static thread_local int organizing = 0;
+static int organize_lookup(struct Colors *colors, int mod);
+static int organize_fp_lookup(struct Colors *colors, int mod);
+static int double_comp(const void *left, const void *right);
 
 int G__organize_colors ( struct Colors *colors)
 {
@@ -43,20 +45,20 @@ static int organize_fp_lookup (struct Colors *colors, int mod)
     if(cp->lookup.active || cp->fp_lookup.active)
 	return 1;
     if(cp->n_rules == 0) return 1;
-    
-    cp->fp_lookup.vals = (DCELL *) 
+
+    cp->fp_lookup.vals = (DCELL *)
 	    G_calloc(cp->n_rules * 2 , sizeof(DCELL));
 	    /* 2 endpoints for each rule */
-    cp->fp_lookup.rules = (struct _Color_Rule_ **) 
+    cp->fp_lookup.rules = (struct _Color_Rule_ **)
 	    G_calloc(cp->n_rules * 2 , sizeof(struct _Color_Rule_ *));
 
    /* get the list of DCELL values from set of all lows and highs
   of all rules */
    /* NOTE: if low==high in a rule, the value appears twice in a list
    but if low==high of the previous, rule the value appears only once */
-    
+
     i=0;
-    /* go through the list of rules from end to beginning, 
+    /* go through the list of rules from end to beginning,
     because rules are sored in reverse order of reading,
     and we want to read the in correct order, to ignore
     the same values in the end of rule and beginning of next rule */
@@ -74,13 +76,13 @@ static int organize_fp_lookup (struct Colors *colors, int mod)
     cp->fp_lookup.nalloc = i;
 
     /* now sort the values */
-    qsort((char *) cp->fp_lookup.vals, cp->fp_lookup.nalloc, 
+    qsort((char *) cp->fp_lookup.vals, cp->fp_lookup.nalloc,
 		    sizeof(DCELL), &double_comp);
 
     /* now find the rule to apply inbetween each 2 values in a list */
     for(i=0;i<cp->fp_lookup.nalloc-1;i++)
     {
-       val = (cp->fp_lookup.vals[i] + cp->fp_lookup.vals[i+1])/2.;
+       val = cp->fp_lookup.vals[i] / 2 + cp->fp_lookup.vals[i+1] / 2;
        /* fprintf (stderr, "%lf %lf ", cp->fp_lookup.vals[i], cp->fp_lookup.vals[i+1]);*/
 
        for (rule = cp->rules; rule; rule = rule->next)
@@ -95,7 +97,7 @@ static int organize_fp_lookup (struct Colors *colors, int mod)
 
     return 0;
 }
-  
+
 static int organize_lookup (struct Colors *colors, int mod)
 {
     int i,n;
@@ -114,14 +116,17 @@ static int organize_lookup (struct Colors *colors, int mod)
     if (cp->lookup.active)
 	return 0;
 
-    n = (CELL )cp->max - (CELL )cp->min + 1;
-    if (n >= LOOKUP_COLORS || n <= 0)
+    const DCELL count = std::trunc(cp->max) - std::trunc(cp->min) + 1;
+    if (!(count > 0 && count < LOOKUP_COLORS) ||
+        cp->min <= std::numeric_limits<CELL>::min() ||
+        cp->max > std::numeric_limits<CELL>::max())
 	return 0;
 
-    x = (CELL ) cp->min;
+    n = static_cast<int>(count);
+    x = static_cast<CELL>(cp->min);
     for (i=0; i < n; i++)
-	cat[i] = x++;;
-    
+	cat[i] = x + i;
+
     cp->lookup.nalloc = n;
     cp->lookup.red = (unsigned char *) G_malloc(n);
     cp->lookup.grn = (unsigned char *) G_malloc(n);
@@ -129,7 +134,7 @@ static int organize_lookup (struct Colors *colors, int mod)
     cp->lookup.set = (unsigned char *) G_malloc(n);
 
     G_zero (cp->lookup.set, n*sizeof(unsigned char));
-	G__lookup_colors ((void *) cat, 
+	G__lookup_colors ((void *) cat,
 	    cp->lookup.red, cp->lookup.grn, cp->lookup.blu, cp->lookup.set,
 	    n, colors, mod, 1, CELL_TYPE);
 
@@ -140,7 +145,8 @@ static int organize_lookup (struct Colors *colors, int mod)
 
 static int double_comp (const void *xx, const void *yy)
 {
-    const DCELL *x = xx, *y = yy;
+    const DCELL *x = static_cast<const DCELL *>(xx);
+    const DCELL *y = static_cast<const DCELL *>(yy);
     if(*x < *y) return -1;
     else if(*x==*y) return 0;
     else return 1;

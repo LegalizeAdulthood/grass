@@ -5,13 +5,13 @@
  *   struct Colors *colors    struct to hold colors
  *   CELL min,max             min,max color numbers
  *
- *  Generates grey scale colors that are stored in the colors structure. 
+ *  Generates grey scale colors that are stored in the colors structure.
  *
  **********************************************************************/
 
 #include "gis.h"
 
-static int add_grey_scale_colors (struct Colors *, DCELL, DCELL);
+static int add_grey_scale_colors (struct Colors *colors, DCELL min, DCELL max);
 
 
 /*!
@@ -26,21 +26,21 @@ static int add_grey_scale_colors (struct Colors *, DCELL, DCELL);
  *  \return int
  */
 
-int 
+int
 G_make_grey_scale_colors (struct Colors *colors, CELL min, CELL max)
 {
     G_init_colors (colors);
     return add_grey_scale_colors (colors,(DCELL)min,(DCELL)max);
 }
 
-int 
+int
 G_make_grey_scale_fp_colors (struct Colors *colors, double min, double max)
 {
     G_init_colors (colors);
     return add_grey_scale_colors (colors,min,max);
 }
 
-int 
+int
 G_make_grey_scale ( /* for 3.0 compatibility */
     struct Colors *colors,
     CELL min,
@@ -50,7 +50,7 @@ G_make_grey_scale ( /* for 3.0 compatibility */
     return G_make_grey_scale_colors(colors,min,max);
 }
 
-int 
+int
 G_add_grey_scale_colors (struct Colors *colors, CELL min, CELL max)
 {
     return add_grey_scale_colors (colors,(DCELL)min,(DCELL)max);

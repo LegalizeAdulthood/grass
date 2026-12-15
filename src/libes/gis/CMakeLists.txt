@@ -65,7 +65,32 @@ add_library(grass-gis STATIC
     cats.cpp
     cell_stats.cpp
     histogram.cpp
-    nl_to_spaces.cpp)
+    nl_to_spaces.cpp
+    color_asp.cpp
+    color_byg.cpp
+    color_byr.cpp
+    color_free.cpp
+    color_get.cpp
+    color_grey.cpp
+    color_gyr.cpp
+    color_hist.cpp
+    color_init.cpp
+    color_insrt.cpp
+    color_invrt.cpp
+    color_look.cpp
+    color_org.cpp
+    color_rain.cpp
+    color_ramp.cpp
+    color_rand.cpp
+    color_range.cpp
+    color_read.cpp
+    color_rule.cpp
+    color_ryg.cpp
+    color_set.cpp
+    color_shift.cpp
+    color_wave.cpp
+    color_write.cpp
+    named_colr.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")

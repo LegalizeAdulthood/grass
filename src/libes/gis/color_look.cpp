@@ -1,4 +1,4 @@
-#include <math.h>
+#include <cmath>
 #include "gis.h"
 
 /* old 4.1 routine */
@@ -14,7 +14,7 @@
  * must allocate the <b>red, green, blue</b>, and <b>set</b> arrays to be at
  * least dimension <b>n.</b>
  * <b>Note.</b> The <b>red, green</b>, and <b>blue</b> intensities will be
- * in the range 0 -­ 255.
+ * in the range 0 to 255.
  *
  *  \param raster
  *  \param red
@@ -26,9 +26,9 @@
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Modified to return a color for NULL-values.
  *
@@ -48,7 +48,7 @@ int G_lookup_colors (
 }
 
 /* I don't think it should exist, because it requires openning
-   of raster file every time Olga 
+   of raster file every time Olga
 int G_lookup_rgb_colors(map, mapset, r, g, b)
     char *name, *mapset;
     unsigned char *r, *g, *b;
@@ -61,7 +61,7 @@ int G_lookup_rgb_colors(map, mapset, r, g, b)
 
 
 /*!
- * \brief 
+ * \brief
  *
  *  The same as G_lookup_colors(cell, r, g, b, set, n, colors).
  *
@@ -97,7 +97,7 @@ int G_lookup_c_raster_colors (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If the <em>cell_type</em> is CELL_TYPE, calls G_lookup_colors((CELL *)cell, r,
  * g, b, set, n, colors);
@@ -141,7 +141,7 @@ int G_lookup_raster_colors (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Converts the <em>n</em>
  * floating-point values in the <em>fcell</em> array to their <em>r,g,b</em> color
@@ -157,11 +157,9 @@ int G_lookup_raster_colors (
  *  \return int
  */
 
-int G_lookup_f_raster_colors (fcell, red, grn, blu, set, n, colors)
-    FCELL *fcell;
-    unsigned char *red, *grn, *blu, *set;
-    int n;
-    struct Colors *colors;
+int G_lookup_f_raster_colors(FCELL *fcell, unsigned char *red,
+    unsigned char *grn, unsigned char *blu, unsigned char *set, int n,
+    struct Colors *colors)
 {
     G__organize_colors (colors); /* make sure the lookup tables are in place */
     /* in case of float color rules, fp_lookup table is created */
@@ -179,7 +177,7 @@ int G_lookup_f_raster_colors (fcell, red, grn, blu, set, n, colors)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Converts the <em>n</em>
  * floating-point values in the <em>dcell</em> array to their <em>r,g,b</em> color
@@ -195,11 +193,9 @@ int G_lookup_f_raster_colors (fcell, red, grn, blu, set, n, colors)
  *  \return int
  */
 
-int G_lookup_d_raster_colors (dcell, red, grn, blu, set, n, colors)
-    DCELL *dcell;
-    unsigned char *red, *grn, *blu, *set;
-    int n;
-    struct Colors *colors;
+int G_lookup_d_raster_colors(DCELL *dcell, unsigned char *red,
+    unsigned char *grn, unsigned char *blu, unsigned char *set, int n,
+    struct Colors *colors)
 {
     G__organize_colors (colors); /* make sure the lookup tables are in place */
     /* in case of float color rules, fp_lookup table is created */
@@ -216,39 +212,33 @@ int G_lookup_d_raster_colors (dcell, red, grn, blu, set, n, colors)
 }
 
 
-static int less_or_equal(x, y)
-   double x, y;
+static int less_or_equal(double x, double y)
 {
    if(x<=y) return 1;
    else return 0;
 }
-		
-static int less(x, y)
-   double x, y;
+
+static int less(double x, double y)
 {
    if(x<y) return 1;
    else return 0;
 }
-		
 
-int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, data_type)
-    void *raster;
-    unsigned char *red, *grn, *blu, *set;
-    int n;
-    RASTER_MAP_TYPE data_type;
-    struct Colors *colors;
+
+int G__lookup_colors(void *raster, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, unsigned char *set, int n, struct Colors *colors,
+    int mod, int rules_only, RASTER_MAP_TYPE data_type)
 {
     struct _Color_Info_ *cp;
     struct _Color_Rule_ *rule;
     DCELL dmin, dmax, val, dmod=0L, shift;
-    CELL cat, min, max;
-    register void *ptr, *last_ptr=NULL;
+    void *ptr, *last_ptr=NULL;
     int invert;
     int found, r, g, b;
     int cell_type;
-    int lookup, max_ind, min_ind, try;
-    int (*lower)();
-    
+    int lookup, max_ind, min_ind, interval;
+    int (*lower)(double left, double right);
+
     if (mod)
 	cp = &colors->modular;
     else
@@ -262,8 +252,6 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
     /* we want min, max for cp, not min, max overall */
     dmin = cp->min;
     dmax = cp->max;
-    min = (CELL) dmin;
-    max = (CELL) dmax + 1;
 
     cell_type = (data_type == CELL_TYPE);
 
@@ -291,7 +279,7 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
 
     for (; n-- > 0; ptr = G_incr_void_ptr(ptr, G_raster_size(data_type)), red++, grn++, blu++, *set++ = found)
     {
-        /* if the cell is the same as last one, use the prev color values */  
+        /* if the cell is the same as last one, use the prev color values */
 	if(ptr != raster && G_raster_cmp(ptr, last_ptr, data_type) == 0)
 	{
 	   *red = *(red-1);
@@ -320,14 +308,15 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
 	    continue;
 	}
 
-	if (shift && val >= dmin && val <= dmax)
-	{
-	    val += shift;
-	    while (val < dmin)
-		val += dmax - dmin + 1;
-	    while (val > dmax)
-		val -= dmax - dmin + 1;
-	}
+        if (shift && val >= dmin && val <= dmax)
+        {
+            const DCELL period = dmax - dmin + 1;
+            val += std::fmod(shift, period);
+            if (val < dmin)
+                val += period;
+            if (val > dmax)
+                val -= period;
+        }
 
 /* invert non-null data around midpoint of range [min:max] */
 	if (invert)
@@ -337,17 +326,15 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
 	{
 	    if(dmod > 0)
 	    {
-	        val -= dmin;
-	        while (val < 0)
-		     val += dmod;
-                val = val - dmod * floor(val/dmod);
-	        val += dmin;
+                val = std::fmod(val - dmin, dmod);
+                if (val < 0)
+                    val += dmod;
+                val += dmin;
 	    }
 	    else
 		val = dmin;
 	}
 
-	cat = (CELL) val;
 
 	found = 0;
 
@@ -355,11 +342,11 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
 	/* note: lookup table exists only for integer maps, and we also must
 	check if val is really integer */
 
-	if (lookup && ((double) cat - val == 0.))
+	if (lookup && std::trunc(val) == val && val >= std::trunc(dmin) && val <= dmax)
 	{
-	    if (cat >= min && cat <= max)
+	    if (val - std::trunc(dmin) < cp->lookup.nalloc)
 	    {
-		cat -= min;
+		const int cat = static_cast<int>(val - std::trunc(dmin));
 		if (cp->lookup.set[cat])
 		{
 		    *red = cp->lookup.red[cat];
@@ -373,35 +360,35 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
 	    }
 	}
 
-	if (found) 
+	if (found)
 	   continue;
 
 	/* if floating point lookup table is active, look up in there */
-	if(cp->fp_lookup.active)
+	if (cp->fp_lookup.active && std::isfinite(val))
 	{
-	   try = (cp->fp_lookup.nalloc-1)/2;
+	   interval = (cp->fp_lookup.nalloc-1)/2;
 	   min_ind = 0;
 	   max_ind = cp->fp_lookup.nalloc-2;
 	   while(1)
 	   {
 	   /* when the rule for the interval is NULL, we exclude the end points.
               when it exists, we include the end-points */
-	      if(cp->fp_lookup.rules[try])
+	      if(cp->fp_lookup.rules[interval])
 		    lower = less;
               else
 		    lower = less_or_equal;
               /* DEBUG
-	      fprintf (stderr, "%d %d %d %lf %lf %lf\n", min_ind, try, max_ind,
-					       cp->fp_lookup.vals[try-1],
+	      fprintf (stderr, "%d %d %d %lf %lf %lf\n", min_ind, interval, max_ind,
+					       cp->fp_lookup.vals[interval-1],
 					       val,
-					       cp->fp_lookup.vals[try]);
+					       cp->fp_lookup.vals[interval]);
               */
-			
-	      if (lower(cp->fp_lookup.vals[try+1], val))
+
+	      if (lower(cp->fp_lookup.vals[interval+1], val))
 	      { /* recurse to the second half */
-		 min_ind = try+1;
+		 min_ind = interval+1;
 	        /* must be still < nalloc-1, since number is within the range */
-		 try = (max_ind + min_ind)/2;
+		 interval = (max_ind + min_ind)/2;
 		 if(min_ind > max_ind)
 		 {
 		    rule = NULL;
@@ -409,11 +396,11 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
                  }
 		 continue;
               }
-	      if (lower(val, cp->fp_lookup.vals[try]))
+	      if (lower(val, cp->fp_lookup.vals[interval]))
 	      { /* recurse to the second half */
-		 max_ind = try-1;
+		 max_ind = interval-1;
 		 /* must be still >= 0, since number is within the range */
-		 try = (max_ind + min_ind)/2;
+		 interval = (max_ind + min_ind)/2;
 		 if(max_ind < min_ind)
 		 {
 		    rule = NULL;
@@ -421,17 +408,17 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
                  }
 		 continue;
               }
-	      rule = cp->fp_lookup.rules[try];
+	      rule = cp->fp_lookup.rules[interval];
 	      break;
 	   }
         }
-        else     
+        else
 	{
             /* find the [low:high] rule that applies */
 	    for (rule = cp->rules; rule; rule = rule->next)
 	    {
 	    /* DEBUG
-	        fprintf (stderr, "%.2lf %.2lf %.2lf\n", 
+	        fprintf (stderr, "%.2lf %.2lf %.2lf\n",
 		val, rule->low.value, rule->high.value);
 	    */
 	       if (rule->low.value <= val && val <= rule->high.value)
@@ -464,10 +451,8 @@ int G__lookup_colors (raster, red, grn, blu, set, n, colors, mod, rules_only, da
     return 0;
 }
 
-int G__interpolate_color_rule (val, red, grn, blu, rule)
-    DCELL val;
-    unsigned char *red, *grn, *blu;
-    struct _Color_Rule_ *rule;
+int G__interpolate_color_rule(DCELL val, unsigned char *red, unsigned char *grn,
+    unsigned char *blu, struct _Color_Rule_ *rule)
 {
     DCELL delta;
 

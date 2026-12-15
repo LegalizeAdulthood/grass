@@ -1,15 +1,16 @@
+#include <cmath>
+#include <limits>
 #include "gis.h"
 
 #define LIMIT(x) if (x < 0) x = 0; else if (x > 255) x = 255;
 
-static int add_color_rule (void *,int,int,int,
-           void *,int,int,int,
-           struct _Color_Info_ *,int,
-           DCELL *,DCELL *,RASTER_MAP_TYPE);
+static int add_color_rule(void *pt1, int r1, int g1, int b1,
+    void *pt2, int r2, int g2, int b2, struct _Color_Info_ *info,
+    int version, DCELL *cmin, DCELL *cmax, RASTER_MAP_TYPE data_type);
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Adds the floating-point rule that the range [<em>v1,v2</em>] gets a
  * linear ramp of colors from [<em>r1,g1,b1</em>] to
@@ -29,7 +30,7 @@ static int add_color_rule (void *,int,int,int,
  *  \return int
  */
 
-int 
+int
 G_add_d_raster_color_rule (DCELL *val1, int r1, int g1, int b1, DCELL *val2, int r2, int g2, int b2, struct Colors *colors)
 {
     add_color_rule ( (void *) val1, r1,g1,b1,  (void *) val2, r2,g2,b2, &colors->fixed, colors->version,
@@ -39,7 +40,7 @@ G_add_d_raster_color_rule (DCELL *val1, int r1, int g1, int b1, DCELL *val2, int
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Adds the floating-point rule that the range [<em>v1,v2</em>] gets a
  * linear ramp of colors from [<em>r1,g1,b1</em>] to
@@ -59,7 +60,7 @@ G_add_d_raster_color_rule (DCELL *val1, int r1, int g1, int b1, DCELL *val2, int
  *  \return int
  */
 
-int 
+int
 G_add_f_raster_color_rule (FCELL *cat1, int r1, int g1, int b1, FCELL *cat2, int r2, int g2, int b2, struct Colors *colors)
 {
     add_color_rule ((void *) cat1, r1,g1,b1, (void *) cat2, r2,g2,b2, &colors->fixed, colors->version,
@@ -69,7 +70,7 @@ G_add_f_raster_color_rule (FCELL *cat1, int r1, int g1, int b1, FCELL *cat2, int
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Calls G_add_color_rule(*v1, r1, g1, b1, *v2, r2, g2, b2, colors).
  *
@@ -85,7 +86,7 @@ G_add_f_raster_color_rule (FCELL *cat1, int r1, int g1, int b1, FCELL *cat2, int
  *  \return int
  */
 
-int 
+int
 G_add_c_raster_color_rule (CELL *cat1, int r1, int g1, int b1, CELL *cat2, int r2, int g2, int b2, struct Colors *colors)
 {
     add_color_rule ((void *) cat1, r1,g1,b1, (void *) cat2, r2,g2,b2, &colors->fixed, colors->version,
@@ -95,7 +96,7 @@ G_add_c_raster_color_rule (CELL *cat1, int r1, int g1, int b1, CELL *cat2, int r
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If <em>map_type</em> is CELL_TYPE, calls G_add_c_raster_color_rule ((CELL
  * *) v1, r1, g1, b1, (CELL *) v2, r2, g2, b2, colors);
@@ -117,7 +118,7 @@ G_add_c_raster_color_rule (CELL *cat1, int r1, int g1, int b1, CELL *cat2, int r
  *  \return int
  */
 
-int 
+int
 G_add_raster_color_rule (void *val1, int r1, int g1, int b1, void *val2, int r2, int g2, int b2, struct Colors *colors, RASTER_MAP_TYPE data_type)
 {
     add_color_rule (val1, r1,g1,b1, val2, r2,g2,b2, &colors->fixed, colors->version,
@@ -148,7 +149,7 @@ G_add_raster_color_rule (void *val1, int r1, int g1, int b1, void *val2, int r2,
  * this routine fits into the 5.x raster color logic.
  * <b>Note.</b> The <b>colors</b> structure must have been initialized by
  * <i>G_init_colors.</i> See Predefined_Color_Tables for routines to
- * build some predefined color tables. 
+ * build some predefined color tables.
  *
  *  \param cat1
  *  \param r1
@@ -162,7 +163,7 @@ G_add_raster_color_rule (void *val1, int r1, int g1, int b1, void *val2, int r2,
  *  \return int
  */
 
-int 
+int
 G_add_color_rule (CELL cat1, int r1, int g1, int b1, CELL cat2, int r2, int g2, int b2, struct Colors *colors)
 {
     add_color_rule ((void *) &cat1, r1,g1,b1, (void *) &cat2, r2,g2,b2, &colors->fixed, colors->version,
@@ -170,7 +171,7 @@ G_add_color_rule (CELL cat1, int r1, int g1, int b1, CELL cat2, int r2, int g2, 
     return 1;
 }
 
-int 
+int
 G_add_modular_d_raster_color_rule (DCELL *val1, int r1, int g1, int b1, DCELL *val2, int r2, int g2, int b2, struct Colors *colors)
 {
     DCELL min, max;
@@ -182,11 +183,11 @@ G_add_modular_d_raster_color_rule (DCELL *val1, int r1, int g1, int b1, DCELL *v
 	&colors->cmin, &colors->cmax, DCELL_TYPE);
     colors->cmin = min; /* don't reset these */
     colors->cmax = max;
-	
+
     return 1;
 }
 
-int 
+int
 G_add_modular_f_raster_color_rule (FCELL *val1, int r1, int g1, int b1, FCELL *val2, int r2, int g2, int b2, struct Colors *colors)
 {
     DCELL min, max;
@@ -198,17 +199,17 @@ G_add_modular_f_raster_color_rule (FCELL *val1, int r1, int g1, int b1, FCELL *v
 	&colors->cmin, &colors->cmax, FCELL_TYPE);
     colors->cmin = min; /* don't reset these */
     colors->cmax = max;
-	
+
     return 1;
 }
 
-int 
+int
 G_add_modular_c_raster_color_rule (CELL *val1, int r1, int g1, int b1, CELL *val2, int r2, int g2, int b2, struct Colors *colors)
 {
     return G_add_modular_color_rule (*val1, r1,g1,b1, *val2, r2,g2,b2, colors);
 }
 
-int 
+int
 G_add_modular_raster_color_rule (void *val1, int r1, int g1, int b1, void *val2, int r2, int g2, int b2, struct Colors *colors, RASTER_MAP_TYPE data_type)
 {
     CELL min, max;
@@ -220,11 +221,11 @@ G_add_modular_raster_color_rule (void *val1, int r1, int g1, int b1, void *val2,
 	&colors->cmin, &colors->cmax, data_type);
     colors->cmin = min; /* don't reset these */
     colors->cmax = max;
-	
+
     return 1;
 }
 
-int 
+int
 G_add_modular_color_rule (CELL cat1, int r1, int g1, int b1, CELL cat2, int r2, int g2, int b2, struct Colors *colors)
 {
     CELL min, max;
@@ -236,7 +237,7 @@ G_add_modular_color_rule (CELL cat1, int r1, int g1, int b1, CELL cat2, int r2, 
 	&colors->cmin, &colors->cmax, CELL_TYPE);
     colors->cmin = min; /* don't reset these */
     colors->cmax = max;
-	
+
     return 1;
 }
 
@@ -245,10 +246,11 @@ static int add_color_rule (void *pt1, int r1, int g1, int b1, void *pt2, int r2,
     struct _Color_Rule_ *rule, *next;
     unsigned char red, grn, blu;
     DCELL min,max, val1, val2;
-    CELL cat;
-
     val1 = G_get_raster_value_d(pt1, data_type);
     val2 = G_get_raster_value_d(pt2, data_type);
+    if (!std::isfinite(val1) || !std::isfinite(val2))
+        return 0;
+
 /* allocate a low:high rule */
     rule = (struct _Color_Rule_ *) G_malloc (sizeof(*rule));
     rule->next = rule->prev = NULL;
@@ -296,10 +298,6 @@ static int add_color_rule (void *pt1, int r1, int g1, int b1, void *pt2, int r2,
     }
 
 /* keep track of the overall min and max, excluding null */
-    if (G_is_d_null_value(&(rule->low.value)))
-        return 0;
-    if (G_is_d_null_value(&(rule->high.value)))
-        return 0;
     min = rule->low.value;
     max = rule->high.value;
     if (min <= max)
@@ -341,10 +339,12 @@ static int add_color_rule (void *pt1, int r1, int g1, int b1, void *pt2, int r2,
 
     if (version < 0)
     {
-	for (cat = (CELL) min; cat <= (CELL) max; cat++)
+	for (DCELL cat = std::fmax(std::trunc(min), std::numeric_limits<CELL>::min()+1.0);
+             cat <= std::trunc(max) && cat <= std::numeric_limits<CELL>::max(); ++cat)
 	{
 	    G__interpolate_color_rule ((DCELL) cat, &red, &grn, &blu, rule);
-	    G__insert_color_into_lookup (cat, (int)red, (int)grn, (int)blu, cp);
+	    if (G__insert_color_into_lookup(static_cast<CELL>(cat), red, grn, blu, cp) < 0)
+                break;
 	}
 	G_free (rule);
     }
@@ -356,7 +356,7 @@ static int add_color_rule (void *pt1, int r1, int g1, int b1, void *pt2, int r2,
 	cp->rules = rule;
 
     /* prune the rules:
-     * remove all rules that are contained by this rule 
+     * remove all rules that are contained by this rule
      */
 	min = rule->low.value;  /* mod 4.1 */
 	max = rule->high.value; /* mod 4.1 */
@@ -366,7 +366,8 @@ static int add_color_rule (void *pt1, int r1, int g1, int b1, void *pt2, int r2,
 	    next = rule->next; /* has to be done here, not in for stmt */
 	    if (min <= rule->low.value && max >= rule->high.value)
 	    {
-		if (rule->prev->next = next) /* remove from the list */
+		rule->prev->next = next; /* remove from the list */
+                if (next)
 		    next->prev = rule->prev;
 		G_free(rule);
                 cp->n_rules--;

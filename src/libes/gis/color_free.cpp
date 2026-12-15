@@ -38,7 +38,8 @@ int G__color_free_rules (
 	next = rule->next;
 	free (rule);
     }
-    cp->rules = NULL;
+    cp->rules = nullptr;
+    cp->n_rules = 0;
 
     return 0;
 }
@@ -52,7 +53,7 @@ int G__color_free_lookup (
 	free (cp->lookup.blu);
 	free (cp->lookup.grn);
 	free (cp->lookup.set);
-	cp->lookup.active = 0;
+	cp->lookup = {};
     }
 
     return 0;
@@ -64,8 +65,7 @@ int G__color_free_fp_lookup ( struct _Color_Info_ *cp)
     {
 	free (cp->fp_lookup.vals);
 	free (cp->fp_lookup.rules);
-	cp->fp_lookup.active = 0;
-	cp->fp_lookup.nalloc = 0;
+	cp->fp_lookup = {};
     }
 
     return 0;
@@ -76,6 +76,8 @@ int G__color_reset (
 {
     G__color_free_lookup(&colors->fixed);
     G__color_free_lookup(&colors->modular);
+    G__color_free_fp_lookup(&colors->fixed);
+    G__color_free_fp_lookup(&colors->modular);
     G__color_free_rules(&colors->fixed);
     G__color_free_rules(&colors->modular);
     colors->version = 0;

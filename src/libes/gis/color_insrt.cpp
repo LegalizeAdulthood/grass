@@ -3,6 +3,7 @@
  * It is used by G_add_color_rule() and G__read_old_colors().
  * These routines know when it is approriate to call this routine.
  */
+#include <limits>
 #include "gis.h"
 #define umalloc(n) (unsigned char *) G_malloc((int)n)
 #define urealloc(s,n) (unsigned char *) G_realloc(s,(int)n)
@@ -14,9 +15,9 @@ int G__insert_color_into_lookup (
     int red,int grn,int blu,
     struct _Color_Info_ *cp)
 {
-    long nalloc;
-    long i;
-    long newlen, curlen, gap;
+    int nalloc;
+    int i;
+    int newlen, curlen, gap;
 
     LIMIT(red);
     LIMIT(grn);
@@ -37,11 +38,11 @@ int G__insert_color_into_lookup (
 /* extend the color table? */
     else if (cat > cp->max)
     {
-	curlen = cp->max - cp->min + 1;
-	newlen = cat - cp->min + 1;
-	nalloc = newlen;
-	if (nalloc != (int) nalloc)        /* check for int overflow */
-	    return -1;
+	curlen = static_cast<int>(cp->max - cp->min + 1);
+        const DCELL span = cat - cp->min + 1;
+        if (span > std::numeric_limits<int>::max() - 255) /* check for int overflow */
+            return -1;
+        newlen = nalloc = static_cast<int>(span);
 
 	if (nalloc > cp->lookup.nalloc)
 	{
@@ -67,12 +68,12 @@ int G__insert_color_into_lookup (
     }
     else if (cat < cp->min)
     {
-	curlen = cp->max - cp->min + 1;
-	newlen = cp->max - cat + 1;
-	gap    = newlen - curlen;
-	nalloc = newlen;
-	if (nalloc != (int) nalloc)        /* check for int overflow */
-	    return -1;
+	curlen = static_cast<int>(cp->max - cp->min + 1);
+        const DCELL span = cp->max - cat + 1;
+        if (span > std::numeric_limits<int>::max() - 255) /* check for int overflow */
+            return -1;
+        newlen = nalloc = static_cast<int>(span);
+        gap = newlen - curlen;
 
 	if (nalloc > cp->lookup.nalloc)
 	{

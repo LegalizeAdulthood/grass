@@ -1,6 +1,6 @@
 #include "gis.h"
 
-static int add_byg_colors (struct Colors *, DCELL, DCELL);
+static int add_byg_colors (struct Colors *colors, DCELL min, DCELL max);
 
 int G_make_byg_colors (struct Colors *colors, CELL min, CELL max)
 {
@@ -8,14 +8,14 @@ int G_make_byg_colors (struct Colors *colors, CELL min, CELL max)
     return add_byg_colors (colors, (DCELL) min, (DCELL) max);
 }
 
-int 
+int
 G_make_byg_fp_colors (struct Colors *colors, DCELL min, DCELL max)
 {
     G_init_colors (colors);
     return add_byg_colors (colors, min, max);
 }
 
-int 
+int
 G_make_blue_yel_grn ( /* for 3.0 compatibility */
     struct Colors *colors,
     CELL min,
@@ -25,7 +25,7 @@ G_make_blue_yel_grn ( /* for 3.0 compatibility */
     return G_make_byg_colors(colors,min,max);
 }
 
-int 
+int
 G_add_byg_colors (struct Colors *colors, CELL min, CELL max)
 {
     return add_byg_colors (colors, (DCELL) min, (DCELL) max);

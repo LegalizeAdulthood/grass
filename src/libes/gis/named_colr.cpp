@@ -4,7 +4,7 @@
 
 static struct
 {
-    char *name;
+    char name[8];
     float r,g,b;
 }colors[] =
 {

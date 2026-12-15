@@ -1,22 +1,22 @@
 #include "gis.h"
 
-static int add_byr_colors (struct Colors *, DCELL, DCELL);
+static int add_byr_colors (struct Colors *colors, DCELL min, DCELL max);
 
-int 
+int
 G_make_byr_colors (struct Colors *colors, CELL min, CELL max)
 {
     G_init_colors (colors);
     return add_byr_colors (colors, (DCELL) min, (DCELL) max);
 }
 
-int 
+int
 G_make_byr_fp_colors (struct Colors *colors, DCELL min, DCELL max)
 {
     G_init_colors (colors);
     return add_byr_colors (colors, min, max);
 }
 
-int 
+int
 G_add_byr_colors (struct Colors *colors, CELL min, CELL max)
 {
     return add_byr_colors (colors, (DCELL) min, (DCELL) max);

@@ -13,7 +13,7 @@ static struct
   {255,   0,   0}        /* red */
 };
 
-static int add_rainbow_colors (struct Colors *, DCELL, DCELL);
+static int add_rainbow_colors (struct Colors *colors, DCELL min, DCELL max);
 
 
 /*!
@@ -31,14 +31,14 @@ static int add_rainbow_colors (struct Colors *, DCELL, DCELL);
  *  \return int
  */
 
-int 
+int
 G_make_rainbow_colors (struct Colors *colors, CELL min, CELL max)
 {
     G_init_colors (colors);
     return add_rainbow_colors (colors, (DCELL) min, (DCELL) max);
 }
 
-int 
+int
 G_make_rainbow_fp_colors (struct Colors *colors, DCELL min, DCELL max)
 {
     G_init_colors (colors);
@@ -46,7 +46,7 @@ G_make_rainbow_fp_colors (struct Colors *colors, DCELL min, DCELL max)
     return add_rainbow_colors (colors, min, max);
 }
 
-int 
+int
 G_add_rainbow_colors (struct Colors *colors, CELL min, CELL max)
 {
     return add_rainbow_colors(colors, (DCELL) min, (DCELL) max);

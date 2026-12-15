@@ -27,11 +27,12 @@ int G_make_random_colors ( struct Colors *colors , CELL min,CELL max)
     G_init_colors (colors);
     if (min > max) return -1;
 
-    srand(time ((long *)0));
+    srand(static_cast<unsigned int>(time(nullptr)));
 
     count = MAX_COLORS-DEVIATION + rand() % DEVIATION;
-    if (count > max-min+1)
-	count = max-min+1;
+    const DCELL span = static_cast<DCELL>(max) - min + 1;
+    if (span < count)
+        count = static_cast<int>(span);
 
     for (n = 1; n <= count; n++)
     {

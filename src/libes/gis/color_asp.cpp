@@ -5,12 +5,12 @@
  *   struct Colors *colors    struct to hold colors
  *   CELL min,max             min,max color numbers
  *
- *  Generates aspect colors that are stored in the colors structure. 
+ *  Generates aspect colors that are stored in the colors structure.
  *
  **********************************************************************/
 
 #include "gis.h"
-static int add_aspect_colors (struct Colors *, DCELL, DCELL);
+static int add_aspect_colors (struct Colors *colors, DCELL min, DCELL max);
 
 
 /*!
@@ -51,7 +51,7 @@ static int add_aspect_colors (struct Colors *colors, DCELL min, DCELL max)
     if (min == 1.) min = 0.;
     if (max == -1.) max = 0.;
     half = (min+max)/2.;
- 
+
     G_add_d_raster_color_rule (&min, 0,0,0, &half, 255, 255, 255, colors);
     G_add_d_raster_color_rule (&half, 255, 255, 255, &max, 0,0,0, colors);
 

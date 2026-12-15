@@ -5,13 +5,13 @@
  *   struct Colors *colors   struct to hold colors
  *   CELL min,max            min,max color numbers
  *
- *  Generates color ramp that is stored in the colors structure. 
+ *  Generates color ramp that is stored in the colors structure.
  *
  **********************************************************************/
 
 #include "gis.h"
 
-static int add_ramp_colors (struct Colors *, DCELL, DCELL);
+static int add_ramp_colors (struct Colors *colors, DCELL min, DCELL max);
 
 
 /*!
@@ -27,21 +27,21 @@ static int add_ramp_colors (struct Colors *, DCELL, DCELL);
  *  \return int
  */
 
-int 
+int
 G_make_ramp_colors (struct Colors *colors, CELL min, CELL max)
 {
     G_init_colors (colors);
     return add_ramp_colors  (colors, (DCELL) min, (DCELL) max) ;
 }
 
-int 
+int
 G_make_ramp_fp_colors (struct Colors *colors, DCELL min, DCELL max)
 {
     G_init_colors (colors);
     return add_ramp_colors  (colors,min,max) ;
 }
 
-int 
+int
 G_make_color_ramp ( /* for 3.0 compatibility */
     struct Colors *colors,
     CELL min,
@@ -51,7 +51,7 @@ G_make_color_ramp ( /* for 3.0 compatibility */
     return G_make_ramp_colors(colors,min,max);
 }
 
-int 
+int
 G_add_ramp_colors (struct Colors *colors, CELL min, CELL max)
 {
     return add_ramp_colors  (colors, (DCELL) min, (DCELL) max) ;
