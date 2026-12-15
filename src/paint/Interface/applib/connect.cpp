@@ -1,5 +1,6 @@
 #include <paint/protocol.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "gis.h"
 #include "interface.h"
 
@@ -18,7 +19,8 @@ int Pconnect (void)
     }
     sprintf (pgm,"%s/etc/paint/driver.shell", G_gisbase());
 
-    argv[0] = "driver.shell";
+    char command[] = "driver.shell";
+    argv[0] = command;
     argv[1] = painter;
     argv[2] = NULL;
 

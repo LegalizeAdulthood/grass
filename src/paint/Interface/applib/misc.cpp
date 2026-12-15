@@ -39,7 +39,6 @@ Ptextfudge (void)
 double 
 Ptextscale (void)
 {
-    double P_getf();
 
     P_opcode (TEXTSCALE);
     return P_getf ();

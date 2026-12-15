@@ -64,7 +64,7 @@ double P_getf (void)
     return f;
 }
 
-int P_internal_send (char *buf, int n)
+int P_internal_send (const void *buf, int n)
 {
     P_writedev (buf, n);
 

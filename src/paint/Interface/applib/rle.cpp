@@ -77,8 +77,8 @@ rle_flush (void)
 	{
 	    if (!as_data)	/* convert current rle to data */
 	    {
-		register int i;
-		register unsigned char repeat, v ;
+		int i;
+		unsigned char repeat, v ;
 
 		i = 0;
 		while (i < nr)
@@ -95,7 +95,7 @@ rle_flush (void)
 	}
 	else
 	{
-	    register unsigned char repeat ;
+	    unsigned char repeat ;
 
 	    repeat = count > 255 ? 255 : count;
 	    count -= repeat ;

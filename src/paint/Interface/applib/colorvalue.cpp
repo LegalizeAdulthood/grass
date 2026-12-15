@@ -4,7 +4,6 @@
 int 
 Pcolorvalue (int n, float *red, float *grn, float *blu)
 {
-    double P_getf() ;
 
     P_opcode (COLORVALUE) ;
     P_sendi (n);

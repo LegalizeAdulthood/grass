@@ -3,14 +3,14 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <signal.h>
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include "interface.h"
 
 static int rfd;
 static int wfd;
-static int xchild;
+static pid_t xchild;
 static char *xpgm ;
 static unsigned char xbuf[512];
 static int xcount ;
@@ -18,16 +18,20 @@ static int xcount ;
 int P_closedev (void)
 {
     int status;
-    int pid;
+    pid_t pid;
 
+    P_flushdev();
     close (rfd);
     close (wfd);	/* child will read EOF */
-    while ((pid = wait(&status)) > 0 && pid != xchild)
-	    ;
+    do {
+        pid = waitpid(xchild, &status, 0);
+    } while (pid < 0 && errno == EINTR);
+    free(xpgm);
+    xpgm = NULL;
     return (pid > 0 ? 1 : 0);
 }
 
-int P_errordev (char *err)
+int P_errordev (const char *err)
 {
     fprintf (stderr, "ERROR %s ", err);
     if (xpgm != NULL)
@@ -38,8 +42,15 @@ int P_errordev (char *err)
 
 int P_flushdev (void)
 {
-    if(xcount > 0 && write (wfd, xbuf, xcount) != xcount)
-	P_errordev ("error writing to");
+    int sent = 0;
+    while (sent < xcount) {
+        const ssize_t count = write(wfd, xbuf + sent, xcount - sent);
+        if (count < 0 && errno == EINTR)
+            continue;
+        if (count <= 0)
+            P_errordev("error writing to");
+        sent += static_cast<int>(count);
+    }
     xcount = 0;
 
     return 0;
@@ -59,10 +70,11 @@ int P_flushdev (void)
 
 int P_opendev (char *pgm, char *argv[], char *name)
 {
-    int p1[2], p2[2], pid;
+    int p1[2], p2[2];
+    pid_t pid;
 
 /* save the program name */
-    xpgm = malloc (strlen(name) + 1);
+    xpgm = static_cast<char *>(malloc(strlen(name) + 1));
     if (xpgm != NULL)
 	strcpy (xpgm, name);
 
@@ -89,28 +101,19 @@ int P_opendev (char *pgm, char *argv[], char *name)
 	close(p1[WRITE]);
 	close(p2[READ]);
 
-	close (0);
-	close (1);
-
-	if (dup(p1[READ]) != 0) 
-	{
-	    perror("P_opendev: dup r");
-	    kill (0, SIGKILL) ;	/* kill parent too */
-	    _exit(127) ;
+	if (dup2(p1[READ], STDIN_FILENO) < 0 || dup2(p2[WRITE], STDOUT_FILENO) < 0) {
+	    perror("P_opendev: dup2");
+	    _exit(127);
 	}
-
-	if (dup(p2[WRITE]) != 1) 
-	{
-	    perror("P_opendev: dup w");
-	    kill (0, SIGKILL) ;
-	    _exit(127) ;
-	}
+	if (p1[READ] != STDIN_FILENO)
+	    close(p1[READ]);
+	if (p2[WRITE] != STDOUT_FILENO)
+	    close(p2[WRITE]);
 
 	execvp(pgm, argv);
     /* if we get here, the exec failed */
 	fprintf (stderr,"can't execute ");
 	perror (pgm);
-        kill (0, SIGKILL) ;
 	_exit(127);
     }
 
@@ -119,29 +122,30 @@ int P_opendev (char *pgm, char *argv[], char *name)
 
 int P_readdev (void *vbuf, int n)
 {
-    int i;
-    register char *buf = vbuf;
+    char *buf = static_cast<char *>(vbuf);
 
     P_flushdev ();
     while (n > 0)
     {
-	i = read (rfd, buf, n);
+	const ssize_t i = read(rfd, buf, n);
+	if (i < 0 && errno == EINTR)
+	    continue;
 	if (i <= 0)
 	    P_errordev ("can't read from");
 	buf += i;
-	n -= i;
+	n -= static_cast<int>(i);
     }
 
     return 0;
 }
 
-int P_writedev (void *vbuf, int n)
+int P_writedev (const void *vbuf, int n)
 {
-    register int count;
-    register int nleft;
-    register unsigned char *b;
-    register int i ;
-    register unsigned char *buf = vbuf;
+    int count;
+    int nleft;
+    unsigned char *b;
+    int i ;
+    const unsigned char *buf = static_cast<const unsigned char *>(vbuf);
 
     for (nleft = n; nleft > 0; nleft -= count)
     {

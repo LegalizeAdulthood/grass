@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "Paintlib.h"
 
 char *Ppainter_name (void)
 {
