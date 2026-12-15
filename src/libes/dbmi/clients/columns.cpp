@@ -7,53 +7,52 @@
 
 #include <stdlib.h>
 #include "gis.h"
-#include "dbmi.h"
+#include "client_session.h"
 #include "codes.h"
 
 struct {
 	char *driver, *database, *location, *table;
 } parms;
 
-void parse_command_line();
+static void parse_command_line(int argc, char *argv[]);
 
 int
 main (int argc, char *argv[])
 {
-    dbDriver *driver;
-    dbHandle handle;
     dbTable *table;
     dbString table_name;
     int col, ncols;
 
     parse_command_line (argc, argv);
 
-    driver = db_start_driver(parms.driver);
+    ClientDriver driver(db_start_driver(parms.driver), db_shutdown_driver);
     if (driver == NULL)
     {
-	exit(ERROR);
+	return ERROR;
     }
-    db_init_handle (&handle);
-    db_set_handle (&handle, parms.database, parms.location);
-    if (db_open_database(driver, &handle) != DB_OK)
+    if (open_client_database(driver.get(), parms.database, parms.location) != DB_OK)
     {
-	exit(ERROR);
+	return ERROR;
     }
     db_init_string(&table_name);
-    db_set_string(&table_name, parms.table);
-    if(db_describe_table (driver, &table_name, &table) != DB_OK)
-	exit(ERROR);
+    int status = db_set_string(&table_name, parms.table);
+    if (status == DB_OK)
+        status = db_describe_table(driver.get(), &table_name, &table);
+    db_free_string(&table_name);
+    if (status != DB_OK)
+        return ERROR;
 
-    db_close_database(driver);
-    db_shutdown_driver(driver);
+    db_close_database(driver.get());
+    driver.reset();
 
     ncols = db_get_table_number_of_columns(table);
     for (col = 0; col < ncols; col++)
 	fprintf (stdout,"%s\n", db_get_column_name(db_get_table_column(table, col)));
-    exit(OK);
+    db_free_table(table);
+    return OK;
 }
 
-void
-parse_command_line(argc, argv) char *argv[];
+static void parse_command_line(int argc, char *argv[])
 {
     struct Option *driver, *database, *location, *table;
     struct GModule *module;
@@ -83,13 +82,12 @@ parse_command_line(argc, argv) char *argv[];
     table->description 	= "table name";
 
     G_disable_interactive();
-    if(G_parser(argc, argv))
-	exit(ERROR);
-
     /* Set description */
     module              = G_define_module();
     module->description = ""\
     "list all columns for a given table.";
+    if (G_parser(argc, argv))
+	exit(ERROR);
     
     parms.driver	= driver->answer;
     parms.database	= database->answer;

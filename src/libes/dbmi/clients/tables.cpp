@@ -7,7 +7,7 @@
 
 #include <stdlib.h>
 #include "gis.h"
-#include "dbmi.h"
+#include "client_session.h"
 #include "codes.h"
 
 struct {
@@ -15,42 +15,38 @@ struct {
 	int s;
 } parms;
 
-void parse_command_line();
+static void parse_command_line(int argc, char *argv[]);
 
 int
 main (int argc, char *argv[])
 {
-    dbDriver *driver;
-    dbHandle handle;
     dbString *names;
     int i, count;
     int system_tables;
 
     parse_command_line (argc, argv);
 
-    driver = db_start_driver(parms.driver);
+    ClientDriver driver(db_start_driver(parms.driver), db_shutdown_driver);
     if (driver == NULL)
-	exit(ERROR);
+	return ERROR;
 
-    db_init_handle (&handle);
-    db_set_handle (&handle, parms.database, parms.location);
-    if (db_open_database(driver, &handle) != DB_OK)
-	exit(ERROR);
+    if (open_client_database(driver.get(), parms.database, parms.location) != DB_OK)
+	return ERROR;
 
     system_tables = parms.s;
-    if(db_list_tables (driver, &names, &count, system_tables) != DB_OK)
-	exit(ERROR);
+    if(db_list_tables (driver.get(), &names, &count, system_tables) != DB_OK)
+	return ERROR;
     for (i = 0; i < count; i++)
 	fprintf (stdout,"%s\n", db_get_string (&names[i]));
 
-    db_close_database(driver);
-    db_shutdown_driver(driver);
+    db_free_string_array(names, count);
+    db_close_database(driver.get());
+    driver.reset();
 
-    exit(OK);
+    return OK;
 }
 
-void
-parse_command_line(argc, argv) char *argv[];
+static void parse_command_line(int argc, char *argv[])
 {
     struct Option *driver, *database, *location;
     struct Flag *s;

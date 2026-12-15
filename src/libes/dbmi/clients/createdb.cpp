@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include "dbmi.h"
+#include "client_session.h"
 #include "gis.h"
 #include "codes.h"
 
@@ -7,33 +7,33 @@ struct {
 	char *driver, *database, *location;
 } parms;
 
-void parse_command_line();
+static void parse_command_line(int argc, char *argv[]);
 
 int
 main (int argc, char *argv[])
 {
-    dbDriver *driver;
     dbHandle handle;
     int stat;
 
     parse_command_line (argc, argv);
 
-    driver = db_start_driver (parms.driver);
+    ClientDriver driver(db_start_driver(parms.driver), db_shutdown_driver);
     if (driver == NULL)
     {
-	fprintf (stderr, "Can't run driver %s\n", parms.driver);
-	exit(1);
+	fprintf (stderr, "Can't run driver %s\n", parms.driver ? parms.driver : "");
+	return 1;
     }
     db_init_handle (&handle);
-    db_set_handle (&handle, parms.database, parms.location);
-    stat = db_create_database (driver, &handle);
-    db_shutdown_driver (driver);
+    stat = db_set_handle(&handle, parms.database, parms.location);
+    if (stat == DB_OK)
+        stat = db_create_database (driver.get(), &handle);
+    db_free_handle(&handle);
+    driver.reset();
 
-    exit(stat == DB_OK ? OK : ERROR);
+    return stat == DB_OK ? OK : ERROR;
 }
 
-void
-parse_command_line(argc, argv) char *argv[];
+static void parse_command_line(int argc, char *argv[])
 {
     struct Option *driver, *database, *location;
     struct GModule *module;

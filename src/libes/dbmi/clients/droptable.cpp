@@ -1,57 +1,47 @@
-/**************************************************************
- * db.describe driver=name database=name [location=name] table=name
- *
- *
- *   describe a table
- ****************************************************************/
-
 #include <stdlib.h>
+#include "client_session.h"
 #include "gis.h"
-#include "dbmi.h"
 #include "codes.h"
 
 struct {
 	char *driver, *database, *location, *table;
 } parms;
 
-void parse_command_line();
+static void parse_command_line(int argc, char *argv[]);
 
 int
 main (int argc, char *argv[])
 {
-    dbDriver *driver;
-    dbHandle handle;
-    dbTable *table;
-    dbString table_name;
+    dbString table;
+    int stat;
 
     parse_command_line (argc, argv);
 
-    driver = db_start_driver(parms.driver);
+    /* driver = db_start_driver (argv[1]); */
+    ClientDriver driver(db_start_driver(parms.driver), db_shutdown_driver);
     if (driver == NULL)
-	exit(ERROR);
+    {
+	fprintf (stderr, "Can't run driver %s\n", parms.driver ? parms.driver : "");
+	return 1;
+    }
 
-    db_init_handle (&handle);
-    db_set_handle (&handle, parms.database, parms.location);
-    if (db_open_database(driver, &handle) != DB_OK)
-	exit(ERROR);
+    db_init_string (&table);
+    stat = db_set_string(&table, parms.table);
+    if (stat == DB_OK)
+        stat = open_client_database(driver.get(), parms.database, parms.location);
+    if(stat == DB_OK)
+	stat = db_drop_table (driver.get(), &table);
+    db_free_string(&table);
+    driver.reset();
 
-    db_init_string(&table_name);
-    db_set_string(&table_name, parms.table);
-    if(db_describe_table (driver, &table_name, &table) != DB_OK)
-	exit(ERROR);
-    db_close_database(driver);
-    db_shutdown_driver(driver);
-
-    print_table_definition(table);
-
-    exit(OK);
+    return stat == DB_OK ? OK : ERROR;
 }
 
-void
-parse_command_line(argc, argv) char *argv[];
+static void parse_command_line(int argc, char *argv[])
 {
     struct Option *driver, *database, *location, *table;
     struct GModule *module;
+    
 
     driver 		= G_define_option();
     driver->key 	= "driver";
@@ -69,20 +59,20 @@ parse_command_line(argc, argv) char *argv[];
     location->key 	= "location";
     location->type 	= TYPE_STRING;
     location->required 	= NO;
-    location->description= "database location";
+    location->description = "database location";
 
     table 		= G_define_option();
-    table->key 		= "table";
+    table->key	 	= "table";
     table->type 	= TYPE_STRING;
     table->required 	= YES;
-    table->description 	= "table name";
+    table->description = "table name";
 
     G_disable_interactive();
     
     /* Set description */
     module              = G_define_module();
     module->description = ""\
-    "Describe a table (in detail).";
+    "Remove a table from database.";
     
     if(G_parser(argc, argv))
 	exit(ERROR);
