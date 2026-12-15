@@ -1,17 +1,16 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_delete (cursor)
-    dbCursor *cursor;
+int db_list_tables(dbDriver *driver, dbString **names, int *count, int system)
 {
     int ret_code;
 
 /* start the procedure call */
-    db_set_protocol_fds (cursor->driver->send, cursor->driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_DELETE);
+    db_set_protocol_fds (driver->send, driver->recv);
+    DB_START_PROCEDURE_CALL(DB_PROC_LIST_TABLES);
 
-/* send the argument(s) to the procedure */
-    DB_SEND_TOKEN (&cursor->token);
+/* arguments */
+    DB_SEND_INT (system);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);
@@ -19,6 +18,8 @@ int db_delete (cursor)
     if (ret_code != DB_OK)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
-/* no results */
+/* results */
+    DB_RECV_STRING_ARRAY (names, count);
+
     return DB_OK;
 }

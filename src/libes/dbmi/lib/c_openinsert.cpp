@@ -1,9 +1,7 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_open_insert_cursor (driver, cursor)
-    dbDriver *driver;
-    dbCursor *cursor;
+int db_open_insert_cursor(dbDriver *driver, dbCursor *cursor)
 {
     int ret_code;
 
@@ -26,8 +24,13 @@ int db_open_insert_cursor (driver, cursor)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
 /* get the results */
-    DB_RECV_TOKEN(&cursor->token);
-    DB_RECV_INT(&cursor->type);
-    DB_RECV_INT(&cursor->mode);
+    dbToken token;
+    int type, selected_mode;
+    DB_RECV_TOKEN(&token);
+    DB_RECV_INT(&type);
+    DB_RECV_INT(&selected_mode);
+    cursor->token = token;
+    cursor->type = type;
+    cursor->mode = selected_mode;
     return DB_OK;
 }

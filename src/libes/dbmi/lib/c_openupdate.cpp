@@ -1,17 +1,12 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_open_update_cursor (driver, table_name, select, cursor, mode)
-    dbDriver *driver;
-    dbString *table_name;
-    dbString *select;
-    dbCursor *cursor;
-    int mode;
+int db_open_update_cursor(dbDriver *driver, dbString *table_name, dbString *select, dbCursor *cursor, int mode)
 {
     int ret_code;
 
     db_init_cursor (cursor);
-    cursor->driver = driver;
+
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
@@ -29,10 +24,20 @@ int db_open_update_cursor (driver, table_name, select, cursor, mode)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
 /* get the results */
-    DB_RECV_TOKEN(&cursor->token);
-    DB_RECV_INT(&cursor->type);
-    DB_RECV_INT(&cursor->mode);
-    DB_RECV_TABLE_DEFINITION(&cursor->table);
-    db_alloc_cursor_column_flags (cursor);
+    dbCursor opened;
+    db_init_cursor(&opened);
+    opened.driver = driver;
+    DB_RECV_TOKEN(&opened.token);
+    DB_RECV_INT(&opened.type);
+    DB_RECV_INT(&opened.mode);
+    DB_RECV_TABLE_DEFINITION(&opened.table);
+    const int status = db_alloc_cursor_column_flags(&opened);
+    if (status != DB_OK)
+    {
+        if (db_close_cursor(&opened) != DB_OK)
+            db_free_cursor(&opened);
+        return status;
+    }
+    *cursor = opened;
     return DB_OK;
 }

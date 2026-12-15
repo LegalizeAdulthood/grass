@@ -1,25 +1,20 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_create_table (driver, table)
-    dbDriver *driver;
-    dbTable *table;
+int db_close_database(dbDriver *driver)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_CREATE_TABLE);
-
-/* send the argument(s) to the procedure */
-    DB_SEND_TABLE_DEFINITION (table);
+    DB_START_PROCEDURE_CALL (DB_PROC_CLOSE_DATABASE);
 
 /* get the return code for the procedure call */
-    DB_RECV_RETURN_CODE(&ret_code);
+    DB_RECV_RETURN_CODE (&ret_code);
 
     if (ret_code != DB_OK)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
-/* no results */
+/* there is no data sent back from this procedure call */
     return DB_OK;
 }

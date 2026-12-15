@@ -1,20 +1,17 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_fetch (cursor, position, more)
-    dbCursor *cursor;
-    int position;
-    int *more;
+int db_insert(dbCursor *cursor)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (cursor->driver->send, cursor->driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_FETCH);
+    DB_START_PROCEDURE_CALL(DB_PROC_INSERT);
 
 /* send the argument(s) to the procedure */
     DB_SEND_TOKEN (&cursor->token);
-    DB_SEND_INT (position);
+    DB_SEND_TABLE_DATA(cursor->table);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);
@@ -22,11 +19,6 @@ int db_fetch (cursor, position, more)
     if (ret_code != DB_OK)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
-/* get the results */
-    DB_RECV_INT (more);
-    if (*more)
-    {
-	DB_RECV_TABLE_DATA(cursor->table);
-    }
+/* no results */
     return DB_OK;
 }

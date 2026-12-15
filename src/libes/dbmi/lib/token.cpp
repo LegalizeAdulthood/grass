@@ -1,43 +1,45 @@
 #include "dbmi.h"
+#include <climits>
 
 /* these routines manage a mapping between tokens (ints) and memory addresses */
-#define NONE ( (dbAddress) NULL )
 
-static dbAddress *list = NONE;
+static dbAddress *list = nullptr;
 static dbToken count = 0;
 
 dbAddress 
-db_find_token (token)
-    dbToken token;
+db_find_token(dbToken token)
 {
     if (token >= 0 && token < count)
 	return list[token];
-    return (NONE);
+    return (nullptr);
 }
 
 void
-db_drop_token (token)
-    dbToken token;
+db_drop_token(dbToken token)
 {
     if (token >= 0 && token < count)
-	list[token] = NONE;
+	list[token] = nullptr;
 }
 
 dbToken
-db_new_token (address)
-    dbAddress address;
+db_new_token(dbAddress address)
 {
     dbToken token;
     dbAddress *p;
 
     for (token = 0; token < count; token++)
-	if (list[token] == NONE)
+	if (list[token] == nullptr)
 	{
 	    list[token] = address;
 	    return token;
 	}
     
-    p = (dbAddress *) db_realloc (list, sizeof(*list) * (count+1));
+    if (count >= INT_MAX / static_cast<int>(sizeof(*list)))
+    {
+        db_memory_error();
+        return -1;
+    }
+    p = static_cast<dbAddress *>(db_realloc(list, sizeof(*list) * (count + 1)));
     if (p == NULL)
 	return -1;
     

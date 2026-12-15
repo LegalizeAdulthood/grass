@@ -1,20 +1,16 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_list_indexes (driver, table_name, list, count)
-    dbDriver *driver;
-    dbString *table_name;
-    dbIndex **list;
-    int *count;
+int db_drop_index(dbDriver *driver, dbString *name)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_LIST_INDEXES);
+    DB_START_PROCEDURE_CALL(DB_PROC_DROP_INDEX);
 
-/* arguments */
-    DB_SEND_STRING (table_name);
+/* send the argument(s) to the procedure */
+    DB_SEND_STRING (name);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);
@@ -22,8 +18,6 @@ int db_list_indexes (driver, table_name, list, count)
     if (ret_code != DB_OK)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
-/* results */
-    DB_RECV_INDEX_ARRAY (list, count);
-
+/* no results */
     return DB_OK;
 }

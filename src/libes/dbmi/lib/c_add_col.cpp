@@ -1,18 +1,17 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_create_index (driver, index)
-    dbDriver *driver;
-    dbIndex *index;
+int db_add_column(dbDriver *driver, dbString *tableName, dbColumn *column)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_CREATE_INDEX);
+    DB_START_PROCEDURE_CALL(DB_PROC_ADD_COLUMN);
 
-/* send the arguments to the procedure */
-    DB_SEND_INDEX (index);
+/* send the argument(s) to the procedure */
+    DB_SEND_STRING (tableName);
+    DB_SEND_COLUMN_DEFINITION (column);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);
@@ -20,8 +19,6 @@ int db_create_index (driver, index)
     if (ret_code != DB_OK)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
-/* get results */
-    DB_RECV_STRING(&index->indexName);
-
+/* no results */
     return DB_OK;
 }

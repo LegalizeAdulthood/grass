@@ -1,15 +1,13 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_create_database (driver, handle)
-    dbDriver *driver;
-    dbHandle *handle;
+int db_open_database(dbDriver *driver, dbHandle *handle)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_CREATE_DATABASE);
+    DB_START_PROCEDURE_CALL(DB_PROC_OPEN_DATABASE);
 
 /* send the arguments to the procedure */
     DB_SEND_HANDLE (handle);

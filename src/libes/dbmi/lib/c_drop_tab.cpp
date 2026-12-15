@@ -1,20 +1,16 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_add_column (driver, tableName, column)
-    dbDriver *driver;
-    dbString *tableName;
-    dbColumn *column;
+int db_drop_table(dbDriver *driver, dbString *name)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_ADD_COLUMN);
+    DB_START_PROCEDURE_CALL(DB_PROC_DROP_TABLE);
 
 /* send the argument(s) to the procedure */
-    DB_SEND_STRING (tableName);
-    DB_SEND_COLUMN_DEFINITION (column);
+    DB_SEND_STRING (name);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);

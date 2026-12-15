@@ -1,21 +1,25 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_close_database (driver)
-    dbDriver *driver;
+int db_create_index(dbDriver *driver, dbIndex *index)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL (DB_PROC_CLOSE_DATABASE);
+    DB_START_PROCEDURE_CALL(DB_PROC_CREATE_INDEX);
+
+/* send the arguments to the procedure */
+    DB_SEND_INDEX (index);
 
 /* get the return code for the procedure call */
-    DB_RECV_RETURN_CODE (&ret_code);
+    DB_RECV_RETURN_CODE(&ret_code);
 
     if (ret_code != DB_OK)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
-/* there is no data sent back from this procedure call */
+/* get results */
+    DB_RECV_STRING(&index->indexName);
+
     return DB_OK;
 }

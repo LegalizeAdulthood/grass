@@ -1,20 +1,16 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_list_tables (driver, names, count, system)
-    dbDriver *driver;
-    dbString **names;
-    int *count;
-    int system;
+int db_create_database(dbDriver *driver, dbHandle *handle)
 {
     int ret_code;
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_LIST_TABLES);
+    DB_START_PROCEDURE_CALL(DB_PROC_CREATE_DATABASE);
 
-/* arguments */
-    DB_SEND_INT (system);
+/* send the arguments to the procedure */
+    DB_SEND_HANDLE (handle);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);
@@ -22,8 +18,6 @@ int db_list_tables (driver, names, count, system)
     if (ret_code != DB_OK)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
-/* results */
-    DB_RECV_STRING_ARRAY (names, count);
-
+/* no results */
     return DB_OK;
 }

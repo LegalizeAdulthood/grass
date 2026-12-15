@@ -1,9 +1,36 @@
 add_library(grass-dbmi STATIC
     alloc.cpp
+    c_add_col.cpp
+    c_bindupdate.cpp
+    c_close_cur.cpp
+    c_closedb.cpp
+    c_create_idx.cpp
+    c_create_tab.cpp
+    c_createdb.cpp
+    c_delete.cpp
+    c_deletedb.cpp
+    c_desc_table.cpp
+    c_drop_col.cpp
+    c_drop_index.cpp
+    c_drop_tab.cpp
+    c_execute.cpp
+    c_fetch.cpp
+    c_finddb.cpp
+    c_insert.cpp
+    c_list_idx.cpp
+    c_list_tabs.cpp
+    c_listdb.cpp
+    c_opendb.cpp
+    c_openinsert.cpp
+    c_openselect.cpp
+    c_openupdate.cpp
+    c_update.cpp
+    c_version.cpp
     case.cpp
     column.cpp
     columnfmt.cpp
     connect.cpp
+    cursor.cpp
     datetime.cpp
     error.cpp
     handle.cpp
@@ -17,6 +44,7 @@ add_library(grass-dbmi STATIC
     string.cpp
     strip.cpp
     table.cpp
+    token.cpp
     value.cpp
     valuefmt.cpp
     xdr.cpp

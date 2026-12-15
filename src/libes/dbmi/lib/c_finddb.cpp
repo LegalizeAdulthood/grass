@@ -1,14 +1,10 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_find_database (driver, handle, found)
-    dbDriver *driver;
-    dbHandle *handle;
-    int *found;
+int db_find_database(dbDriver *driver, dbHandle *handle, int *found)
 {
     int ret_code;
-    int stat;
-    dbHandle temp;
+
 
 /* start the procedure call */
     db_set_protocol_fds (driver->send, driver->recv);
@@ -24,17 +20,14 @@ int db_find_database (driver, handle, found)
 	return ret_code; /* ret_code SHOULD == DB_FAILED */
 
 /* get results */
-    DB_RECV_INT(found);
-
-    stat = DB_OK;
-    if (*found)
+    int is_found;
+    DB_RECV_INT(&is_found);
+    if (is_found)
     {
-	DB_RECV_HANDLE (&temp);
-	stat = db_set_handle (handle,
-	               db_get_handle_dbname(&temp),
-	               db_get_handle_dbpath(&temp)
-		      );
-	db_free_handle (&temp);
+        const int status = db_recv_handle(handle);
+        if (status != DB_OK)
+            return status;
     }
-    return stat;
+    *found = is_found;
+    return DB_OK;
 }

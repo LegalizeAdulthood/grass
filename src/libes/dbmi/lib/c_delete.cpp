@@ -1,18 +1,16 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_drop_table (driver, name)
-    dbDriver *driver;
-    dbString *name;
+int db_delete(dbCursor *cursor)
 {
     int ret_code;
 
 /* start the procedure call */
-    db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_DROP_TABLE);
+    db_set_protocol_fds (cursor->driver->send, cursor->driver->recv);
+    DB_START_PROCEDURE_CALL(DB_PROC_DELETE);
 
 /* send the argument(s) to the procedure */
-    DB_SEND_STRING (name);
+    DB_SEND_TOKEN (&cursor->token);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);

@@ -1,18 +1,17 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_bind_update (cursor)
-    dbCursor *cursor;
+int db_drop_column(dbDriver *driver, dbString *tableName, dbString *columnName)
 {
     int ret_code;
 
 /* start the procedure call */
-    db_set_protocol_fds (cursor->driver->send, cursor->driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_BIND_UPDATE);
+    db_set_protocol_fds (driver->send, driver->recv);
+    DB_START_PROCEDURE_CALL(DB_PROC_DROP_COLUMN);
 
 /* send the argument(s) to the procedure */
-    DB_SEND_TOKEN (&cursor->token);
-    DB_SEND_SHORT_ARRAY(cursor->column_flags, db_get_cursor_number_of_columns(cursor));
+    DB_SEND_STRING (tableName);
+    DB_SEND_STRING (columnName);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);

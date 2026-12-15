@@ -1,18 +1,17 @@
 #include "dbmi.h"
 #include <dbmi/macros.h>
 
-int db_execute_immediate (driver, SQLstatement)
-    dbDriver *driver;
-    dbString *SQLstatement;
+int db_update(dbCursor *cursor)
 {
     int ret_code;
 
 /* start the procedure call */
-    db_set_protocol_fds (driver->send, driver->recv);
-    DB_START_PROCEDURE_CALL(DB_PROC_EXECUTE_IMMEDIATE);
+    db_set_protocol_fds (cursor->driver->send, cursor->driver->recv);
+    DB_START_PROCEDURE_CALL(DB_PROC_UPDATE);
 
 /* send the argument(s) to the procedure */
-    DB_SEND_STRING (SQLstatement);
+    DB_SEND_TOKEN (&cursor->token);
+    DB_SEND_TABLE_DATA(cursor->table);
 
 /* get the return code for the procedure call */
     DB_RECV_RETURN_CODE(&ret_code);
