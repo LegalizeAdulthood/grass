@@ -48,12 +48,6 @@ src/libes/dbmi/drivers/stubs
 # requires ODBC:
 # src/libes/dbmi/drivers/odbc
 #
-# requires Informix, needs update:
-# src/libes/dbmi/drivers/informix
-#
-# requires SQLBASE, needs update:
-# src/libes/dbmi/drivers/sqlbase
-#
 src/libes/dbmi/clients
 ################
 # start with modules:

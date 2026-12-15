@@ -529,7 +529,6 @@ Further local TODO files:
 ./src/libes/coorcnv/TODO
 ./src/libes/dbmi/clients/TODO
 ./src/libes/dbmi/drivers/odbc/TODO
-./src/libes/dbmi/drivers/sqlbase/TODO
 ./src/libes/dbmi/lib/TODO
 ./src/libes/ogsf/TODO
 ./src/mapdev/v.area/TODO
