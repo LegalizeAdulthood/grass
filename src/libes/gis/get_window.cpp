@@ -20,7 +20,6 @@
  *      returns NULL if ok, error message if not
  ************************************************************************/
 
-#include <cstring>
 #include "gis_paths.h"
 #include "window_state.h"
 #include "gis.h"
@@ -101,26 +100,7 @@ int G_get_default_window ( struct Cell_head *window )
 char *G__get_window(struct Cell_head *window, char *element, char *name, char *mapset)
 {
     *window = {};
-    if (!name)
-        return G_store(_("is not set"));
-
-    std::string filename(name);
-    std::string owner = mapset && *mapset ? mapset : G_mapset();
-    if (const char *separator = gis_mapset_separator(name))
-    {
-        if (owner != separator + 1)
-        {
-            fprintf(stderr, "G__open(r): mapset (%s) doesn't match xmapset (%s)\n",
-                    owner.c_str(), separator + 1);
-            return G_store(_("is not set"));
-        }
-        filename.resize(separator - name);
-    }
-    if (G_legal_filename(filename.data()) == -1 || G_legal_filename(owner.data()) == -1)
-        return G_store(_("is not set"));
-
-    const std::string path = gis_file_path(element, filename.c_str(), owner.c_str());
-    FILE *fd = fopen(path.c_str(), "r");
+    FILE *fd = gis_open_mapset_file(element, name, mapset);
     if (!fd)
     {
 /*

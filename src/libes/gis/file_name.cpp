@@ -77,3 +77,57 @@ char *G__file_name(char *path, char *element, char *name, char *mapset)
  */
     return path;
 }
+
+std::FILE *gis_open_mapset_file(const char *element, const char *name, const char *mapset)
+{
+    if (!name)
+        return nullptr;
+
+    std::string filename(name);
+    std::string owner = mapset && *mapset ? mapset : G_mapset();
+    if (const char *separator = gis_mapset_separator(name))
+    {
+        if (owner != separator + 1)
+        {
+            fprintf(stderr, "G__open(r): mapset (%s) doesn't match xmapset (%s)\n",
+                    owner.c_str(), separator + 1);
+            return nullptr;
+        }
+        filename.resize(separator - name);
+    }
+    if (G_legal_filename(filename.data()) == -1 || G_legal_filename(owner.data()) == -1)
+        return nullptr;
+
+    const std::string path = gis_file_path(element, filename.c_str(), owner.c_str());
+    return fopen(path.c_str(), "r");
+}
+
+std::FILE *gis_create_mapset_file(const char *element, const char *name)
+{
+    if (!name)
+        return nullptr;
+
+    const char *mapset = G_mapset();
+    std::string filename(name);
+    if (const char *separator = gis_mapset_separator(name))
+    {
+        if (strcmp(mapset, separator + 1) != 0)
+        {
+            fprintf(stderr, "G__open(w): xmapset (%s) != G_mapset() (%s)\n",
+                    separator + 1, mapset);
+            return nullptr;
+        }
+        filename.resize(separator - name);
+    }
+    if (G_legal_filename(filename.data()) == -1)
+        return nullptr;
+
+    if (element && *element)
+    {
+        std::string directory(element);
+        G__make_mapset_element(directory.data());
+    }
+
+    const std::string path = gis_file_path(element, filename.c_str(), mapset);
+    return fopen(path.c_str(), "w");
+}

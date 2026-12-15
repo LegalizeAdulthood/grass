@@ -4,7 +4,7 @@
  *
  * Authors: Michael Shapiro & Bill Brown, CERL
  *          grid3 functions by Michael Pelizzari, LMCO
- *            
+ *
  * G_init_timestamp()
  * G_set_timestamp()
  * G_set_timestamp_range()
@@ -29,7 +29,9 @@
  *
  */
 
-#include <string.h>
+#include <cerrno>
+#include <cstring>
+#include "gis_paths.h"
 #include "gis.h"
 #include "glocale.h"
 
@@ -73,13 +75,12 @@ int G__write_timestamp ( FILE *fd, struct TimeStamp *ts)
 
     if (G_format_timestamp (ts, buf) < 0)
 	return -1;
-    fprintf (fd, "%s\n", buf);
-    return 0;
+    return fprintf(fd, "%s\n", buf) < 0 ? -1 : 0;
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns: 1 on success
  * -1 error
@@ -89,13 +90,13 @@ int G__write_timestamp ( FILE *fd, struct TimeStamp *ts)
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Returns:
  *  1 on success
- * -1 error 
+ * -1 error
  *
  *  \param ts
  *  \param buf
@@ -108,6 +109,8 @@ int G_format_timestamp (
 {
     char temp1[128], temp2[128];
     *buf = 0;
+    if (ts->count < 0 || ts->count > 2)
+        return -1;
     if (ts->count > 0)
     {
 	if (datetime_format (&ts->dt[0],temp1) != 0)
@@ -128,9 +131,9 @@ int G_format_timestamp (
 
 
 /*!
- * \brief 
+ * \brief
  *
- * Returns: 1 on success 
+ * Returns: 1 on success
  * -1 error
  *
  *  \param ts
@@ -138,13 +141,13 @@ int G_format_timestamp (
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Returns:
  * 1 on success
- * -1 error 
+ * -1 error
  *
  *  \param ts
  *  \param buf
@@ -155,42 +158,34 @@ int G_scan_timestamp (
     struct TimeStamp *ts,
     char *buf)
 {
-    char temp[1024], *t;
-    char *slash;
-    DateTime dt1, dt2;
-
     G_init_timestamp(ts);
-    for (slash = buf; *slash; slash++)
-	if (*slash == '/')
-	    break;
-    if (*slash)
+    DateTime first, last;
+    if (char *slash = std::strchr(buf, '/'))
     {
-	t = temp;
-	while (buf != slash)
-	    *t++ = *buf++;
-	*t = 0;
-	buf++;
-	if (datetime_scan(&dt1,temp) != 0 || datetime_scan(&dt2,buf) != 0)
-		return -1;
-	G_set_timestamp_range (ts, &dt1, &dt2);
+        std::string start(buf, slash - buf);
+        if (datetime_scan(&first, start.data()) != 0 ||
+            datetime_scan(&last, slash + 1) != 0)
+            return -1;
+        G_set_timestamp_range(ts, &first, &last);
     }
     else
     {
-	if(datetime_scan (&dt2, buf) != 0 )
-	    return -1;
-	G_set_timestamp (ts, &dt2);
+        if (datetime_scan(&first, buf) != 0)
+            return -1;
+        G_set_timestamp(ts, &first);
     }
+
     return 1;
 }
-	
+
 
 /*!
- * \brief 
+ * \brief
  *
  * Use to copy the TimeStamp information into Datetimes, so
- * the members of struct TimeStamp shouldn't be accessed directly.  
- * count=0 means no datetimes were copied 
- * count=1 means 1 datetime was copied into dt1 
+ * the members of struct TimeStamp shouldn't be accessed directly.
+ * count=0 means no datetimes were copied
+ * count=1 means 1 datetime was copied into dt1
  * count=2 means 2 datetimes were copied
  *
  *  \param ts
@@ -200,7 +195,7 @@ int G_scan_timestamp (
  *  \return int
  */
 
- 
+
 /*!
  * \brief copy TimeStamp into Datetimes
  *
@@ -243,31 +238,37 @@ int G_get_timestamps (
  * -1 error - can't create timestamp file
  * -2 error - invalid datetime in ts
  */
-static int write_timestamp (
-    char *maptype,char *mapname,char *element,char *filename,
+static int write_timestamp(
+    const char *maptype, const char *mapname, const std::string &element,
     struct TimeStamp *ts)
 {
-    FILE *fd;
-    int stat;
-
-    fd = G_fopen_new (element, filename);
-    if (fd == NULL)
+    char buf[1024];
+    if (G_format_timestamp(ts, buf) < 0)
     {
-	G_warning (
-		_("Can't create timestamp file for %s map %s in mapset %s"),
-		maptype, mapname, G_mapset());
-	return -1;
+        G_warning(_("Invalid timestamp specified for %s map %s in mapset %s"),
+                  maptype, mapname, G_mapset());
+        return -2;
     }
 
-    stat = G__write_timestamp (fd, ts);
-    fclose (fd);
-    if (stat == 0)
-	return 1;
-    G_warning (
-	    _("Invalid timestamp specified for %s map %s in mapset %s"),
-	    maptype, mapname, G_mapset());
-    return -2;
+    FILE *fd = gis_create_mapset_file(element.c_str(), "timestamp");
+    if (!fd)
+    {
+        G_warning(_("Can't create timestamp file for %s map %s in mapset %s"),
+                  maptype, mapname, G_mapset());
+        return -1;
+    }
+
+    const int written = fprintf(fd, "%s\n", buf);
+    const int close_status = fclose(fd);
+    if (written < 0 || close_status != 0)
+    {
+        G_warning(_("Can't write timestamp file for %s map %s in mapset %s"),
+                  maptype, mapname, G_mapset());
+        return -1;
+    }
+    return 1;
 }
+
 
 /* read timestamp file
  * 0 no timestamp file
@@ -275,34 +276,44 @@ static int write_timestamp (
  * -1 error - can't open timestamp file
  * -2 error - invalid datetime values in timestamp file
  */
-static int read_timestamp (
-    char *maptype,char *mapname,char *mapset,
-    char *element,char *filename,
-    struct TimeStamp *ts)
+static int read_timestamp(
+    const char *maptype, const char *mapname, char *mapset,
+    std::string element, struct TimeStamp *ts)
 {
-    FILE *fd;
-    int stat;
+    char filename[] = "timestamp";
+    if (!mapset || !*mapset)
+        mapset = G_find_file2(element.data(), filename, nullptr);
+    if (!mapset || G_legal_filename(mapset) == -1)
+        return 0;
 
-    if (!G_find_file2 (element, filename, mapset))
-	return 0;
-    fd = G_fopen_old (element, filename, mapset);
-    if (fd == NULL)
+    const std::string path = gis_file_path(element.c_str(), filename, mapset);
+    FILE *fd = fopen(path.c_str(), "r");
+    if (!fd)
     {
-	G_warning (
-		_("Can't open timestamp file for %s map %s in mapset %s"),
-		maptype, mapname, mapset);
-	return -1;
+        if (errno == ENOENT || errno == ENOTDIR)
+            return 0;
+        G_warning(_("Can't open timestamp file for %s map %s in mapset %s"),
+                  maptype, mapname, mapset);
+        return -1;
     }
 
-    stat = G__read_timestamp (fd, ts);
-    fclose (fd);
-    if (stat == 0)
-	return 1;
-    G_warning (
-	    _("Invalid timestamp file for %s map %s in mapset %s"),
-	    maptype, mapname, mapset);
+    const int status = G__read_timestamp(fd, ts);
+    fclose(fd);
+    if (status == 0)
+        return 1;
+    G_warning(_("Invalid timestamp file for %s map %s in mapset %s"),
+              maptype, mapname, mapset);
     return -2;
 }
+
+static int remove_timestamp(const std::string &element)
+{
+    const std::string path = gis_file_path(element.c_str(), "timestamp", nullptr);
+    if (std::remove(path.c_str()) == 0)
+        return 1;
+    return errno == ENOENT || errno == ENOTDIR ? 0 : -1;
+}
+
 
 #define RAST_MISC "cell_misc"
 #define VECT_MISC "dig_misc"
@@ -310,7 +321,7 @@ static int read_timestamp (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns 1 on success.  0 or negative on error.
  *
@@ -320,7 +331,7 @@ static int read_timestamp (
  *  \return int
  */
 
- 
+
 /*!
  * \brief Read raster timestamp
  *
@@ -336,18 +347,16 @@ int G_read_raster_timestamp (
     char *name,char *mapset,
     struct TimeStamp *ts)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", RAST_MISC, name);
-    return read_timestamp ("raster", name, mapset, element, "timestamp", ts);
+    const std::string element = std::string(RAST_MISC) + "/" + name;
+    return read_timestamp("raster", name, mapset, element, ts);
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Only files in current
- * mapset can be removed Returns: 0 if no file 
+ * mapset can be removed Returns: 0 if no file
  * 1 if successful
  * -1 on fail
  *
@@ -355,9 +364,9 @@ int G_read_raster_timestamp (
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Only timestamp files in current mapset can be removed
  * Returns:
@@ -371,15 +380,13 @@ int G_read_raster_timestamp (
 
 int G_remove_raster_timestamp (char *name)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", RAST_MISC, name);
-    return G_remove(element, "timestamp");
+    const std::string element = std::string(RAST_MISC) + "/" + name;
+    return remove_timestamp(element);
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns 1 on success. 0 or negative on error.
  *
@@ -389,7 +396,7 @@ int G_remove_raster_timestamp (char *name)
  *  \return int
  */
 
- 
+
 /*!
  * \brief Read vector timestamp
  *
@@ -405,18 +412,16 @@ int G_read_vector_timestamp (
     char *name,char *mapset,
     struct TimeStamp *ts)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", VECT_MISC, name);
-    return read_timestamp ("vector", name, mapset, element, "timestamp", ts);
+    const std::string element = std::string(VECT_MISC) + "/" + name;
+    return read_timestamp("vector", name, mapset, element, ts);
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Only files in current
- * mapset can be removed Returns: 0 if no file 
+ * mapset can be removed Returns: 0 if no file
  * 1 if successful
  * -1 on fail
  *
@@ -424,9 +429,9 @@ int G_read_vector_timestamp (
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Only timestamp files in current mapset can be removed
  * Returns:
@@ -440,10 +445,8 @@ int G_read_vector_timestamp (
 
 int G_remove_vector_timestamp (char *name)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", VECT_MISC, name);
-    return G_remove(element, "timestamp");
+    const std::string element = std::string(VECT_MISC) + "/" + name;
+    return remove_timestamp(element);
 }
 
 
@@ -463,10 +466,8 @@ int G_read_grid3_timestamp (
     char *name,char *mapset,
     struct TimeStamp *ts)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", GRID3, name);
-    return read_timestamp ("grid3", name, mapset, element, "timestamp", ts);
+    const std::string element = std::string(GRID3) + "/" + name;
+    return read_timestamp("grid3", name, mapset, element, ts);
 }
 
 
@@ -485,15 +486,13 @@ int G_read_grid3_timestamp (
 
 int G_remove_grid3_timestamp (char *name)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", GRID3, name);
-    return G_remove(element, "timestamp");
+    const std::string element = std::string(GRID3) + "/" + name;
+    return remove_timestamp(element);
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns: 1 on success
  * -1 error - can't create timestamp file
@@ -504,12 +503,12 @@ int G_remove_grid3_timestamp (char *name)
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Returns:
- * 1 on success.  
+ * 1 on success.
  * -1 error - can't create timestamp file
  * -2 error - invalid datetime in ts
  *
@@ -522,15 +521,13 @@ int G_write_raster_timestamp (
     char *name,
     struct TimeStamp *ts)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", RAST_MISC, name);
-    return write_timestamp ("raster", name, element, "timestamp", ts);
+    const std::string element = std::string(RAST_MISC) + "/" + name;
+    return write_timestamp("raster", name, element, ts);
 }
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns: 1 on success
  * -1 error - can't create timestamp file
@@ -541,12 +538,12 @@ int G_write_raster_timestamp (
  *  \return int
  */
 
- 
+
 /*!
- * \brief 
+ * \brief
  *
  * Returns:
- * 1 on success.  
+ * 1 on success.
  * -1 error - can't create timestamp file
  * -2 error - invalid datetime in ts
  *
@@ -559,10 +556,8 @@ int G_write_vector_timestamp (
     char *name,
     struct TimeStamp *ts)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", VECT_MISC, name);
-    return write_timestamp ("vector", name, element, "timestamp", ts);
+    const std::string element = std::string(VECT_MISC) + "/" + name;
+    return write_timestamp("vector", name, element, ts);
 }
 
 
@@ -583,8 +578,6 @@ int G_write_grid3_timestamp (
     char *name,
     struct TimeStamp *ts)
 {
-    char element[128];
-
-    sprintf (element, "%s/%s", GRID3, name);
-    return write_timestamp ("grid3", name, element, "timestamp", ts);
+    const std::string element = std::string(GRID3) + "/" + name;
+    return write_timestamp("grid3", name, element, ts);
 }

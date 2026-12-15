@@ -1,4 +1,3 @@
-#include "gis.h"
 /*
  **********************************************************************
  *
@@ -9,7 +8,8 @@
  *
  **********************************************************************/
 
-#include <time.h>
+#include <ctime>
+#include "gis.h"
 
 
 /*!
@@ -20,26 +20,23 @@
  * the UNIX <i>date</i> command.
  *
  *  \param ~
- *  \return char * 
+ *  \return char *
  */
 
-char *
-G_date()
+char *G_date(void)
 {
-    long clock;
-    struct tm *local;
-    char *date;
-    char *d;
+    const time_t clock = time(nullptr);
+    struct tm *local = localtime(&clock);
+    char *date = local ? asctime(local) : nullptr;
+    if (!date)
+    {
+        static char empty[] = "";
+        return empty;
+    }
 
-    char *asctime();
-    struct tm *localtime();
+    for (char *end = date; *end; ++end)
+        if (*end == '\n')
+            *end = '\0';
 
-    time(&clock);
-
-    local = localtime(&clock);
-    date = asctime(local);
-    for (d = date; *d; d++)
-	if (*d == '\n')
-	    *d = 0;
     return date;
 }

@@ -49,9 +49,14 @@ add_library(grass-gis STATIC
     wind_scan.cpp
     window_map.cpp
     wr_cellhd.cpp
-    zone.cpp)
+    zone.cpp
+    ascii_chk.cpp
+    date.cpp
+    history.cpp
+    timestamp.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
+target_link_libraries(grass-gis PRIVATE grass-datetime)
 target_compile_definitions(grass-gis PRIVATE USE_NLS=0)
 target_folder(grass-gis "Libraries")

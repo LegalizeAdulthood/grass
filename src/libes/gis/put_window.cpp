@@ -37,29 +37,7 @@ int G_put_window (struct Cell_head *window )
 
 int G__put_window(struct Cell_head *window, char *dir, char *name)
 {
-    if (!name)
-        return -1;
-
-    char *mapset = G_mapset();
-    std::string filename(name);
-    if (const char *separator = gis_mapset_separator(name))
-    {
-        if (std::string(mapset) != separator + 1)
-        {
-            fprintf(stderr, "G__open(w): xmapset (%s) != G_mapset() (%s)\n",
-                    separator + 1, mapset);
-            return -1;
-        }
-        filename.resize(separator - name);
-    }
-    if (G_legal_filename(filename.data()) == -1)
-        return -1;
-
-    if (dir && *dir)
-        G__make_mapset_element(dir);
-
-    const std::string path = gis_file_path(dir, filename.c_str(), mapset);
-    FILE *fd = fopen(path.c_str(), "w");
+    FILE *fd = gis_create_mapset_file(dir, name);
     if (!fd)
         return -1;
 

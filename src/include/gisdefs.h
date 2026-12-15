@@ -83,8 +83,8 @@ int G_begin_zone_area_on_sphere(double, double);
 double G_darea0_on_sphere(double);
 double G_area_for_zone_on_sphere(double, double);
 
-/* ascii_chk.c */
-int G_ascii_check(char *);
+/* ascii_chk.cpp */
+int G_ascii_check(char *text);
 
 /* ask.cpp */
 typedef int G_element_lister(char *name, char *mapset, char *title);
@@ -369,7 +369,7 @@ int G_free_vector(double *);
 int G_free_matrix(double **);
 int G_free_fmatrix(float **);
 
-/* date.c */
+/* date.cpp */
 char *G_date(void);
 
 /* datum.c */
@@ -593,10 +593,10 @@ int G_set_histogram(CELL, long, struct Histogram *);
 int G_extend_histogram(CELL, long, struct Histogram *);
 int G_zero_histogram(struct Histogram *);
 
-/* history.c */
-int G_read_history(char *, char *, struct History *);
-int G_write_history(char *, struct History *);
-int G_short_history(char *, char *, struct History *);
+/* history.cpp */
+int G_read_history(char *name, char *mapset, struct History *history);
+int G_write_history(char *name, struct History *history);
+int G_short_history(char *name, char *type, struct History *history);
 
 /* home.cpp */
 char *G_home(void);
@@ -1042,21 +1042,24 @@ char *G_tempfile(void);
 char *G__tempfile(int);
 int G__temp_element(char *);
 
-/* timestamp.c */
-void G_init_timestamp(struct TimeStamp *);
-void G_set_timestamp(struct TimeStamp *, DateTime *);
-void G_set_timestamp_range(struct TimeStamp *, DateTime *, DateTime *);
-int G__read_timestamp(FILE *, struct TimeStamp *);
-int G__write_timestamp(FILE *, struct TimeStamp *);
-int G_get_timestamps(struct TimeStamp *, DateTime *, DateTime *, int *);
-int G_read_raster_timestamp(char *, char *, struct TimeStamp *);
-int G_read_vector_timestamp(char *, char *, struct TimeStamp *);
-int G_write_raster_timestamp(char *, struct TimeStamp *);
-int G_write_vector_timestamp(char *, struct TimeStamp *);
-int G_format_timestamp ( struct TimeStamp *, char *);
-int G_scan_timestamp ( struct TimeStamp *, char *);
-int G_remove_raster_timestamp (char *);
-int G_remove_vector_timestamp (char *);
+/* timestamp.cpp */
+void G_init_timestamp(struct TimeStamp *timestamp);
+void G_set_timestamp(struct TimeStamp *timestamp, DateTime *date);
+void G_set_timestamp_range(struct TimeStamp *timestamp, DateTime *start, DateTime *end);
+int G__read_timestamp(FILE *stream, struct TimeStamp *timestamp);
+int G__write_timestamp(FILE *stream, struct TimeStamp *timestamp);
+int G_get_timestamps(struct TimeStamp *timestamp, DateTime *start, DateTime *end, int *count);
+int G_read_raster_timestamp(char *name, char *mapset, struct TimeStamp *timestamp);
+int G_read_vector_timestamp(char *name, char *mapset, struct TimeStamp *timestamp);
+int G_read_grid3_timestamp(char *name, char *mapset, struct TimeStamp *timestamp);
+int G_write_raster_timestamp(char *name, struct TimeStamp *timestamp);
+int G_write_vector_timestamp(char *name, struct TimeStamp *timestamp);
+int G_write_grid3_timestamp(char *name, struct TimeStamp *timestamp);
+int G_format_timestamp(struct TimeStamp *timestamp, char *buffer);
+int G_scan_timestamp(struct TimeStamp *timestamp, char *buffer);
+int G_remove_raster_timestamp(char *name);
+int G_remove_vector_timestamp(char *name);
+int G_remove_grid3_timestamp(char *name);
 
 /* token.c */
 char **G_tokenize(char *, char *);
