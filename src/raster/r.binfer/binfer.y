@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "local_proto.h"
+int yylex(void);
     struct symtab table;
     struct symtab *cur_sym;
     struct symtab *cur_att;
@@ -71,9 +72,9 @@
 %token '%' 
 
 
-%type <y_sym> Name, Input_Cat
-%type <y_sym> Question_Attachment, Input_Cat_List, Input_Cat_Range, Reclass_Rule
-%type <y_sym> Probability, Probability_List, Conditional_Probability_Table
+%type <y_sym> Name Input_Cat
+%type <y_sym> Question_Attachment Input_Cat_List Input_Cat_Range Reclass_Rule
+%type <y_sym> Probability Probability_List Conditional_Probability_Table
 %%
 
 Program

@@ -16,8 +16,6 @@
 #include "local_proto.h"
 
 extern int verbose;
-struct symtab *index_to_att();
-struct symtab *index_to_val();
 
 int 
 set_context_flags (struct symtab *ptr)
@@ -176,4 +174,3 @@ get_value (struct symtab *ptr)
     ptr = save;
     return(value);
 }
-

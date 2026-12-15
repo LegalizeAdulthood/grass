@@ -1,17 +1,17 @@
 /* gram.c */
 int yyparse(void);
 /* main.c */
-int yyerror(char *);
-int parse_arglist(int, char **);
+int yyerror(const char *message);
+int parse_arglist(int argc, char **argv);
 /* misc.c */
-int nonfatal(char *);
-int fatal(char *);
-char *strip_quotes(char *);
+int nonfatal(const char *message);
+int fatal(const char *message);
+char *strip_quotes(char *text);
 /* symtab.c */
 int init(void);
-int yyfatal(char *);
-int add_name(char *);
-int add_prob_list(char *);
-int ExecuteReclass(char *);
+[[noreturn]] void yyfatal(const char *message);
+int add_name(char *name);
+int add_prob_list(char *list);
+int ExecuteReclass(char *file);
 /* yywrap.c */
-int yywrap(void);
+extern "C" int yywrap(void);

@@ -1,3 +1,5 @@
+#include "local_proto.h"
+
 int 
 yywrap (void)
 {

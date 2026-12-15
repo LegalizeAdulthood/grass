@@ -10,9 +10,7 @@
 */
 
 #include <stdlib.h>
-#include <unistd.h>
 #include "symtab.h"
-struct symtab *index_to_att();
 
 int do_reclass (struct symtab *ptr)
 {
@@ -42,7 +40,7 @@ int do_reclass (struct symtab *ptr)
         fprintf(reclassfp,"end\n");
         fclose(reclassfp);
         system(cmd);
-        unlink(reclassfile);
+        remove(reclassfile);
     }
     fprintf(stderr,"\n");
         

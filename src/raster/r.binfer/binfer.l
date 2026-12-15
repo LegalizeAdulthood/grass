@@ -10,8 +10,10 @@
 /**/
 
 
+%option nounistd never-interactive
+
 %{
-int s_lookup(int);
+int s_lookup(int token);
 #ifdef DEBUG
 #   include <assert.h>
 int main()
@@ -56,7 +58,7 @@ static int screen();
 letter           [a-zA-Z]
 digit            [0-9]
 letter_or_digit  [a-zA-Z0-9_.]
-white_space      [ \t]
+white_space      [ \t\r]
 blank            [ \t]
 new_line         [\n]
 other            .
@@ -125,7 +127,7 @@ return token(Constant);
 %%
 
 static struct rwtable {
-char   *rw_name;
+const char *rw_name;
 int    rw_yylex;
 } rwtable[] = {
 {"layer",         token(LAYER)},
@@ -151,4 +153,3 @@ low++;
 s_lookup(token(Identifier));
 return token(Identifier);
 }
-

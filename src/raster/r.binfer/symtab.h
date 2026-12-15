@@ -124,38 +124,38 @@ struct symtab yyparse_return;
 extern struct symtab yyparse_return;
 #endif
 
-struct symtab *s_create(register char *, int, int);
-void v_create(struct symtab *, int);
-struct symtab *s_find(char *);
-int dump_sym_tab(struct symtab *);
-char *strip_quotes(char *);
-char *strsave(char *);
+struct symtab *s_create(char *name, int type, int data_type);
+void v_create(struct symtab *symbol, int type);
+struct symtab *s_find(char *name);
+int dump_sym_tab(struct symtab *symbol);
+char *strip_quotes(char *text);
+char *strsave(const char *text);
 
 
 /* engine.c */
-int engine(struct symtab *, char *);
-int open_files(struct symtab *, char *);
-int get_maprows(struct symtab *, int);
-struct prob *get_product_list(struct symtab *, double *);
-int free_product_list(struct prob *);
-int store_final_prob(struct symtab *, struct prob *, double, int);
-int write_maprow(struct symtab *);
-int close_files(struct symtab *, char *);
-int write_support(struct symtab *, char *);
-int do_cats(struct symtab *, char *);
+int engine(struct symtab *symbol, char *result);
+int open_files(struct symtab *symbol, char *result);
+int get_maprows(struct symtab *symbol, int index);
+struct prob *get_product_list(struct symtab *symbol, double *sum);
+int free_product_list(struct prob *probabilities);
+int store_final_prob(struct symtab *symbol, struct prob *probabilities, double sum, int column);
+int write_maprow(struct symtab *symbol);
+int close_files(struct symtab *symbol, char *result);
+int write_support(struct symtab *symbol, char *result);
+int do_cats(struct symtab *symbol, char *result);
 /* flags.c */
-int set_context_flags(struct symtab *);
-int set_subjective_flags(struct symtab *);
-int set_layer_flags(struct symtab *);
-int set_flags(struct symtab *, int);
-int get_value(struct symtab *);
+int set_context_flags(struct symtab *symbol);
+int set_subjective_flags(struct symtab *symbol);
+int set_layer_flags(struct symtab *symbol);
+int set_flags(struct symtab *symbol, int index);
+int get_value(struct symtab *symbol);
 /* misc.c */
-struct symtab *index_to_att(struct symtab *, int, int);
-struct symtab *index_to_val(struct symtab *, int);
+struct symtab *index_to_att(struct symtab *symbol, int type, int offset);
+struct symtab *index_to_val(struct symtab *symbol, int index);
 /* reclass.c */
-int do_reclass(struct symtab *);
-int cleanup_reclass(struct symtab *);
+int do_reclass(struct symtab *symbol);
+int cleanup_reclass(struct symtab *symbol);
 /* table.c */
-int check_table(struct symtab *, int);
-int map_prob(struct symtab *);
-struct prob *string_to_list(char *);
+int check_table(struct symtab *symbol, int index);
+int map_prob(struct symtab *symbol);
+struct prob *string_to_list(char *text);

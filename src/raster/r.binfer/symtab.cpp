@@ -12,9 +12,12 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "config.h"
+#ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#endif
 #include "symtab.h"
 #include "y.tab.h"
 #include "local_proto.h"
@@ -38,7 +41,7 @@ int init (void)
     return 0;
 }
 
-struct symtab *s_create (register char *name, int s_type, int a_type)
+struct symtab *s_create (char *name, int s_type, int a_type)
 {
     struct symtab * new_entry = (struct symtab *)malloc(sizeof(struct symtab));
     struct symtab * ptr;
@@ -118,7 +121,7 @@ void v_create (struct symtab *entry, int type)
 
 int s_lookup (int yylex)
 {
-    extern char yytext[];
+    extern char *yytext;
 
     yylval.y_sym = strsave(yytext);
 
@@ -127,7 +130,7 @@ int s_lookup (int yylex)
 
 struct symtab *s_find (char *s)
 {
-    register struct symtab *ptr;
+    struct symtab *ptr;
 
     for ( ptr = (&table)->next; ptr != (struct symtab *) 0; ptr = ptr->next ) {
         if (!strcmp(ptr->name,s))
@@ -136,7 +139,7 @@ struct symtab *s_find (char *s)
     return((struct symtab *)0);
 }
 
-char *strsave (char *s)
+char *strsave (const char *s)
 {
     char *cp = (char *)malloc(strlen(s) + 1);
 
@@ -151,7 +154,7 @@ char *strsave (char *s)
 
 int dump_sym_tab (struct symtab *ptr)
 {
-    static char *type[] = { 
+    static const char *type[] = {
         SYMMAP     };
     struct symtab *temp;
     struct names *tempn;
@@ -210,11 +213,11 @@ int dump_sym_tab (struct symtab *ptr)
     return 0;
 }
 
-int 
-yyfatal (char *s)
+void
+yyfatal (const char *s)
 {
     yyerror(s);
-    exit(0);
+    exit(EXIT_FAILURE);
 }
 
 
@@ -250,16 +253,18 @@ add_prob_list (char *list)
     return(1);
 }
 
+#ifdef HAVE_UNISTD_H
 int ExecuteReclass (char *file)
 {
     int pid;
     int status;
 
     if ( (pid = fork()) == 0) {
-        execl("/bin/sh","sh",file);
+        execl("/bin/sh", "sh", file, static_cast<char *>(NULL));
         _exit(1);
     }
     wait(&status);
 
     return 0;
 }
+#endif

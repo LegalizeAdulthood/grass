@@ -10,9 +10,8 @@
 */
 
 #include <string.h>
+#include <stdlib.h>
 #include "symtab.h"
-struct symtab *index_to_att();
-struct symtab *index_to_val();
 
 
 struct symtab *
@@ -58,10 +57,9 @@ index_to_val (struct symtab *ptr, int init)
     return((struct symtab *)0);
 }
 
-extern char *G_program_name();
 
 int 
-nonfatal (char *s)
+nonfatal (const char *s)
 {
     fprintf(stderr,"%s: %s",G_program_name(), s);
 
@@ -69,10 +67,10 @@ nonfatal (char *s)
 }
 
 int 
-fatal (char *s)
+fatal (const char *s)
 {
     fprintf(stderr,"%s: %s",G_program_name(), s);
-    exit(0);
+    exit(EXIT_FAILURE);
 }
 
 char *

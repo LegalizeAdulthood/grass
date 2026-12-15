@@ -19,12 +19,10 @@ extern int verbose;
 extern int probabilitymaps;
 extern int combinedmap;
 extern int colortable;
-struct symtab *index_to_att();
-struct symtab *index_to_val();
 
 int engine (struct symtab *ptr, char *result)
 {
-    struct prob *list, *get_product_list();
+    struct prob *list;
     int row,col;
     int nrows,ncols;
     double sum;
@@ -60,6 +58,7 @@ int
 open_files (struct symtab *ptr, char *result)
 {
     struct symtab *local = ptr;
+    char any_mapset[] = "";
     while ( local != NULL ) {
         switch(local->s_type) {
         case HeadSymbol:
@@ -68,7 +67,7 @@ open_files (struct symtab *ptr, char *result)
             switch(local->element.att->a_type) {
             case LayerAttribute:
                 if ( (local->element.att->mapset = 
-			 G_find_cell(local->reclassname, "")) == NULL)
+			 G_find_cell(local->reclassname, any_mapset)) == NULL)
 		{
                     sprintf(errmsg,"Can't find cell file [%s]\n",local->reclassname);
                     fatal(errmsg);
@@ -306,6 +305,7 @@ int
 close_files (struct symtab *ptr, char *result)
 {
     struct symtab *local = ptr;
+    char any_mapset[] = "";
     while ( local != NULL ) {
         switch(local->s_type) {
         case HeadSymbol:

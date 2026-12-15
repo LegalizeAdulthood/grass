@@ -103,13 +103,11 @@ map_prob (struct symtab *ptr)
   struct symtab *inf_val;
   struct prob *tempp;
   struct prob *assign;
-  struct prob *string_to_list();
   char *lastassigned;
   char *lastattribute;
   double prob_check = 0.0;
   int first_att = 1;
   int done_checking = 0;
-  struct symtab *index_to_att();
 
   inferred_att = index_to_att(ptr,InferredAttribute,0);
   inf_val = inferred_att->next;

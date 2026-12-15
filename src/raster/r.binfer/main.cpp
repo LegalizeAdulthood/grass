@@ -10,12 +10,13 @@
 */
 
 #include <stdio.h>
+#include <stdlib.h>
 #define MAIN
 #include "symtab.h"
 #include "local_proto.h"
 
 /* extern int yylineno; */
-extern char yytext[];
+extern char *yytext;
 extern FILE *yyin;
 int verbose;
 int probabilitymaps;
@@ -36,8 +37,8 @@ int main (int argc, char **argv)
     G_gisinit(argv[0]);
 
 	module = G_define_module();
-	module->description =
-		"Bayesian expert system development program.";
+	static char module_description[] = "Bayesian expert system development program.";
+	module->description = module_description;
 
     parse_arglist(argc,argv);
     if(-1 == yyparse()) {
@@ -55,10 +56,10 @@ int main (int argc, char **argv)
 
 
 
-int yyerror (char *s)
+int yyerror (const char *s)
 {
     fprintf(stderr,"\n%s: line number ? at or near \"%s\"\n",s,yytext);
-    exit(0);
+    exit(EXIT_FAILURE);
 }
 
 
@@ -70,19 +71,25 @@ int parse_arglist (int argc, char **argv)
 
 	verbose_flag              = G_define_flag() ;
 	verbose_flag->key         = 'v' ;
-	verbose_flag->description = "Run verbosely with debugging output" ;
+	static char verbose_flag_description[] = "Run verbosely with debugging output";
+	verbose_flag->description = verbose_flag_description;
 
 	infile                    = G_define_option() ;
-	infile->key               = "input" ;
-	infile->description       = "file containing instructions" ;
+	static char infile_key[] = "input";
+	infile->key = infile_key;
+	static char infile_description[] = "file containing instructions";
+	infile->description = infile_description;
 	infile->type              = TYPE_STRING ;
 	infile->required          = YES ;
 
 	outfile                   = G_define_option() ;
-	outfile->key              = "output" ;
-	outfile->description      = "file to capture output information" ;
+	static char outfile_key[] = "output";
+	outfile->key = outfile_key;
+	static char outfile_description[] = "file to capture output information";
+	outfile->description = outfile_description;
 	outfile->type             = TYPE_STRING ;
-	outfile->answer           = "r.binfer.out" ;
+	static char outfile_answer[] = "r.binfer.out";
+	outfile->answer = outfile_answer;
 	outfile->required         = NO ;
 
 	if (G_parser(argc, argv))
