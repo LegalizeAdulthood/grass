@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "gis.h"
 #include "local_proto.h"
 
@@ -19,7 +20,8 @@ int main (int argc, char *argv[])
     painter->key = "painter";
     painter->type = TYPE_STRING;
     painter->description="name of PostScript painter to select";
-    painter->options=ls_painters();
+    const std::string options = ls_painters();
+    painter->options = options.empty() ? nullptr : options.c_str();
 
     list = G_define_flag();
     list->key = 'l';

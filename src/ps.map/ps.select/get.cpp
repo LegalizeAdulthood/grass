@@ -1,14 +1,14 @@
 #include "gis.h"
-#include <unistd.h>
+#include "local_proto.h"
 
 char *
 get_current_painter (void)
 {
     char *PAINTER;
-    char *ps_devices();
 
     PAINTER = G_getenv_optional("PSPAINTER");
-    if (PAINTER && access(ps_devices(PAINTER), 0) != 0)
+    std::error_code error;
+    if (PAINTER && !std::filesystem::is_regular_file(ps_devices(PAINTER), error))
     {
 	G_unsetenv("PSPAINTER");
 	PAINTER = NULL;

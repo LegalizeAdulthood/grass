@@ -1,12 +1,12 @@
 #include "gis.h"
-#include <unistd.h>
+#include "local_proto.h"
 
 int 
 select_painter (char *name, int quiet)
 {
-    char *ps_devices();
+    std::error_code error;
 
-    if (access (ps_devices(name), 0) != 0)
+    if (!std::filesystem::is_regular_file(ps_devices(name), error))
     {
 	G_unsetenv("PSPAINTER");
 	fprintf(stderr, "** POSTSCRIPT PAINTER %s not found **\n", name);
