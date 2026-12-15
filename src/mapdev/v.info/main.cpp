@@ -26,30 +26,35 @@ char *argv[])
   G_gisinit (argv[0]);
 
   module = G_define_module();
-  module->description =
-	"Outputs basic information about a user-specified vector map layer.";
+  static char module_description[] = "Outputs basic information about a user-specified vector map layer.";
+  module->description = module_description;
 
   input = G_define_option();
-  input->key = "input";
+  static char input_key[] = "input";
+  input->key = input_key;
   input->type = TYPE_STRING;
   input->required = YES;
-  input->description = "Name of existing vector file";
-  input->gisprompt = "old,dig,vector";
+  static char input_description[] = "Name of existing vector file";
+  input->description = input_description;
+  static char input_gisprompt[] = "old,dig,vector";
+  input->gisprompt = input_gisprompt;
 
   if (G_parser(argc,argv))
     exit(1);
 
   name = input->answer;
 
-  mapset = G_find_file ("dig", name, "");
+  char element[] = "dig";
+  char any_mapset[] = "";
+  mapset = G_find_file(element, name, any_mapset);
   if (mapset == NULL) {
     sprintf (err_msg, "Could not find vector file [%s]", name);
-    G_fatal_error (err_msg);
+    G_fatal_error("%s", err_msg);
     }
     
   if (0 > Vect_open_old (&map, name, mapset)) {
     sprintf (err_msg, "Could not open vector file [%s]\n", name);
-    G_fatal_error (err_msg);
+    G_fatal_error("%s", err_msg);
     }
 
   cats_ok = G_read_vector_cats (name, mapset, &cats) >= 0;

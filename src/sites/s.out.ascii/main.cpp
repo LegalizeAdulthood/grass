@@ -23,41 +23,50 @@ int main(int argc, char *argv[])
     {
 	struct Option *input, *fs;
     } parm;
-    int G_trim_decimal ();
 
     G_gisinit (argv[0]);
 
     module = G_define_module();
-    module->description =        
-                    "Converts a GRASS site list file into an ASCII listing of "
+    static char module_description[] = "Converts a GRASS site list file into an ASCII listing of "
                     "site locations and their descriptions.";
+    module->description = module_description;
                     
     parm.input = G_define_option();
-    parm.input->key = "sites";
+    static char input_key[] = "sites";
+    parm.input->key = input_key;
     parm.input->type = TYPE_STRING;
     parm.input->required = YES;
-    parm.input->description = "name of a sites file to be output";
-    parm.input->gisprompt = "old,site_lists,sites";
+    static char input_description[] = "name of a sites file to be output";
+    parm.input->description = input_description;
+    static char input_gisprompt[] = "old,site_lists,sites";
+    parm.input->gisprompt = input_gisprompt;
 
     parm.fs = G_define_option();
-    parm.fs->key = "fs";
-    parm.fs->key_desc = "character|space|tab";
+    static char fs_key[] = "fs";
+    parm.fs->key = fs_key;
+    static char fs_key_desc[] = "character|space|tab";
+    parm.fs->key_desc = fs_key_desc;
     parm.fs->type = TYPE_STRING;
     parm.fs->required = NO;
-    parm.fs->description = "Output field separator";
-    parm.fs->answer = "space";
+    static char fs_description[] = "Output field separator";
+    parm.fs->description = fs_description;
+    static char fs_answer[] = "space";
+    parm.fs->answer = fs_answer;
 
     flag.all = G_define_flag();
     flag.all->key = 'a';
-    flag.all->description = "Output all sites (do not limit to current region)";
+    static char all_description[] = "Output all sites (do not limit to current region)";
+    flag.all->description = all_description;
 
     flag.full = G_define_flag();
     flag.full->key = 'd';
-    flag.full->description = "Include site attributes in the output";
+    static char full_description[] = "Include site attributes in the output";
+    flag.full->description = full_description;
 
     flag.strip = G_define_flag();
     flag.strip->key = 'i';
-    flag.strip->description = "Include site attribute identifiers in the output";
+    static char strip_description[] = "Include site attribute identifiers in the output";
+    flag.strip->description = strip_description;
 
     if (G_parser(argc,argv))
 	exit(1);
@@ -69,22 +78,27 @@ int main(int argc, char *argv[])
 	full = 1;
 
     name = parm.input->answer;
-    mapset = G_find_file ("site_lists", name, "");
+    char element[] = "site_lists";
+    char any_mapset[] = "";
+    mapset = G_find_file(element, name, any_mapset);
     if (mapset == NULL)
     {
 	sprintf (msg, "sites file [%s] not found", name);
-	G_fatal_error (msg);
+	G_fatal_error("%s", msg);
     }
 
-    if (fs = parm.fs->answer)
+    char space_separator[] = " ";
+    char tab_separator[] = "\t";
+    fs = parm.fs->answer;
+    if (fs)
     {
 	if(strcmp (fs, "space") == 0)
-	    fs = " ";
+	    fs = space_separator;
 	else if(strcmp (fs, "tab") == 0)
-	    fs = "\t";
+	    fs = tab_separator;
     }
     else
-	fs = " ";
+	fs = space_separator;
 
     if (!all)
 	G_get_window (&window);
@@ -92,7 +106,7 @@ int main(int argc, char *argv[])
     if (fd == NULL)
     {
 	sprintf (msg, "can't open sites file [%s]", name);
-	G_fatal_error (msg);
+	G_fatal_error("%s", msg);
     }
 
     if (G_site_describe (fd, &n, &c, &s, &d)!=0)
