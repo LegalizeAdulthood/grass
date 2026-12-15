@@ -102,7 +102,7 @@ static int build(int nlevels,int mult,int *level,int *value,int *level_to_255)
    the rgb are from 0-255. 
 */
 int 
-printer_color_number (register int red, register int grn, register int blu)
+printer_color_number (int red, int grn, int blu)
 {
     return red_value[red] + grn_value[grn] + blu_value[blu];
 }

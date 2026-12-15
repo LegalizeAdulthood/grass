@@ -1,4 +1,5 @@
 #include <unistd.h>
+#include <stdlib.h>
 #include "gis.h"
 #include "local_proto.h"
 #include "Paintlib.h"
@@ -52,7 +53,7 @@ main (int argc, char *argv[])
     force = flagf->answer;
     if (input = ppmfile->answer)
     {
-	if(NULL == freopen (input, "r", stdin))
+	if(NULL == freopen (input, "rb", stdin))
 	{
 	    fprintf (stderr, "\n%s - ", pgm);
 	    perror (input);
@@ -143,7 +144,11 @@ fprintf (stdout,"input  cols %d, rows %d, max color level %d\n", icols, irows, m
 	begin_paint(nrows, ncols);
 	while (nrows-- > 0)
 	{
-	    readcolors (red, grn, blu, icols, max);
+	    if (readcolors(red, grn, blu, icols, max) < 0) {
+	        fprintf(stderr, "%s - incomplete PPM pixel data\n", pgm);
+	        die = 1;
+	        break;
+	    }
 	    paint(red, grn, blu, nrows, ncols);
 	}
     }

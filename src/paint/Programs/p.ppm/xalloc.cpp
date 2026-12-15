@@ -1,14 +1,14 @@
 #include <stdio.h>
+#include <stdlib.h>
 
 extern char *pgm;
 
 char *
 xalloc (int n)
 {
-    char *malloc();
     char *b;
 
-    if (b = malloc(n))
+    if ((b = static_cast<char *>(malloc(n))))
 	return b;
     
     fprintf (stderr, "%s - out of memory\n", pgm);
