@@ -1,7 +1,7 @@
 /* add_cov.cpp */
 double I_add_covariances(int n1, int n2, double m1a, double m1b, double m2a, double m2b, double cov1, double cov2);
-/* advance.c */
-int I_tape_advance(int, int);
+/* advance.cpp */
+int I_tape_advance(int fd, int records);
 /* alloc.cpp */
 void *I_malloc(int size);
 void *I_realloc(void *buffer, int size);
@@ -29,9 +29,9 @@ int I_ask_group_any(const char *prompt, char *group);
 /* ask_subgrp.cpp */
 int I_ask_subgroup_old(const char *prompt, char *group, char *subgroup);
 int I_ask_subgroup_new(const char *prompt, char *group, char *subgroup);
-/* band_io.c */
-int I_open_band_new(int);
-int I_close_band(int, struct Tape_Info *, int);
+/* band_io.cpp */
+int I_open_band_new(int band);
+int I_close_band(int fd, struct Tape_Info *tape_info, int band);
 /* c_assign.cpp */
 int I_cluster_assign(struct Cluster *C, int *interrupted);
 /* c_begin.cpp */
@@ -150,8 +150,12 @@ FILE *I_fopen_group_ref_new(char *group);
 FILE *I_fopen_group_ref_old(char *group);
 FILE *I_fopen_subgroup_ref_new(char *group, char *subgroup);
 FILE *I_fopen_subgroup_ref_old(char *group, char *subgroup);
-/* set_window.c */
-int I_set_window(int, int, int, int);
+/* set_window.cpp */
+extern int I_firstrow_;
+extern int I_lastrow_;
+extern int I_firstcol_;
+extern int I_lastcol_;
+int I_set_window(int first_row, int last_row, int first_column, int last_column);
 /* sig.cpp */
 int I_init_signatures(struct Signature *S, int nbands);
 int I_new_signature(struct Signature *S);
@@ -184,9 +188,9 @@ int I_ask_sigset_file_any(char *prompt, char *group, char *subgroup, char *name)
 int I_ask_sigset_file_old(char *prompt, char *group, char *subgroup, char *name);
 FILE *I_fopen_sigset_file_new(char *group, char *subgroup, char *name);
 FILE *I_fopen_sigset_file_old(char *group, char *subgroup, char *name);
-/* tape_info.c */
-int I_clear_tape_info(struct Tape_Info *);
-int I_edit_tape_info(struct Tape_Info *);
+/* tape_info.cpp */
+int I_clear_tape_info(struct Tape_Info *tape_info);
+int I_edit_tape_info(struct Tape_Info *tape_info);
 /* target.cpp */
 int I_get_target(char *group, char *location, char *mapset);
 int I_put_target(char *group, char *location, char *mapset);

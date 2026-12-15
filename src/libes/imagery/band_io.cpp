@@ -37,15 +37,12 @@ int I_close_band (int fd, struct Tape_Info *tape_info,int band)
     int i;
     char *name;
     char title[100];
-    extern int I_firstrow_;
-    extern int I_lastrow_;
-    extern int I_firstcol_;
-    extern int I_lastcol_;
 
     name = I_bandname (band);
     fprintf (stderr, "creating support files for %s ...",name);
     fflush (stderr);
-    G_close_cell(fd);
+    if (G_close_cell(fd) < 0)
+        return -1;
     if (tape_info->title[0])
 	sprintf (title, "%s (band %d)", tape_info->title, band+1);
     else
@@ -59,7 +56,8 @@ int I_close_band (int fd, struct Tape_Info *tape_info,int band)
     G_free_histogram (&histogram);
     G_free_colors (&colr);
 
-    G_short_history (name, "imagery", &hist);
+    char raster_type[] = "imagery";
+    G_short_history (name, raster_type, &hist);
     strcpy (hist.datsrc_1, tape_info->id[0]);
     strcpy (hist.datsrc_2, tape_info->id[1]);
 

@@ -2,15 +2,12 @@
 #include "imagery.h"
 int I_clear_tape_info(struct Tape_Info *t)
 {
-    struct Tape_Info template;
-    int i;
-
     t->title[0] = 0;
 
-    for (i = 0; i < sizeof (template.id)/sizeof (template.id[0]); i++)
+    for (size_t i = 0; i < sizeof (t->id)/sizeof (t->id[0]); i++)
 	t->id[i][0] = 0;
 
-    for (i = 0; i < sizeof (template.desc)/sizeof (template.desc[0]); i++)
+    for (size_t i = 0; i < sizeof (t->desc)/sizeof (t->desc[0]); i++)
 	t->desc[i][0] = 0;
 
     return 0;

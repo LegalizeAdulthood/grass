@@ -13,7 +13,7 @@ int I_lastcol_;
 
 int I_set_window (int firstrow,int lastrow,int firstcol,int lastcol)
 {
-    struct Cell_head window;
+    struct Cell_head window = {};
 
     I_firstrow_ = firstrow;
     I_lastrow_  = lastrow;
