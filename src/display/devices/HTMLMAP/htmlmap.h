@@ -16,7 +16,7 @@
 
 extern char *last_text;
 extern int   last_text_len;
-extern char *file_name;
+extern const char *file_name;
 extern int   html_type;
 extern FILE *output;
 
@@ -30,4 +30,3 @@ struct MapPoly {
 
 extern struct MapPoly *head;
 extern struct MapPoly **tail;
-

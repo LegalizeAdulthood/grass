@@ -7,6 +7,7 @@
 #include "htmlmap.h"
 #include "gis.h"
 #include "driverlib.h"
+#include <stdlib.h>
 
 /* sreen dimensions defined in Graph_Set.c */
 extern int screen_top;
@@ -33,15 +34,18 @@ static int pnpoly (int npol, int *xp, int *yp, int x, int y)
 
 
 
-int 
+int
 Graph_Close (void)
 {
+     if (!output)
+         return 0;
+
      struct MapPoly *poly, *test_poly;
 
      int i;
      int inside;
 
-    /* 
+    /*
      * exmaine the list of polygons, if a polygon wholly exists inside of
      * another polygon, then remove it.
      *
@@ -49,16 +53,16 @@ Graph_Close (void)
 
     for (poly = head; poly != NULL; poly = poly->next_poly) {
 
-        for (test_poly = head; test_poly != NULL; 
+        for (test_poly = head; test_poly != NULL;
 					test_poly = test_poly->next_poly) {
             if (poly == test_poly) {
                 continue;	/* don't check ourselves */
             }
-             
+
             inside = 1;
             for (i = 0; i < poly->num_pts && inside; i++) {
-                inside = pnpoly(test_poly->num_pts, 
-                                  test_poly->x_pts, test_poly->y_pts, 
+                inside = pnpoly(test_poly->num_pts,
+                                  test_poly->x_pts, test_poly->y_pts,
                                   poly->x_pts[i],   poly->y_pts[i]);
             }
             if (inside) {
@@ -73,7 +77,7 @@ Graph_Close (void)
     /*
      * write any beginning prologue appropriate for the map type
      */
-    
+
     switch (html_type) {
 
       case APACHE:
@@ -121,11 +125,11 @@ Graph_Close (void)
 			poly->url, poly->url);
                 for (i = 0; i < poly->num_pts; i++) {
                     if (i > 0) fprintf(output,", ");
-                    /* 
+                    /*
 		     * don't add newlines, which confuses the weak-minded
 		     * i.e., ms internet exploder :-(
  		     * was: if (i % 8 == 0 && i != 0) fprintf(output,"\n  ");
-		     */ 
+		     */
                     fprintf(output,"%d,%d", poly->x_pts[i], poly->y_pts[i]);
                 }
                 fprintf(output,", %d,%d", poly->x_pts[0], poly->y_pts[0]);
@@ -134,7 +138,7 @@ Graph_Close (void)
 
             }
 
-        } 
+        }
 
     }
 
@@ -157,10 +161,22 @@ Graph_Close (void)
     }
 
     /*
-     * close file 
+     * close file
      */
 
     fclose(output);
+    output = nullptr;
+
+    while (head)
+    {
+        MapPoly *next = head->next_poly;
+        G_free(head->url);
+        G_free(head->x_pts);
+        G_free(head->y_pts);
+        G_free(head);
+        head = next;
+    }
+    G_free(last_text);
 
 	return 0;
 }

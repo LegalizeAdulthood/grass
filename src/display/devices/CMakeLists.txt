@@ -1,4 +1,5 @@
 if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
     add_subdirectory(lib)
     add_subdirectory(CELL)
+    add_subdirectory(HTMLMAP)
 endif()

@@ -1,4 +1,6 @@
-/* 
+#include "driverlib.h"
+
+/*
  * HTMLMAP doesn't do panels
  */
 

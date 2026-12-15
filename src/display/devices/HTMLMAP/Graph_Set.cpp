@@ -7,7 +7,7 @@
  * coordinate system used by the applications programs has the (0,0) origin
  * in the upper left-hand corner.  Hence,
  *    screen_left < screen_right
- *    screen_top  < screen_bottom 
+ *    screen_top  < screen_bottom
  *
  */
 
@@ -21,7 +21,7 @@
 
 char *last_text;
 int   last_text_len;
-char *file_name;
+const char *file_name;
 int   html_type;
 FILE *output;
 
@@ -32,16 +32,17 @@ int BBOX_MINIMUM;
 int MAX_POINTS;
 int MINIMUM_DIST;
 
-int Graph_Set (int argc, char **argv) 
+int Graph_Set (int argc, char **argv)
 {
-    char *p;
+    const char *p;
 
-    G_gisinit("HTMLMAP driver") ;
+    char driverName[] = "HTMLMAP driver";
+    G_gisinit(driverName);
 
     NCOLORS = 256;
 
     /*
-     * set the minimum bounding box dimensions 
+     * set the minimum bounding box dimensions
      */
 
     if (NULL != (p = getenv ("GRASS_HTMLMINBBOX"))) {
@@ -59,7 +60,7 @@ int Graph_Set (int argc, char **argv)
 
     if (NULL != (p = getenv ("GRASS_HTMLMAXPOINTS"))) {
 	MAX_POINTS = atoi (p);
-        if (MAX_POINTS <= 0) {
+        if (MAX_POINTS < 3) {
             MAX_POINTS = DEF_MAXPTS;
         }
     } else {
@@ -128,8 +129,8 @@ int Graph_Set (int argc, char **argv)
     /*
      * initialize text memory and list pointers
      */
-    
-    last_text = (char *) malloc(INITIAL_TEXT+1);
+
+    last_text = static_cast<char *>(G_malloc(INITIAL_TEXT + 1));
     last_text[0] = '\0';
     last_text_len = INITIAL_TEXT;
 

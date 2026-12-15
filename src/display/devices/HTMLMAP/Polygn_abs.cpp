@@ -1,6 +1,7 @@
 #include <string.h>
 #include <stdlib.h>
-#include "math.h"
+#include <cmath>
+#include "gis.h"
 #include "htmlmap.h"
 #include "driverlib.h"
 
@@ -16,7 +17,7 @@ static void delete_point (int *x, int *y, int count)
 {
     int i;
 
-    for (i = 0; i < count; i++) {
+    for (i = 0; i + 1 < count; i++) {
         x[i] = x[i+1];
         y[i] = y[i+1];
     }
@@ -32,8 +33,8 @@ static double find_azimuth (double x1, double y1, double x2, double y2)
     yy = y1 - y2;
 
     if (x1 == x2) {
-	return (y2 > y1) ? 90.0 : 270.0; 
-    } else { 
+	return (y2 > y1) ? 90.0 : 270.0;
+    } else {
 	if (y2 < y1) {
 	    if (x2 > x1) {
 		return 360.0 + (RAD_DEG * atan(yy / xx));
@@ -53,19 +54,19 @@ static double find_azimuth (double x1, double y1, double x2, double y2)
 
 int Polygon_abs (int *x, int *y, int n)
 {
-    struct MapPoly *new;
+    struct MapPoly *polygon;
     int i;
     int delta_x, delta_y;
     int min_x, max_x, min_y, max_y;
- 
+
     double min_azimuth = 1.0;
     double azimuth1, azimuth2, diff1, diff2;
 
 
-    /* 
+    /*
      * remove points that have adjacent duplicates or have differences of
      * less the the minimum allowed.  remove end points that are same as
-     * the begin point (ending point = starting point is added 
+     * the begin point (ending point = starting point is added
      * during Graph_Clse)
      */
 
@@ -76,7 +77,7 @@ int Polygon_abs (int *x, int *y, int n)
         delta_y = y[i] - y[i+1];
 	if (delta_y < 0) delta_y = -delta_y;
 
-        if ((x[i] == x[i+1] && y[i] == y[i+1]) || 
+        if ((x[i] == x[i+1] && y[i] == y[i+1]) ||
 	    (delta_x <= MINIMUM_DIST && delta_y <= MINIMUM_DIST)  ) {
             delete_point(&x[i+1], &y[i+1], n-i-1);
             --n;
@@ -86,7 +87,7 @@ int Polygon_abs (int *x, int *y, int n)
     }
 
     /* perform same checks for last point & first point */
-    while (1) {
+    while (n >= 3) {
         delta_x = x[0] - x[n-1];
 	if (delta_x < 0) delta_x = -delta_x;
         delta_y = y[0] - y[n-1];
@@ -102,11 +103,14 @@ int Polygon_abs (int *x, int *y, int n)
 
 
 
-    /* 
-     * if a polygon has either x or y extents less than the bounding box 
+    /*
+     * if a polygon has either x or y extents less than the bounding box
      * minimum, ignore it
      *
      */
+
+    if (n < 3)
+        return 0;
 
     min_x = max_x = x[0];
     min_y = max_y = y[0];
@@ -123,22 +127,22 @@ int Polygon_abs (int *x, int *y, int n)
     }
 
 
-    /* 
+    /*
      * remove points in excess of MAX_POINTS vertices
      */
 
     while (n > MAX_POINTS) {
 
         for (i = 0; i < (n-2); i++) {
-            
-            /* 
+
+            /*
              * see if middle point can be removed, by checking if the
              * relative bearing to the middle is less than our current tolerance
              */
 
-            azimuth1 = find_azimuth((double) x[i],    (double) y[i], 
+            azimuth1 = find_azimuth((double) x[i],    (double) y[i],
 				    (double) x[i+1],  (double) y[i+1]);
-            azimuth2 = find_azimuth((double) x[i],    (double) y[i], 
+            azimuth2 = find_azimuth((double) x[i],    (double) y[i],
 				    (double) x[i+2],  (double) y[i+2]   );
 
             diff1 = fmod(fabs((azimuth2+360.0) - azimuth1), 360.0);
@@ -150,15 +154,15 @@ int Polygon_abs (int *x, int *y, int n)
                 --n;
                 ++i;
                 /* either stop deleting points because we're less than 100,
-                   or keep deleting points with the same difference as this 
-                   one (which might make a smaller polygon yet).  
+                   or keep deleting points with the same difference as this
+                   one (which might make a smaller polygon yet).
                 if (n <= 100) {
                     break;
                 }
                 */
             }
 
-        }        
+        }
 
         /* increase minimum azimuth difference for next round */
         min_azimuth += 1.0;
@@ -170,28 +174,27 @@ int Polygon_abs (int *x, int *y, int n)
 
     if (n >= 3) {
 
-	new = (struct MapPoly *) malloc(sizeof(struct MapPoly));
+	polygon = static_cast<MapPoly *>(G_malloc(sizeof(MapPoly)));
 
 	/* grab the last text string written as url */
-	new->url = (char *) malloc(strlen(last_text)+1);
-	strcpy(new->url, last_text);
+	polygon->url = G_store(last_text);
+        /* store a copy because subsequent text commands replace last_text */
 
-	/* hook up new MapPoly into list */
-	new->next_poly = NULL;
-	*tail = new;
-	tail  = &(new->next_poly);
+	/* hook up polygon MapPoly into list */
+	polygon->next_poly = NULL;
+	*tail = polygon;
+	tail  = &(polygon->next_poly);
 
-	new->num_pts = n;
-	new->x_pts = (int *) malloc(sizeof(int) * n);
-	new->y_pts = (int *) malloc(sizeof(int) * n);
+	polygon->num_pts = n;
+	polygon->x_pts = static_cast<int *>(G_malloc(sizeof(int) * n));
+	polygon->y_pts = static_cast<int *>(G_malloc(sizeof(int) * n));
 
 	for (i = 0; i < n; i++) {
-	    new->x_pts[i] = x[i];
-	    new->y_pts[i] = y[i];
+	    polygon->x_pts[i] = x[i];
+	    polygon->y_pts[i] = y[i];
 	}
 
     }
 
     return 0;
 }
-

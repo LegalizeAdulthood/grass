@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "htmlmap.h"
+#include "gis.h"
 #include "driverlib.h"
 
 int Text (char *text)
@@ -12,8 +13,7 @@ int Text (char *text)
     char *d, *s;
 
     if (len > last_text_len) {
-        free (last_text);
-        last_text = (char *) malloc(len+1);
+        last_text = static_cast<char *>(G_realloc(last_text, len + 1));
         last_text_len = len;
     }
 
