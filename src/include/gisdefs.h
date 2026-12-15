@@ -500,8 +500,8 @@ int G_set_geodesic_distance_lat2(double);
 double G_geodesic_distance_lon_to_lon(double, double);
 double G_geodesic_distance(double, double, double, double);
 
-/* get_cellhd.c */
-int G_get_cellhd(char *, char *, struct Cell_head *);
+/* get_cellhd.cpp */
+int G_get_cellhd(char *name, char *mapset, struct Cell_head *cellhd);
 
 /*get_datum.c */
 int G_get_datum_parameters(double *, double *, double *, double *, double *,
@@ -970,12 +970,12 @@ DCELL G_get_raster_value_d(void *raster, RASTER_MAP_TYPE data_type);
 /* rd_cellhd.cpp */
 char *G__read_Cell_head(FILE *stream, struct Cell_head *header, int is_cellhd);
 
-/* reclass.c */
-int G_is_reclass(char *, char *, char *, char *);
-int G_is_reclassed_to(char *, char *, int *, char ***);
-int G_get_reclass(char *, char *, struct Reclass *);
-int G_free_reclass(struct Reclass *);
-int G_put_reclass(char *, struct Reclass *);
+/* reclass.cpp */
+int G_is_reclass(char *name, char *mapset, char *parent, char *parent_mapset);
+int G_is_reclassed_to(char *name, char *mapset, int *count, char ***maps);
+int G_get_reclass(char *name, char *mapset, struct Reclass *reclass);
+int G_free_reclass(struct Reclass *reclass);
+int G_put_reclass(char *name, struct Reclass *reclass);
 
 /* remove.c */
 int G_remove(char *, char *);

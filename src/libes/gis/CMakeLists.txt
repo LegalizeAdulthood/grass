@@ -93,7 +93,9 @@ add_library(grass-gis STATIC
     color_wave.cpp
     color_write.cpp
     named_colr.cpp
-    flate.cpp)
+    flate.cpp
+    get_cellhd.cpp
+    reclass.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
