@@ -2,10 +2,12 @@
 #include <string.h>
 #include <stdlib.h>
 #include "gis.h"
+#include "shell_assignment.h"
 
 int main(int   argc, char *argv[])
 {
-    char file[1024], name[40], *mapset;
+    char file[1024], name[256];
+    char *mapset = nullptr;
     char *prompt;
     char *help[2];
     FILE *fd; 
@@ -60,7 +62,7 @@ int main(int   argc, char *argv[])
     if (argc < 2) /* no interactive version allowed */
     {
 	help[0]=argv[0];
-	help[1]="help";
+	help[1] = G_store("help");
 	argv = help;
 	argc = 2;
     }
@@ -89,11 +91,11 @@ int main(int   argc, char *argv[])
 
     if (mapset)
     {
-    	fprintf (fd, "name='%s'\n",name);
-    	fprintf (fd, "mapset='%s'\n",mapset);
-    	fprintf (fd, "fullname='%s'\n",G_fully_qualified_name(name,mapset));
+        write_shell_assignment(fd, "name", name, "\n");
+        write_shell_assignment(fd, "mapset", mapset, "\n");
+        write_shell_assignment(fd, "fullname", G_fully_qualified_name(name, mapset), "\n");
 	G_file_name (file, opt3->answer, name, mapset);
-    	fprintf (fd, "file='%s'\n",file);
+        write_shell_assignment(fd, "file", file, "\n");
 	G_make_mapset_element (opt3->answer);
     }
     else
@@ -103,6 +105,7 @@ int main(int   argc, char *argv[])
     	fprintf (fd, "file=\n");
     }
 
-    fclose (fd);
+    if (fclose(fd) != 0)
+        G_fatal_error("Cannot write response file <%s>", opt5->answer);
     exit(0);
 }

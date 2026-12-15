@@ -1,16 +1,17 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdarg.h>
+#include <limits>
+#include <vector>
 #include "gis.h"
 
 static int width, height;
-static char *in_buf;
-static char *mask_buf;
-static char *out_buf;
+static std::vector<unsigned char> in_buf;
+static std::vector<unsigned char> mask_buf;
+static std::vector<unsigned char> out_buf;
 
 static void
-erase(char *buf, const char *color)
+erase(unsigned char *buf, const char *color)
 {
 	unsigned char *p = buf;
 	int r, g, b;
@@ -66,14 +67,14 @@ read_header(FILE *fp, char *magic, int *maxval)
 
 	read_line(buf, sizeof(buf), fp);
 
-	if (sscanf(buf, "%d", maxval) != 1)
+	if (sscanf(buf, "%d", maxval) != 1 || *maxval < 1 || *maxval > 255)
 		G_fatal_error("Invalid PPM file.");
 }
 
 static void
-read_pnm(const char *filename, char *buf, int components)
+read_pnm(const char *filename, unsigned char *buf, int components)
 {
-	unsigned char magic;
+	char magic;
 	int maxval;
 	unsigned char *p;
 	int row, col, i;
@@ -138,7 +139,7 @@ read_pnm(const char *filename, char *buf, int components)
 		case '6':
 			if (fread(p, 3, width, fp) != width)
 				G_fatal_error("Invalid PPM file.");
-			p += 3 * width;
+			p += 3 * static_cast<size_t>(width);
 			break;
 		}
 	}
@@ -159,9 +160,9 @@ read_pnm(const char *filename, char *buf, int components)
 static void
 overlay(void)
 {
-	const unsigned char *p = in_buf;
-	const unsigned char *q = mask_buf;
-	unsigned char *r = out_buf;
+	const unsigned char *p = in_buf.data();
+	const unsigned char *q = mask_buf.data();
+	unsigned char *r = out_buf.data();
 	int row, col, i;
 
 	for (row = 0; row < height; row++)
@@ -180,10 +181,8 @@ overlay(void)
 }
 
 static void
-write_ppm(const char *filename, const char *buf)
+write_ppm(const char *filename, const unsigned char *buf)
 {
-	const unsigned char *p = buf;
-	int row, col;
 	FILE *fp;
 
 	fp = fopen(filename, "wb");
@@ -192,10 +191,10 @@ write_ppm(const char *filename, const char *buf)
 
 	fprintf(fp, "P6\n%d %d\n255\n", width, height);
 
-	if (fwrite(p, 3 * width, height, fp) != height)
+	if (fwrite(buf, 3 * static_cast<size_t>(width), height, fp) != static_cast<size_t>(height))
 		G_fatal_error("Error writing PPM file.");
-
-	fclose(fp);
+	if (fclose(fp) != 0)
+		G_fatal_error("Error closing PPM file.");
 }
 
 int 
@@ -255,12 +254,16 @@ main(int argc, char *argv[])
 	width  = atoi(opt.width->answer);
 	height = atoi(opt.height->answer);
 
-	in_buf = G_malloc(width * height * 3);
-	mask_buf = G_malloc(width * height);
-	out_buf = G_malloc(width * height * 3);
+	if (width <= 0 || height <= 0 ||
+	    static_cast<size_t>(width) > std::numeric_limits<size_t>::max() / 3 / height)
+		G_fatal_error("Invalid image dimensions: %d by %d", width, height);
+	const size_t pixels = static_cast<size_t>(width) * height;
+	in_buf.resize(3 * pixels);
+	mask_buf.resize(pixels);
+	out_buf.resize(3 * pixels);
 
 	if (opt.bg->answer)
-		erase(out_buf, opt.bg->answer);
+		erase(out_buf.data(), opt.bg->answer);
 
 	for (i = 0; opt.in->answers[i]; i++)
 	{
@@ -274,16 +277,15 @@ main(int argc, char *argv[])
 
 		if (maskfile && *maskfile)
 		{
-			read_pnm(infile, in_buf, 3);
-			read_pnm(maskfile, mask_buf, 1);
+			read_pnm(infile, in_buf.data(), 3);
+			read_pnm(maskfile, mask_buf.data(), 1);
 			overlay();
 		}
 		else
-			read_pnm(infile, out_buf, 3);
+			read_pnm(infile, out_buf.data(), 3);
 	}
 
-	write_ppm(opt.out->answer, out_buf);
+	write_ppm(opt.out->answer, out_buf.data());
 
 	return 0;
 }
-
