@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "global.h"
 
 int cell_stats (int fd[], int verbose, int with_percents, int with_counts,
@@ -9,7 +10,6 @@ int cell_stats (int fd[], int verbose, int with_percents, int with_counts,
     double unit_area;
     int planimetric = 0;
     int compute_areas;
-    double G_area_of_cell_at_row();
 
 /* allocate i/o buffers for each cell file */
     cell = (CELL **) G_calloc (nfiles, sizeof (CELL *));
@@ -54,10 +54,7 @@ int cell_stats (int fd[], int verbose, int with_percents, int with_counts,
 	{
 	    if (G_get_c_raster_row (fd[i], cell[i], row) < 0)
 		exit(1);
-           reset_null_vals(cell[i], ncols);
-        /* we can't compute hash on null values, so we change all
-	   nulls to max+1, set NULL_CELL to max+1, and later compare with 
-	   NULL_CELL  to chack for nulls */
+        /* Store the GIS CELL null sentinel with the other category values. */
         }
 
 	update_cell_stats (cell, ncols, unit_area);

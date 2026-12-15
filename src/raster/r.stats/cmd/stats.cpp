@@ -27,7 +27,7 @@ struct Node
 
 static struct Node **hashtable;
 static struct Node *node_list = NULL;
-static int node_count = 0, total_count = 0;
+static int node_count = 0;
 
 int initialize_cell_stats (int n)
 {
@@ -87,24 +87,13 @@ NewNode (double area)
     return node;
 }
 
-int 
-reset_null_vals (CELL *cell, int ncols)
-{
-    while (ncols-- > 0)
-    {
-       if(G_is_c_null_value(&cell[ncols]))
-	  cell[ncols] = NULL_CELL;
-    }
-
-    return 0;
-}
 
 int update_cell_stats (CELL **cell, int ncols, double area)
 {
-    register int i;
-    register int hash;
-    register struct Node *q,*p = NULL;
-    register int dir = 0;
+    int i;
+    unsigned int hash;
+    struct Node *q,*p = NULL;
+    int dir = 0;
 
     while (ncols-- > 0)
     {
@@ -113,8 +102,6 @@ int update_cell_stats (CELL **cell, int ncols, double area)
 	hash = values[0] = cell[0][ncols];
 	for (i = 1; i < nfiles; i++)
 	    hash = hash * HASHMOD + (values[i] = cell[i][ncols]);
-	if (hash < 0)
-	    hash = -hash;
 	hash %= HASHSIZE;
 	    /* look it up and update/insert */
 
@@ -145,7 +132,6 @@ int update_cell_stats (CELL **cell, int ncols, double area)
 		{
 		    q->count++;
 		    q->area += area;
-		    total_count++;
 		    break;
 		}
 		else if (p == NULL)
@@ -168,14 +154,19 @@ int update_cell_stats (CELL **cell, int ncols, double area)
 int 
 node_compare (const void *pp, const void *qq)
 {
-    struct Node * const *p = pp, * const *q = qq;
-    register int i, x;
-    register const CELL *a, *b;
-    a = (*p)->values;
-    b = (*q)->values;
-    for (i = nfiles; --i >= 0; )
-	if (x = (*a++ - *b++), x)
-	    return x;
+    const Node *left = *static_cast<Node *const *>(pp);
+    const Node *right = *static_cast<Node *const *>(qq);
+    for (int index = 0; index < nfiles; ++index) {
+        const CELL a = left->values[index];
+        const CELL b = right->values[index];
+        if (a == b)
+            continue;
+        if (a == NULL_CELL)
+            return 1;
+        if (b == NULL_CELL)
+            return -1;
+        return a < b ? -1 : 1;
+    }
     return 0;
 }
 
@@ -203,17 +194,32 @@ print_node_count (void)
     return 0;
 }
 
+static bool report_node(const Node *node)
+{
+    if (!no_nulls && !no_nulls_all)
+        return true;
+
+    int nulls_found = 0;
+    for (int index = 0; index < nfiles; ++index)
+        if (node->values[index] == NULL_CELL)
+            ++nulls_found;
+    return nulls_found != nfiles && !(no_nulls && nulls_found);
+}
+
 int 
 print_cell_stats (char *fmt, int with_percents, int with_counts, int with_areas, int with_labels, char *fs)
 {
-    int i,n, nulls_found;
+    int i,n;
     struct Node *node;
     CELL tmp_cell, null_cell;
     DCELL dLow, dHigh;
     char str1[50], str2[50];
 
-    if(no_nulls)
-	total_count -= sorted_list[node_count-1]->count;
+    double total_count = 0;
+    if (with_percents)
+        for (int index = 0; index < node_count; ++index)
+            if (report_node(sorted_list[index]))
+                total_count += sorted_list[index]->count;
 
     G_set_c_null_value(&null_cell, 1);
     if (node_count <= 0)
@@ -237,22 +243,12 @@ print_cell_stats (char *fmt, int with_percents, int with_counts, int with_areas,
 	{
 	    node = sorted_list[n];
 
-	    if (no_nulls || no_nulls_all)
-	    {
-		nulls_found = 0;
-		for (i = 0; i < nfiles; i++)
-		/*
-		    if (node->values[i] || (!raw && is_fp[i]))
-			break;
-                */
-		if(node->values[i] == NULL_CELL)
-		    nulls_found++;
-                
-		if (nulls_found == nfiles)
-		    continue;
-
-		if(no_nulls && nulls_found) continue;
-	    }
+	    /*
+		if (node->values[i] || (!raw && is_fp[i]))
+		    break;
+	    */
+	    if (!report_node(node))
+	        continue;
 
 	    for (i = 0; i < nfiles; i++)
 	    {

@@ -3,16 +3,21 @@
 #define GLOBAL
 #include <stdlib.h>
 #include <string.h>
+#include "config.h"
+#if defined(HAVE_UNISTD_H)
 #include <unistd.h>
+#elif defined(HAVE_IO_H)
+#include <io.h>
+#endif
 #include "global.h"
 
 int main (int argc, char *argv[])
 {
-    char *to_screen = " output to screen ";
     int *fd;
     int i;
     char *name;
     char *mapset;
+    char empty_title[] = "";
 /* flags */
     int verbose;
     int raw_data;
@@ -28,7 +33,7 @@ int main (int argc, char *argv[])
     struct Range range;
     struct FPRange fp_range;
     struct Quant q;
-    CELL min, max, null_set=0;
+    CELL min, max;
     DCELL dmin, dmax;
 	struct GModule *module;
     struct
@@ -86,7 +91,7 @@ int main (int argc, char *argv[])
     option.fs->type       = TYPE_STRING;
     option.fs->required   = NO;
     option.fs->multiple   = NO;
-    option.fs->answer     = "space";
+    option.fs->answer     = G_store("space");
     option.fs->description= "output field separator";
 
     option.nv = G_define_option() ;
@@ -94,7 +99,7 @@ int main (int argc, char *argv[])
     option.nv->type       = TYPE_STRING;
     option.nv->required   = NO;
     option.nv->multiple   = NO;
-    option.nv->answer     = "*";
+    option.nv->answer     = G_store("*");
     option.nv->description= "string representing no data cell value";
 
     option.output = G_define_option();
@@ -109,11 +114,9 @@ int main (int argc, char *argv[])
     option.nsteps->type   = TYPE_INTEGER;
     option.nsteps->required   = NO;
     option.nsteps->multiple   = NO;
-    option.nsteps->answer     = "255";
+    option.nsteps->answer     = G_store("255");
     option.nsteps->description= "number of fp subranges to collect stats from";
-    /*
-    option.output->answer     = to_screen;
-    */
+    /* Default to stdout when no output file is supplied. */
 
 /* Define the different flags */
 
@@ -173,7 +176,7 @@ int main (int argc, char *argv[])
 	exit (-1);
 
     name = option.output->answer;
-    if (name != NULL && strcmp(name, to_screen) != 0)
+    if (name != NULL && strcmp(name, " output to screen ") != 0)
     {
 	if(NULL == freopen (name, "w", stdout))
 	{
@@ -216,8 +219,15 @@ int main (int argc, char *argv[])
 	raw_data = 1;
 
 /* turn off verbose if stdout not a tty */
-    if (raw_data && verbose)
-	verbose = !isatty(1);
+    if (raw_data && verbose) {
+#if defined(HAVE_UNISTD_H)
+        verbose = isatty(fileno(stdout)) != 0;
+#elif defined(HAVE_IO_H)
+        verbose = _isatty(_fileno(stdout)) != 0;
+#else
+        verbose = 0;
+#endif
+    }
 
 /* get field separator */
     strcpy(fs, " ");
@@ -230,15 +240,16 @@ int main (int argc, char *argv[])
     }
 
 /* open all cell files */
+    G_set_c_null_value(&NULL_CELL, 1);
     for (i = 0; name = option.cell->answers[i]; i++)
     {
 	char msg[100];
 
-	mapset = G_find_cell (name, "");
+	mapset = G_find_cell (name, nullptr);
 	if (!mapset)
 	{
-	    sprintf (msg,"%s: [%s] not found", G_program_name(), name);
-	    G_fatal_error (msg);
+	    snprintf (msg, sizeof(msg),"%s: [%s] not found", G_program_name(), name);
+	    G_fatal_error ("%s", msg);
 	}
 	fd = (int *) G_realloc (fd, (nfiles+1) * sizeof(int));
         is_fp = (int *) G_realloc (is_fp, (nfiles+1) * sizeof(int));
@@ -255,8 +266,8 @@ int main (int argc, char *argv[])
 	    is_fp[nfiles] = 0;
 	    if(cat_ranges || nsteps != 255)
 	    {
-	         sprintf(msg, "%s: -i means read %s as integer! -C flag and/or nsteps option will be ignored", G_program_name(),name);
-	         G_warning(msg);
+	         snprintf(msg, sizeof(msg), "%s: -i means read %s as integer! -C flag and/or nsteps option will be ignored", G_program_name(),name);
+	         G_warning("%s", msg);
             }
         }
 	if (with_labels || (cat_ranges && is_fp[nfiles])) 
@@ -264,7 +275,7 @@ int main (int argc, char *argv[])
 	    labels = (struct Categories *)
 		   G_realloc (labels, (nfiles+1) * sizeof(struct Categories));
 	    if (G_read_cats (name, mapset, &labels[i]) < 0)
-		G_init_cats((CELL) 0, "", &labels[i]);
+		G_init_cats(0, empty_title, &labels[i]);
 	}
 	if(is_fp[nfiles])
 	/* floating point map */
@@ -274,22 +285,22 @@ int main (int argc, char *argv[])
 	   {
 	      if(! G_quant_nof_rules (&labels[i].q))
 	      {
-	         sprintf(msg, "%s: cats for %s are either missing or have no explicit labels. Using nsteps=%d", G_program_name(),name, nsteps);
-	         G_warning(msg);
+	         snprintf(msg, sizeof(msg), "%s: cats for %s are either missing or have no explicit labels. Using nsteps=%d", G_program_name(),name, nsteps);
+	         G_warning("%s", msg);
 		 cat_ranges = 0;
               }
 	      else if (nsteps != 255)
 	      {
-	         sprintf(msg, "%s: -C flag was given, using cats fp ranges of %s, ignoring nsteps option", G_program_name(),name);
-	         G_warning(msg);
+	         snprintf(msg, sizeof(msg), "%s: -C flag was given, using cats fp ranges of %s, ignoring nsteps option", G_program_name(),name);
+	         G_warning("%s", msg);
               }
            }
 	   if(!cat_ranges) /* DO NOT use else here, cat_ranges can change */
 	   {
 	      if(G_read_fp_range (name, mapset, &fp_range) < 0)
 	      {
-	         sprintf (msg,"%s: can't read fp range for [%s]",G_program_name(),name);
-	         G_fatal_error (msg);
+	         snprintf (msg, sizeof(msg),"%s: can't read fp range for [%s]",G_program_name(),name);
+	         G_fatal_error ("%s", msg);
               }
 	      G_get_fp_range_min_max (&fp_range, &DMIN[nfiles], &DMAX[nfiles]);
  	      G_quant_add_rule (&q, DMIN[nfiles], DMAX[nfiles], 1, nsteps);
@@ -309,17 +320,12 @@ int main (int argc, char *argv[])
 	{
 	   if(G_read_range (name, mapset, &range) < 0)
 	   {
-	      sprintf (msg,"%s: can't read range for [%s]",G_program_name(),name);
-	      G_fatal_error (msg);
+	      snprintf (msg, sizeof(msg),"%s: can't read range for [%s]",G_program_name(),name);
+	      G_fatal_error ("%s", msg);
            }
 	   G_get_range_min_max (&range, &min, &max);
         }
-	if(!null_set)
-	{
-	   null_set = 1;
-	   NULL_CELL = max + 1;
-        }
-	else if(NULL_CELL < max+1) NULL_CELL = max + 1;
+
 	nfiles++;
     }
 

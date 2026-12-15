@@ -16,22 +16,22 @@ GLOBAL int *is_fp INIT(NULL);
 GLOBAL DCELL *DMAX INIT(NULL), *DMIN INIT(NULL);
 
 GLOBAL CELL NULL_CELL;
-GLOBAL int (*get_row)();
-
 GLOBAL char fs[2];
-GLOBAL struct Categories *labels INIT(NULL) ;
+GLOBAL struct Categories *labels INIT(NULL);
 
 /* cell_stats.c */
-int cell_stats(int [], int, int, int, int, int, char *);
+int cell_stats(int descriptors[], int verbose, int percentages, int counts,
+               int areas, int with_labels, char *format);
 /* raw_stats.c */
-int raw_stats(int [], int, int, int, int);
+int raw_stats(int descriptors[], int verbose, int coordinates, int indices,
+              int with_labels);
 /* stats.c */
-int initialize_cell_stats(int);
+int initialize_cell_stats(int count);
 int allocate_values(void);
-struct Node *NewNode(double);
-int reset_null_vals(CELL *, int);
-int update_cell_stats(CELL **, int, double);
-int node_compare(const void *, const void *);
+struct Node *NewNode(double area);
+int update_cell_stats(CELL **cells, int columns, double area);
+int node_compare(const void *left, const void *right);
 int sort_cell_stats(void);
 int print_node_count(void);
-int print_cell_stats(char *, int, int, int, int, char *);
+int print_cell_stats(char *format, int percentages, int counts, int areas,
+                     int with_labels, char *null_text);

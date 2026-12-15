@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "gis.h"
 #include "global.h"
 
@@ -7,9 +8,8 @@ raw_stats (int fd[], int verbose, int with_coordinates, int with_xy, int with_la
     CELL null_cell;
     void **rast, **rastp;
     char str1[50];
-    register int i;
+    int i;
     int row, col, nulls_found;
-    double G_row_to_northing(), G_col_to_easting();
     struct Cell_head window;
     char nbuf[100], ebuf[100];
     RASTER_MAP_TYPE *map_type;
