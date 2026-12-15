@@ -138,10 +138,10 @@ static int set_flag(int flag);
 static int contains(const char *text, int character);
 static int set_option(const char *argument);
 static int check_opts(void);
-static int check_an_opt(char *key, int type, char *options, char *answer);
-static int check_int(char *answer, char *options);
-static int check_double(char *answer, char *options);
-static int check_string(char *answer, char *options);
+static int check_an_opt(const char *key, int type, const char *options, const char *answer);
+static int check_int(const char *answer, const char *options);
+static int check_double(const char *answer, const char *options);
+static int check_string(const char *answer, const char *options);
 static int check_required(void);
 static int split_opts(void);
 static int check_multiple_opts(void);
@@ -1135,7 +1135,7 @@ static int check_opts (void)
 	return(error) ;
 }
 
-static int check_an_opt (char *key, int type, char *options, char *answer)
+static int check_an_opt (const char *key, int type, const char *options, const char *answer)
 {
 	int error ;
 
@@ -1179,7 +1179,7 @@ static int check_an_opt (char *key, int type, char *options, char *answer)
 	return(error) ;
 }
 
-static int check_int (char *ans, char *opts)
+static int check_int (const char *ans, const char *opts)
 {
 	int d, lo, hi;
 
@@ -1247,7 +1247,7 @@ char *opts ;
 }
 */
 
-static int check_double (char *ans, char *opts)
+static int check_double (const char *ans, const char *opts)
 {
 	double d, lo, hi;
 
@@ -1289,7 +1289,7 @@ static int check_double (char *ans, char *opts)
 	}
 }
 
-static int check_string (char *ans, char *opts)
+static int check_string (const char *ans, const char *opts)
 {
 	if (*opts == '\0')
 		return(0) ;
@@ -1406,7 +1406,7 @@ static int split_opts (void)
 static int check_multiple_opts (void)
 {
 	struct Option *opt ;
-	char *ptr ;
+	const char *ptr ;
 	int n_commas ;
 	int n ;
 	int error ;
@@ -1754,4 +1754,3 @@ char *G_recreate_command (void)
 
 	return buffer.buff;
 }
-

@@ -3,7 +3,7 @@
 #include "dbmi.h"
 #include "gis.h"
 
-void parse_command_line();
+static void parse_command_line(int argc, char *argv[]);
 
 struct {
 	int f;
@@ -27,11 +27,11 @@ main (int argc, char *argv[])
       if (parms.f) fprintf (stdout,":%s", p->comment);
       fprintf (stdout,"\n");
     }
-    exit(OK);
+    db_free_dbmscap(list);
+    return OK;
 }
 
-void parse_command_line (argc, argv)
-    char *argv[];
+static void parse_command_line(int argc, char *argv[])
 {
     struct Flag *full;
     struct GModule *module;

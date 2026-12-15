@@ -5,6 +5,11 @@
 #include "dbmi.h"
 #include "codes.h"
 
+static const char *print_value(const char *value)
+{
+    return value ? value : "(null)";
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -104,13 +109,12 @@ main (int argc, char *argv[])
     /* get and print connection */
     db_get_connection( &conn );    
     
-    fprintf(stdout, "driver:%s\n", conn.driverName);
-    fprintf(stdout, "database:%s\n", conn.databaseName);    
-    fprintf(stdout, "location:%s\n", conn.location);
-    fprintf(stdout, "user:%s\n", conn.user);
-    fprintf(stdout, "password:%s\n", conn.password);    
-    fprintf(stdout, "key:%s\n", conn.keycol);    
+    fprintf(stdout, "driver:%s\n", print_value(conn.driverName));
+    fprintf(stdout, "database:%s\n", print_value(conn.databaseName));
+    fprintf(stdout, "location:%s\n", print_value(conn.location));
+    fprintf(stdout, "user:%s\n", print_value(conn.user));
+    fprintf(stdout, "password:%s\n", print_value(conn.password));
+    fprintf(stdout, "key:%s\n", print_value(conn.keycol));
 
-    exit(OK);
+    return OK;
 }
-
