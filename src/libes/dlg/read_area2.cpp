@@ -36,4 +36,3 @@ int dlg_read_area (
 }
 
 /*************** END OF FUNCTION "DLG_READ_AREA" ****************/
-

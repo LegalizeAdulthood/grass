@@ -32,4 +32,3 @@ int dlg_write_area (
 }
 
 /************* END OF FUNCTION "DLG_WRITE_AREA"	*****************/
-

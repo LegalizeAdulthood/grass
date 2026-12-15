@@ -37,4 +37,3 @@ int _dlg_write_node (
 }
 
 /************** END OF FUNCTION "_DLG_WRITE_NODE" ***************/
-

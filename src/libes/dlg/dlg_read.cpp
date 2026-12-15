@@ -19,7 +19,7 @@
 #include "gis.h"
 #include "dlg.h"
 
-static char * check_alloc(int,int *,char *,int);
+static char *check_alloc(int number, int *allocated, char *data, int element_size);
 
 #define ALLOC_AMT	512
 
@@ -67,7 +67,8 @@ int dlg_read(
 		switch(type)
 		{
 		case 'N':
-			GET(&num, sizeof(num));
+			if (GET(&num, sizeof(num)) != 1 || num < 0)
+			    return -1;
 #ifdef FOO
 /*DEBUG*/ fprintf (stderr, "Reading Node  num=%d\n", num);
 #endif
@@ -86,7 +87,8 @@ int dlg_read(
 #ifdef FOO
 /*DEBUG*/ fprintf (stderr, "Reading Area  num=%d\n", num);
 #endif
-			GET(&num, sizeof(num));
+			if (GET(&num, sizeof(num)) != 1 || num < 0)
+			    return -1;
 			dlg->area_off = (long *)check_alloc(
 				num,
 				&dlg->area_alloc,
@@ -102,7 +104,8 @@ int dlg_read(
 #ifdef FOO
 /*DEBUG*/ fprintf (stderr, "Reading Line  num=%d\n", num);
 #endif
-			GET(&num, sizeof(num));
+			if (GET(&num, sizeof(num)) != 1 || num < 0)
+			    return -1;
 			dlg->line_off = (long *)check_alloc(
 				num,
 				&dlg->line_alloc,
@@ -137,7 +140,7 @@ static char *check_alloc( int num, int *n_alloc, char *arr, int size)
 /* calloc()  initiliazes the space,  this is very important when the 
 *  area and line numbers aren't sequential.
 */
-	ptr = calloc (*n_alloc, size) ;
+	ptr = static_cast<char *>(calloc(*n_alloc, size));
 	if (ptr == NULL)
 	{
 		fprintf(stderr,"DLG check_alloc: ran out of memory [requested (%d %d)]\n", *n_alloc, size) ;
@@ -145,9 +148,9 @@ static char *check_alloc( int num, int *n_alloc, char *arr, int size)
 	}
 
 	{
-		register char *a ;
-		register char *b ;
-		register int n ;
+		char *a ;
+		char *b ;
+		int n ;
 		n = orig_alloc * size ;
 		a = ptr ;
 		b = arr ;

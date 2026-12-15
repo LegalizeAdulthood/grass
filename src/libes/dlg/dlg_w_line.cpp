@@ -44,4 +44,3 @@ int _dlg_write_line(
 }
 
 /************* END OF FUNCTION "_DLG_WRITE_LINE" ****************/
-

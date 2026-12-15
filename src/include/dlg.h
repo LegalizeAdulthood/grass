@@ -124,22 +124,31 @@ struct dlg
 /* Need a definition for FILE	*/
 #include <stdio.h>
 
-int dlg_init ( FILE *, struct dlg *);
-int dlg_read( FILE *, struct dlg *);
-int _dlg_read_node( struct dlg_node *, FILE *);
-int _dlg_read_area( struct dlg_area *, FILE *);
-int _dlg_read_line( struct dlg_line *, FILE *);
-int _dlg_write_area( struct dlg_area *, FILE *);
-int dlg_write_header ( FILE *, struct dlg *);
-int _dlg_write_line( struct dlg_line *, FILE *);
-int _dlg_write_node ( struct dlg_node *, FILE *);
-int dlg_read_whole_area(FILE *,struct dlg *,int,double **,double **,int *,int *);
-int dlg_read_area ( FILE *, struct dlg *, int);
-int dlg_read_line ( FILE *, struct dlg *, int);
-int dlg_read_node ( FILE *, struct dlg *, int);
-int dlg_read_int( FILE *, int,int **);
-int dlg_write_int ( FILE *, int, int *);
-int dlg_write_double( FILE *, int, double *);
-int dlg_write_area ( FILE *, struct dlg *,int);
-int dlg_write_line ( FILE *, struct dlg *,int);
-int dlg_write_node ( FILE *, struct dlg *,int);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int dlg_init(FILE *fd, struct dlg *dlg);
+int dlg_read(FILE *fd, struct dlg *dlg);
+int _dlg_read_node(struct dlg_node *node, FILE *fd);
+int _dlg_read_area(struct dlg_area *area, FILE *fd);
+int _dlg_read_line(struct dlg_line *line, FILE *fd);
+int _dlg_write_area(struct dlg_area *area, FILE *fd);
+int dlg_write_header(FILE *fd, struct dlg *dlg);
+int _dlg_write_line(struct dlg_line *line, FILE *fd);
+int _dlg_write_node(struct dlg_node *node, FILE *fd);
+int dlg_read_whole_area(FILE *fd, struct dlg *dlg, int area, double **xarray,
+                        double **yarray, int *n_points, int *n_alloc);
+int dlg_read_area(FILE *fd, struct dlg *dlg, int area);
+int dlg_read_line(FILE *fd, struct dlg *dlg, int line);
+int dlg_read_node(FILE *fd, struct dlg *dlg, int node);
+int dlg_read_int(FILE *file, int num, int **buf);
+int dlg_write_int(FILE *file, int num, int *buf);
+int dlg_write_double(FILE *file, int num, double *buf);
+int dlg_write_area(FILE *fd, struct dlg *dlg, int area);
+int dlg_write_line(FILE *fd, struct dlg *dlg, int line);
+int dlg_write_node(FILE *fd, struct dlg *dlg, int node);
+
+#ifdef __cplusplus
+}
+#endif
