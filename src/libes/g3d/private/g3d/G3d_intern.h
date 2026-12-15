@@ -1,5 +1,3 @@
-#include <rpc/types.h>
-#include <rpc/xdr.h>
 
 /*---------------------------------------------------------------------------*/
 
@@ -170,14 +168,14 @@ extern int g3d_cache_default; /* in number of tiles; 0 ==> no cache */
 extern int g3d_cache_max; /* in bytes */
 extern int g3d_file_type; /* G3D_FLOAT or G3D_DOUBLE */
 extern int g3d_tile_dimension[3]; 
-extern void (*g3d_error_fun) (); 
+extern G3D_ErrorHandler g3d_error_fun;
 extern char *g3d_unit_default;
 
 extern G3D_Region g3d_window;
 
 /*---------------------------------------------------------------------------*/
 
-extern void G3d_fatalError (/* msg */);
+extern void G3d_fatalError(const char *message);
 
 /*---------------------------------------------------------------------------*/
 /*---------------------------------------------------------------------------*/
@@ -196,7 +194,3 @@ extern void G3d_fatalError (/* msg */);
 #define G3D_REGION_EWRES "e-w resol"
 #define G3D_REGION_NSRES "n-s resol"
 #define G3D_REGION_TBRES "t-b resol"
-
-
-
-

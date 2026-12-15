@@ -1,0 +1,56 @@
+add_library(grass-g3d STATIC
+    cache.cpp
+    cachehash.cpp
+    changetype.cpp
+    changeprecision.cpp
+    filecompare.cpp
+    fpcompress.cpp
+    filename.cpp
+    find_grid3.cpp
+    g3dalloc.cpp
+    g3dcache.cpp
+    g3dcats.cpp
+    g3dclose.cpp
+    g3dcolor.cpp
+    g3ddefaults.cpp
+    g3ddoubleio.cpp
+    g3derror.cpp
+    g3dfpxdr.cpp
+    g3dintio.cpp
+    g3dkeys.cpp
+    g3dlong.cpp
+    g3dmisc.cpp
+    g3dmapset.cpp
+    g3dmask.cpp
+    g3dnull.cpp
+    g3dopen.cpp
+    g3dopen2.cpp
+    g3dparam.cpp
+    g3drange.cpp
+    g3dregion.cpp
+    g3dresample.cpp
+    g3dvolume.cpp
+    g3dwindow.cpp
+    g3dwindowio.cpp
+    getblock.cpp
+    header.cpp
+    headerinfo.cpp
+    index.cpp
+    retile.cpp
+    rle.cpp
+    tilealloc.cpp
+    tileio.cpp
+    tilemath.cpp
+    tilenull.cpp
+    tileread.cpp
+    tilewrite.cpp
+    writeascii.cpp
+)
+target_include_directories(grass-g3d
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/private"
+        "${PROJECT_SOURCE_DIR}/src/libes/gis/private"
+        "${PROJECT_BINARY_DIR}/include"
+    PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
+target_link_libraries(grass-g3d PRIVATE grass-gis grass-xdr)
+target_folder(grass-g3d "Libraries")
