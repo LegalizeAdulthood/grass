@@ -16,7 +16,7 @@
 
 int eval_tree(struct Node *tree)
 {
-    register CELL *cbufptr ;
+    CELL *cbufptr ;
     int map_row, map_col ;
     int mod_row, mod_col ;
     int nrows, ncols;

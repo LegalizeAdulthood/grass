@@ -1,11 +1,10 @@
+%option nounistd always-interactive
+
 %{
 #include <string.h>
+#include <stdlib.h>
 #include "y.tab.h"
 #include "local_proto.h"
-#ifdef getc
-#undef getc
-#endif
-#define getc mygetc
 
 extern FILE *e_sav_fil ;
 FILE *newinput ;
@@ -159,7 +158,7 @@ paint   {
 [ ]     {
 	}
 
-[\t]    {
+[\t\r]  {
 	}
 
 [\n]    {
@@ -173,11 +172,8 @@ paint   {
 		return (RP) ;
 	}
 
-"#"     { char achar ;
-		printf("# ") ;
-		while ((achar=  input()) != 012)
-			putchar(achar) ;
-		printf("\n") ;
+"#"[^\r\n]* {
+		printf("# %s\n", yytext + 1);
 	}
 
 
@@ -196,7 +192,7 @@ int switch_input(char *string)
 	sscanf(string,"< %s",filename) ;
 	if ((newinput = fopen(filename,"r") ) != NULL)
 	{
-		yyin = newinput ;
+		yyrestart(newinput);
 		fprintf(stderr,"\nTaking commands from: %s\n", filename) ;
 	}
 	else
@@ -223,7 +219,8 @@ int yywrap(void)
 {
 	if (yyin != stdin)
 	{
-		yyin = stdin ;
+		fclose(yyin);
+		yyin = stdin;
 		return(0) ;
 	}
 	else
@@ -235,9 +232,12 @@ int yywrap(void)
 int clear_input(void)
 {
     if (yyin != stdin)
-	yyin = stdin ;
+    {
+	fclose(yyin);
+	yyrestart(stdin);
+    }
      else
-	 while ('\n' != getc(yyin))
+	 while ('\n' != mygetc(yyin))
 	    ;
 
 	return 0;

@@ -1,9 +1,11 @@
 #include "externs.h"
+#include "local_proto.h"
 #include <signal.h>
+
+struct signalflag signalflag;
 
 int set_signals (void)
 {
-    void sigint();
 
 
 /* set the ctrlz ignore */

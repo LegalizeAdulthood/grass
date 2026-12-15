@@ -6,7 +6,7 @@
 int 
 rcr_find_val (struct Node *node, int map_col)
 {
-    register int left_val, rite_val ;
+    int left_val, rite_val ;
 
     if (node == NULL)
 		return 0 ;

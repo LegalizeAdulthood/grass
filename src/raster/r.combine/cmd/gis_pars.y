@@ -5,7 +5,7 @@
 #include "lvw.h"
 #include "local_proto.h"
 
-struct Cell_head *get_cur_win() ;
+int yylex(void);
 extern struct Node *yytree ;
 extern struct Node *e_expr_list[512] ;
 extern FILE *yyin ;
@@ -274,7 +274,7 @@ exit_expr:      BYE_TKN
 	;
 %%
 /* ========================================================================= */
-int yyerror(message) char *message ;
+int yyerror(const char *message)
 {
 /* Andreas Lange: i uncommeted the next section for debugging 10/2000 
    and commented it again ...
@@ -285,10 +285,7 @@ int yyerror(message) char *message ;
 /* ========================================================================= */
 
 struct Node *
-make_node (oper, left, rite, name)
-int oper ;
-struct Node *left, *rite ;
-char *name ;
+make_node(int oper, struct Node *left, struct Node *rite, const char *name)
 {
 	struct Node *node ;
 

@@ -78,22 +78,28 @@ make_cats_comb (struct Node *node, int *num_cats)
     case OV2_OPR:
     case OV3_OPR:
     case OV4_OPR:
-	    G_set_cat (0,  "<no data>", &pcats);
-	    G_set_cat (1,  "OVERLAY 1------ ", &pcats) ;
-	    G_set_cat (2,  "OVERLAY --2---- ", &pcats) ;
-	    G_set_cat (3,  "        1|2| |  ", &pcats) ;
-	    G_set_cat (4,  "OVERLAY ----3-- ", &pcats) ;
-	    G_set_cat (5,  "        1| |3|  ", &pcats) ;
-	    G_set_cat (6,  "         |2|3|  ", &pcats) ;
-	    G_set_cat (7,  "        1|2|3|  ", &pcats) ;
-	    G_set_cat (8,  "OVERLAY ------4 ", &pcats) ;
-	    G_set_cat (9,  "        1| | |4 ", &pcats) ;
-	    G_set_cat (10, "         |2| |4 ", &pcats) ;
-	    G_set_cat (11, "        1|2| |4 ", &pcats) ;
-	    G_set_cat (12, "         | |3|4 ", &pcats) ;
-	    G_set_cat (13, "        1| |3|4 ", &pcats) ;
-	    G_set_cat (14, "         |2|3|4 ", &pcats) ;
-	    G_set_cat (15, "        1|2|3|4 ", &pcats) ;
+	{
+		char labels[][20] = {
+		"<no data>",
+		"OVERLAY 1------ ",
+		"OVERLAY --2---- ",
+		"        1|2| |  ",
+		"OVERLAY ----3-- ",
+		"        1| |3|  ",
+		"         |2|3|  ",
+		"        1|2|3|  ",
+		"OVERLAY ------4 ",
+		"        1| | |4 ",
+		"         |2| |4 ",
+		"        1|2| |4 ",
+		"         | |3|4 ",
+		"        1| |3|4 ",
+		"         |2|3|4 ",
+		"        1|2|3|4 ",
+		};
+		for (CELL category = 0; category < 16; category++)
+			G_set_cat(category, labels[category], &pcats);
+	}
 	    break ;
     default:
 	    break ;

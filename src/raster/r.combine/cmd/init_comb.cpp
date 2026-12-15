@@ -1,3 +1,4 @@
+#include <stdlib.h>
 /* init_comb handles all start up tasks associated with combine */
 
 #include "tree.h"
@@ -15,13 +16,14 @@ init_comb (int argc, char *argv[])
 	struct GModule *module;
 
 	module = G_define_module();
-	module->description =
-		"Allows category values from several raster "
+	static char module_description[] = "Allows category values from several raster "
 		"map layers to be combined.";
+	module->description = module_description;
 
     s = G_define_flag();
     s->key = 's';
-    s->description = "Use symbols (instead of graphics)";
+    static char graphics_description[] = "Use symbols (instead of graphics)";
+    s->description = graphics_description;
     s->answer = 0;
 
     if (G_parser(argc,argv)) exit(1);
@@ -34,7 +36,8 @@ init_comb (int argc, char *argv[])
 
 	D_setup(0);
 
-	D_set_cell_name("combine result") ;
+	char display_name[] = "combine result";
+	D_set_cell_name(display_name);
     }
 
     /* initialize the mapset window */

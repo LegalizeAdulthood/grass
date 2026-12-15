@@ -29,31 +29,53 @@
 
 #include "gis.h"
 #include "glocale.h"
-#include <unistd.h>
+#include "config.h"
 #include <stdlib.h>
+#include <string>
 #define GEN_HELP	"gen_help"
 
-int G_gishelp( char *helpfile , char *request )
+int G_gishelp(const char *helpfile, const char *request)
 {
-    char file[1024] ;
-    char buffer[1024] ;
-
     if (request == NULL)
-	request = GEN_HELP ;
+        request = GEN_HELP;
 
-    sprintf(file,"%s/txt/%s/%s",
-	    G_getenv("GISBASE"), helpfile, request) ;
-
-    if (! access(file, 04))
+    const std::string file = std::string(G_getenv("GISBASE")) + "/txt/" +
+                             helpfile + "/" + request;
+    FILE *input = fopen(file.c_str(), "r");
+    if (!input)
     {
-	fprintf(stderr, _("one moment...\n")) ;
-	sprintf(buffer, "$GRASS_PAGER %s", file) ;
-	system(buffer) ;
-    }
-    else
-    {
-	fprintf(stderr, _("No help available for command [%s]\n"), request) ;
+        fprintf(stderr, _("No help available for command [%s]\n"), request);
+        return 0;
     }
 
+    fprintf(stderr, _("one moment...\n"));
+    FILE *output = stdout;
+    FILE *pager_stream = NULL;
+    const char *pager = getenv("GRASS_PAGER");
+    if (pager && *pager)
+    {
+#if defined(HAVE_UNISTD_H)
+        pager_stream = popen(pager, "w");
+#elif defined(HAVE_IO_H)
+        pager_stream = _popen(pager, "wt");
+#endif
+        if (pager_stream)
+            output = pager_stream;
+    }
+
+    char buffer[1024];
+    while (fgets(buffer, sizeof(buffer), input))
+        if (fputs(buffer, output) == EOF)
+            break;
+
+    fclose(input);
+    if (pager_stream)
+    {
+#if defined(HAVE_UNISTD_H)
+        pclose(pager_stream);
+#elif defined(HAVE_IO_H)
+        _pclose(pager_stream);
+#endif
+    }
     return 0;
 }

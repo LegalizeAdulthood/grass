@@ -6,7 +6,8 @@ int get_win (char *name)
     char *mapset ;
     struct Cell_head win ;
 
-    mapset = G_find_cell(name, "") ;
+    char any_mapset[] = "";
+    mapset = G_find_cell(name, any_mapset);
     if (!mapset)
     {
         fprintf (stdout,"Raster file [%s] not found\n", name) ;

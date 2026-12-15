@@ -23,7 +23,7 @@ int mark_group (struct Group *group, int lo, int hi)
     if (group->min > group->max)
     {
 	newlen = hi - lo + 1;
-	group->table = G_malloc (newlen);
+	group->table = static_cast<char *>(G_malloc (newlen));
 	group->min = lo;
 	group->max = hi;
     }
@@ -32,7 +32,7 @@ int mark_group (struct Group *group, int lo, int hi)
 	curlen = group->max - group->min + 1;
 	newlen = hi - group->min + 1;
 
-	group->table = G_realloc (group->table, newlen);
+	group->table = static_cast<char *>(G_realloc (group->table, newlen));
 
     /* fill in gap with zero */
 	for (i = curlen; i < newlen; i++)
@@ -46,7 +46,7 @@ int mark_group (struct Group *group, int lo, int hi)
 	newlen = group->max - lo + 1;
 	gap    = newlen - curlen;
 
-	group->table = G_realloc (group->table, newlen);
+	group->table = static_cast<char *>(G_realloc (group->table, newlen));
 
     /* shift the table to make room in front */
 	for (i = 1; i <= curlen; i++)

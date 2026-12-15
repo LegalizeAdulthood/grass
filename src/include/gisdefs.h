@@ -554,8 +554,8 @@ char *G_gisbase(void);
 /* gisdbase.cpp */
 char *G_gisdbase(void);
 
-/* gishelp.c */
-int G_gishelp(char *, char *);
+/* gishelp.cpp */
+int G_gishelp(const char *help_directory, const char *request);
 
 /* gisinit.cpp */
 int G_gisinit(char *program);
@@ -616,7 +616,7 @@ int G_intersect_line_segments(double ax1, double ay1, double ax2, double ay2,
     double bx1, double by1, double bx2, double by2,
     double *ra, double *rb, double *x, double *y);
 
-/* intr_char.c */
+/* intr_char.cpp */
 char G_intr_char(void);
 
 /* key_value1.cpp */

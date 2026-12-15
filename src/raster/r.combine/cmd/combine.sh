@@ -1,14 +1,9 @@
-:
-eval `g.gisenv`
+#!/bin/sh
+settings=$(g.gisenv) || exit $?
+eval "$settings"
 
 COMBINE=${GISDBASE?}/${LOCATION_NAME?}/${MAPSET?}/COMBINE
+mkdir -p "$COMBINE" || exit $?
+cd "$COMBINE" || exit $?
 
-if test -d ${COMBINE}
-then
-        echo ""
-else
-        mkdir $COMBINE
-fi
-cd $COMBINE
-
-exec $GISBASE/etc/r.combine $*
+exec "$GISBASE/etc/r.combine" "$@"

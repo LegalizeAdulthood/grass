@@ -8,7 +8,7 @@
 int 
 rcr_sum_tree (struct Node *node)
 {
-    register int totl ;
+    int totl ;
 
     if (node == NULL)
 	return (0) ;

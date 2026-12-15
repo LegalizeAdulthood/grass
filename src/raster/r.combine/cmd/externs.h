@@ -1,4 +1,5 @@
 struct signalflag
 {
 	int interrupt;
-} signalflag ;
+};
+extern struct signalflag signalflag;

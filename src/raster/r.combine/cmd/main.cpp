@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "tree.h"
 #include "display.h"
 #include "D.h"

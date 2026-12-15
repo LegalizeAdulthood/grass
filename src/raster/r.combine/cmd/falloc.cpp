@@ -1,9 +1,9 @@
 #include <stdlib.h>
 #include "local_proto.h"
 
-char *falloc (unsigned n, unsigned s, char *string)
+void *falloc (unsigned n, unsigned s, const char *string)
 {
-    char *rval;
+    void *rval;
 
     rval = calloc(n, s) ;
 

@@ -1,5 +1,11 @@
 find_package(ZLIB REQUIRED)
 
+include(CheckCXXSymbolExists)
+check_cxx_symbol_exists(tcgetattr termios.h HAVE_TCGETATTR)
+if(HAVE_TCGETATTR)
+    set_source_files_properties(intr_char.cpp PROPERTIES COMPILE_DEFINITIONS HAVE_TCGETATTR)
+endif()
+
 add_library(grass-gis STATIC
     alloc.cpp
     env.cpp
@@ -155,6 +161,8 @@ add_library(grass-gis STATIC
     fpreclass.cpp
     G_dump.cpp
     histo_eq.cpp
+    gishelp.cpp
+    intr_char.cpp
     mapcase.cpp
     myname.cpp
     percent.cpp

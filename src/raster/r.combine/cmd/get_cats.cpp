@@ -1,5 +1,10 @@
 #include "gis.h"
+#include "config.h"
+#if defined(HAVE_UNISTD_H)
 #include <unistd.h>
+#elif defined(HAVE_IO_H)
+#include <io.h>
+#endif
 #include <stdlib.h>
 
 int get_cats (char *name)
@@ -11,7 +16,9 @@ int get_cats (char *name)
     static char *tempfile = NULL;
 
 
-    mapset = G_find_file("cell", name, "") ;
+    char element[] = "cell";
+    char any_mapset[] = "";
+    mapset = G_find_file(element, name, any_mapset);
     if (!mapset)
     {
 	fprintf (stderr, "Cell file [%s] not found\n", name) ;
@@ -24,7 +31,15 @@ int get_cats (char *name)
 
 /* run this thru "more" if input is the keyboard */
     fd = NULL;
-    if (isatty(0))
+    #if defined(HAVE_UNISTD_H)
+    const bool terminal = isatty(fileno(stdin)) != 0;
+#elif defined(HAVE_IO_H)
+    const bool terminal = _isatty(_fileno(stdin)) != 0;
+#else
+    const bool terminal = false;
+#endif
+    const char *pager = getenv("GRASS_PAGER");
+    if (terminal && pager && *pager)
     {
 	if (tempfile == NULL)
 	    tempfile = G_tempfile();
@@ -50,9 +65,9 @@ int get_cats (char *name)
 	char command[1024];
 
 	fclose (fd);
-	sprintf (command, "$GRASS_PAGER %s", tempfile);
+	snprintf(command, sizeof(command), "%s \"%s\"", pager, tempfile);
 	system(command);
-	unlink (tempfile);
+	remove(tempfile);
     }
 
 /* everything went okay if it got this far */

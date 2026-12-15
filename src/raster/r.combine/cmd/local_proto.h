@@ -1,17 +1,20 @@
+#include <stdio.h>
+
 #ifdef GRASS_GIS_H
 /* colors.c */
 int make_16_colors(struct Colors *);
 struct Cell_head *get_cur_win(void);
 /* write.c */
 int write_window(struct Cell_head *);
-/* getc.c */
-int mygetc(FILE *);
 #endif
 
+/* getc.c */
+int mygetc(FILE *input);
+
 /* cry_n_die.c */
-int cry_and_die(char *);
+int cry_and_die(const char *message);
 /* falloc.c */
-char *falloc(unsigned, unsigned, char *);
+void *falloc(unsigned count, unsigned size, const char *message);
 /* get_c_win.c */
 int init_proj_win(void);
 /* get_cats.c */
@@ -21,10 +24,10 @@ int get_win(char *);
 /* gis_lxcl.c */
 int switch_input(char *);
 int shell_escape(char *);
-int yywrap(void);
+extern "C" int yywrap(void);
 int clear_input(void);
 /* gis_pars.c */
-int yyerror(char *);
+int yyerror(const char *message);
 int yyparse(void);
 /* init_comb.c */
 int init_comb(int, char *[]);
@@ -37,4 +40,4 @@ int do_tabs(int);
 int set_signals(void);
 int reset_signals(void);
 /* sigint.c */
-void sigint(int);
+void sigint(int signal_number);

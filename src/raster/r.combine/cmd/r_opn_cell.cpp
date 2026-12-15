@@ -84,7 +84,8 @@ rcr_opn_cell (struct Node *node)
 int 
 C_open_cell_old (struct Node *node)
 {
-    node->mapset = G_find_cell(node->name, "") ;
+    char any_mapset[] = "";
+    node->mapset = G_find_cell(node->name, any_mapset);
     if(node->mapset == NULL)
     {
 	fprintf (stdout,"  Can't find raster file [%s]\n", node->name) ;

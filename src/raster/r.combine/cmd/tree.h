@@ -57,7 +57,7 @@ int cover_number(struct Node *);
 /* eval_tree.c */
 int eval_tree(struct Node *);
 /* gis_pars.c */
-struct Node *make_node(int, struct Node *, struct Node *, char *);
+struct Node *make_node(int operation, struct Node *left, struct Node *right, const char *name);
 /* group.c */
 int init_group(struct Group *);
 int mark_group(struct Group *, int, int);
