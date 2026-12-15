@@ -2,8 +2,7 @@
 #include <stdlib.h>
 
 dbTable *
-db_alloc_table (ncols)
-    int ncols;
+db_alloc_table(int ncols)
 {
     dbTable *table;
     int i;
@@ -28,8 +27,7 @@ db_alloc_table (ncols)
 }
 
 void
-db_init_table (table)
-    dbTable *table;
+db_init_table(dbTable *table)
 {
     db_zero ((void *)table, sizeof(dbTable));
     db_init_string (&table->tableName);
@@ -37,8 +35,7 @@ db_init_table (table)
 }
 
 void
-db_free_table (table)
-    dbTable *table;
+db_free_table(dbTable *table)
 {
     int i;
 
@@ -51,46 +48,37 @@ db_free_table (table)
 }
 
 int
-db_set_table_name (table, name)
-    dbTable *table;
-    char *name;
+db_set_table_name(dbTable *table, char *name)
 {
     return db_set_string (&table->tableName, name);
 }
 
 char *
-db_get_table_name (table)
-    dbTable *table;
+db_get_table_name(dbTable *table)
 {
     return db_get_string (&table->tableName);
 }
 
 int
-db_set_table_description (table, description)
-    dbTable *table;
-    char *description;
+db_set_table_description(dbTable *table, char *description)
 {
     return db_set_string (&table->description, description);
 }
 
 char *
-db_get_table_description (table)
-    dbTable *table;
+db_get_table_description(dbTable *table)
 {
     return db_get_string (&table->description);
 }
 
 int
-db_get_table_number_of_columns(table)
-    dbTable *table;
+db_get_table_number_of_columns(dbTable *table)
 {
     return table->numColumns;
 }
 
 static void
-set_all_column_privs (table, set_column_priv)
-    dbTable *table;
-    void (*set_column_priv)();
+set_all_column_privs(dbTable *table, void (*set_column_priv)(dbColumn *column))
 {
     int col, ncols;
     dbColumn *column;
@@ -104,9 +92,7 @@ set_all_column_privs (table, set_column_priv)
 }
 
 static int
-get_all_column_privs (table, get_column_priv)
-    dbTable *table;
-    int (*get_column_priv)();
+get_all_column_privs(dbTable *table, int (*get_column_priv)(dbColumn *column))
 {
     int priv, col, ncols;
     dbColumn *column;
@@ -123,85 +109,73 @@ get_all_column_privs (table, get_column_priv)
 }
 
 void
-db_set_table_select_priv_granted (table)
-    dbTable *table;
+db_set_table_select_priv_granted(dbTable *table)
 {
     set_all_column_privs (table, db_set_column_select_priv_granted);
 }
 
 void
-db_set_table_select_priv_not_granted (table)
-    dbTable *table;
+db_set_table_select_priv_not_granted(dbTable *table)
 {
     set_all_column_privs (table, db_set_column_select_priv_not_granted);
 }
 
 int
-db_get_table_select_priv (table)
-    dbTable *table;
+db_get_table_select_priv(dbTable *table)
 {
     return get_all_column_privs (table, db_get_column_select_priv);
 }
 
 void
-db_set_table_update_priv_granted (table)
-    dbTable *table;
+db_set_table_update_priv_granted(dbTable *table)
 {
     set_all_column_privs (table, db_set_column_update_priv_granted);
 }
 
 void
-db_set_table_update_priv_not_granted (table)
-    dbTable *table;
+db_set_table_update_priv_not_granted(dbTable *table)
 {
     set_all_column_privs (table, db_set_column_update_priv_not_granted);
 }
 
 int
-db_get_table_update_priv (table)
-    dbTable *table;
+db_get_table_update_priv(dbTable *table)
 {
     return get_all_column_privs (table, db_get_column_update_priv);
 }
 
 void
-db_set_table_insert_priv_granted (table)
-    dbTable *table;
+db_set_table_insert_priv_granted(dbTable *table)
 {
     table->insert = DB_GRANTED;
 }
 
 void
-db_set_table_insert_priv_not_granted (table)
-    dbTable *table;
+db_set_table_insert_priv_not_granted(dbTable *table)
 {
     table->insert = DB_NOT_GRANTED;
 }
 
 int
-db_get_table_insert_priv (table)
-    dbTable *table;
+db_get_table_insert_priv(dbTable *table)
 {
     return table->insert;
 }
 
 void
-db_set_table_delete_priv_granted (table)
-    dbTable *table;
+db_set_table_delete_priv_granted(dbTable *table)
 {
     table->delete_privilege = DB_GRANTED;
 }
 
 void
-db_set_table_delete_priv_not_granted (table)
-    dbTable *table;
+db_set_table_delete_priv_not_granted(dbTable *table)
 {
     table->delete_privilege = DB_NOT_GRANTED;
 }
 
 int
-db_get_table_delete_priv (table)
-    dbTable *table;
+db_get_table_delete_priv(dbTable *table)
 {
     return table->delete_privilege;
 }

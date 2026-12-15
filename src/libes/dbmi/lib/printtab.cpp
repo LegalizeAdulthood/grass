@@ -1,11 +1,9 @@
 #include "dbmi.h"
 
-static void print_priv();
+static void print_priv(FILE *file, const char *name, int access);
 
 void
-db_print_table_definition(fd,table)
-    FILE *fd;
-    dbTable *table;
+db_print_table_definition(FILE *fd, dbTable *table)
 {
     int ncols, col;
     dbColumn *column;
@@ -26,9 +24,7 @@ db_print_table_definition(fd,table)
 }
 
 void
-db_print_column_definition(fd, column)
-    FILE *fd;
-    dbColumn *column;
+db_print_column_definition(FILE *fd, dbColumn *column)
 {
     dbString value_string;
 
@@ -44,6 +40,7 @@ db_print_column_definition(fd, column)
       db_init_string(&value_string);
       db_convert_column_default_value_to_string (column, &value_string);
       fprintf (fd, "%s", db_get_string(&value_string));
+      db_free_string(&value_string);
     }
     fprintf (fd, "\n");
     fprintf (fd, "nullok:%s\n", db_test_column_null_allowed(column) ? "yes" : "no");
@@ -52,10 +49,7 @@ db_print_column_definition(fd, column)
 }
 
 static void
-print_priv (fd, label, priv)
-    FILE *fd;
-    char *label;
-    int priv;
+print_priv(FILE *fd, const char *label, int priv)
 {
     fprintf (fd, "%s:", label);
     switch (priv)

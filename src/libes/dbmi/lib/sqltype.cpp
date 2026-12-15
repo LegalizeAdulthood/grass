@@ -1,9 +1,8 @@
 #include "dbmi.h"
 #include <string.h>
 
-char *
-db_sqltype_name(sqltype)
-    int sqltype;
+const char *
+db_sqltype_name(int sqltype)
 {
     static char buf[256];
     int from, to;

@@ -1,9 +1,6 @@
 #include "dbmi.h"
 
-int db_convert_Cstring_to_value (Cstring, sqltype, value)
-    char *Cstring;
-    int sqltype;
-    dbValue *value;
+int db_convert_Cstring_to_value(const char *Cstring, int sqltype, dbValue *value)
 {
     int i;
     double d;
@@ -32,10 +29,7 @@ int db_convert_Cstring_to_value (Cstring, sqltype, value)
 }
 
 int
-db_convert_value_to_string(value, sqltype, string)
-    dbValue *value;
-    int sqltype;
-    dbString *string;
+db_convert_value_to_string(dbValue *value, int sqltype, dbString *string)
 {
     char buf[64];
     char *bp;

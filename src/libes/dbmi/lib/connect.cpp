@@ -2,12 +2,8 @@
 #include "dbmi.h"
 
 int
-db_set_connection( connection )
-    dbConnection   *connection;
+db_set_connection(dbConnection *connection)
 {
-    if ( connection->driverName )
-	G_setenv("DB_DRIVER", connection->driverName);
-	
     if ( connection->driverName )
 	G_setenv("DB_DRIVER", connection->driverName);
 
@@ -30,8 +26,7 @@ db_set_connection( connection )
 }
 
 int
-db_get_connection( connection )
-    dbConnection   *connection;
+db_get_connection(dbConnection *connection)
 {
     connection->driverName = G_getenv_optional("DB_DRIVER");
     connection->databaseName = G_getenv_optional("DB_DATABASE");

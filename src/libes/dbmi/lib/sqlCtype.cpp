@@ -1,7 +1,6 @@
 #include "dbmi.h"
 
-int db_sqltype_to_Ctype(sqltype)
-    int sqltype;
+int db_sqltype_to_Ctype(int sqltype)
 {	
     switch (sqltype)
     {

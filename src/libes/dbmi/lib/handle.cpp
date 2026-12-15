@@ -2,18 +2,14 @@
 #include <stdlib.h>
 
 void
-db_init_handle (handle)
-    dbHandle *handle;
+db_init_handle(dbHandle *handle)
 {
     db_init_string (&handle->dbName);
     db_init_string (&handle->dbPath);
 }
 
 int
-db_set_handle (handle, dbName, dbPath)
-    dbHandle *handle;
-    char *dbName;
-    char *dbPath;
+db_set_handle(dbHandle *handle, char *dbName, char *dbPath)
 {
     int stat;
 
@@ -25,31 +21,26 @@ db_set_handle (handle, dbName, dbPath)
 }
 
 char *
-db_get_handle_dbname(handle)
-    dbHandle *handle;
+db_get_handle_dbname(dbHandle *handle)
 {
     return db_get_string (&handle->dbName);
 }
 
 char *
-db_get_handle_dbpath(handle)
-    dbHandle *handle;
+db_get_handle_dbpath(dbHandle *handle)
 {
     return db_get_string (&handle->dbPath);
 }
 
 void
-db_free_handle(handle)
-    dbHandle *handle;
+db_free_handle(dbHandle *handle)
 {
     db_free_string (&handle->dbName);
     db_free_string (&handle->dbPath);
 }
 
 void
-db_free_handle_array (handle, count)
-    dbHandle *handle;
-    int count;
+db_free_handle_array(dbHandle *handle, int count)
 {
     int i;
 
@@ -62,8 +53,7 @@ db_free_handle_array (handle, count)
 }
 
 dbHandle *
-db_alloc_handle_array (count)
-    int count;
+db_alloc_handle_array(int count)
 {
     int i;
     dbHandle *handle;
