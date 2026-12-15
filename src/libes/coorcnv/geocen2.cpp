@@ -39,7 +39,8 @@
 #include <string.h>
 #include <stdio.h>
 #include "CC.h"
-#include "cc.h" /* WOOO: this confuses WINDOWS !! */
+/* The former cc.h filename collided with the public CC.h. */
+#include "conversion_constants.h"
 
 static double dabs(double);
 
@@ -106,4 +107,3 @@ dabs(double x)
 {
     return x < 0 ? -x : x;
 }
-

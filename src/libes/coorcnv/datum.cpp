@@ -15,7 +15,6 @@
  *
  *****************************************************************************/
 
-#include <unistd.h>
 #include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
@@ -67,4 +66,3 @@ CC_datum_ellipsoid (int n)
 {
     return G_datum_ellipsoid(n);
 }
-

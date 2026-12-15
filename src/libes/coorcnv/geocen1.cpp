@@ -41,7 +41,7 @@
 
 #include <math.h>
 #include "CC.h"
-#include "cc.h"
+#include "conversion_constants.h"
 
 int 
 CC_ll2geo (double a, double e2, double lat, double lon, double h, double *x, double *y, double *z)

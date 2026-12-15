@@ -46,8 +46,8 @@
 #include <string.h>
 #include "CC.h"
 
-static int format(char *, int, int, double, char);
-static int ll_parts(double, int *, int *, double *);
+static int format(char *buffer, int degrees, int minutes, double seconds, char direction);
+static int ll_parts(double angle, int *degrees, int *minutes, double *seconds);
 
 int 
 CC_lat_format (double lat, char *buf)
@@ -178,4 +178,3 @@ ll_parts (
 
     return 0;
 }
-

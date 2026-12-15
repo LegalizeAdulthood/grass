@@ -68,7 +68,7 @@
 #define RADIANS_TO_SECONDS 206264.8062470964 
 #define SECONDS_TO_RADIANS 4.84813681109536e-6
 
-static double dabs(double);
+static double dabs(double value);
 
 static double a1,a2,a3,a4;	/* lat coef: geodetic to rectifying */
 static double a5 = 5.0e5;	/* false easting (UTM) */

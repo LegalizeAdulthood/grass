@@ -22,7 +22,7 @@
  * Methoden und Anwendungen. - W. de Gruyter, Berlin. 
  *
  * Bauer, M. (1997): Vermessung und Ortung mit Satelliten, NAVSTAR-GPS
- * und andere satellitengestützte Navigationssysteme. - Herbert
+ * und andere satellitengest?tzte Navigationssysteme. - Herbert
  * Wichmann Verlag, Heidelberg. 
  * (in german, sorry). 
  *
@@ -47,7 +47,7 @@
 #define PI         3.14159265358979323846
 #include <math.h>
 /* local includes, only for this library: */
-#include "cc.h"
+#include "conversion_constants.h"
 
 
 static double deg2rad(double);

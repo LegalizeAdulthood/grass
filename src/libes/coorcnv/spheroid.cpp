@@ -21,7 +21,7 @@
 #include "CC.h"
 #include "gis.h"
 
-static int same(const char *, const char *);
+static int same(const char *left, const char *right);
 
 /* see also G_ask_ellipse_name */
 
@@ -87,5 +87,3 @@ same(const char *a, const char *b)
       return 0;
   return (*a == 0 && *b == 0);
 }
-
-

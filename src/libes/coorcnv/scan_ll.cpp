@@ -18,7 +18,7 @@
 #include <stdio.h>
 #include "CC.h"
 
-static int scan_ll (char *, char *, double *);
+static int scan_ll(const char *text, const char *direction, double *result);
 
 int 
 CC_lat_scan (char *buf, double *lat)
@@ -33,14 +33,14 @@ CC_lon_scan (char *buf, double *lon)
 }
 
 static int 
-scan_ll (char *buf, char *dir, double *result)
+scan_ll (const char *buf, const char *dir, double *result)
 {
     char temp[3];
     int d, m, s;
     char ps[20], *pps;
     double p, f;
 
-    if (sscanf (buf, "%d.%d.%d.%[0123456789]%1s", &d, &m, &s, ps, temp) == 5)
+    if (sscanf (buf, "%d.%d.%d.%19[0123456789]%1s", &d, &m, &s, ps, temp) == 5)
     {
 	p = 0.0;
 	f = .1;
