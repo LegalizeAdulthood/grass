@@ -12,10 +12,12 @@ Details:        Vectors are in the form:  real, imaginary (each a floating
 Author:         Bill Hoff,2-114C,8645,3563478 (hoff) at uicsl
 */
 
-int 
+#include "gmath.h"
+
+int
 mult (double *v1[2], int size1, double *v2[2], int size2, double *v3[2], int size3)
 {
-  register int i, n;
+  int i, n;
 
   n = (size1 < size2 ? size1 : size2); /* get the smaller size */
   for (i=0; i < n; i++) {

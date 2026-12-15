@@ -394,9 +394,9 @@ double G_distance_point_to_line_segment(double xp, double yp,
 /* done_msg.c */
 int G_done_msg(char *);
 
-/* eigen_tools.c */
-int G_tqli(double [], double [], int, double **);
-void G_tred2(double **, int, double [], double []);
+/* eigen_tools.cpp */
+int G_tqli(double eigenvalues[], double offDiagonal[], int size, double **vectors);
+void G_tred2(double **matrix, int size, double diagonal[], double offDiagonal[]);
 
 /* endian.cpp */
 int G_is_little_endian(void);
@@ -599,11 +599,11 @@ int G_short_history(char *name, char *type, struct History *history);
 char *G_home(void);
 char *G_internal_home(void);
 
-/* ialloc.c */
-int *G_alloc_ivector(int);
-int **G_alloc_imatrix(int, int);
-int G_free_ivector(int *);
-int G_free_imatrix(int **);
+/* ialloc.cpp */
+int *G_alloc_ivector(int size);
+int **G_alloc_imatrix(int rows, int cols);
+int G_free_ivector(int *vector);
+int G_free_imatrix(int **matrix);
 
 /* index.cpp */
 char *G_index(char *text, int delimiter);
@@ -669,9 +669,9 @@ char *G_location_path(void);
 char *G_location(void);
 char *G_internal_location_path(void);
 
-/* lu.c */
-int G_ludcmp(double **, int, int *, double *);
-void G_lubksb(double **, int, int *, double []);
+/* lu.cpp */
+int G_ludcmp(double **matrix, int size, int *indices, double *parity);
+void G_lubksb(double **matrix, int size, int *indices, double rhs[]);
 
 #ifndef SWIGGING
 /* lzw.c */
@@ -1004,10 +1004,11 @@ int G_open_support_new(char *, char *, char *);
 FILE *G_fopen_support_new(char *, char *, char *);
 #endif
 
-/* svd.c */
-int G_svdcmp(double **, int, int, double *, double **);
-int G_svbksb(double **, double [], double **, int, int, double [], double []);
-int G_svelim(double *, int);
+/* svd.cpp */
+int G_svdcmp(double **matrix, int rows, int cols, double *values, double **vectors);
+int G_svbksb(double **u, double values[], double **v, int rows, int cols,
+             double rhs[], double solution[]);
+int G_svelim(double *values, int size);
 
 /* system.c */
 int G_system(char *);

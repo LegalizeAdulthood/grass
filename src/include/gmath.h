@@ -29,30 +29,42 @@
 #include "la.h"
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* brent.cpp */
+double brent_iterate(double (*function)(double x), double lower, double upper,
+                     int maxIterations);
 /* fft.c */
-int fft(int, double *[2], int, int, int);
-/* gauss.c */
-float gauss(int);
-/* max_pow2.c */
-long max_pow2 (long n);
-long min_pow2 (long n);
-/* rand1.c */
-float rand1(int);
+int fft(int sign, double *data[2], int size, int cols, int rows);
+/* gauss.cpp */
+float gauss(int seed);
+/* max_pow2.cpp */
+long max_pow2(long n);
+long min_pow2(long n);
+/* rand1.cpp */
+float rand1(int seed);
 /* del2g.c */
-int del2g(double *[2], int, double);
-/* getg.c */
-int getg(double, double *[2], int);
-/* eigen.c */
-int eigen(double **, double **, double *, int);
-int egvorder2(double *, double **, long);
-int transpose2(double **, long);
-/* jacobi.c */
+int del2g(double *image[2], int size, double width);
+/* getg.cpp */
+int getg(double width, double *filter[2], int size);
+/* eigen.cpp */
+int eigen(double **matrix, double **vectors, double *values, int size);
+int egvorder2(double *values, double **vectors, long bands);
+int transpose2(double **matrix, long bands);
+/* jacobi.cpp */
 #define MX 9
-int jacobi(double [MX][MX], long, double [MX], double [MX][MX]);
-int egvorder(double [MX], double [MX][MX], long);
-int transpose(double [MX][MX], long);
-/* mult.c */
-int mult (double *v1[2], int size1, double *v2[2], int size2, double *v3[2], int size3);
+int jacobi(double matrix[MX][MX], long size, double values[MX],
+           double vectors[MX][MX]);
+int egvorder(double values[MX], double vectors[MX][MX], long bands);
+int transpose(double matrix[MX][MX], long bands);
+/* mult.cpp */
+int mult(double *v1[2], int size1, double *v2[2], int size2, double *v3[2],
+         int size3);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* GMATH_H_ */
-

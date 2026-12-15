@@ -35,7 +35,7 @@ long max_pow2 (long n)
 /* Output is an integer power of 2                                           */
 /*                                                                           */
 /*****************************************************************************/
-long 
+long
 min_pow2 (long n)
 
 {

@@ -7,7 +7,7 @@
 #include "gmath.h"
 #include "config.h"
 
-float 
+float
 rand1(int seed)
 {
 #if defined(HAVE_DRAND48)

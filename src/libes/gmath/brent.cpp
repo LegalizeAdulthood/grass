@@ -1,5 +1,5 @@
 /* min/brent.c
- * 
+ *
  * Copyright (C) 1996, 1997, 1998, 1999, 2000 Brian Gough
  *
  * Taken from 'GSL - The GNU Scientific Library':
@@ -11,12 +11,12 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation; either version 2 of the License, or (at
  * your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
  * General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
@@ -24,7 +24,8 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <math.h>
+#include <cmath>
+#include "gmath.h"
 #include <float.h>
 
 #define GSL_SQRT_DBL_EPSILON   1.e-4
@@ -34,7 +35,7 @@
 #define SAFE_FUNC_CALL(f, x, yp) \
 do { \
   *yp = GSL_FN_EVAL(f,x); \
-  if (!finite(*yp)) \
+  if (!std::isfinite(*yp)) \
   fprintf(stderr,"function not continuous\n");\
 } while (0)
 
@@ -48,10 +49,10 @@ typedef struct
 brent_state_t;
 
 
-static int brent (void *vstate, double (* f)(), double *x_minimum, double * f_minimum, double * x_lower, double * f_lower, double * x_upper, double * f_upper);
+static int brent (void *vstate, double (*f)(double x), double *x_minimum, double * f_minimum, double * x_lower, double * f_lower, double * x_upper, double * f_upper);
 
 static int
-brent (void *vstate,  double (* f)(), double *x_minimum, double * f_minimum, double * x_lower, double * f_lower, double * x_upper, double * f_upper)
+brent (void *vstate,  double (*f)(double x), double *x_minimum, double * f_minimum, double * x_lower, double * f_lower, double * x_upper, double * f_upper)
 {
   brent_state_t *state = (brent_state_t *) vstate;
 
@@ -194,7 +195,7 @@ brent (void *vstate,  double (* f)(), double *x_minimum, double * f_minimum, dou
 
 /* Code modified by Stefano Menegon 1st of February 2004 */
 
-double brent_iterate (double (* f)(),double x_lower, double x_upper,int maxiter){
+double brent_iterate (double (*f)(double x),double x_lower, double x_upper,int maxiter){
   int i;
   double x_minimum =  (x_upper + x_lower)/2.;
   double f_minimum;
@@ -229,10 +230,7 @@ double brent_iterate (double (* f)(),double x_lower, double x_upper,int maxiter)
       brent(&itstate,f,&x_minimum,&f_minimum,&x_lower,&f_lower,&x_upper,&f_upper);
       if(fabs(f_upper - f_lower) < GSL_DBL_EPSILON * fabs(f_minimum)){
 	return x_minimum;
-      }      
+      }
   }
   return x_minimum;
 }
-
-
-

@@ -1,25 +1,43 @@
+/* taken from i.pca */
+
 #include <stdlib.h>
-#include <math.h>
-#include "gis.h"
-#include "numerical.h"
+
 #include "gmath.h"
+#include "numerical.h"
+#include "gis.h"
 
-/***************************************************************************/
-
-/* this does not use the Jacobi method, but it should give the same result */
-
-int 
-jacobi (double a[MX][MX], long n, double d[MX], double v[MX][MX])
+int
+eigen (
+/* Computes eigenvalues (and eigen vectors if desired) for	*
+*  symmetric matices. 						*/
+    double **M,	    /* Input matrix */
+    double **Vectors,  /* eigen vector matrix -output */
+    double *lambda,    /* Output eigenvalues */
+    int n	    /* Input matrix dimension */
+)
 {
-  double *aa[MX], *vv[MX], *dd;
-  int i;
-  for (i = 0; i < n; i++) {
-    aa[i] = &a[i+1][1];
-    vv[i] = &v[i+1][1];
-  }
-  dd = &d[1];
-  eigen(aa, vv, dd, n);
-  return 0;
+	int   i,j;
+	double **a,*e;
+
+	a = G_alloc_matrix(n,n);
+	e = G_alloc_vector(n);
+
+	for(i=0; i<n; i++)
+	for(j=0; j<n; j++)
+	  a[i][j] = M[i][j];
+
+	G_tred2(a,n,lambda,e);
+	G_tqli(lambda,e,n,a);
+
+	/* Returns eigenvectors	*/
+	for(i=0; i<n; i++)
+	for(j=0; j<n; j++)
+	  Vectors[i][j] = a[i][j];
+
+	G_free_matrix(a);
+	G_free_vector(e);
+
+    return 0;
 }
 
 /***************************************************************************/
@@ -35,7 +53,7 @@ egcmp(const void *pa, const void *pb)
 }
 
 int
-egvorder(double d[MX], double z[MX][MX], long bands)
+egvorder2(double *d, double **z, long bands)
 {
   double *buff;
   double **tmp;
@@ -52,8 +70,8 @@ egvorder(double d[MX], double z[MX][MX], long bands)
 
   for (i = 0; i < bands; i++) {
     for (j = 0; j < bands; j++)
-      tmp[i][j+1] = z[j+1][i+1];
-    tmp[i][0] = d[i+1];
+      tmp[i][j+1] = z[j][i];
+    tmp[i][0] = d[i];
   }
 
   /* sort the combined matrix */
@@ -64,8 +82,8 @@ egvorder(double d[MX], double z[MX][MX], long bands)
 
   for (i = 0; i < bands; i++) {
     for (j = 0; j < bands; j++)
-      z[j+1][i+1] = tmp[i][j+1];
-    d[i+1] = tmp[i][0];
+      z[j][i] = tmp[i][j+1];
+    d[i] = tmp[i][0];
   }
 
   /* free temporary matrix */
@@ -77,14 +95,14 @@ egvorder(double d[MX], double z[MX][MX], long bands)
 }
 
 /***************************************************************************/
-  
+
 int
-transpose(double eigmat[MX][MX], long bands)
+transpose2(double **eigmat, long bands)
 {
   int i, j;
 
-  for (i = 1 ; i <= bands ; i++)
-    for (j = 1 ; j < i; j++)
+  for (i = 0 ; i < bands ; i++)
+    for (j = 0 ; j < i; j++)
     {
       double tmp = eigmat[i][j];
       eigmat[i][j] = eigmat[j][i];
@@ -95,4 +113,3 @@ transpose(double eigmat[MX][MX], long bands)
 }
 
 /***************************************************************************/
-

@@ -15,7 +15,7 @@ int G_svdcmp( double **a, int m,int n, double *w,double **v)
     int flag,i,its,j,jj,k,ii=0,nm=0;
     double c,f,h,s,x,y,z;
     double anorm=0.0,g=0.0,scale=0.0;
-    double *rv1,*G_alloc_vector();
+    double *rv1;
 
 
     if (m < n) return -1; /* must augment A with extra zero rows */
@@ -214,7 +214,7 @@ int G_svbksb(
     int m,int n,double b[],double x[])
 {
     int j,i;
-    double s,*tmp,*G_alloc_vector();
+    double s,*tmp;
 
     tmp=G_alloc_vector(n);
     for (j=0;j<n;j++) {

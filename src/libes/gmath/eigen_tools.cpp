@@ -64,10 +64,8 @@ int G_tqli(
 
 
 
-void 
-G_tred2(a,n,d,e)
-    double **a,d[],e[];
-    int n;
+void
+G_tred2(double **a, int n, double d[], double e[])
 {
     int l,k,j,i;
     double scale,hh,h,g,f;
