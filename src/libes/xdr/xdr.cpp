@@ -78,4 +78,85 @@ double decode_double(const unsigned char *bytes)
     return value;
 }
 
+
+template <std::size_t Size, typename Value>
+static bool write_number(std::FILE *stream, Value value,
+                         void (*encode)(unsigned char *bytes, Value value))
+{
+    unsigned char bytes[Size];
+    encode(bytes, value);
+    return std::fwrite(bytes, 1, Size, stream) == Size;
+}
+
+template <std::size_t Size, typename Value>
+static bool read_number(std::FILE *stream, Value &value,
+                        Value (*decode)(const unsigned char *bytes))
+{
+    unsigned char bytes[Size];
+    if (std::fread(bytes, 1, Size, stream) != Size)
+        return false;
+    value = decode(bytes);
+    return true;
+}
+
+bool write_integer(std::FILE *stream, std::int32_t value)
+{
+    return write_number<integer_size>(stream, value, encode_integer);
+}
+
+bool read_integer(std::FILE *stream, std::int32_t &value)
+{
+    return read_number<integer_size>(stream, value, decode_integer);
+}
+
+bool write_float(std::FILE *stream, float value)
+{
+    return write_number<float_size>(stream, value, encode_float);
+}
+
+bool read_float(std::FILE *stream, float &value)
+{
+    return read_number<float_size>(stream, value, decode_float);
+}
+
+bool write_double(std::FILE *stream, double value)
+{
+    return write_number<double_size>(stream, value, encode_double);
+}
+
+bool read_double(std::FILE *stream, double &value)
+{
+    return read_number<double_size>(stream, value, decode_double);
+}
+
+static std::size_t padding_size(std::size_t size)
+{
+    constexpr std::size_t alignment = 4;
+    return (alignment - size % alignment) % alignment;
+}
+
+bool write_opaque(std::FILE *stream, const void *data, std::size_t size)
+{
+    if (size == 0)
+        return true;
+    if (std::fwrite(data, 1, size, stream) != size)
+        return false;
+
+    constexpr unsigned char padding[3] = {};
+    const std::size_t count = padding_size(size);
+    return std::fwrite(padding, 1, count, stream) == count;
+}
+
+bool read_opaque(std::FILE *stream, void *data, std::size_t size)
+{
+    if (size == 0)
+        return true;
+    if (std::fread(data, 1, size, stream) != size)
+        return false;
+
+    unsigned char padding[3];
+    const std::size_t count = padding_size(size);
+    return std::fread(padding, 1, count, stream) == count;
+}
+
 }
