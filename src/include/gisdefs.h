@@ -456,10 +456,10 @@ int G_zlib_write_noCompress(int fd, unsigned char *src, int nbytes);
 /* fork.c */
 int G_fork(void);
 
-/* format.c */
-int G__check_format(int);
-int G__read_row_ptrs(int);
-int G__write_row_ptrs(int);
+/* format.cpp */
+int G__check_format(int fd);
+int G__read_row_ptrs(int fd);
+int G__write_row_ptrs(int fd);
 
 /* fpreclass.c */
 void G_fpreclass_clear(struct FPReclass *);
@@ -567,8 +567,8 @@ char *G_gisdbase(void);
 /* gishelp.c */
 int G_gishelp(char *, char *);
 
-/* gisinit.c */
-int G_gisinit(char *);
+/* gisinit.cpp */
+int G_gisinit(char *program);
 int G_no_gisinit(void);
 int G__check_gisinit(void);
 
@@ -779,15 +779,15 @@ int G__convert_01_flags(char *zero_ones, unsigned char *flags, int count);
 int G__convert_flags_01(char *zero_ones, unsigned char *flags, int count);
 int G__init_null_bits(unsigned char *flags, int columns);
 
-/* open.c */
-int G__open(char *, char *, char *, int);
-int G_open_new(char *, char *);
-int G_open_old(char *, char *, char *);
-int G_open_update(char *, char *);
-FILE *G_fopen_new(char *, char *);
-FILE *G_fopen_old(char *, char *, char *);
-FILE *G_fopen_append(char *, char *);
-FILE *G_fopen_modify(char *, char *);
+/* open.cpp */
+int G__open(char *element, char *name, char *mapset, int mode);
+int G_open_new(char *element, char *name);
+int G_open_old(char *element, char *name, char *mapset);
+int G_open_update(char *element, char *name);
+FILE *G_fopen_new(char *element, char *name);
+FILE *G_fopen_old(char *element, char *name, char *mapset);
+FILE *G_fopen_append(char *element, char *name);
+FILE *G_fopen_modify(char *element, char *name);
 
 /* opencell.c */
 int G_open_cell_old(char *, char *);
@@ -800,7 +800,7 @@ int G_set_cell_format(int);
 int G_cellvalue_format(CELL);
 int G_open_fp_cell_new(char *);
 int G_open_fp_cell_new_uncompressed(char *);
-int G__reallocate_work_buf(int);
+int G__reallocate_work_buf(int bytes_per_cell);
 int G__reallocate_null_buf(void);
 int G__reallocate_mask_buf(void);
 int G__reallocate_temp_buf(void);

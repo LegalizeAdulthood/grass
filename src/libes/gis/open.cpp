@@ -7,7 +7,7 @@
  *      char *name            map file name
  *      char *mapset          mapset containing map "name"
  *      int mode              0=read, 1=write, 2=read/write
- * 
+ *
  *      this is the lowest level open routine.
  *      opens the file 'name' in 'element' ("cell", etc)
  *      in mapset 'mapset' according to the i/o 'mode'
@@ -72,76 +72,76 @@
  *               or NULL could not open
  *******************************************************************/
 
-#include "config.h"
-#include <string.h>
-
-#ifdef HAVE_UNISTD_H
-#include <unistd.h>
-#endif
-
+#include "gis_fd.h"
 #include "gis.h"
-#include <unistd.h>
-#include <fcntl.h>
+#include "gis_paths.h"
 
-int G__open (
-    char *element,
-    char *name,
-    char *mapset,
-    int mode)
+static std::string database_path(char *element, char *name, char *mapset, bool writing)
 {
-    char path[1024];
-    char xname[512], xmapset[512], *dummy;
+    if (!name || !*name)
+        return {};
 
-
-    G__check_gisinit();
-
-/* READ */
-    if (mode == 0)
+    std::string filename(name);
+    const char *owner = writing ? G_mapset() : mapset;
+    if (const char *separator = gis_mapset_separator(name))
     {
-	if (G__name_is_fully_qualified (name, xname, xmapset))
-	{
-	    if (strcmp (xmapset, mapset) != 0) {
-		fprintf(stderr, "G__open(r): mapset (%s) doesn't match xmapset (%s)\n",
-			mapset,xmapset);
-		    return -1;
-	    }
-	    name = xname;
-	}
-	if ((dummy = G_find_file (element, name, mapset)) == NULL)
-	    return -1;
-	G_free (dummy);
-	G__file_name (path, element, name, mapset);
-
-	return open (path, 0);
+        if (owner && *owner && std::string(owner) != separator + 1)
+        {
+            if (writing)
+                fprintf(stderr, "G__open(w): xmapset (%s) != G_mapset() (%s)\n",
+                        separator + 1, owner);
+            else
+                fprintf(stderr, "G__open(r): mapset (%s) doesn't match xmapset (%s)\n",
+                        owner, separator + 1);
+            return {};
+        }
+        filename.resize(separator - name);
+        owner = separator + 1;
     }
-/* WRITE */
-    if (mode == 1 || mode == 2)
+    if (G_legal_filename(filename.data()) == -1)
+        return {};
+
+    /* An unspecified read mapset searches the location's mapset path. */
+    if (!owner || !*owner)
     {
-	if (G__name_is_fully_qualified (name, xname, xmapset))
-	{
-	    if (strcmp (xmapset, G_mapset()) != 0) {
-		fprintf(stderr, "G__open(w): xmapset (%s) != G_mapset() (%s)\n",
-			xmapset,G_mapset());
-		return -1;
-	    }
-	    name = xname;
-	}
-
-	if (G_legal_filename(name) == -1)
-	    return -1;
-
-	G__file_name (path, element, name, G_mapset());
-	if(mode == 1 || access(path,0) != 0)
-	{
-	    G__make_mapset_element (element);
-	    close (creat (path, 0666));
-	}
-
-	return open (path, mode);
+        owner = G_find_file2(element, filename.data(), nullptr);
+        if (!owner)
+            return {};
     }
-    return -1;
+    std::string valid_owner(owner);
+    if (G_legal_filename(valid_owner.data()) == -1)
+        return {};
+
+    if (writing && element && *element)
+    {
+        std::string directory(element);
+        G__make_mapset_element(directory.data());
+    }
+    return gis_file_path(element, filename.c_str(), owner);
 }
 
+int G__open(char *element, char *name, char *mapset, int mode)
+{
+    G__check_gisinit();
+    if (mode < 0 || mode > 2)
+        return -1;
+
+    /* READ uses an existing file. WRITE truncates or creates it.
+       UPDATE opens a file for reading and writing, creating if needed. */
+    const std::string path = database_path(element, name, mapset, mode != 0);
+    if (path.empty())
+        return -1;
+    const int modes[] = {O_RDONLY, O_WRONLY | O_CREAT | O_TRUNC, O_RDWR | O_CREAT};
+    return gis_fd_open(path.c_str(), modes[mode]);
+}
+
+static FILE *open_stream(char *element, char *name, char *mapset,
+                         const char *mode, bool writing)
+{
+    G__check_gisinit();
+    const std::string path = database_path(element, name, mapset, writing);
+    return path.empty() ? nullptr : fopen(path.c_str(), mode);
+}
 
 /*!
  * \brief open a new database file
@@ -202,7 +202,11 @@ int G_open_update (char *element,char *name)
 {
     int fd;
     fd = G__open (element, name, G_mapset(), 2);
-    if (fd >= 0) lseek (fd, 0L, 2);
+    if (fd >= 0 && gis_fd_seek(fd, 0, SEEK_END) < 0)
+    {
+        gis_fd_close(fd);
+        return -1;
+    }
     return fd;
 }
 
@@ -219,20 +223,13 @@ int G_open_update (char *element,char *name)
  *
  *  \param element
  *  \param name
- *  \return FILE * 
+ *  \return FILE *
  */
 
-FILE *G_fopen_new (char *element,char *name)
+FILE *G_fopen_new(char *element, char *name)
 {
-    int fd;
-
-    fd = G__open (element, name, G_mapset(), 1);
-    if (fd < 0)
-	return (FILE *) 0;
-
-    return fdopen (fd, "w");
+    return open_stream(element, name, nullptr, "w", true);
 }
-
 
 /*!
  * \brief open a database file for reading
@@ -247,42 +244,33 @@ FILE *G_fopen_new (char *element,char *name)
  *  \param element
  *  \param name
  *  \param mapset
- *  \return FILE * 
+ *  \return FILE *
  */
 
-FILE *
-G_fopen_old (char *element,char *name,char *mapset)
+FILE *G_fopen_old(char *element, char *name, char *mapset)
 {
-    int fd;
-
-    fd = G__open (element, name, mapset, 0);
-    if (fd < 0)
-	return (FILE *) 0;
-
-    return fdopen (fd, "r");
+    return open_stream(element, name, mapset, "r", false);
 }
 
-FILE *
-G_fopen_append (char *element,char *name)
+FILE *G_fopen_append(char *element, char *name)
 {
-    int fd;
-
-    fd = G__open (element, name, G_mapset(), 2);
-    if (fd < 0)
-	return (FILE *) 0;
-    lseek (fd, 0L, 2);
-
-    return fdopen (fd, "a");
+    return open_stream(element, name, nullptr, "a", true);
 }
 
-FILE *G_fopen_modify (char *element,char *name)
+FILE *G_fopen_modify(char *element, char *name)
 {
-    int fd;
-
-    fd = G__open (element, name, G_mapset(), 2);
-    if (fd < 0)
-	return (FILE *) 0;
-    lseek (fd, 0L, 0);
-
-    return fdopen (fd, "r+");
+    G__check_gisinit();
+    const std::string path = database_path(element, name, nullptr, true);
+    if (path.empty())
+        return nullptr;
+    FILE *file = fopen(path.c_str(), "r+");
+    if (!file && errno == ENOENT)
+    {
+        const int fd = gis_fd_open(path.c_str(), O_CREAT | O_EXCL | O_RDWR);
+        if (fd >= 0)
+            gis_fd_close(fd);
+        if (fd >= 0 || errno == EEXIST)
+            file = fopen(path.c_str(), "r+");
+    }
+    return file;
 }

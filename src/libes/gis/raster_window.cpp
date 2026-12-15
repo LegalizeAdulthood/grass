@@ -26,7 +26,7 @@
 
 #include <stdlib.h>
 #include "gis.h"
-#include "G.h"
+#include "raster_state.h"
 
 #define FCB     G__.fileinfo[fd]
 #define CMAP    FCB.col_map
@@ -45,14 +45,12 @@ int G__create_window_mapping (int fd)
 
     G__init_window () ;
 
-#define alloc_index(n) (COLUMN_MAPPING *) G_malloc((n)*sizeof(COLUMN_MAPPING))
-
     if (FCB.open_mode >= 0 && FCB.open_mode != OPEN_OLD)  /* open for write? */
         return 0;
     if (FCB.open_mode == OPEN_OLD) /* already open ? */
         free (CMAP);
 
-    col = CMAP = alloc_index (WINDOW_NCOLS) ;
+    col = CMAP = static_cast<COLUMN_MAPPING *>(G_calloc(WINDOW_NCOLS, sizeof(COLUMN_MAPPING)));
 
 /*
  * for each column in the window, go to center of the cell,
@@ -72,7 +70,7 @@ int G__create_window_mapping (int fd)
     }
 
     C1 = WINDOW.ew_res / CELLHD.ew_res ;
-    C2 = (west - CELLHD.west + WINDOW.ew_res/2.0) / CELLHD.ew_res; 
+    C2 = (west - CELLHD.west + WINDOW.ew_res/2.0) / CELLHD.ew_res;
     for (i = 0; i < WINDOW_NCOLS; i++)
     {
 	x = C2;
@@ -88,7 +86,7 @@ int G__create_window_mapping (int fd)
     if (WINDOW.proj == PROJECTION_LL)
     {
 	col = CMAP;
-	C2 = (west - 360.0 - CELLHD.west + WINDOW.ew_res/2.0) / CELLHD.ew_res; 
+	C2 = (west - 360.0 - CELLHD.west + WINDOW.ew_res/2.0) / CELLHD.ew_res;
 	for (i = 0; i < WINDOW_NCOLS; i++)
 	{
 	    x = C2;
@@ -111,10 +109,10 @@ fprintf (stderr, "create window mapping (%d cols)", WINDOW_NCOLS);
 #endif
 
 /*
- * compute C1,C2 for row window mapping 
+ * compute C1,C2 for row window mapping
  */
     FCB.C1 = WINDOW.ns_res / CELLHD.ns_res ;
-    FCB.C2 = (CELLHD.north - WINDOW.north + WINDOW.ns_res/2.0) / CELLHD.ns_res; 
+    FCB.C2 = (CELLHD.north - WINDOW.north + WINDOW.ns_res/2.0) / CELLHD.ns_res;
 
     return 0;
 }

@@ -111,7 +111,7 @@
  ********************************************************************
  */
 
-#include "config.h"
+#include "gis_fd.h"
 #include "gis.h"
 
 #include <cerrno>
@@ -120,12 +120,6 @@
 #include <vector>
 #include <zlib.h>
 
-#ifdef HAVE_IO_H
-#include <io.h>
-#elif defined(HAVE_UNISTD_H)
-#include <unistd.h>
-#endif
-
 static constexpr unsigned char uncompressed_row = '0';
 static constexpr unsigned char compressed_row = '1';
 
@@ -133,11 +127,7 @@ static bool read_exact(int fd, unsigned char *buffer, int size)
 {
     while (size > 0)
     {
-#ifdef HAVE_IO_H
-        const int count = _read(fd, buffer, size);
-#else
-        const int count = static_cast<int>(read(fd, buffer, size));
-#endif
+        const int count = gis_fd_read(fd, buffer, size);
         if (count < 0 && errno == EINTR)
             continue;
         if (count <= 0)
@@ -152,11 +142,7 @@ static bool write_exact(int fd, const unsigned char *buffer, int size)
 {
     while (size > 0)
     {
-#ifdef HAVE_IO_H
-        const int count = _write(fd, buffer, size);
-#else
-        const int count = static_cast<int>(write(fd, buffer, size));
-#endif
+        const int count = gis_fd_write(fd, buffer, size);
         if (count < 0 && errno == EINTR)
             continue;
         if (count <= 0)

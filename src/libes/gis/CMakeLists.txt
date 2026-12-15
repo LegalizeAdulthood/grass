@@ -95,7 +95,12 @@ add_library(grass-gis STATIC
     named_colr.cpp
     flate.cpp
     get_cellhd.cpp
-    reclass.cpp)
+    reclass.cpp
+    format.cpp
+    gisinit.cpp
+    open.cpp
+    raster_buffers.cpp
+    raster_window.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
