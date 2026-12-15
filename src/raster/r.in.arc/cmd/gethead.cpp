@@ -3,18 +3,19 @@
 #include "gis.h"
 #include "local_proto.h"
 
-static int scan_int (char *, void *, int);
-static int scan_res (char *, void *, int);
-static int scan_easting (char *, void *, int);
-static int scan_northing (char *, void *, int);
-static int scan_cellsize (char *, void *, int);
-static int extract (int,char *,char *,void *,int,int (*)(char *,void *,int));
-static int missing (int, char *);
-static int error (char *);
+static int scan_int(char *text, void *value, int projection);
+static int scan_res(char *text, void *value, int projection);
+static int scan_easting(char *text, void *value, int projection);
+static int scan_northing(char *text, void *value, int projection);
+static int scan_cellsize(char *text, void *value, int projection);
+static int extract(int count, char *label, char *text, void *value, int projection,
+                   int (*scan)(char *text, void *value, int projection));
+static int missing(int count, const char *label);
+static int error(const char *message);
 
 int gethead (FILE *fd, struct Cell_head *cellhd, int *missingval)
 {
-	int i, ok ;
+	int ok = 1;
 	int nodata,res,s,w,r,c;
 	char label[100], value[100];
 	char buf[1024];
@@ -29,10 +30,10 @@ int gethead (FILE *fd, struct Cell_head *cellhd, int *missingval)
 	{
 		if (!G_getl(buf,sizeof buf, fd)) break;
 		*label = *value = '\0';
-		sscanf (buf, "%s %s", label, value);
+		sscanf (buf, "%99s %99s", label, value);
 		if (*label == '\0') continue;	/* ignore blank lines */
-		for (i=0; i<strlen(label); i++){
-		    label[i] = tolower(label[i]);
+		for (size_t i = 0; label[i]; i++) {
+		    label[i] = tolower(static_cast<unsigned char>(label[i]));
 		}
 
 
@@ -68,10 +69,6 @@ int gethead (FILE *fd, struct Cell_head *cellhd, int *missingval)
 		{
 			if(!extract (res++, label, value, &cellhd->ew_res, cellhd->proj,
 			    scan_cellsize)) ok = 0;
-			    
-		        cellhd->ns_res=cellhd->ew_res;
-			cellhd->north = cellhd->south + (cellhd->ns_res * cellhd->rows);
-			cellhd->east = cellhd->west + (cellhd->ew_res * cellhd->cols);
 			
 			continue;
 		}
@@ -95,6 +92,20 @@ int gethead (FILE *fd, struct Cell_head *cellhd, int *missingval)
 		return 0 ;
 	}
 
+	if (!s || !w || !r || !c || !res || !nodata || !ok) {
+		missing(s, "yllcorner");
+		missing(w, "xllcorner");
+		missing(r, "nrows");
+		missing(c, "ncols");
+		missing(res, "cellsize");
+		missing(nodata, "nodata_value");
+		return 0;
+	}
+
+	cellhd->ns_res = cellhd->ew_res;
+	cellhd->north = cellhd->south + cellhd->ns_res * cellhd->rows;
+	cellhd->east = cellhd->west + cellhd->ew_res * cellhd->cols;
+
 	if (err = G_adjust_Cell_head (cellhd, 1, 1))
 	{
 		error (err);
@@ -107,7 +118,7 @@ int gethead (FILE *fd, struct Cell_head *cellhd, int *missingval)
 static int scan_int (char *s, void *v, int proj)
 {
 	char dummy[3];
-	int  *i = v;
+	int *i = static_cast<int *>(v);
 
 	*dummy = 0;
 
@@ -123,7 +134,7 @@ static int scan_int (char *s, void *v, int proj)
 static int scan_res (char *s, void *v, int proj)
 {
 	char dummy[3];
-	int *i = v;
+	int *i = static_cast<int *>(v);
 
 	*dummy = 0;
 
@@ -153,7 +164,7 @@ static int scan_cellsize (char *s, void *v, int i)
 }
 
 static int extract (int count, char *label, char *value,
-	void *data, int proj, int (*scanner)(char*,void*,int))
+	void *data, int proj, int (*scanner)(char *text, void *value, int projection))
 {
 	char msg[1024];
 	if (count)
@@ -171,7 +182,7 @@ static int extract (int count, char *label, char *value,
 	return 0;
 }
 
-static int missing (int count, char *label)
+static int missing(int count, const char *label)
 {
 	char msg[200];
 	if (count) return 0;
@@ -180,10 +191,9 @@ static int missing (int count, char *label)
 	return 1;
 }
 
-static int error (char *msg)
+static int error(const char *msg)
 {
 	static int first = 1;
-	char *G_program_name();
 
 	if (first)
 	{

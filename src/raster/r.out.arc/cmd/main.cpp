@@ -1,4 +1,5 @@
 #include <string.h>
+#include <stdlib.h>
 #include "gis.h"
 #include <math.h>
 #include <stdio.h>
@@ -79,7 +80,7 @@ int main(int argc, char *argv[])
     parm.dp->key        = "dp";
     parm.dp->type       = TYPE_INTEGER;
     parm.dp->required   = NO;
-    parm.dp->answer     = "6";
+    parm.dp->answer     = G_store("6");
     parm.dp->description= "Number of decimal places";
 
     flag.noheader = G_define_flag();
@@ -106,19 +107,19 @@ int main(int argc, char *argv[])
     sprintf(null_str,"-9999");
 
     name = parm.map->answer;
-    mapset = G_find_cell2 (name, "");
-
-    map_type = G_raster_map_type(name, mapset);
-    out_type = map_type;
+    mapset = G_find_cell (name, nullptr);
 
     if (mapset == NULL)
     {
         char msg[100];	
 		
 	sprintf (msg, "%s: <%s> cellfile not found\n", G_program_name(), name);
-		G_fatal_error (msg);
+		G_fatal_error ("%s", msg);
         exit(1);
     }
+
+    map_type = G_raster_map_type(name, mapset);
+    out_type = map_type;
 
     fd = G_open_cell_old (name, mapset);
     if (fd < 0)
@@ -166,11 +167,6 @@ int main(int argc, char *argv[])
         fprintf(fp, "NODATA_value %s\n", null_str);
     }
     
-    fd = G_open_cell_old (name, mapset);
-    if (fd < 0)
-        exit(1);
-
-
     for (row = 0; row < nrows; row++)
     {
 	G_percent(row, nrows, 2);
@@ -233,7 +229,7 @@ int set_type( char *str, RASTER_MAP_TYPE *out_type)
    if(*ch != '%')
    {
         sprintf(msg, "wrong format: %s", str);
-        G_fatal_error(msg);
+        G_fatal_error("%s", msg);
    }
    while (*(++ch));
    ch--;

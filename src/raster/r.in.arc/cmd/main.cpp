@@ -1,12 +1,7 @@
-#include "config.h"
-#ifdef HAVE_UNISTD_H
-#include <unistd.h>
-#endif
+#include <stdlib.h>
+#include <string.h>
 #include "gis.h"
 #include "local_proto.h"
-
-FILE *Tmp_fd = NULL;
-char *Tmp_file = NULL;
 
 int main (int argc, char *argv[])
 {
@@ -15,7 +10,7 @@ int main (int argc, char *argv[])
 	char *title;
 	FILE *fd;
 	int cf;
-	struct Cell_head cellhd;
+	struct Cell_head cellhd = {};
 	CELL *cell;
 	FCELL *fcell;
 	DCELL *dcell;
@@ -59,7 +54,7 @@ int main (int argc, char *argv[])
 	parm.type->type = TYPE_STRING;
 	parm.type->required = NO;
 	parm.type->options = "CELL,FCELL,DCELL";
-        parm.type->answer = "FCELL";
+        parm.type->answer = G_store("FCELL");
 	parm.type->description = "Storage type for resultant raster map";
 
 	parm.title = G_define_option();
@@ -72,7 +67,7 @@ int main (int argc, char *argv[])
         parm.mult = G_define_option();
         parm.mult->key = "mult";
         parm.mult->type = TYPE_DOUBLE;
-        parm.mult->answer = "1.0";
+        parm.mult->answer = G_store("1.0");
         parm.mult->required = NO;
         parm.mult->description = "Multiplier for ascii data" ;
                                                 
@@ -93,18 +88,7 @@ int main (int argc, char *argv[])
 	else 
 	    rtype = FCELL_TYPE;
 	
-	if (strcmp ("-", input) == 0)
-	{
-		Tmp_file = G_tempfile ();
-		if (NULL == (Tmp_fd = fopen (Tmp_file, "w+")))
-			perror (Tmp_file), exit (1);
-		unlink (Tmp_file);
-		if (0 > file_cpy (stdin, Tmp_fd))
-			exit (1);
-		fd = Tmp_fd;
-	}
-	else
-		fd = fopen (input, "r");
+	fd = strcmp("-", input) == 0 ? stdin : fopen(input, "r");
 
 	if (fd == NULL)
 	{
@@ -152,7 +136,7 @@ int main (int argc, char *argv[])
 	{
 		char msg[100];
 		sprintf (msg, "unable to create raster map %s", output);
-		G_fatal_error (msg);
+		G_fatal_error ("%s", msg);
 		exit(1);
 	}
 	
@@ -166,7 +150,7 @@ int main (int argc, char *argv[])
 				char msg[100];
 				G_unopen_cell (cf);
 				sprintf (msg, "data conversion failed at row %d, col %d\n", row+1, col+1);
-				G_fatal_error (msg);
+				G_fatal_error ("%s", msg);
 				exit(1);
 			}
 			switch (rtype){
@@ -208,33 +192,4 @@ int main (int argc, char *argv[])
 		G_put_cell_title (output, title);
 
 	exit (0);
-}
-
-int 
-file_cpy (FILE *from, FILE *to)
-{
-	char buf[BUFSIZ];
-	long size;
-	int  written = 0;
-
-	while (1)
-	{
-		size = fread (buf, 1, BUFSIZ, from);
-		if (!size)
-		{
-			if (written)
-			{
-				fflush (to);
-				fseek (to, 0l, 0);
-			}
-			return (0);
-		}
-		if (!fwrite (buf, 1, size, to))
-		{
-			perror ("file copy");
-			return (-1);
-		}
-		written = 1;
-	}
-	/* NOTREACHED */
 }

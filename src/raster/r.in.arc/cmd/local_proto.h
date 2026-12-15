@@ -1,4 +1,2 @@
 /* gethead.c */
-int gethead(FILE *, struct Cell_head *, int *);
-/* main.c */
-int file_cpy(FILE *, FILE *);
+int gethead(FILE *stream, struct Cell_head *header, int *missing_value);
