@@ -68,3 +68,45 @@ target_include_directories(grass-dbmi
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_link_libraries(grass-dbmi PRIVATE grass-gis grass-xdr)
 target_folder(grass-dbmi "Libraries")
+
+add_library(grass-dbmi-driver STATIC
+    d_add_col.cpp
+    d_bindupdate.cpp
+    d_close_cur.cpp
+    d_closedb.cpp
+    d_create_idx.cpp
+    d_create_tab.cpp
+    d_createdb.cpp
+    d_delete.cpp
+    d_deletedb.cpp
+    d_desc_table.cpp
+    d_drop_col.cpp
+    d_drop_index.cpp
+    d_drop_tab.cpp
+    d_execute.cpp
+    d_fetch.cpp
+    d_finddb.cpp
+    d_insert.cpp
+    d_list_idx.cpp
+    d_list_tabs.cpp
+    d_listdb.cpp
+    d_opendb.cpp
+    d_openinsert.cpp
+    d_openselect.cpp
+    d_openupdate.cpp
+    d_update.cpp
+    d_version.cpp
+    driver.cpp
+    driver_state.cpp)
+target_include_directories(grass-dbmi-driver PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/private"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../drivers"
+    "${PROJECT_BINARY_DIR}/include")
+target_link_libraries(grass-dbmi-driver PUBLIC grass-dbmi)
+
+check_symbol_exists(umask "sys/stat.h" HAVE_UMASK)
+if(HAVE_UMASK)
+    target_compile_definitions(grass-dbmi-driver PRIVATE HAVE_UMASK)
+endif()
+
+target_folder(grass-dbmi-driver "Libraries")

@@ -1,0 +1,28 @@
+#include "dbmi.h"
+#include "prototypes.h"
+#include <dbmi/macros.h>
+
+int
+db_d_create_table(void)
+{
+    dbTable *table;
+    int stat;
+
+/* get the arg(s) */
+    DB_RECV_TABLE_DEFINITION(&table);
+
+/* call the procedure */
+    stat = db_driver_create_table (table);
+    db_free_table (table);
+
+/* send the return code */
+    if (stat != DB_OK)
+    {
+	DB_SEND_FAILURE();
+	return DB_OK;
+    }
+    DB_SEND_SUCCESS();
+
+/* no results */
+    return DB_OK;
+}

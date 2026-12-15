@@ -1,34 +1,7 @@
-extern int db_d_add_column();
-extern int db_d_bind_update();
-extern int db_d_close_cursor();
-extern int db_d_close_database();
-extern int db_d_create_database();
-extern int db_d_create_index();
-extern int db_d_create_table();
-extern int db_d_delete_database();
-extern int db_d_describe_table();
-extern int db_d_drop_column();
-extern int db_d_drop_index();
-extern int db_d_drop_table();
-extern int db_d_execute_immediate();
-extern int db_d_fetch();
-extern int db_d_find_database();
-extern int db_d_insert();
-extern int db_d_delete();
-extern int db_d_list_databases();
-extern int db_d_list_indexes();
-extern int db_d_list_tables();
-extern int db_d_open_database();
-extern int db_d_open_insert_cursor();
-extern int db_d_open_select_cursor();
-extern int db_d_open_update_cursor();
-extern int db_d_update();
-extern int db_d_version();
-
 static struct
 {
     int procnum;
-    int (*routine)();
+    int (*routine)(void);
 } procedure[] =
 {
   {DB_PROC_FETCH,		db_d_fetch		},
