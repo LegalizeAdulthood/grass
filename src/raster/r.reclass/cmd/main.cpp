@@ -1,7 +1,23 @@
 #include <stdlib.h>
+#include "config.h"
+#if defined(HAVE_UNISTD_H)
 #include <unistd.h>
+#elif defined(HAVE_IO_H)
+#include <io.h>
+#endif
 #include <string.h>
 #include "rule.h"
+
+bool reclass_stdin_is_terminal(void)
+{
+#if defined(HAVE_UNISTD_H)
+    return isatty(fileno(stdin)) != 0;
+#elif defined(HAVE_IO_H)
+    return _isatty(_fileno(stdin)) != 0;
+#else
+    return false;
+#endif
+}
 
 int main (int argc, char *argv[])
 {
@@ -24,30 +40,38 @@ int main (int argc, char *argv[])
     G_gisinit (argv[0]);
 
 	module = G_define_module();
-    module->description =
-		"Creates a new map layer whose category values "
+    static char module_description[] = "Creates a new map layer whose category values "
 		"are based upon the user's reclassification of categories in an "
 		"existing raster map layer.";
+    module->description = module_description;
 
     parm.input = G_define_option();
-    parm.input->key = "input";
+    static char input_key[] = "input";
+    parm.input->key = input_key;
     parm.input->required = YES;
     parm.input->type = TYPE_STRING;
-	parm.input->gisprompt  = "old,cell,raster" ;
-    parm.input->description =  "Raster map to be reclassified";
+	static char input_gisprompt[] = "old,cell,raster";
+	parm.input->gisprompt = input_gisprompt;
+    static char input_description[] = "Raster map to be reclassified";
+    parm.input->description = input_description;
 
     parm.output = G_define_option();
-    parm.output->key = "output";
+    static char output_key[] = "output";
+    parm.output->key = output_key;
     parm.output->required = YES;
     parm.output->type = TYPE_STRING;
-	parm.output->gisprompt  = "new,cell,raster" ;
-    parm.output->description =  "Name for the resulting raster map";
+	static char output_gisprompt[] = "new,cell,raster";
+	parm.output->gisprompt = output_gisprompt;
+    static char output_description[] = "Name for the resulting raster map";
+    parm.output->description = output_description;
 
     parm.title = G_define_option();
-    parm.title->key = "title";
+    static char title_key[] = "title";
+    parm.title->key = title_key;
     parm.title->required = NO;
     parm.title->type = TYPE_STRING;
-    parm.title->description =  "Title for the resulting raster map";
+    static char title_description[] = "Title for the resulting raster map";
+    parm.title->description = title_description;
 
     if (G_parser(argc, argv))
 	exit(1);
@@ -55,17 +79,18 @@ int main (int argc, char *argv[])
     new_name = parm.output->answer;
     title    = parm.title->answer;
 
-    old_mapset = G_find_cell2 (old_name, "");
+    char any_mapset[] = "";
+    old_mapset = G_find_cell2(old_name, any_mapset);
     if (old_mapset == NULL)
     {
 	sprintf (buf, "%s - not found", old_name);
-	G_fatal_error (buf);
+	G_fatal_error("%s", buf);
 	exit(1);
     }
     if (G_legal_filename(new_name) < 0)
     {
 	sprintf (buf, "%s - illegal name", new_name);
-	G_fatal_error (buf);
+	G_fatal_error("%s", buf);
 	exit(1);
     }
     if (strcmp(old_name,new_name)==0 && strcmp(old_mapset,G_mapset())== 0)
@@ -74,14 +99,15 @@ int main (int argc, char *argv[])
 	exit(1);
     }
 
-    G_init_cats (0, "", &cats);
+    char empty_title[] = "";
+    G_init_cats(0, empty_title, &cats);
     fp = G_raster_map_is_fp(old_name, old_mapset);
     G_read_fp_range (old_name, old_mapset, &range);
     G_get_fp_range_min_max (&range, &min, &max);
     rules = tail = NULL;
     any = 0;
 
-    if(isatty(0))
+    if(reclass_stdin_is_terminal())
 	{ 
 	  fprintf (stdout, "Enter rule(s), \"end\" when done, \"help\" if you need it\n");
 	  if (fp)
@@ -95,15 +121,14 @@ int main (int argc, char *argv[])
 	switch (parse (buf, &rules, &tail, &cats))
 	{
 	case -1:
-	    if (isatty(0))
+	    if (reclass_stdin_is_terminal())
 	    {
 		fprintf (stderr, "illegal reclass rule.");
 		fprintf (stderr, " ignored\n");
 	    }
 	    else
 	    {
-		strcat (buf, " - invalid reclass rule");
-		G_fatal_error (buf);
+		G_fatal_error("%s - invalid reclass rule", buf);
 		exit(1);
 	    }
 	    break;
@@ -116,7 +141,7 @@ int main (int argc, char *argv[])
 
     if (!any)
     {
-	if (isatty(0))
+	if (reclass_stdin_is_terminal())
 	    fprintf (stderr, "no rules specified. %s not created\n", new_name);
 	else
 	    G_fatal_error ("no rules specified");

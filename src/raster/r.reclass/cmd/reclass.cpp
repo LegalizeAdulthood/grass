@@ -1,11 +1,12 @@
 #include <string.h>
 #include "rule.h"
+#include <stdlib.h>
 
 extern CELL DEFAULT;
 extern int default_rule, default_to_itself;
 extern char *default_label;
 
-static void compose(struct Reclass *new, const struct Reclass *mid, const struct Reclass *old)
+static void compose(struct Reclass *target, const struct Reclass *mid, const struct Reclass *old)
 {
     int first;
     CELL i, j, k;
@@ -26,42 +27,42 @@ static void compose(struct Reclass *new, const struct Reclass *mid, const struct
 
 	if (first)
 	{
-	    new->min = new->max = i;
+	    target->min = target->max = i;
 	    first = 0;
 	}
 	else
 	{
-	    if (i < new->min)
-		new->min = i;
-	    if (i > new->max)
-		new->max = i;
+	    if (i < target->min)
+		target->min = i;
+	    if (i > target->max)
+		target->max = i;
 	}
     }
 
     if (first)
-	new->min = new->max = 0;
+	target->min = target->max = 0;
 
-    new->type = RECLASS_TABLE;
-    num = new->max - new->min + 1;
+    target->type = RECLASS_TABLE;
+    num = target->max - target->min + 1;
     /* make sure don't overflow int */
     if (num != (int) num)
 	G_fatal_error ("Too many categories");
 
-    new->num = num;
-    new->table = (CELL *) G_calloc (new->num, sizeof(CELL));
+    target->num = num;
+    target->table = (CELL *) G_calloc (target->num, sizeof(CELL));
 
-    for (i = new->min; i <= new->max; i++)
+    for (i = target->min; i <= target->max; i++)
     {
 	j = old->table[i - old->min];
 	if (G_is_c_null_value(&j) || j < mid->min || j > mid->max)
 	{
-	    G_set_c_null_value(&new->table[i - new->min], 1);
+	    G_set_c_null_value(&target->table[i - target->min], 1);
 	    continue;
 	}
 
 	k = mid->table[j - mid->min];
 
-	new->table[i - new->min] = k;
+	target->table[i - target->min] = k;
     }
 }
 
@@ -113,7 +114,7 @@ static void init_reclass(struct Reclass *rec, const RULE *rules)
 	G_fatal_error ("Too many categories");
 
     rec->num = num;
-    rec->table = G_calloc(rec->num, sizeof(CELL));
+    rec->table = static_cast<CELL *>(G_calloc(rec->num, sizeof(CELL)));
 }
 
 static void init_table(struct Reclass *rec, int *is_default)
@@ -146,9 +147,9 @@ static void fill_table(struct Reclass *rec, int *is_default, const RULE *rules)
     for (r = rules; r; r = r->next)
 	for (i = r->lo; i <= r->hi; i++)
 	{
-	    rec->table[i - rec->min] = r->new;
-	    if (r->new >= rec->min && r->new <= rec->max)
-		is_default[r->new - rec->min] = 0;
+	    rec->table[i - rec->min] = r->target;
+	    if (r->target >= rec->min && r->target <= rec->max)
+		is_default[r->target - rec->min] = 0;
 	}
 }
 
@@ -176,21 +177,21 @@ static void set_cats(struct Categories *cats, /* const */ int *is_default, /* co
         G_set_cat(DEFAULT, default_label, cats);
 }
 
-static int _reclass(/* const */ RULE *rules, struct Categories *cats, struct Reclass *new)
+static int _reclass(/* const */ RULE *rules, struct Categories *cats, struct Reclass *target)
 {
     int *is_default;
 
-    init_reclass(new, rules);
-    is_default = G_calloc (new->num, sizeof(int));
-    init_table(new, is_default);
-    fill_table(new, is_default, rules);
-    set_cats(cats, is_default, new);
+    init_reclass(target, rules);
+    is_default = static_cast<int *>(G_calloc(target->num, sizeof(int)));
+    init_table(target, is_default);
+    fill_table(target, is_default, rules);
+    set_cats(cats, is_default, target);
 
     return 0;
 }
 
 static int re_reclass(/* const */ RULE *rules, struct Categories *cats,
-	/* const */ struct Reclass *old, struct Reclass *new,
+	/* const */ struct Reclass *old, struct Reclass *target,
 	char *input_name, char *input_mapset)
 {
     struct Reclass mid;
@@ -200,7 +201,7 @@ static int re_reclass(/* const */ RULE *rules, struct Categories *cats,
 
     _reclass(rules, cats, &mid);
 
-    compose(new, &mid, old);
+    compose(target, &mid, old);
 
     return 0;
 }
@@ -208,47 +209,49 @@ static int re_reclass(/* const */ RULE *rules, struct Categories *cats,
 int reclass (char *old_name, char *old_mapset,
     char *new_name, RULE *rules, struct Categories *cats, char *title)
 {
-    struct Reclass old, new;
+    struct Reclass old, target;
     struct History hist;
     int is_reclass;
     FILE *fd;
     char buf[256];
+    char element[] = "cell";
+    char history_type[] = "reclass";
 
     is_reclass = G_get_reclass (old_name, old_mapset, &old);
     if (is_reclass < 0)
     {
 	sprintf (buf, "%s in %s - can't read header file", old_name, old_mapset);
-	G_fatal_error (buf);
+	G_fatal_error ("%s", buf);
 	exit(1);
     }
 
     if (is_reclass)
     {
-	strcpy (new.name, old.name);
-	strcpy (new.mapset, old.mapset);
-	re_reclass (rules, cats, &old, &new, old_name, old_mapset);
+	strcpy (target.name, old.name);
+	strcpy (target.mapset, old.mapset);
+	re_reclass (rules, cats, &old, &target, old_name, old_mapset);
     }
     else
     {
-	strcpy (new.name, old_name);
-	strcpy (new.mapset, old_mapset);
-	_reclass (rules, cats, &new);
+	strcpy (target.name, old_name);
+	strcpy (target.mapset, old_mapset);
+	_reclass (rules, cats, &target);
     }
 
-    if (G_put_reclass (new_name, &new) < 0)
+    if (G_put_reclass (new_name, &target) < 0)
     {
 	sprintf (buf, "%s - unable to create reclass file", new_name);
-	G_fatal_error (buf);
+	G_fatal_error ("%s", buf);
 	exit(1);
     }
 
     if (title == NULL)
-	sprintf (title = buf, "Reclass of %s in %s", new.name, new.mapset);
+	sprintf (title = buf, "Reclass of %s in %s", target.name, target.mapset);
 
-    if ((fd = G_fopen_new ("cell", new_name)) == NULL)
+    if ((fd = G_fopen_new (element, new_name)) == NULL)
     {
 	sprintf (buf, "%s - unable to create cell file", new_name);
-	G_fatal_error (buf);
+	G_fatal_error ("%s", buf);
 	exit(1);
     }
     fprintf (fd, "Don't remove me\n");
@@ -258,19 +261,18 @@ int reclass (char *old_name, char *old_mapset,
     if (G_write_cats (new_name, cats) == -1)
     {
 	sprintf (buf, "%s - unable to create category file", new_name);
-	G_fatal_error (buf);
+	G_fatal_error ("%s", buf);
 	exit(1);
     }
     G_free_cats (cats);
 
-    G_short_history (new_name, "reclass", &hist);
+    G_short_history (new_name, history_type, &hist);
     strcpy (hist.datsrc_1, "Reclassified map based on:");
     sprintf (hist.datsrc_2, "  Map [%s] in mapset [%s]",
-	new.name, new.mapset);
+	target.name, target.mapset);
     G_write_history (new_name, &hist);
 
-    new_range (new_name, &new);
+    new_range (new_name, &target);
 
     return 0;
 }
-

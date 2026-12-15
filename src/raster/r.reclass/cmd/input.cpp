@@ -1,11 +1,12 @@
+#include "rule.h"
 #include <stdio.h>
-#include <unistd.h>
+#include <string.h>
 
 int 
 input (char *buf)
 {
     char temp1[10], temp2[2];
-    if (isatty(0))
+    if (reclass_stdin_is_terminal())
 	fprintf (stdout,"> ");
     if(!fgets(buf,1024,stdin))
 	return 0;

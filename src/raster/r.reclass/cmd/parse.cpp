@@ -1,8 +1,9 @@
 #include "rule.h"
 #include <string.h>
 
-static int scan_value (CELL *);
+static int scan_value(CELL *value);
 static char *cur;
+static char empty[] = "";
 static int state;
 int default_rule=0;
 int default_to_itself=0;
@@ -14,14 +15,14 @@ int parse (char *line,RULE **rules,RULE **tail,struct Categories *cats)
     char *label;
     char *save;
     CELL v;
-    CELL lo[100], hi[100], new=(CELL)0;
+    CELL lo[100], hi[100], target=(CELL)0;
     int count;
     int i, last_null=0;
 
     cur = line;
     state = 0;
     count = 0;
-    label = "";
+    label = empty;
 
     while (*cur == ' ' || *cur == '\t' || *cur == '\n')
 	cur++;
@@ -77,6 +78,8 @@ int parse (char *line,RULE **rules,RULE **tail,struct Categories *cats)
 		return -1;
             if(G_is_c_null_value(&v)) last_null = 1;
             else last_null = 0;
+	    if (count == sizeof(lo) / sizeof(lo[0]))
+	    return -1;
 	    lo[count] = hi[count] = v;
 	    count++;
 	    state = 2;
@@ -118,7 +121,7 @@ int parse (char *line,RULE **rules,RULE **tail,struct Categories *cats)
             if(*cur == '*' && default_rule)
             {
                cur++;
-               new = 0;
+               target = 0;
                default_to_itself = 1;
                state = 5;
                continue;
@@ -126,30 +129,30 @@ int parse (char *line,RULE **rules,RULE **tail,struct Categories *cats)
 
 	    if (!scan_value (&v))
 		return -1;
-	    new = v;
+	    target = v;
 	    state = 5;
 	    continue;
 	case 5:
 	    label = cur;
-	    cur = "";	/* force break from while */
+	    cur = empty;	/* force break from while */
 	}
     }
     if (state > 0 && state < 5)
 	return -1;
     if(default_rule) 
     {
-      DEFAULT = new;
+      DEFAULT = target;
       default_label = G_store((*label ? label : ""));
       return 1;
     }
 
     for (i = 0; i < count; i++)
     {
-	add_rule (tail, lo[i], hi[i], new);
+	add_rule (tail, lo[i], hi[i], target);
 	if (*rules == NULL)
 	    *rules = *tail;
 	if (*label)
-	    G_set_cat (new, label, cats);
+	    G_set_cat (target, label, cats);
     }
     return count;
 }
@@ -221,4 +224,3 @@ static int scan_value (CELL *v)
 		return 0;
     }
 }
-
