@@ -1,7 +1,8 @@
 #include <string.h>
 #include "gis.h"
 
-static int show (CELL,CELL, int *,DCELL,DCELL, RASTER_MAP_TYPE,int);
+static int show(CELL low, CELL high, int *length, DCELL minimum, DCELL maximum,
+                RASTER_MAP_TYPE type, int steps);
 
 int long_list (
     struct Cell_stats *statf,
@@ -63,10 +64,10 @@ int compact_list (
 static int show ( CELL low,CELL high, int *len,
     DCELL dmin,DCELL dmax, RASTER_MAP_TYPE map_type,int nsteps)
 {
-    char text[100];
-    char xlen;
+    char text[768];
+    int xlen;
 
-    if (low+1 == high)
+    if (low < high && low + 1 == high)
     {
 	show (low, low, len, dmin, dmax, map_type, nsteps);
 	show (high, high, len, dmin, dmax, map_type, nsteps);
@@ -74,14 +75,14 @@ static int show ( CELL low,CELL high, int *len,
     }
 
     if (map_type !=CELL_TYPE) {
-	sprintf (text, "%f%s%f ", dmin + (low-1) * (dmax-dmin)/nsteps,
+	snprintf (text, sizeof(text), "%f%s%f ", dmin + (low-1) * (dmax-dmin)/nsteps,
 	    dmin<0?" thru ":"-", dmin + high * (dmax-dmin)/nsteps);
     }
     else {
       if (low == high)
-        sprintf (text, "%ld ", (long) low);
+        snprintf (text, sizeof(text), "%ld ", (long) low);
       else
-        sprintf (text, "%ld%s%ld ", (long) low, low<0 ? " thru " : "-", (long) high);
+        snprintf (text, sizeof(text), "%ld%s%ld ", (long) low, low<0 ? " thru " : "-", (long) high);
     }
 
     xlen = strlen (text);

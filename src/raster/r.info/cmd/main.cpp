@@ -22,7 +22,7 @@ main (int argc, char *argv[])
     int i;
     CELL mincat, maxcat, cat;
     double zmin, zmax; /* min and max data values */
-    FILE *out, *fopen();
+    FILE *out;
     struct FPRange range;
     struct Cell_head cellhd;
     struct Categories cats;
@@ -33,7 +33,6 @@ main (int argc, char *argv[])
     int is_reclass;
     RASTER_MAP_TYPE data_type;
     struct Reclass reclass;
-    char *G_program_name();
 	struct GModule *module;
     struct Option *opt1;
     struct Flag *rflag;
@@ -70,10 +69,10 @@ main (int argc, char *argv[])
         exit(1);
     
     name = G_store(opt1->answer);
-    if ((mapset = G_find_cell2 (name, "")) == NULL)
+    if ((mapset = G_find_cell (name, nullptr)) == NULL)
     {
-        sprintf (line, "Cannot find %s", name);	
-        G_fatal_error (line);
+        snprintf (line, sizeof(line), "Cannot find %s", name);
+        G_fatal_error ("%s", line);
         exit(1);
     }
 
@@ -93,25 +92,25 @@ main (int argc, char *argv[])
   {
     divider ('+');
 
-    sprintf (line, "Layer:    %-29.29s  Date: %s", name, hist_ok ? hist.mapid : "??");
+    snprintf (line, sizeof(line), "Layer:    %-29.29s  Date: %s", name, hist_ok ? hist.mapid : "??");
     printline (line);
 
-    sprintf (line, "Mapset:   %-29.29s  Login of Creator: %s", mapset, hist_ok ? hist.creator : "??");
+    snprintf (line, sizeof(line), "Mapset:   %-29.29s  Login of Creator: %s", mapset, hist_ok ? hist.creator : "??");
     printline (line);
 
-    sprintf (line, "Location: %s", G_location());
+    snprintf (line, sizeof(line), "Location: %s", G_location());
     printline (line);
 
-    sprintf (line, "DataBase: %s", G_gisdbase());
+    snprintf (line, sizeof(line), "DataBase: %s", G_gisdbase());
     printline (line);
 
-    sprintf (line, "Title:    %s ( %s )", cats_ok ? cats.title : "??", hist_ok ? hist.title : "??");
+    snprintf (line, sizeof(line), "Title:    %s ( %s )", cats_ok ? cats.title : "??", hist_ok ? hist.title : "??");
     printline (line);
 
     divider ('|');
     printline ("");
 
-    sprintf (line, "  Type of Map:  %-20.20s", hist_ok ? hist.maptype : "??");
+    snprintf (line, sizeof(line), "  Type of Map:  %-20.20s", hist_ok ? hist.maptype : "??");
     strcat (line, "Number of Categories: ");
     if (cats_ok)
     {
@@ -123,7 +122,7 @@ main (int argc, char *argv[])
         strcat (line, "??");
     printline (line);
 
-    sprintf (line, "  Data Type:    %s",
+    snprintf (line, sizeof(line), "  Data Type:    %s",
 			(data_type ==  CELL_TYPE ?  "CELL" :
 			(data_type == DCELL_TYPE ? "DCELL" :
 			(data_type == FCELL_TYPE ? "FCELL" : "??"))));
@@ -131,30 +130,30 @@ main (int argc, char *argv[])
 
     if (head_ok)
     {
-        sprintf (line, "  Rows:         %d", cellhd.rows);
+        snprintf (line, sizeof(line), "  Rows:         %d", cellhd.rows);
 	printline (line);
 
-        sprintf (line, "  Columns:      %d", cellhd.cols);
+        snprintf (line, sizeof(line), "  Columns:      %d", cellhd.cols);
 	printline (line);
 
-        sprintf (line, "  Total Cells:  %ld", (long)cellhd.rows * cellhd.cols);
+        snprintf (line, sizeof(line), "  Total Cells:  %ld", (long)cellhd.rows * cellhd.cols);
 	printline (line);
 
-	sprintf (line, "       Projection: %s (zone %d)",
+	snprintf (line, sizeof(line), "       Projection: %s (zone %d)",
 	    G_database_projection_name(), G_zone());
         printline (line);
 
 	G_format_northing (cellhd.north, tmp1, cellhd.proj);
 	G_format_northing (cellhd.south, tmp2, cellhd.proj);
 	G_format_resolution (cellhd.ns_res, tmp3, cellhd.proj);
-        sprintf (line, "           N: %10s    S: %10s   Res: %5s",
+        snprintf (line, sizeof(line), "           N: %10s    S: %10s   Res: %5s",
 	    tmp1, tmp2, tmp3);
         printline (line);
 
 	G_format_easting (cellhd.east, tmp1, cellhd.proj);
 	G_format_easting (cellhd.west, tmp2, cellhd.proj);
 	G_format_resolution (cellhd.ew_res, tmp3, cellhd.proj);
-        sprintf (line, "           E: %10s    W: %10s   Res: %5s",
+        snprintf (line, sizeof(line), "           E: %10s    W: %10s   Res: %5s",
 	    tmp1, tmp2, tmp3);
         printline (line);
 
@@ -170,14 +169,14 @@ main (int argc, char *argv[])
     if (hist_ok)
     {
         printline ("  Data Source:");
-        sprintf (line, "   %s", hist.datsrc_1);
+        snprintf (line, sizeof(line), "   %s", hist.datsrc_1);
 	printline(line);
-        sprintf (line, "   %s", hist.datsrc_2);
+        snprintf (line, sizeof(line), "   %s", hist.datsrc_2);
 	printline(line);
 	printline("");
 
         printline ("  Data Description:");
-        sprintf (line, "   %s", hist.keywrd);
+        snprintf (line, sizeof(line), "   %s", hist.keywrd);
 	printline(line);
 	printline("");
         if(hist.edlinecnt)
@@ -187,7 +186,7 @@ main (int argc, char *argv[])
 	    for (i = 0; i < hist.edlinecnt; i++)
 	    /**************************************/
 	    {
-		sprintf (line, "   %s", hist.edhist[i]);
+		snprintf (line, sizeof(line), "   %s", hist.edhist[i]);
 		printline(line);
 	    }
         }
@@ -200,7 +199,7 @@ main (int argc, char *argv[])
 	int first = 1;
 
         divider ('|');
-        sprintf (line, "  Reclassification of [%s] in mapset [%s]",
+        snprintf (line, sizeof(line), "  Reclassification of [%s] in mapset [%s]",
             reclass.name, reclass.mapset);
         printline (line);
         printline ("");
@@ -223,16 +222,16 @@ main (int argc, char *argv[])
         for (cat = mincat; cat <= maxcat; cat++)
         {
             char text[80];
-            char num [10];
+            char num[32];
             int next;
 
 	    if (cat == 0) continue;
-            sprintf (num, "%5ld", (long)cat);
+            snprintf (num, sizeof(num), "%5ld", (long)cat);
             next = 0;
             do
             {
                 next = reclass_text (text, cat, &reclass, next);
-                sprintf (line, "     %5s              %s", num, text);
+                snprintf (line, sizeof(line), "     %5s              %s", num, text);
                 printline (line);
                 *num = 0;
             }

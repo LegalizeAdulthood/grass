@@ -1,5 +1,5 @@
 /* main.c */
-int main(int, char *[]);
+int main(int argc, char *argv[]);
 /* reclas_txt.c */
-int reclass_text(char *, CELL, struct Reclass *, int);
-int do_text(char *, long, long);
+int reclass_text(char *text, CELL category, struct Reclass *rules, int width);
+int do_text(char *text, long first, long last);

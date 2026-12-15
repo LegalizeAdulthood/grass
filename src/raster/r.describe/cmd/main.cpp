@@ -1,4 +1,4 @@
-#include <string.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include "gis.h"
 #include "local_proto.h"
@@ -11,7 +11,7 @@ int main (int argc, char *argv[])
 	int range;
 	int windowed;
 	int nsteps;
-	char name[200];
+	char *name;
 	char *mapset;
 	char msg[100];
 	char *no_data_str;
@@ -51,7 +51,7 @@ int main (int argc, char *argv[])
 	option.nv->type		= TYPE_STRING ;
 	option.nv->required	= NO ;
 	option.nv->multiple	= NO ;
-	option.nv->answer	= "*" ;
+	option.nv->answer	= G_store("*");
 	option.nv->description	= "string representing no data cell value";
 
         option.nsteps = G_define_option() ;
@@ -59,7 +59,7 @@ int main (int argc, char *argv[])
         option.nsteps->type         = TYPE_INTEGER ;
         option.nsteps->required     = NO ;
         option.nsteps->multiple     = NO ;
-        option.nsteps->answer       = "255" ;
+        option.nsteps->answer       = G_store("255");
         option.nsteps->description  = "number of quantization steps";
 
 	/*define the different flags */
@@ -86,7 +86,7 @@ int main (int argc, char *argv[])
 
 	verbose = 1;
 
-	if (0 > G_parser(argc,argv))
+	if (G_parser(argc, argv))
 		exit(-1);
 
 	verbose = (! flag.q->answer);
@@ -101,15 +101,15 @@ int main (int argc, char *argv[])
 	  G_usage();
 	  exit(1);
 	}
-	strcpy (name, option.map->answer);
+	name = option.map->answer;
 
-	if (mapset =  G_find_cell2 (name, ""))
+	if ((mapset = G_find_cell(name, nullptr)))
 	{
 		describe(name, mapset, compact, verbose, no_data_str,
 			range, windowed, nsteps, as_int);
 		exit(0);
 	}
 	sprintf (msg,"%s: [%s] not found", G_program_name(), name);
-	G_fatal_error (msg);
+	G_fatal_error ("%s", msg);
 	exit(1);
 }

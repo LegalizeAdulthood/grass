@@ -17,7 +17,7 @@ int describe (
     struct Quant q;
     struct FPRange r;
     DCELL dmin, dmax;
-    int (*get_row)();
+    int (*get_row)(int descriptor, CELL *cells, int row);
 
     map_type = G_raster_map_type(name, mapset);
     if(as_int) map_type = CELL_TYPE; /* read as int */
@@ -31,7 +31,7 @@ int describe (
 	if (G_get_cellhd (name, mapset, &window) < 0)
 	{
 	    sprintf (msg, "can't get cell header for [%s] in [%s]",name,mapset);
-	    G_fatal_error (msg);
+	    G_fatal_error ("%s", msg);
 	}
 	G_set_window (&window);
 	get_row = G_get_c_raster_row_nomask;
