@@ -1,3 +1,4 @@
+#include "D.h"
 #include "raster.h"
 #include "display.h"
 
@@ -26,4 +27,3 @@ int Dnew(char *name, float bot,float top,float left,float right)
 
 	return(stat) ;
 }
-

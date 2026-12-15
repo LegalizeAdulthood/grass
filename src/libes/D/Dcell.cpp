@@ -4,11 +4,11 @@
 #include "gis.h"
 #include "D.h"
 
-static int cell_draw( char *, char *, struct Colors *, int);
- 
+static int cell_draw(char *name, char *mapset, struct Colors *colors, int overlay);
+
 
 /*!
- * \brief 
+ * \brief
  *
  * If the map is a floating-point map, read the map using
  * <tt>G_get_d_raster_row()</tt> and plot using <tt>D_draw_d_cell()</tt>. If the
@@ -21,7 +21,7 @@ static int cell_draw( char *, char *, struct Colors *, int);
  *  \return int
  */
 
- int Dcell(char *name, char *mapset, int overlay)
+int Dcell(char *name, char *mapset, int overlay)
 {
 	struct Cell_head wind ;
 	struct Colors colors ;
@@ -53,7 +53,7 @@ static int cell_draw( char *, char *, struct Colors *, int);
 	if (G_read_colors(name, mapset, &colors) == -1)
 	{
 		sprintf(buff,"Color file for [%s] not available", name) ;
-		G_fatal_error(buff) ;
+		G_fatal_error("%s", buff);
 	}
 
 	D_set_colors (&colors);
@@ -93,7 +93,7 @@ struct Colors *colors, int overlay)
 	if (D_cell_draw_setup(t, b, l, r))
 	{
 		sprintf(buff,"Cannot use current window") ;
-		G_fatal_error(buff) ;
+		G_fatal_error("%s", buff);
 	}
 	D_set_overlay_mode(overlay);
 
@@ -101,7 +101,7 @@ struct Colors *colors, int overlay)
 	if ((cellfile = G_open_cell_old(name, mapset)) == -1)
 	{
 		sprintf(buff,"Not able to open cellfile for [%s]", name);
-		G_fatal_error(buff) ;
+		G_fatal_error("%s", buff);
 	}
 
 	/* Allocate space for cell buffer */

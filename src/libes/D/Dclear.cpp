@@ -1,9 +1,10 @@
+#include "D.h"
 #include "gis.h"
 #include "raster.h"
 #include "display.h"
 
 
-int Dclearscreen()
+int Dclearscreen(void)
 {
 	char **pads;
 	int npads;
@@ -25,6 +26,7 @@ int Dclearscreen()
 		}
 	}
 
+	R_pad_freelist(pads, npads);
 	R_standard_color(D_translate_color(DEFAULT_BG_COLOR)) ;
 	R_erase() ;
 

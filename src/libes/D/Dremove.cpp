@@ -1,3 +1,4 @@
+#include "D.h"
 #include <string.h>
 #include "gis.h"
 #include "display.h"
@@ -11,7 +12,7 @@ int Dremove(char *new_wind)
 
 	if (D_get_cur_wind(cur_wind))
 		return(-1) ;
-	
+
 	if (! strcmp(new_wind, cur_wind))
 		return(-1) ;
 
