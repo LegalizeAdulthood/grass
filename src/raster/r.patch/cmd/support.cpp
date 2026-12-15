@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "local_proto.h"
 /*
  * creates new category and color structures from the patching
  * files category and color files
@@ -28,7 +29,7 @@ int support (
     int red,grn,blu;
     int do_cats, do_colr;
 
-    mapset = G_find_cell (names[0], "");
+    mapset = G_find_cell (names[0], nullptr);
     *cats_ok = 1;
     *colr_ok = 1;
     if (G_read_cats (names[0], mapset, cats) < 0)
@@ -43,7 +44,7 @@ int support (
 
     for (i = 1; i < nfiles; i++)
     {
-	mapset = G_find_cell (names[i], "");
+	mapset = G_find_cell (names[i], nullptr);
 	do_cats =  *cats_ok && (G_read_cats (names[i], mapset, &pcats) >= 0);
 	G_suppress_warnings (1);
 	do_colr =  *colr_ok && (G_read_colors (names[i], mapset, &pcolr) >= 0);

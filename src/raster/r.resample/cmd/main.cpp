@@ -1,4 +1,4 @@
-#include <string.h>
+#include <stdlib.h>
 #include "gis.h"
 #include <stdio.h>
 
@@ -11,14 +11,13 @@ int main(int argc, char *argv[])
 	struct Cell_head cellhd;
 	struct Range range;
 	int hist_ok, colr_ok, cats_ok;
-	char name[100], *mapset;
-	char result[100];
+	char *name, *mapset;
+	char *result;
 	void *rast;
 	int nrows, ncols;
 	int row;
 	int infd, outfd;
 	int verbose;
-	char buf[256] ;
 	RASTER_MAP_TYPE data_type, out_type ;
 	struct GModule *module;
 	struct
@@ -58,25 +57,16 @@ int main(int argc, char *argv[])
 	if (G_parser(argc, argv))
 		exit (-1);
 
-	strcpy (name, option.input->answer);
-	strcpy (result, option.output->answer);
+	name = option.input->answer;
+	result = option.output->answer;
 	verbose = (! flag1->answer);
 
-        mapset = G_find_cell2 (name, "");
+        mapset = G_find_cell2 (name, nullptr);
         if (mapset == NULL)
-        {
-                char buf[200];
-                sprintf (buf, "cell file [%s] not found", name);
-                G_fatal_error (buf);
-        }
+                G_fatal_error ("cell file [%s] not found", name);
 
         if (G_legal_filename (result) < 0)
-        {
-                char tmp_buf[200];
-
-                sprintf (tmp_buf, "[%s] illegal name", result);
-                G_fatal_error (tmp_buf);
-        }
+                G_fatal_error ("[%s] illegal name", result);
 
 	/* determine the map type;
 	   data_type is the type of data being processed,
@@ -105,7 +95,7 @@ int main(int argc, char *argv[])
 	nrows = G_window_rows();
 	ncols = G_window_cols();
 	if(ncols <= 1)
-	  rast = (void *)G_realloc((char *) rast, 2 * G_raster_size(data_type));
+	  rast = G_realloc(rast, 2 * G_raster_size(data_type));
 	  /* we need the buffer at least 2 cells large */
 
 	outfd = G_open_raster_new (result, out_type);
@@ -125,7 +115,8 @@ int main(int argc, char *argv[])
 			exit(1);
 		if (G_put_raster_row (outfd, rast, out_type) < 0)
 			exit(1);
-		G_mark_raster_cats (rast, ncols, &cats, data_type);
+		if (cats_ok)
+			G_mark_raster_cats (rast, ncols, &cats, data_type);
 	}
 
 	if (verbose)
@@ -136,9 +127,8 @@ int main(int argc, char *argv[])
 	if (verbose)
 		fprintf (stdout, "Creating support files for %s\n", result);
 
-	G_close_cell (outfd);
-
-        G_rewind_raster_cats (&cats);
+	if (G_close_cell (outfd) < 0)
+		exit(1);
 
 	if (cats_ok) {
 		long count;
@@ -147,6 +137,7 @@ int main(int argc, char *argv[])
 		rast1 = rast; 
 		rast2 = G_incr_void_ptr(rast, G_raster_size(data_type));
 
+		G_rewind_raster_cats (&cats);
                 fprintf(stdout, "creating new cats file...\n");
 		while (G_get_next_marked_raster_cat(&cats, 
 			     rast1, rast2, &count, data_type)) 

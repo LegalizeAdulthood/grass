@@ -1,5 +1,4 @@
 #include <stdlib.h>
-#include <unistd.h>
 #include "gis.h"
 #include "nfiles.h"
 #include "local_proto.h"
@@ -87,11 +86,10 @@ int main (int argc, char *argv[])
                             G_program_name(), MAXFILES);
 
         name = *ptr;
-        mapset = G_find_cell2 (name, "");
+        mapset = G_find_cell2 (name, nullptr);
         if (mapset == NULL)
         {
             fprintf (stderr, "%s - %s not found\n", G_program_name(), name);
-            sleep(3);
             ok = 0;
         }
         if (!ok) 
@@ -136,18 +134,19 @@ int main (int argc, char *argv[])
     {
 	if (verbose) G_percent (row, nrows, 2);
 	if(G_get_raster_row (infd[0], presult, row, out_type) < 0)
-	    G_fatal_error("Cannot get raster raster of input map");
+	    G_fatal_error("Cannot read raster row from input map");
 
         if(out_type == CELL_TYPE)
             G_update_cell_stats ((CELL *) presult, ncols, &statf[0]);
 	for (i = 1; i < nfiles; i++)
 	{
 	    if(G_get_raster_row (infd[i], patch, row, out_type) < 0)
-		G_fatal_error("Cannot raster raster of input map");
+		G_fatal_error("Cannot read raster row from input map");
 	    if(!do_patch (presult, patch, &statf[i], ncols, out_type, ZEROFLAG))
 		break;
 	}
-	G_put_raster_row (outfd, presult, out_type);
+	if (G_put_raster_row (outfd, presult, out_type) < 0)
+	    G_fatal_error ("Cannot write raster row to output map");
     }
     if (verbose) G_percent (row, nrows, 2);
 
@@ -164,7 +163,8 @@ int main (int argc, char *argv[])
     support (names, statf, nfiles, &cats, &cats_ok, &colr, &colr_ok, out_type);
 
 /* now close (and create) the result */
-    G_close_cell (outfd);
+    if (G_close_cell (outfd) < 0)
+	G_fatal_error ("Cannot finish output map");
     if (cats_ok)
 	G_write_cats (new_name, &cats);
     if (colr_ok)

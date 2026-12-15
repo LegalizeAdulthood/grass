@@ -1,5 +1,7 @@
-/* do_patch.c */
-int do_patch (void *result,void *,struct Cell_stats *,int,RASTER_MAP_TYPE, int);
-/* support.c */
-int support ( char **,struct Cell_stats *,int,struct Categories *,
-    int *,struct Colors *,int *,RASTER_MAP_TYPE);
+/* do_patch.cpp */
+int do_patch(void *result, void *patch, struct Cell_stats *stats, int columns,
+             RASTER_MAP_TYPE type, int zero_is_transparent);
+/* support.cpp */
+int support(char **names, struct Cell_stats *stats, int maps,
+            struct Categories *categories, int *categories_ok,
+            struct Colors *colors, int *colors_ok, RASTER_MAP_TYPE type);

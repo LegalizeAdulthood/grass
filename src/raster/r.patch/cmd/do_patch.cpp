@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "local_proto.h"
 /*
  * patch in non-zero data over zero data
  * keep track of the categories which are patched in
@@ -8,7 +9,7 @@
  *          0 the result contains no zero nulls
  */
 
-int G_is_zero_value(
+static int is_zero_value(
     void *rast,
     RASTER_MAP_TYPE data_type)
 {
@@ -33,10 +34,10 @@ int do_patch (
   {
     if (ZEROFLAG)  /* use 0 for transparency instead of NULL */
     {
-	if (G_is_zero_value(result, out_type) ||
+	if (is_zero_value(result, out_type) ||
 	    G_is_null_value(result, out_type))
 	{
-	    if(G_is_zero_value(patch, out_type) ||
+	    if(is_zero_value(patch, out_type) ||
 	       G_is_null_value(patch, out_type))
 		more = 1;
             else
