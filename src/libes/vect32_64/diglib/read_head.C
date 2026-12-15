@@ -5,6 +5,7 @@
 **
 **  Modified by Dave Gerdes 1/91   more portable
 */
+#include <vect32_64/portable_io.h>
 #include <stdio.h>
 #include "gis.h"
 #include "digit.h"
@@ -144,14 +145,14 @@ read_head( FILE *digit)
     if (0 >= fread(fhead->line_3,     1, sizeof(fhead->line_3     ),digit)) return -1;
 
     /*
-    if (0 >= dig__fread_port_L (&fhead->orig_scale, 1, digit)) return -1;
-    if (0 >= dig__fread_port_I (&fhead->plani_zone, 1, digit)) return -1;
+    if (0 >= dig_fread_port_L (&fhead->orig_scale, 1, digit)) return -1;
+    if (0 >= dig_fread_port_I (&fhead->plani_zone, 1, digit)) return -1;
 
-    if (0 >= dig__fread_port_D (&fhead->W,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&fhead->E,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&fhead->S,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&fhead->N,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&fhead->map_thresh, 1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&fhead->W,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&fhead->E,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&fhead->S,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&fhead->N,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&fhead->map_thresh, 1, digit)) return -1;
 
     fseek (digit, data_offset, 0);
     */
@@ -177,30 +178,30 @@ old_read_head_binary (digit, dhead)
     long ltmp;
     struct dig_head *Defhd, *fhead;
 
-    Defhd = dig__get_default_in_head ();	/* get default setup */
-    fhead = dig__get_head (digit);
+    Defhd = dig_get_default_in_head ();	/* get default setup */
+    fhead = dig_internal_get_head (digit);
 
     dig_struct_copy (Defhd, fhead, sizeof (struct dig_head));	/* set the file head to default */
 
-    dig__set_cur_in_head (fhead);	/* and make that the current */
+    dig_set_cur_in_head (fhead);	/* and make that the current */
 
     fseek (digit, 0L, 0) ;		/* Back to the beginning */
 
-    if (0 >= dig__fread_port_C (dhead->organization, sizeof(dhead->organization), digit)) return -1;
-    if (0 >= dig__fread_port_C(dhead->date,       sizeof(dhead->date       ),digit)) return -1;
-    if (0 >= dig__fread_port_C(dhead->your_name,  sizeof(dhead->your_name  ),digit)) return -1;
-    if (0 >= dig__fread_port_C(dhead->map_name,   sizeof(dhead->map_name   ),digit)) return -1;
-    if (0 >= dig__fread_port_C(dhead->source_date,sizeof(dhead->source_date),digit)) return -1;
-    if (0 >= dig__fread_port_C(dhead->line_3,     sizeof(dhead->line_3     ),digit)) return -1;
+    if (0 >= dig_fread_port_C (dhead->organization, sizeof(dhead->organization), digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->date,       sizeof(dhead->date       ),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->your_name,  sizeof(dhead->your_name  ),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->map_name,   sizeof(dhead->map_name   ),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->source_date,sizeof(dhead->source_date),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->line_3,     sizeof(dhead->line_3     ),digit)) return -1;
 
-    if (0 >= dig__fread_port_L (&dhead->orig_scale, 1, digit)) return -1;
-    if (0 >= dig__fread_port_I (&dhead->plani_zone, 1, digit)) return -1;
+    if (0 >= dig_fread_port_L (&dhead->orig_scale, 1, digit)) return -1;
+    if (0 >= dig_fread_port_I (&dhead->plani_zone, 1, digit)) return -1;
 
-    if (0 >= dig__fread_port_D (&dhead->W,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&dhead->E,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&dhead->S,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&dhead->N,          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&dhead->map_thresh, 1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&dhead->W,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&dhead->E,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&dhead->S,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&dhead->N,          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&dhead->map_thresh, 1, digit)) return -1;
 
     /* mark file as old */
     fhead->Back_Major = fhead->Version_Major = 3;

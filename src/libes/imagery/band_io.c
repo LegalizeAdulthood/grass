@@ -37,10 +37,10 @@ int I_close_band (int fd, struct Tape_Info *tape_info,int band)
     int i;
     char *name;
     char title[100];
-    extern int I__firstrow_;
-    extern int I__lastrow_;
-    extern int I__firstcol_;
-    extern int I__lastcol_;
+    extern int I_firstrow_;
+    extern int I_lastrow_;
+    extern int I_firstcol_;
+    extern int I_lastcol_;
 
     name = I_bandname (band);
     fprintf (stderr, "creating support files for %s ...",name);
@@ -64,7 +64,7 @@ int I_close_band (int fd, struct Tape_Info *tape_info,int band)
     strcpy (hist.datsrc_2, tape_info->id[1]);
 
     sprintf (hist.edhist[0],"extracted window: rows %d-%d, cols %d-%d",
-	I__firstrow_, I__lastrow_, I__firstcol_, I__lastcol_);
+	I_firstrow_, I_lastrow_, I_firstcol_, I_lastcol_);
     hist.edlinecnt = 1;
     for (i=0; i < 5; i++)
 	if (*tape_info->desc[i])

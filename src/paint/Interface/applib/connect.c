@@ -1,3 +1,4 @@
+#include <paint/protocol.h>
 #include <stdio.h>
 #include "gis.h"
 #include "interface.h"
@@ -21,16 +22,16 @@ int Pconnect (void)
     argv[1] = painter;
     argv[2] = NULL;
 
-    P__opendev (pgm, argv, painter);
-    P__readdev (&transparent, 1);
-    P__transparent (transparent);
+    P_opendev (pgm, argv, painter);
+    P_readdev (&transparent, 1);
+    P_transparent (transparent);
 
     return 0;
 }
 
 int Pdisconnect (void)
 {
-    P__closedev();
+    P_closedev();
 
     return 0;
 }

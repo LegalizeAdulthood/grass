@@ -25,7 +25,7 @@ Vect_get_head (name, mapset, head)
 	return -1;
     }
 
-    V__read_head_file (fp, head);
+    V_read_head_file (fp, head);
 
     fclose (fp);
 
@@ -49,8 +49,8 @@ Vect_put_head (name, head)
 	** overwrite it.
 	*/
 
-	V__read_head_file (fp, &old_head);
-	V__copy_portable_info (&old_head, &tmp_head); 	/* from -> to */
+	V_read_head_file (fp, &old_head);
+	V_copy_portable_info (&old_head, &tmp_head); 	/* from -> to */
 	fclose (fp);
     }
     else
@@ -58,18 +58,18 @@ Vect_put_head (name, head)
 	/* creating NEW file, make sure we get default output info
 	**  stuffed in there.  Who knows where the user found this struct.
 	*/
-	ptmp_head = Vect__get_default_out_head ();
-	V__copy_portable_info (&ptmp_head, &tmp_head); 	/* from -> to */
+	ptmp_head = Vect_get_default_out_head ();
+	V_copy_portable_info (&ptmp_head, &tmp_head); 	/* from -> to */
     }
 
-    return V__put_head (name, &tmp_head);
+    return V_internal_put_head (name, &tmp_head);
 }
 
 
 /* dig_close should call this instead of V_put_head ()
 ** cuz if writing new, then do not want to preserve old info
 */
-Vect__put_head (name, head)
+Vect_internal_put_head (name, head)
     char *name;
     struct dig_head *head;
 {
@@ -77,13 +77,13 @@ Vect__put_head (name, head)
 
     fp = G_fopen_new ("dig_hd", name);
 
-    V__write_head_file (fp, head);
+    V_write_head_file (fp, head);
 }
 
 Vect_init_head (head)
     struct dig_head *head;
 {
     /* TODO or something like this... */
-    dig_struct_copy (Vect__get_def_out_head (), head, sizeof (struct dig_head));
+    dig_struct_copy (Vect_get_def_out_head (), head, sizeof (struct dig_head));
 }
 

@@ -45,7 +45,7 @@ main (int argc, char **argv)
              "region settings interactively, with a mouse.";
 
     /* Conditionalize R_open_driver() so "help" works, open quiet as well */
-    R__open_quiet();
+    R_open_quiet();
     if (R_open_driver() == 0)
     {
         if(D_get_cell_list (&rast, &nrasts) < 0)

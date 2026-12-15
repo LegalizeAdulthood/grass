@@ -73,6 +73,6 @@ _remove_line (struct Map_info *map, int line)
     if ((att = map->Line[line].att))
 	dig_del_att (map, att);
 
-    Vect__Rewrite_line (map, map->Line[line].offset, type, &Gpoints);
+    Vect_internal_Rewrite_line (map, map->Line[line].offset, type, &Gpoints);
     return (0);
 }

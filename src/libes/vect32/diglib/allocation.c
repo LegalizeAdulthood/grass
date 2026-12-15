@@ -22,7 +22,7 @@ void *dig_alloc_space(
 {
     char *p;
 
-    p = dig__alloc_space(n_wanted, n_elements, chunk_size, ptr, element_size) ;
+    p = dig_internal_alloc_space(n_wanted, n_elements, chunk_size, ptr, element_size) ;
 
     if (p == NULL)
     {
@@ -34,7 +34,7 @@ void *dig_alloc_space(
     return (p) ;
 }
 
-void *dig__alloc_space(
+void *dig_internal_alloc_space(
     int   n_wanted,
     int   *n_elements,
     int   chunk_size,
@@ -71,7 +71,7 @@ void *dig__alloc_space(
     if (*n_elements == 0)
 	ptr = calloc( (unsigned)to_alloc, (unsigned)element_size);
     else
-	ptr = dig__frealloc( (char *)ptr, to_alloc, element_size, *n_elements);
+	ptr = dig_internal_frealloc( (char *)ptr, to_alloc, element_size, *n_elements);
 
     *n_elements = to_alloc;
 
@@ -82,7 +82,7 @@ void *dig__alloc_space(
 void *dig_falloc (int nelem,int elsize)
 {
     void *ret;
-    if ((ret = dig__falloc (nelem, elsize)) == NULL)
+    if ((ret = dig_internal_falloc (nelem, elsize)) == NULL)
     {
     fprintf (stderr, "Out of Memory.\n");
     sleep (2);
@@ -98,7 +98,7 @@ void *dig_frealloc(
 {
     char *ret;
 
-    if ((ret = dig__frealloc(oldptr, nelem, elsize, oldnelem)) == NULL)
+    if ((ret = dig_internal_frealloc(oldptr, nelem, elsize, oldnelem)) == NULL)
     {
 	fprintf (stderr, "\nOut of Memory on realloc.\n");
 	sleep (2);
@@ -110,7 +110,7 @@ void *dig_frealloc(
 /*  these functions don't exit on "no more memory",  calling funtion should
 check the return value  */
 
-void *dig__falloc(int nelem,int elsize)
+void *dig_internal_falloc(int nelem,int elsize)
 {
     char *ptr;
 
@@ -125,7 +125,7 @@ void *dig__falloc(int nelem,int elsize)
     return(ptr);
 }
 
-void *dig__frealloc(
+void *dig_internal_frealloc(
     void *oldptr,
     int nelem,int elsize,
     int oldnelem)

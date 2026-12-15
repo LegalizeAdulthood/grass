@@ -21,27 +21,11 @@ int Pdata_begin(void);
 int Pdata(unsigned char *, int);
 int Pdata_end(void);
 /* device.c */
-int P__closedev(void);
-int P__errordev(char *);
-int P__flushdev(void);
-int P__opendev(char *, char *[], char *);
-int P__readdev(void *, int);
-int P__writedev(void *, int);
 /* flush.c */
 int Pflush(void);
 /* hres.c */
 double Phres(void);
 /* io.c */
-int P__opcode(int);
-int P__get(char *, int);
-int P__gets(char *);
-int P__geti(void);
-double P__getf(void);
-int P__send(char *, int);
-int P__sendi(int);
-int P__sendf(double);
-int P__sends(char *);
-int P__transparent(int);
 /* lock.c */
 int Plock(void);
 /* misc.c */

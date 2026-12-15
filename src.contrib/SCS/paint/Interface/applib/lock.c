@@ -1,10 +1,11 @@
+#include <paint/protocol.h>
 #include <stdio.h>
 #include "interface.h"
 
 Plock()
 {
-    P__opcode (LOCK);
-    switch (P__geti())
+    P_opcode (LOCK);
+    switch (P_geti())
     {
     case 0: return;
     case 1: fprintf (stderr, "Printer already in use\n"); break;

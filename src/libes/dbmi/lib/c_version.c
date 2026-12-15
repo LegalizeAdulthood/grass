@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_version(driver, client_version, driver_version)
     dbDriver *driver;
@@ -16,7 +16,7 @@ int db_version(driver, client_version, driver_version)
     db_set_string (client_version, DB_VERSION);
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_VERSION);
 
 /* no arguments */

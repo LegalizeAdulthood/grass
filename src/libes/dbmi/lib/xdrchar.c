@@ -1,6 +1,6 @@
-#include "xdr.h"
+#include <dbmi/xdr.h>
 
-int db__send_char(d)
+int db_send_char(d)
     char d;
 {
     XDR xdrs;
@@ -21,7 +21,7 @@ int db__send_char(d)
 }
 
 int
-db__recv_char (d)
+db_recv_char (d)
     char *d;
 {
     XDR xdrs;

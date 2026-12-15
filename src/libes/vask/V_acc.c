@@ -20,7 +20,7 @@
 
 int V_float_accuracy (int n)
 {
-    V__.decimal_places = n;
+    V_internal_.decimal_places = n;
 
 	return 0;
 }

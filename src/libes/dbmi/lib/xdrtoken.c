@@ -1,13 +1,13 @@
 #include "dbmi.h"
 
-int db__send_token (token)
+int db_send_token (token)
     dbToken *token;
 {
-    return db__send_int (*token);
+    return db_send_int (*token);
 }
 
-int db__recv_token (token)
+int db_recv_token (token)
     dbToken *token;
 {
-    return db__recv_int (token);
+    return db_recv_int (token);
 }

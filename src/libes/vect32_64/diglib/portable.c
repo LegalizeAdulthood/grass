@@ -1,3 +1,4 @@
+#include <vect32_64/portable_io.h>
 #include "digit.h"
 #include "portable.h"
 #include "gis.h"
@@ -69,7 +70,7 @@ static unsigned char shrt_cnvrt[PORT_SHORT];
 
 static int buf_alloc(int);
 
-double *dig__double_convert (
+double *dig_double_convert (
     double *in,double *out,
     int count,
     struct dig_head *head)
@@ -112,7 +113,7 @@ double *dig__double_convert (
     return (out);
 }
 
-float *dig__float_convert (
+float *dig_float_convert (
     float *in,float *out,
     int count,
     struct dig_head *head)
@@ -153,7 +154,7 @@ float *dig__float_convert (
 }
 
 #ifdef INCLUDE_SHORT
-short *dig__short_convert (
+short *dig_short_convert (
     short *in,short *out,
     int count,
     struct dig_head *head)
@@ -198,7 +199,7 @@ short *dig__short_convert (
 }
 #endif
 
-long *dig__long_convert (
+long *dig_long_convert (
     long *in,long *out,
     int count,
     struct dig_head *head)
@@ -249,7 +250,7 @@ long *dig__long_convert (
 ** in can NOT == out
 ** take an array of ints and return an array of converted longs
 */
-long *dig__int_convert (
+long *dig_int_convert (
     int *in,
     long *out,
     int count,
@@ -262,7 +263,7 @@ long *dig__int_convert (
     /*if (head == NULL) head = &Def_head;*/
 
     if ((long *)in == out)
-	G_fatal_error ("Programmer error with dig__int_convert()");
+	G_fatal_error ("Programmer error with dig_int_convert()");
 
     if (out == NULL)
     {
@@ -300,7 +301,7 @@ long *dig__int_convert (
 ** in can NOT == out
 ** take an array of ints and return an array of converted longs
 */
-long *dig__plus_t_convert (
+long *dig_plus_t_convert (
     plus_t *in,
     long *out,
     int count,
@@ -313,7 +314,7 @@ long *dig__plus_t_convert (
     /*if (head == NULL) head = &Def_head;*/
 
     if ((long *)in == out)
-	G_fatal_error ("Programmer error with dig__plus_t_convert()");
+	G_fatal_error ("Programmer error with dig_plus_t_convert()");
 
     if (out == NULL)
     {
@@ -350,7 +351,7 @@ long *dig__plus_t_convert (
 ** in can NOT == out
 ** take an array of longs and return an array of converted ints
 */
-int *dig__long_convert_to_int (
+int *dig_long_convert_to_int (
     long *in,
     int *out,
     int count,
@@ -363,7 +364,7 @@ int *dig__long_convert_to_int (
     /*if (head == NULL) head = &Def_head;*/
 
     if (in == (long *)out)
-	G_fatal_error ("Programmer error with dig__plus_t_convert()");
+	G_fatal_error ("Programmer error with dig_plus_t_convert()");
 
     if (out == NULL)
     {
@@ -399,7 +400,7 @@ int *dig__long_convert_to_int (
 ** in can NOT == out
 ** take an array of longs and return an array of converted plus_t's
 */
-plus_t *dig__long_convert_to_plus_t (
+plus_t *dig_long_convert_to_plus_t (
     long *in,
     plus_t *out,
     int count,
@@ -412,7 +413,7 @@ plus_t *dig__long_convert_to_plus_t (
     /*if (head == NULL) head = &Def_head;*/
 
     if (in == (long *)out)
-	G_fatal_error ("Programmer error with dig__plus_t_convert()");
+	G_fatal_error ("Programmer error with dig_plus_t_convert()");
 
     if (out == NULL)
     {
@@ -445,7 +446,7 @@ plus_t *dig__long_convert_to_plus_t (
     return (out);
 }
 
-int dig__fill_head_portable (struct dig_head *head)
+int dig_fill_head_portable (struct dig_head *head)
 {
     dig_struct_copy (dbl_cnvrt, head->dbl_cnvrt, NATIVE_DOUBLE);
     dig_struct_copy (flt_cnvrt, head->flt_cnvrt, NATIVE_FLOAT);
@@ -462,9 +463,9 @@ int dig__fill_head_portable (struct dig_head *head)
 
 /*  allows others to take advantage of existing conversion buffer
 **  This should really not be used, except I use it in
-**   dig__fread_port_I ()  before calling dig__long_convert_to_int ()
+**   dig_fread_port_I ()  before calling dig_long_convert_to_int ()
 */
-char *dig__convert_buffer (int needed)
+char *dig_convert_buffer (int needed)
 {
     if (0 > buf_alloc (needed))
     {
@@ -482,7 +483,7 @@ static int buf_alloc (int needed)
     if (needed <= buf_alloced)
 	return (0);
     cnt = buf_alloced;
-    p = dig__alloc_space (needed, &cnt, 100, buffer, 1);
+    p = dig_internal_alloc_space (needed, &cnt, 100, buffer, 1);
     if (p == NULL)
 	return (dig_out_of_memory ());
     buffer = p;

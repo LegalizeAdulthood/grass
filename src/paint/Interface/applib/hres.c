@@ -1,10 +1,11 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 double 
 Phres (void)
 {
-    double P__getf();
+    double P_getf();
 
-    P__opcode (HRES);
-    return P__getf ();
+    P_opcode (HRES);
+    return P_getf ();
 }

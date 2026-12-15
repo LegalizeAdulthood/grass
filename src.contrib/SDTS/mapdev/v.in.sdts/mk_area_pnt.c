@@ -54,7 +54,7 @@ compute_areapoint ( le, cnt  )
       tmp = le->pidl>le->pidr ? le->pidl: le->pidr;
       if (max_poly_num == 0)
 	{
-	  poly_list=(struct poly_point *)dig__falloc(tmp, sizeof(struct poly_point));
+	  poly_list=(struct poly_point *)dig_internal_falloc(tmp, sizeof(struct poly_point));
 	  if (poly_list == NULL)
 	    {
 	      fprintf (stderr, "Out of memory when computing area points.\n");
@@ -63,7 +63,7 @@ compute_areapoint ( le, cnt  )
 	}
       else
 	{
-	  poly_list=(struct poly_point *)dig__frealloc(poly_list, tmp, sizeof(struct poly_point), max_poly_num);
+	  poly_list=(struct poly_point *)dig_internal_frealloc(poly_list, tmp, sizeof(struct poly_point), max_poly_num);
 	  if (poly_list == NULL)
 	    {
 	      fprintf (stderr, "Out of memory when computing area points.\n");
@@ -270,11 +270,11 @@ setup_areapoint ()
 #if DEBUG
   double *testX, *testY, *pX, *pY;
 
-  pX = testX = (double *) dig__falloc (max_poly_num, sizeof (double));  
-  pY = testY = (double *) dig__falloc (max_poly_num, sizeof (double));  
+  pX = testX = (double *) dig_internal_falloc (max_poly_num, sizeof (double));
+  pY = testY = (double *) dig_internal_falloc (max_poly_num, sizeof (double));
 #endif
 
-  order_pnts = (struct pnts *) dig__falloc (MAX_INTERSECT, sizeof (struct pnts));
+  order_pnts = (struct pnts *) dig_internal_falloc (MAX_INTERSECT, sizeof (struct pnts));
 
   for ( i = 0 ; i < max_poly_num && poly_list[i].inter ; i ++)
     {

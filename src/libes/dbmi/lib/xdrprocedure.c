@@ -1,9 +1,9 @@
-#include "xdr.h"
-#include "macros.h"
+#include <dbmi/xdr.h>
+#include <dbmi/macros.h>
 
 /******** client only ***************/
 
-int db__start_procedure_call (procnum)
+int db_start_procedure_call (procnum)
     int procnum;
 {
     int reply;
@@ -32,7 +32,7 @@ int db__start_procedure_call (procnum)
  * DB_EOF eof from client
  */
 int
-db__recv_procnum (n)
+db_recv_procnum (n)
     int *n;
 {
     XDR xdrs;
@@ -49,15 +49,15 @@ db__recv_procnum (n)
 }
 
 int
-db__send_procedure_ok(n)
+db_send_procedure_ok(n)
     int n;
 {
-    return db__send_int (n);
+    return db_send_int (n);
 }
 
 int
-db__send_procedure_not_implemented(n)
+db_send_procedure_not_implemented(n)
     int n;
 {
-    return db__send_int (n?0:-1);
+    return db_send_int (n?0:-1);
 }

@@ -62,7 +62,7 @@ stop_mon (char *name, int forced)
     G_setenv_in_memory("MONITOR",name);
     if (forced)
 	R_release_driver();
-    R__open_quiet();			/* call open_driver in quiet mode */
+    R_open_quiet();			/* call open_driver in quiet mode */
     switch (R_open_driver())
     {
     case OK:

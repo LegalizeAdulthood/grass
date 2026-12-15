@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_find_database (driver, handle, found)
     dbDriver *driver;
@@ -11,7 +11,7 @@ int db_find_database (driver, handle, found)
     dbHandle temp;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_FIND_DATABASE);
 
 /* send the arguments to the procedure */

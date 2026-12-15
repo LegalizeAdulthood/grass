@@ -1,3 +1,4 @@
+#include <g3d/cache_size.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -5,8 +6,8 @@
 #include <rpc/types.h>
 #include <rpc/xdr.h>
 #include "G3d.h"
-#include "G3d_intern.h"
-#include "g3dkeys.h"
+#include <g3d/G3d_intern.h>
+#include <g3d/g3dkeys.h>
 
 /*---------------------------------------------------------------------------*/
 
@@ -280,7 +281,7 @@ G3d_cacheSizeEncode (cacheCode, n)
 /*---------------------------------------------------------------------------*/
 
 int
-G3d__computeCacheSize (map, cacheCode)
+G3d_computeCacheSize (map, cacheCode)
 
      G3D_Map *map;
      int cacheCode;
@@ -303,7 +304,7 @@ G3d__computeCacheSize (map, cacheCode)
   else if (cacheCode == G3D_USE_CACHE_XZ) size = map->nx * map->nz * n;
   else if (cacheCode == G3D_USE_CACHE_YZ) size = map->ny * map->nz * n;
   else if (cacheCode == G3D_USE_CACHE_XYZ) size = map->nTiles;
-  else G3d_fatalError ("G3d__computeCacheSize: invalid cache code");
+  else G3d_fatalError ("G3d_computeCacheSize: invalid cache code");
 
   return G3D_MIN (size, map->nTiles);
 }
@@ -456,7 +457,7 @@ G3d_fillHeader (map, operation, compression, useRle, useLzw, type, precision,
   } else {
     if (! G3d_initCache (map, 
 			 G3D_MAX (1, 
-				  G3D_MIN (G3d__computeCacheSize (map, cache),
+				  G3D_MIN (G3d_computeCacheSize (map, cache),
 				  g3d_cache_max / 
 				  map->tileSize / map->numLengthIntern)))) {
       G3d_error ("G3d_fillHeader: error in G3d_initCache");

@@ -1,5 +1,5 @@
-#ifndef __MATX__H
-#define __MATX__H
+#ifndef GRASS_CONCORDANCE_MATRIX_H
+#define GRASS_CONCORDANCE_MATRIX_H
 
 class Matrix1D
 {

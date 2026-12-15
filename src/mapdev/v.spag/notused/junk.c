@@ -59,8 +59,8 @@ cross_lines (Map, A, B)
     Aline = &(Map->Line[A]);
     Bline = &(Map->Line[B]);
 
-    dig__Read_line (&APoints, Map->digit, Aline->offset);
-    dig__Read_line (&BPoints, Map->digit, Bline->offset);
+    dig_Read_line (&APoints, Map->digit, Aline->offset);
+    dig_Read_line (&BPoints, Map->digit, Bline->offset);
 
     endA = APoints.n_points-1;
     endB = BPoints.n_points-1;

@@ -15,7 +15,7 @@ V2_get_area_xy (Map, area, Points)
 	int area;
 	struct line_pnts *Points;
 {
-    Points = dig__P_get_area_xy (&MAP2(fd), area) ;
+    Points = dig_internal_P_get_area_xy (&MAP2(fd), area) ;
 
     if (Points == NULL)
 	return (-1) ;

@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int
 db_d_open_database()
@@ -12,7 +12,7 @@ db_d_open_database()
     DB_RECV_HANDLE(&handle);
     
 /* see if there is a database already open */
-    if (db__test_database_open())
+    if (db_test_database_open())
     {
 	db_error ("Multiple open databases not allowed");
 	DB_SEND_FAILURE();
@@ -32,7 +32,7 @@ db_d_open_database()
     DB_SEND_SUCCESS();
 
 /* record the open in the driver state */
-    db__mark_database_open (
+    db_mark_database_open (
     	db_get_handle_dbname (&handle),
     	db_get_handle_dbpath (&handle));
 /* DO NOT free the handle since we saved the pointers to the name,path */

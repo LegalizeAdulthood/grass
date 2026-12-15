@@ -1,5 +1,5 @@
-#ifndef __CHECKS_H
-#define __CHECKS_H
+#ifndef GRASS_CONCORDANCE_CHECKS_H
+#define GRASS_CONCORDANCE_CHECKS_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -55,4 +55,4 @@ extern "C" {
 #endif
 /* @END */
 
-#endif // __CHECKS_H
+#endif // GRASS_CONCORDANCE_CHECKS_H

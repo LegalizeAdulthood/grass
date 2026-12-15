@@ -33,7 +33,7 @@ fprintf(fd,"W = %lf E = %lf\n",Map.head.W,Map.head.E);
 fprintf(fd,"N = %lf S = %lf\n",Map.head.N,Map.head.S);
 fprintf(fd,"SCALE = %ld\n",Map.head.orig_scale);
 */
-    Vect__get_window (&Map, &N, &S, &E, &W);
+    Vect_get_window (&Map, &N, &S, &E, &W);
 /*  Vect_print_header(&Map); */
     Vect_close (&Map);
 

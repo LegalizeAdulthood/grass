@@ -51,7 +51,7 @@ main (int argc, char *argv[])
         R_release_driver();
     else
     {
-        R__open_quiet();            /* call R_open_driver to see if we */
+        R_open_quiet();            /* call R_open_driver to see if we */
         switch (R_open_driver())        /*  own the monitor */
         {
         case OK:                /* if not locked or locked by us */

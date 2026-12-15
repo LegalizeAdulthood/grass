@@ -2,9 +2,9 @@
  * $Id$
  */
 
-#include "xdr.h"
+#include <dbmi/xdr.h>
 
-int db__send_float(float d)
+int db_send_float(float d)
 {
     XDR xdrs;
     int stat;
@@ -21,7 +21,7 @@ int db__send_float(float d)
     return stat;
 }
 
-int db__recv_float (float *d)
+int db_recv_float (float *d)
 {
     XDR xdrs;
     int stat;
@@ -37,7 +37,7 @@ int db__recv_float (float *d)
     return stat;
 }
 
-int db__send_float_array (float *x, int n)
+int db_send_float_array (float *x, int n)
 {
     XDR xdrs;
     int i;
@@ -66,7 +66,7 @@ int db__send_float_array (float *x, int n)
 /* returns an allocated array of floats */
 /* caller is responsible for free() */
 
-int db__recv_float_array (float **x, int *n)
+int db_recv_float_array (float **x, int *n)
 {
     XDR xdrs;
     int i, count, stat;

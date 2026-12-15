@@ -1,15 +1,15 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int
-db__send_success()
+db_send_success()
 {
     DB_SEND_INT (DB_OK);
     return DB_OK;
 }
 
 int
-db__send_failure()
+db_send_failure()
 {
     DB_SEND_INT (DB_FAILED);
     DB_SEND_C_STRING (db_get_error_msg());
@@ -17,7 +17,7 @@ db__send_failure()
 }
 
 int
-db__recv_return_code (ret_code)
+db_recv_return_code (ret_code)
     int *ret_code;
 {
     dbString err_msg;

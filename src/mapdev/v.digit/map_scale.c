@@ -40,7 +40,7 @@ int check_scale (struct Map_info *Map)
 			head.orig_scale = calc_scale ;
 			*/
 			Map->head.orig_scale = cur_scale ;
-			Vect__write_head_binary (Map, &(Map->head)) ;
+			Vect_write_head_binary (Map, &(Map->head)) ;
 			return (1) ;
 	
 		}
@@ -62,7 +62,7 @@ int check_scale (struct Map_info *Map)
 		    Map->head.orig_scale = calc_scale ;
 		}
 		/* 3.1 -dpg */
-		Vect__write_head_binary (Map, &(Map->head)) ;
+		Vect_write_head_binary (Map, &(Map->head)) ;
 		return (1) ;
 
 	 }

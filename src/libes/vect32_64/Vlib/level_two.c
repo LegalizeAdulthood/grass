@@ -29,7 +29,7 @@ int Vect_P_init (
 {
     char *error;
 
-    if (NULL != (error = Vect__P_init (map, name, mapset)))
+    if (NULL != (error = Vect_internal_P_init (map, name, mapset)))
     {
 	fprintf (stderr, "%s\n", error);
 	exit (-1);
@@ -54,7 +54,7 @@ int Vect_P_init (
 **    is to use only the level_one I/O calls to read and write dig files
 **    and att files only.
 */
-int Vect__P_writeable ( int x)
+int Vect_P_writeable ( int x)
 {
     Writable = x;
     if (x)
@@ -72,7 +72,7 @@ int Vect__P_writeable ( int x)
 /* 
 **  Returns NULL   or a pointer to an error message
 */
-char *Vect__P_init ( struct Map_info *map, char *name, char *mapset) 
+char *Vect_internal_P_init ( struct Map_info *map, char *name, char *mapset)
 {
     FILE *plusfp;
     int have_old, have_plus, have_attr;
@@ -114,9 +114,9 @@ char *Vect__P_init ( struct Map_info *map, char *name, char *mapset)
     map->att_file = G_store (file);
 
     /*  set up level_one access to head structure */
-    /*dig__set_head (map->dig_fp, &(map->head));*/
+    /*dig_set_head (map->dig_fp, &(map->head));*/
 
-    Vect__read_head_binary(map, &(map->head));
+    Vect_read_head_binary(map, &(map->head));
 
 
 
@@ -138,7 +138,7 @@ char *Vect__P_init ( struct Map_info *map, char *name, char *mapset)
 **  Other than that it is totally UNSUPPORTED
 */
 char *
-Vect__P_init_new_plus ( struct Map_info *map, char *name)
+Vect_P_init_new_plus ( struct Map_info *map, char *name)
 {
     FILE *plusfp;
     int have_old, have_plus, have_attr;
@@ -181,9 +181,9 @@ Vect__P_init_new_plus ( struct Map_info *map, char *name)
     map->att_file = G_store (file);
 
     /*  set up level_one access to head structure */
-    /*dig__set_head (map->dig_fp, &(map->head));*/
+    /*dig_set_head (map->dig_fp, &(map->head));*/
 
-    Vect__read_head_binary(map, &(map->head));
+    Vect_read_head_binary(map, &(map->head));
 
 
 /*  If file is 3.x format, need to first update it to 4.0 before
@@ -213,7 +213,7 @@ Vect__P_init_new_plus ( struct Map_info *map, char *name)
                 fprintf(stderr,"Contact your GRASS system administrator\n");
                 exit(-1) ;
             }
-	    Vect__read_head_binary(map, &(map->head));
+	    Vect_read_head_binary(map, &(map->head));
         }
 
 

@@ -40,7 +40,7 @@ int dig_node_alloc_line (
     alloced = node->alloc_lines;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 2, (char *) node->lines, 
+        dig_internal_alloc_space(num, &alloced, 2, (char *) node->lines,
         sizeof(plus_t))))
     {
 	return (dig_out_of_memory ());
@@ -50,7 +50,7 @@ int dig_node_alloc_line (
     alloced = node->alloc_lines;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 2, (char *) node->angles, 
+        dig_internal_alloc_space(num, &alloced, 2, (char *) node->angles,
         sizeof(float))))
     {
 	return (dig_out_of_memory ());
@@ -73,7 +73,7 @@ int dig_alloc_node (
     alloced = map->alloc_nodes;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 128, (char *) map->Node, 
+        dig_internal_alloc_space(num, &alloced, 128, (char *) map->Node,
         sizeof(P_NODE))))
     {
 	return (dig_out_of_memory ());
@@ -96,7 +96,7 @@ int dig_alloc_line (
     alloced = map->alloc_lines;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 128, (char *) map->Line, 
+        dig_internal_alloc_space(num, &alloced, 128, (char *) map->Line,
         sizeof(P_LINE))))
     {
 	return (dig_out_of_memory ());
@@ -119,7 +119,7 @@ int dig_alloc_area (
     alloced = map->alloc_areas;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 128, (char *) map->Area, 
+        dig_internal_alloc_space(num, &alloced, 128, (char *) map->Area,
         sizeof(P_AREA))))
     {
 	return (dig_out_of_memory ());
@@ -142,7 +142,7 @@ int dig_alloc_isle (
     alloced = map->alloc_isles;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 128, (char *) map->Isle, 
+        dig_internal_alloc_space(num, &alloced, 128, (char *) map->Isle,
         sizeof(P_ISLE))))
     {
 	return (dig_out_of_memory ());
@@ -166,7 +166,7 @@ int dig_alloc_points (
     alloced = points->alloc_points;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 50, (char *) points->x, 
+        dig_internal_alloc_space(num, &alloced, 50, (char *) points->x,
         sizeof(double))))
     {
 	return (dig_out_of_memory ());
@@ -176,7 +176,7 @@ int dig_alloc_points (
     alloced = points->alloc_points;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 50, (char *) points->y, 
+        dig_internal_alloc_space(num, &alloced, 50, (char *) points->y,
         sizeof(double))))
     {
 	return (dig_out_of_memory ());
@@ -207,7 +207,7 @@ int dig_area_alloc_line (
     alloced = area->alloc_lines;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 4, (char *) area->lines, 
+        dig_internal_alloc_space(num, &alloced, 4, (char *) area->lines,
         sizeof(plus_t))))
     {
 	return (dig_out_of_memory ());
@@ -238,7 +238,7 @@ int dig_area_alloc_isle (
     alloced = Area->alloc_isles;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 4, (char *) Area->isles, 
+        dig_internal_alloc_space(num, &alloced, 4, (char *) Area->isles,
         sizeof(plus_t))))
     {
 	return (dig_out_of_memory ());
@@ -270,7 +270,7 @@ int dig_isle_alloc_line (
     alloced = isle->alloc_lines;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 4, (char *) isle->lines, 
+        dig_internal_alloc_space(num, &alloced, 4, (char *) isle->lines,
         sizeof(plus_t))))
     {
 	return (dig_out_of_memory ());
@@ -294,7 +294,7 @@ int dig_alloc_att (
     alloced = map->alloc_atts;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 128, (char *) map->Att, 
+        dig_internal_alloc_space(num, &alloced, 128, (char *) map->Att,
         sizeof(P_ATT))))
     {
 	return (dig_out_of_memory ());

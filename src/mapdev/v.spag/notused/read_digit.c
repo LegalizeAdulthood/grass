@@ -34,7 +34,7 @@ read_digit(Map, Plus)
     while(1)
     {
 	offset = ftell (Map->digit);
-	type =   dig__Read_line (&Gpoints, Map->digit, offset);
+	type =   dig_Read_line (&Gpoints, Map->digit, offset);
 	chartype = (char) type;
 	if (type == -2)	/* EOF */
 	    return (snapped);
@@ -91,7 +91,7 @@ read_digit(Map, Plus)
 	{
 	    snapped ++;
 	    offset2 = ftell (Map->digit);
-	    dig__Rewrite_line (Map->digit, offset, chartype, &Gpoints);
+	    dig_internal_Rewrite_line (Map->digit, offset, chartype, &Gpoints);
 	    /* dont remove this!  it is needed */
 	    fseek (Map->digit, offset2, 0);	/* set up for next read */
 	}

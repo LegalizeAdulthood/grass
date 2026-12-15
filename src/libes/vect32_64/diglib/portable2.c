@@ -1,3 +1,4 @@
+#include <vect32_64/portable_io.h>
 #include <string.h>
 #include "gis.h"
 #include "portable.h"
@@ -8,14 +9,14 @@ struct dig_head *Cur_Out_Head;
 
 
 
-int dig__set_cur_in_head (head) struct dig_head *head;
+int dig_set_cur_in_head (head) struct dig_head *head;
 { Cur_In_Head = head; return 0;}
 
-int dig__set_cur_out_head (head) struct dig_head *head;
+int dig_set_cur_out_head (head) struct dig_head *head;
 { Cur_Out_Head = head; return 0;}
 
-struct dig_head *dig__get_cur_in_head () { return Cur_In_Head; }
-struct dig_head *dig__get_cur_out_head () { return Cur_Out_Head; }
+struct dig_head *dig_get_cur_in_head () { return Cur_In_Head; }
+struct dig_head *dig_get_cur_out_head () { return Cur_Out_Head; }
 
 /***************************** READ ************************************/
 /*  These are the routines to read from the Portable Vector Format.
@@ -24,7 +25,7 @@ struct dig_head *dig__get_cur_out_head () { return Cur_Out_Head; }
      portable format and the native machine.
 */
 
-int dig__fread_port_D (	/* DOUBLE */
+int dig_fread_port_D (	/* DOUBLE */
     double  *buf,
     int cnt,
     FILE *fp)
@@ -35,7 +36,7 @@ int dig__fread_port_D (	/* DOUBLE */
     if (0 >= (ret = fread (buf, PORT_DOUBLE,  cnt, fp)))
 	return (ret);
 #if NATIVE_DOUBLE == 8
-    dig__double_convert (buf, buf, cnt, Cur_In_Head);
+    dig_double_convert (buf, buf, cnt, Cur_In_Head);
 #else
     /* If the native double is <> 8 bytes, start coding. */
     G_fatal_error("diglib/portable2.c - Cannot handle %d byte doubles\n",
@@ -44,7 +45,7 @@ int dig__fread_port_D (	/* DOUBLE */
     return (cnt);
 }
 
-int dig__fread_port_F (	/* FLOAT */
+int dig_fread_port_F (	/* FLOAT */
     float  *buf,
     int cnt,
     FILE *fp)
@@ -55,7 +56,7 @@ int dig__fread_port_F (	/* FLOAT */
     if (0 >= (ret = fread (buf, PORT_FLOAT,  cnt, fp)))
 	return (ret);
 #if NATIVE_FLOAT == 4
-    dig__float_convert (buf, buf, cnt, Cur_In_Head);
+    dig_float_convert (buf, buf, cnt, Cur_In_Head);
 #else
     /* If the native float is <> 4 bytes, start coding. */
     G_fatal_error("diglib/portable2.c - Cannot handle %d byte floats\n",
@@ -64,7 +65,7 @@ int dig__fread_port_F (	/* FLOAT */
     return (cnt);
 }
 
-int dig__fread_port_L (	/* LONG */
+int dig_fread_port_L (	/* LONG */
     long  *buf,
     int cnt,
     FILE *fp)
@@ -77,7 +78,7 @@ int dig__fread_port_L (	/* LONG */
     if (0 >= (ret = fread (buf, PORT_LONG,  cnt, fp))) {
 	return (ret);
     }
-    dig__long_convert (buf, buf, cnt, Cur_In_Head);
+    dig_long_convert (buf, buf, cnt, Cur_In_Head);
 #else
     int lngtmp;
     char *port_buf;
@@ -109,7 +110,7 @@ int dig__fread_port_L (	/* LONG */
 }
 
 #ifdef INCLUDE_SHORT
-int dig__fread_port_S (	/* SHORT */
+int dig_fread_port_S (	/* SHORT */
     short  *buf,
     int cnt,
     FILE *fp)
@@ -120,7 +121,7 @@ int dig__fread_port_S (	/* SHORT */
     if (0 >= (ret = fread (buf, PORT_SHORT,  cnt, fp)))
 	return (ret);
 #if NATIVE_SHORT == 2
-    dig__short_convert (buf, buf, cnt, Cur_In_Head);
+    dig_short_convert (buf, buf, cnt, Cur_In_Head);
 #else
     /* If the native short is <> 2 bytes, start coding. */
     G_fatal_error("diglib/portable2.c - Cannot handle %d byte shorts\n",
@@ -130,7 +131,7 @@ int dig__fread_port_S (	/* SHORT */
 }
 #endif
 
-int dig__fread_port_I (	/* INT */
+int dig_fread_port_I (	/* INT */
     int  *buf,
     int cnt,
     FILE *fp)
@@ -139,16 +140,16 @@ int dig__fread_port_I (	/* INT */
     long *lbuf;
     /* read longs from the PVF file and convert to ints */
 
-    if (NULL == (lbuf = (long *) dig__convert_buffer (cnt * PORT_LONG)))
+    if (NULL == (lbuf = (long *) dig_convert_buffer (cnt * PORT_LONG)))
 	return (-1);
 
-    if((ret = dig__fread_port_L(lbuf,cnt,fp)) <= 0) return ret;
+    if((ret = dig_fread_port_L(lbuf,cnt,fp)) <= 0) return ret;
 
-    dig__long_convert_to_int (lbuf, buf, cnt, Cur_In_Head);
+    dig_long_convert_to_int (lbuf, buf, cnt, Cur_In_Head);
     return (cnt);
 }
 
-int dig__fread_port_P (	/* PLUS_T */
+int dig_fread_port_P (	/* PLUS_T */
     plus_t  *buf,
     int cnt,
     FILE *fp)
@@ -156,16 +157,16 @@ int dig__fread_port_P (	/* PLUS_T */
     int ret;
     long *lbuf;
 
-    if (NULL == (lbuf = (long *) dig__convert_buffer (cnt * PORT_LONG)))
+    if (NULL == (lbuf = (long *) dig_convert_buffer (cnt * PORT_LONG)))
 	return (-1);
 
-    if((ret = dig__fread_port_L(lbuf,cnt,fp)) < 0) return ret;
+    if((ret = dig_fread_port_L(lbuf,cnt,fp)) < 0) return ret;
 
-    dig__long_convert_to_plus_t (lbuf, buf, cnt, Cur_In_Head);
+    dig_long_convert_to_plus_t (lbuf, buf, cnt, Cur_In_Head);
     return (cnt);
 }
 
-int dig__fread_port_C (	/* CHAR */
+int dig_fread_port_C (	/* CHAR */
     char  *buf,
     int cnt,
     FILE *fp)
@@ -175,35 +176,35 @@ int dig__fread_port_C (	/* CHAR */
 
 /***************************** WRITE ************************************/
 
-int dig__fwrite_port_D (	/* DOUBLE */
+int dig_fwrite_port_D (	/* DOUBLE */
     double  *buf,
     int cnt,
     FILE *fp)
 {
     double *Ptmp;
 
-    if (NULL == (Ptmp = dig__double_convert (buf, NULL, cnt, Cur_Out_Head)))
+    if (NULL == (Ptmp = dig_double_convert (buf, NULL, cnt, Cur_Out_Head)))
 	return dig_out_of_memory();
 #if NATIVE_DOUBLE == 8
 #endif
     return  fwrite (Ptmp, PORT_DOUBLE,  cnt, fp);
 }
 
-int dig__fwrite_port_F (	/* FLOAT */
+int dig_fwrite_port_F (	/* FLOAT */
     float  *buf,
     int cnt,
     FILE *fp)
 {
     float *Ptmp;
 
-    if (NULL == (Ptmp = dig__float_convert (buf, NULL, cnt, Cur_Out_Head)))
+    if (NULL == (Ptmp = dig_float_convert (buf, NULL, cnt, Cur_Out_Head)))
 	return dig_out_of_memory();
 #if NATIVE_FLOAT == 4
 #endif
     return  fwrite (Ptmp, PORT_FLOAT,  cnt, fp);
 }
 
-int dig__fwrite_port_L (	/* LONG */
+int dig_fwrite_port_L (	/* LONG */
     long  *buf,
     int cnt,
     FILE *fp)
@@ -211,7 +212,7 @@ int dig__fwrite_port_L (	/* LONG */
 #if NATIVE_LONG == 4
     long *Ptmp;
 
-    if (NULL == (Ptmp = dig__long_convert (buf, NULL, cnt, Cur_Out_Head)))
+    if (NULL == (Ptmp = dig_long_convert (buf, NULL, cnt, Cur_Out_Head)))
 	return dig_out_of_memory();
     return  fwrite (Ptmp, PORT_LONG,  cnt, fp);
 #elif NATIVE_LONG == 8
@@ -233,21 +234,21 @@ int dig__fwrite_port_L (	/* LONG */
 }
 
 #ifdef INCLUDE_SHORT
-int dig__fwrite_port_S (	/* SHORT */
+int dig_fwrite_port_S (	/* SHORT */
     short  *buf,
     int cnt,
     FILE *fp)
 {
     short *Ptmp;
 
-    if (NULL == (Ptmp = dig__short_convert (buf, NULL, cnt, Cur_Out_Head)))
+    if (NULL == (Ptmp = dig_short_convert (buf, NULL, cnt, Cur_Out_Head)))
 	return dig_out_of_memory();
     return  fwrite (Ptmp, PORT_SHORT,  cnt, fp);
 }
 #endif
 
 /* converts ints to longs */
-int dig__fwrite_port_I (	/* INT->LONG */
+int dig_fwrite_port_I (	/* INT->LONG */
     int  *buf,
     int cnt,
     FILE *fp)
@@ -255,7 +256,7 @@ int dig__fwrite_port_I (	/* INT->LONG */
 #if NATIVE_LONG == 4
     long *Ptmp;
 
-    if (NULL == (Ptmp = dig__int_convert (buf, NULL, cnt, Cur_Out_Head)))
+    if (NULL == (Ptmp = dig_int_convert (buf, NULL, cnt, Cur_Out_Head)))
 	return dig_out_of_memory();
     return  fwrite (Ptmp, PORT_LONG,  cnt, fp);
 #elif NATIVE_LONG == 8
@@ -267,7 +268,7 @@ int dig__fwrite_port_I (	/* INT->LONG */
 }
 
 /* converts plus_t to longs */
-int dig__fwrite_port_P (	/* PLUS_T->LONG */
+int dig_fwrite_port_P (	/* PLUS_T->LONG */
     plus_t  *buf,
     int cnt,
     FILE *fp)
@@ -275,7 +276,7 @@ int dig__fwrite_port_P (	/* PLUS_T->LONG */
 #if NATIVE_LONG == 4
     long *Ptmp;
 
-    if (NULL == (Ptmp = dig__plus_t_convert (buf, NULL, cnt, Cur_Out_Head)))
+    if (NULL == (Ptmp = dig_plus_t_convert (buf, NULL, cnt, Cur_Out_Head)))
 	return dig_out_of_memory();
     return  fwrite (Ptmp, PORT_LONG,  cnt, fp);
 #elif NATIVE_LONG == 8
@@ -285,7 +286,7 @@ int dig__fwrite_port_P (	/* PLUS_T->LONG */
     lbuf = (long *)G_malloc(NATIVE_LONG * cnt);
     for (i=0;i<cnt;i++)
         lbuf[i] = (long) buf[i];
-    ret = dig__fwrite_port_L(lbuf,cnt,fp);
+    ret = dig_fwrite_port_L(lbuf,cnt,fp);
     G_free(lbuf);
     return ret;
 #else
@@ -294,7 +295,7 @@ int dig__fwrite_port_P (	/* PLUS_T->LONG */
 #endif
 }
 
-int dig__fwrite_port_C (	/* CHAR */
+int dig_fwrite_port_C (	/* CHAR */
     char  *buf,
     int cnt,
     FILE *fp)

@@ -481,7 +481,7 @@ int fill_head (void)
 {
     struct dig_head head;
 
-    Vect__init_head (&head);
+    Vect_internal_init_head (&head);
 
     /* put some junk into the digit file header */
     strcpy(head.organization,"organization");

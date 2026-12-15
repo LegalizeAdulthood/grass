@@ -267,7 +267,7 @@ load_line (Map, Line, Head)
     struct check_lines *Cur;
     int i;
 
-    dig__Read_line (&Points, Map->digit, Line->offset);
+    dig_Read_line (&Points, Map->digit, Line->offset);
 
     Cur = Head;
 

@@ -152,7 +152,7 @@ Checkout ()
     /* set up if need to do short and long conversions */
     shrt_quick = 0;
     s = SHORT_TEST;
-    dig__short_convert (&s, &s, 1, NULL);
+    dig_short_convert (&s, &s, 1, NULL);
     if (s == SHORT_TEST)
 	shrt_quick = 1;
     else
@@ -160,7 +160,7 @@ Checkout ()
 
     lng_quick = 0;
     l = LONG_TEST;
-    dig__long_convert (&l, &l, 1, NULL);
+    dig_long_convert (&l, &l, 1, NULL);
     if (l == LONG_TEST)
 	lng_quick = 1;
     else

@@ -43,7 +43,7 @@ Vect_Read_line (Map, offset, xarray, yarray, n_points)
 	Points.alloc_points = 0;
 	first_time = -1;
     }
-    if (0 > (ret = dig__Read_line (&Points, fp, offset)))
+    if (0 > (ret = dig_Read_line (&Points, fp, offset)))
 	goto done;
 
     *n_points = Points.n_points;
@@ -97,5 +97,5 @@ Vect_Rewrite_line (digit, offset, type, xarray, yarray, n_points)
     points.x = xarray;
     points.y = yarray;
     points.n_points = n_points;
-    return (dig__Rewrite_line (digit, offset, type, &points));
+    return (dig_internal_Rewrite_line (digit, offset, type, &points));
 }

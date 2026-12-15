@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int
 db_d_update()

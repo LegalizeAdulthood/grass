@@ -23,14 +23,14 @@ OBJECTS= ${MODULES:.c=.o}
 
 /* Interface. */
 normal: a mv;  @echo "Library ready."
-debug:  ;      make -k -f ${TMPMK} a COPT="-g -D__DEBUG__" mvd mv
-lint:   ;      ${LINT} -D__DEBUG__ ${MODULES}
+debug:  ;      make -k -f ${TMPMK} a COPT="-g -D_DEBUG" mvd mv
+lint:   ;      ${LINT} -D_DEBUG ${MODULES}
 llib:   ln mv;
 remove: ;      rm -f ${OBJECTS}
 all:    ;      make llib debug remove normal
 
 /* Internal rules. */
-ln:     ;               ${LINT} -D__DEBUG__ ${LLOUT} ${MODULES};
+ln:     ;               ${LINT} -D_DEBUG ${LLOUT} ${MODULES};
 a:      ${OBJECTS};     ${AR} ${OBJECTS}; ${RANLIB}
 mvd:    ;               mv lib_OUT.a lib_OUT-g.a
 mv:     ${H_FILES};     @ /bin/csh -cf ' \

@@ -8,7 +8,7 @@
 #include "config.h"
 #include "vask.h"
 
-int V__dump_window()
+int V_dump_window()
 {
 	int atrow, atcol ;
 	FILE *file ;
@@ -49,7 +49,7 @@ int V__dump_window()
 }
 
 
-int V__remove_trail( int ans_col , char *ANSWER )
+int V_remove_trail( int ans_col , char *ANSWER )
 {
 	char *ANS_PTR ;
 

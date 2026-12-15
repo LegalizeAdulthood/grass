@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_close_database (driver)
     dbDriver *driver;
@@ -7,7 +7,7 @@ int db_close_database (driver)
     int ret_code;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL (DB_PROC_CLOSE_DATABASE);
 
 /* get the return code for the procedure call */

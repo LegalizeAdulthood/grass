@@ -33,7 +33,7 @@ open_dig_files (char *name, FILE **fp_plus, struct Map_info *Map, struct Plus_he
   /* Unsupported library routine */
   /* Kids, don't try this at home. */
   /*
-   * if (0 > V2__init_for_create_plus (Map, name)) { G_fatal_error ("Cannot
+   * if (0 > V2_init_for_create_plus (Map, name)) { G_fatal_error ("Cannot
    * open input file"); }
    * 
    */

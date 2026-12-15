@@ -37,7 +37,7 @@ lookup_and_add_db_table ( modn )
   if (db_table_list == NULL)
     {
       /* The first attribute module or table is put into the list. */
-      if ((db_table_list = (struct db_table *)dig__falloc (1, sizeof (struct db_table))) == NULL)
+      if ((db_table_list = (struct db_table *)dig_internal_falloc (1, sizeof (struct db_table))) == NULL)
 	{
 	  fprintf (stderr, "Out of memory when allocating the list of db_table\n");
 	  exit (0);
@@ -55,7 +55,7 @@ lookup_and_add_db_table ( modn )
 
       if (i == db_table_num)		/* Havn't found the module */
 	{
-	  if ((db_table_list = (struct db_table *)dig__frealloc (db_table_list, db_table_num+1, sizeof (struct db_table), db_table_num)) == NULL)
+	  if ((db_table_list = (struct db_table *)dig_internal_frealloc (db_table_list, db_table_num+1, sizeof (struct db_table), db_table_num)) == NULL)
 	    {
 	      fprintf (stderr, "Out of memory when reallocating the list of db_table\n");
 	      exit (0);
@@ -207,7 +207,7 @@ do_DDSH_module (cur_mfold, globals)
 	if (cur_table_entry->fields == NULL)
 	  {
 
-	    pf = (struct attr_field *)dig__falloc (FIELD_NUM, sizeof (struct attr_field));
+	    pf = (struct attr_field *)dig_internal_falloc (FIELD_NUM, sizeof (struct attr_field));
 	    if (pf == NULL)
 	      {
 		fprintf (stderr, "Out of memory when processing DDSH module\n");
@@ -222,7 +222,7 @@ do_DDSH_module (cur_mfold, globals)
 	    {
 	      
 	      i = cur_table_entry->allocated;
-	      pf = (struct attr_field *)dig__frealloc(cur_table_entry->fields,
+	      pf = (struct attr_field *)dig_internal_frealloc(cur_table_entry->fields,
 						      i + FIELD_NUM, sizeof(struct attr_field), i);
 	      if (pf == NULL)
 		{

@@ -1,6 +1,6 @@
-#include "xdr.h"
+#include <dbmi/xdr.h>
 
-int db__send_int(n)
+int db_send_int(n)
     int n;
 {
     XDR xdrs;
@@ -19,7 +19,7 @@ int db__send_int(n)
 }
 
 int
-db__recv_int (n)
+db_recv_int (n)
     int *n;
 {
     XDR xdrs;
@@ -39,7 +39,7 @@ db__recv_int (n)
 }
 
 int
-db__send_int_array (x, n)
+db_send_int_array (x, n)
     int *x;
     int n;
 {
@@ -70,7 +70,7 @@ db__send_int_array (x, n)
 /* caller is responsible for free() */
 
 int
-db__recv_int_array (x, n)
+db_recv_int_array (x, n)
     int **x;
     int *n;
 {

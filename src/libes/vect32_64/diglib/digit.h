@@ -1,5 +1,5 @@
-#ifndef DIGIT__FOO__
-#define DIGIT__FOO__
+#ifndef GRASS_VECTOR_DIGIT_H
+#define GRASS_VECTOR_DIGIT_H
 
 #include <stdio.h>		/* for structs.h */
 #include "dig_head.h"

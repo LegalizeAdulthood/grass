@@ -1,3 +1,4 @@
+#include <display/raster.h>
 /* routines used for generating RGB raster images
  *
  * D_cell_draw_setup_RGB(t, b, l, r)
@@ -29,7 +30,6 @@
 #include "raster.h"
 #include "display.h"
 
-extern int D__overlay_mode;
 
 static int *D_to_A_tab;
 static int D_x_beg, D_y_beg, D_x_end, D_y_end ;
@@ -278,7 +278,7 @@ int D_raster_of_type_RGB (
     }
 
     R_RGB_raster (ncols, nrows, r_buf, g_buf, b_buf,
-		  D__overlay_mode ? n_buf : NULL);
+		  D_raster_overlay_mode ? n_buf : NULL);
 
     return 0;
 }

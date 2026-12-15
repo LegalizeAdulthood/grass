@@ -62,15 +62,15 @@ vect_x__get_no_line_points (struct Map_info *Map, long offset)
 #endif
 
     /* reads must set in_head, but writes use default */
-    dig__set_cur_in_head (&(Map->head));
+    dig_set_cur_in_head (&(Map->head));
 
     fseek (Map->dig_fp, offset, 0);
 
     /* Read and discard line type */
-    if (0 >= dig__fread_port_L (&itype, 1, Map->dig_fp)) goto done;
+    if (0 >= dig_fread_port_L (&itype, 1, Map->dig_fp)) goto done;
 
     /* Read number of points */
-    if (0 >= dig__fread_port_I (&n_points, 1, Map->dig_fp)) goto done;
+    if (0 >= dig_fread_port_I (&n_points, 1, Map->dig_fp)) goto done;
     return ((int) n_points);
 done:
     return (-2);
@@ -107,7 +107,7 @@ vect_x__mem_get_no_line_points (long offset)
     /* Read number of points */
     if (0 >= dig_mread (&l_points, sizeof(long), 1, 0) )
 	goto done;
-    dig__long_convert (&l_points, &l_points, 1);
+    dig_long_convert (&l_points, &l_points, 1);
     n_points = (int) l_points;
 
     return (n_points);

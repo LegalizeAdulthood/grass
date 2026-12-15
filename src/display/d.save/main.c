@@ -81,7 +81,7 @@ int main (int argc, char **argv)
 	opt1->required = NO;
 	opt1->multiple = YES;
 	/* Conditionalize so "help" and "--interface-description" work */
-	R__open_quiet();  /* don't let library code make us die */
+	R_open_quiet();  /* don't let library code make us die */
 	if (R_open_driver() == 0)
 	{
 		Sheight = R_screen_bot() - R_screen_top() + 1;

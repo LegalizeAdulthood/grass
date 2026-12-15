@@ -4,25 +4,25 @@
 static dbDriverState state;
 
 void
-db__init_driver_state()
+db_init_driver_state()
 {
     db_zero((void *)&state, sizeof(state));
 }
 
 dbDriverState *
-db__get_driver_state()
+db_get_driver_state()
 {
     return &state;
 }
 
 int
-db__test_database_open ()
+db_test_database_open ()
 {
     return state.open ? 1 : 0 ;
 }
 
 void
-db__mark_database_open (dbname, dbpath)
+db_mark_database_open (dbname, dbpath)
     char *dbname;
     char *dbpath;
 {
@@ -32,7 +32,7 @@ db__mark_database_open (dbname, dbpath)
 }
 
 void
-db__mark_database_closed ()
+db_mark_database_closed ()
 {
     free(state.dbname);
     free(state.dbpath);
@@ -40,7 +40,7 @@ db__mark_database_closed ()
 }
 
 void
-db__add_cursor_to_driver_state(cursor)
+db_add_cursor_to_driver_state(cursor)
     dbCursor *cursor;
 {
     dbCursor **list;
@@ -67,7 +67,7 @@ db__add_cursor_to_driver_state(cursor)
 }
 
 void
-db__drop_cursor_from_driver_state(cursor)
+db_drop_cursor_from_driver_state(cursor)
     dbCursor *cursor;
 {
     int i;
@@ -78,7 +78,7 @@ db__drop_cursor_from_driver_state(cursor)
 }
 
 void
-db__close_all_cursors()
+db_close_all_cursors()
 {
     int i;
 

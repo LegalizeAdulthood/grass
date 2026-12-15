@@ -2,8 +2,8 @@
 **  Written by Dave Gerdes  5/1988
 **  US Army Construction Engineering Research Lab
 */
-#ifndef  DIG___STRUCTS___
-#define DIG___STRUCTS___
+#ifndef  GRASS_VECTOR_DIG_STRUCTS_H
+#define GRASS_VECTOR_DIG_STRUCTS_H
 #include "dig_head.h"
 
 /*  this file depends on  <stdio.h> */
@@ -240,4 +240,4 @@ struct line_pnts {
     int     alloc_points;
 };
 
-#endif  /* DIG___STRUCTS___ */
+#endif  /* GRASS_VECTOR_DIG_STRUCTS_H */

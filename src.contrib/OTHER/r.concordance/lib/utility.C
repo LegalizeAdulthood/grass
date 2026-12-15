@@ -5,7 +5,7 @@
 
 #include <strings.H>
 
-#define __UTILITY_CPP
+#define GRASS_CONCORDANCE_UTILITY_CPP
 #include <utility.H>
 
 
@@ -55,11 +55,11 @@ char* format(const char* fmt, ...)
   va_list pars;
 
   va_start(pars, fmt);
-  const int tot = vsprintf(__tmp_string, fmt, pars);
+  const int tot = vsprintf(temporary_string, fmt, pars);
   va_end(pars);
 
-  CHECK(tot >= 0 && tot < sizeof(__tmp_string)-1, "Ue'! Ma quanto scrivi?");
-  return(__tmp_string);
+  CHECK(tot >= 0 && tot < sizeof(temporary_string)-1, "Ue'! Ma quanto scrivi?");
+  return(temporary_string);
 }
 
 const char* cmd2name(const char* argv0, const char* argv1)
@@ -78,7 +78,7 @@ const char* cmd2name(const char* argv0, const char* argv1)
     app << c << "00";
   }
 
-  return strcpy(__tmp_string, app);
+  return strcpy(temporary_string, app);
 }
 
 
@@ -155,7 +155,7 @@ const char *esc(const char* s)
 
 {
   const char    *s1 = s;
-  char  *s2 = __tmp_string;
+  char  *s2 = temporary_string;
   int           base;
 
   while (*s1)
@@ -212,7 +212,7 @@ const char *esc(const char* s)
     s1++;
   }
   *s2 = '\0';
-  return(__tmp_string);
+  return(temporary_string);
 }
 
 HIDDEN const char * const key = "QSECOFR-";
@@ -222,9 +222,9 @@ const char * encode( const char * data)
   const int len = strlen(data);
 
   for (int i = 0; i < len; i++)
-    __tmp_string[i] = data[i] + (i < 8 ? key[i] : data[i - 8]);
-  __tmp_string[i] = '\0';
-  return __tmp_string; 
+    temporary_string[i] = data[i] + (i < 8 ? key[i] : data[i - 8]);
+  temporary_string[i] = '\0';
+  return temporary_string;
 }
 
 const char * decode( const char * data)
@@ -232,9 +232,9 @@ const char * decode( const char * data)
   const int len = strlen(data);
 
   for (int i = 0; i < len; i++)
-    __tmp_string[i] = data[i] - (i < 8 ? key[i] : __tmp_string[i - 8]);
-  __tmp_string[i] = '\0';
-  return __tmp_string; 
+    temporary_string[i] = data[i] - (i < 8 ? key[i] : temporary_string[i - 8]);
+  temporary_string[i] = '\0';
+  return temporary_string;
 }
 
 

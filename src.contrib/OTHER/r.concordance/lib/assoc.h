@@ -1,11 +1,11 @@
-#ifndef __ASSOC_H
-#define __ASSOC_H
+#ifndef GRASS_CONCORDANCE_ASSOC_H
+#define GRASS_CONCORDANCE_ASSOC_H
 
-#ifndef __ARRAY_H
+#ifndef GRASS_CONCORDANCE_ARRAY_H
 #include <array.H>
 #endif
 
-#ifndef __STRINGS_H
+#ifndef GRASS_CONCORDANCE_STRINGS_H
 #include <strings.H>
 #endif
 

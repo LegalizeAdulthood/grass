@@ -54,7 +54,7 @@ int V1_open_old (
     Map->Constraint_region_flag = 0;
     Map->Constraint_type_flag   = 0;
 
-    return (Vect__read_head_binary(Map, &(Map->head)));	/* note dig_ => dig__ */
+    return (Vect_read_head_binary(Map, &(Map->head)));	/* note dig_ => dig_internal_ */
 }
 
 int V1_open_new (
@@ -95,8 +95,8 @@ int V1_open_new (
     Map->Constraint_region_flag = 0;	/* these do not apply to to write, but*/
     Map->Constraint_type_flag   = 0;    /* init them anyway                   */
 
-    Vect__init_head (&(Map->head));
-    Vect__write_head_binary (Map, &(Map->head)); /* note dig_ => dig__*/
+    Vect_internal_init_head (&(Map->head));
+    Vect_write_head_binary (Map, &(Map->head)); /* note dig_ => dig_internal_*/
 
     return 0;
 }
@@ -106,7 +106,7 @@ int V1_open_new (
 */
 
 int
-V1__open_update_1 ( struct Map_info *Map, char *name)
+V1_open_update_1 ( struct Map_info *Map, char *name)
 {
     FILE *fp;
 
@@ -129,6 +129,6 @@ V1__open_update_1 ( struct Map_info *Map, char *name)
     Map->Constraint_region_flag = 0;
     Map->Constraint_type_flag   = 0;
 
-    return (Vect__read_head_binary(Map, &(Map->head)));	/* note dig_ => dig__ */
+    return (Vect_read_head_binary(Map, &(Map->head)));	/* note dig_ => dig_internal_ */
 }
 

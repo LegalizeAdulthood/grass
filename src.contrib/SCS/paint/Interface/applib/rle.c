@@ -1,3 +1,4 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 static unsigned char value;
@@ -35,13 +36,13 @@ Prle_end()
 
     if (as_data)
     {
-	P__opcode (DATA);
-	P__send (dbuf, nd);
+	P_opcode (DATA);
+	P_internal_send (dbuf, nd);
     }
     else
     {
-	P__opcode (RLE);
-	P__send (rbuf, nr);
+	P_opcode (RLE);
+	P_internal_send (rbuf, nr);
     }
 }
 

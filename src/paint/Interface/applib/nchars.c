@@ -1,8 +1,9 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 int 
 Pnchars (void)
 {
-    P__opcode (NCHARS);
-    return P__geti ();
+    P_opcode (NCHARS);
+    return P_geti ();
 }

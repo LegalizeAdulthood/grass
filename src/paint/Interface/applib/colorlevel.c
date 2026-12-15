@@ -1,12 +1,13 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 int 
 Pcolorlevels (int *red, int *grn, int *blu)
 {
-    P__opcode (COLORLEVELS) ;
-    *red = P__geti();
-    *grn = P__geti();
-    *blu = P__geti();
+    P_opcode (COLORLEVELS) ;
+    *red = P_geti();
+    *grn = P_geti();
+    *blu = P_geti();
 
     return 0;
 }

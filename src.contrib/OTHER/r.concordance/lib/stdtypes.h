@@ -1,5 +1,5 @@
-#ifndef __STDTYPES_H
-#define __STDTYPES_H
+#ifndef GRASS_CONCORDANCE_STDTYPES_H
+#define GRASS_CONCORDANCE_STDTYPES_H
 
 
 // @M
@@ -50,7 +50,7 @@ typedef unsigned short KEY;
 // @FPUB
 // @END
 
-#endif // __STDTYPES_H
+#endif // GRASS_CONCORDANCE_STDTYPES_H
 
 
 

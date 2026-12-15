@@ -1,36 +1,37 @@
+#include <paint/protocol.h>
 #include <stdio.h>
 #include "interface.h"
 static int ascii_int = 0 ;
 static int ascii_float = 0 ;
 
-int P__opcode (int c)
+int P_opcode (int c)
 {
     unsigned char opcode;
 
     opcode = c;
 
-    P__writedev (&opcode, 1);
+    P_writedev (&opcode, 1);
 
     return 0;
 }
 
-int P__get (char *buf, int n)
+int P_get (char *buf, int n)
 {
-    P__readdev (buf, n);
+    P_readdev (buf, n);
 
     return 0;
 }
 
-int P__gets (char *buf)
+int P_gets (char *buf)
 {
     do
-	P__readdev (buf, 1) ;
+	P_readdev (buf, 1) ;
     while (*buf++);
 
     return 0;
 }
 
-int P__geti (void)
+int P_geti (void)
 {
     int i;
 
@@ -38,16 +39,16 @@ int P__geti (void)
     {
 	char buf[100];
 
-	P__gets (buf);
+	P_gets (buf);
 	sscanf (buf, "%d", &i);
     }
     else
-	P__readdev (&i, sizeof i);
+	P_readdev (&i, sizeof i);
 
     return i;
 }
 
-double P__getf (void)
+double P_getf (void)
 {
     double f;
 
@@ -55,67 +56,67 @@ double P__getf (void)
     {
 	char buf[100];
 
-	P__gets (buf);
+	P_gets (buf);
 	sscanf (buf, "%lf", &f);
     }
     else
-	P__readdev (&f, sizeof f);
+	P_readdev (&f, sizeof f);
     return f;
 }
 
-int P__send (char *buf, int n)
+int P_internal_send (char *buf, int n)
 {
-    P__writedev (buf, n);
+    P_writedev (buf, n);
 
     return 0;
 }
 
-int P__sendi (int i)
+int P_sendi (int i)
 {
     if (ascii_int)
     {
 	char buf[100];
 	sprintf (buf, "%d", i);
-	P__sends (buf) ;
+	P_sends (buf) ;
     }
     else
     {
 	int ii;
 	ii = i;
-	P__writedev (&ii, sizeof ii );
+	P_writedev (&ii, sizeof ii );
     }
 
     return 0;
 }
 
-int P__sendf (double f)
+int P_sendf (double f)
 {
     if (ascii_float)
     {
 	char buf[100];
 	sprintf (buf, "%f", f);
-	P__sends (buf) ;
+	P_sends (buf) ;
     }
     else
     {
 	double ff;
 	ff = f;
-	P__writedev (&ff, sizeof ff);
+	P_writedev (&ff, sizeof ff);
     }
 
     return 0;
 }
 
-int P__sends (char *buf)
+int P_sends (char *buf)
 {
     while (*buf >= 040 && *buf < 0177)
-	P__writedev (buf++, 1);
-    P__writedev ("",1);
+	P_writedev (buf++, 1);
+    P_writedev ("",1);
 
     return 0;
 }
 
-int P__transparent (int t)
+int P_transparent (int t)
 {
     ascii_float = ascii_int = 0;
     switch (t)

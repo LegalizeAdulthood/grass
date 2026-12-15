@@ -1,3 +1,4 @@
+#include <display/raster.h>
 /********************************************************************
  * code in this file is designed to send raster data to the graphics
  * driver. It handles raster->color lookup translation, as well as
@@ -77,7 +78,7 @@ static int is_grey_scale(struct Colors *);
 static int synch(void);
 static int allocate_colors(int);
 
-int D__overlay_mode = 0; /* external for now, but to be fixed later */
+int D_raster_overlay_mode = 0; /* external for now, but to be fixed later */
 
 
 /*!
@@ -94,7 +95,7 @@ int D__overlay_mode = 0; /* external for now, but to be fixed later */
 
 int D_set_overlay_mode (int n)
 {
-    D__overlay_mode = (n!=0);
+    D_raster_overlay_mode = (n!=0);
 
     return 0;
 }
@@ -510,7 +511,7 @@ int D_lookup_raster_colors (
 
 	for (i = 0; i < ncols; i++)
         {
-	    if (!D__overlay_mode || !G_is_null_value(raster, data_type))
+	    if (!D_raster_overlay_mode || !G_is_null_value(raster, data_type))
 		color_buf[i] = RED[red[i]] + GRN[grn[i]] + BLU[blu[i]] + 1;
             else color_buf[i] = 0;
 	    raster = G_incr_void_ptr(raster, G_raster_size(data_type));
@@ -530,7 +531,7 @@ int D_lookup_raster_colors (
 	    }
             else
             {
-                 if(!D__overlay_mode)
+                 if(!D_raster_overlay_mode)
                    color_buf[i] = cmax - cmin + 2;
                  else
 		   color_buf[i] = 0;
@@ -576,7 +577,7 @@ int D_raster_of_type (
        color_buf = (int *) raster;
 
     D_lookup_raster_colors (raster, color_buf, ncols, colors, data_type);
-    R_raster (ncols, nrows, !D__overlay_mode, color_buf);
+    R_raster (ncols, nrows, !D_raster_overlay_mode, color_buf);
 
     return 0;
 }
@@ -612,7 +613,7 @@ int D_c_raster (
     struct Colors *colors)
 {
     D_lookup_colors (raster, ncols, colors);
-    R_raster (ncols, nrows, !D__overlay_mode, raster);
+    R_raster (ncols, nrows, !D_raster_overlay_mode, raster);
 
     return 0;
 }
@@ -643,7 +644,7 @@ int D_f_raster (FCELL *fraster,int ncols,int nrows, struct Colors *colors)
        color_buf_size = ncols;
     }
     D_lookup_f_raster_colors (fraster, color_buf, ncols, colors);
-    R_raster (ncols, nrows, !D__overlay_mode, color_buf);
+    R_raster (ncols, nrows, !D_raster_overlay_mode, color_buf);
 
     return 0;
 }
@@ -673,7 +674,7 @@ int D_d_raster (
        color_buf_size = ncols;
     }
     D_lookup_d_raster_colors (draster, color_buf, ncols, colors);
-    R_raster (ncols, nrows, !D__overlay_mode, color_buf);
+    R_raster (ncols, nrows, !D_raster_overlay_mode, color_buf);
 
     return 0;
 }

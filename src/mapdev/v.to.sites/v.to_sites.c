@@ -338,7 +338,7 @@ int doit (struct Map_info *map, FILE *out, struct Categories *cats, int num, int
     }
     else
     {
-      if (0 > (ret = Vect__Read_line (map, Points, Line->offset)))
+      if (0 > (ret = Vect_internal_Read_line (map, Points, Line->offset)))
       {
 	if (ret == -1)
 	{

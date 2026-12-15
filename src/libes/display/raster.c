@@ -1,3 +1,4 @@
+#include <display/raster.h>
 /* routines used by programs such as Dcell, display, combine, and weight
  * for generating raster images (for 1-byte, i.e. not super-cell, data)
  *
@@ -183,10 +184,9 @@ static int draw_cell(
     {
 	int draw;
 	/* this really should be part of D_raster(); */
-	extern int D__overlay_mode;
 	/* color with the color for first raster value */
 	D_color_of_type(raster, colors, data_type);
-	draw = !D__overlay_mode || !G_is_null_value(raster, data_type);
+	draw = !D_raster_overlay_mode || !G_is_null_value(raster, data_type);
 	R_move_abs(D_x_beg, D_row) ;
 	if (draw)
 	    R_box_rel(D_x_end - D_x_beg, repeat);
@@ -248,4 +248,3 @@ int D_cell_draw_setup(int t,int b,int l,int r)
     }
     return(0) ;
 }
-

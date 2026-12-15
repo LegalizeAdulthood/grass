@@ -26,7 +26,7 @@ int main (int argc, char **argv)
 	/* Don't fail initially if driver open fails, and don't let call kill
 	 * us -- set quiet mode
 	 */
-	R__open_quiet();
+	R_open_quiet();
 	if (R_open_driver() == 0)
 	{
 		if (D_get_cell_list (&rast, &nrasts) < 0)

@@ -92,8 +92,8 @@ db_start_driver(name)
 	setbuf (driver->recv, NULL);
 #endif
 
-	db__set_protocol_fds (driver->send, driver->recv);
-	if(db__recv_return_code(&stat) !=DB_OK || stat != DB_OK)
+	db_set_protocol_fds (driver->send, driver->recv);
+	if(db_recv_return_code(&stat) !=DB_OK || stat != DB_OK)
 	    driver =  NULL;
 	return driver;
     }

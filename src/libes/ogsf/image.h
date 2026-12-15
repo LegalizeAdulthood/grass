@@ -2,8 +2,8 @@
 * $Id$
 */
 
-#ifndef	__GL_IMAGE_H__
-#define	__GL_IMAGE_H__
+#ifndef	GRASS_GL_IMAGE_H
+#define	GRASS_GL_IMAGE_H
 
 /*
  *	Defines for image files . . . .
@@ -81,4 +81,4 @@ IMAGE *icreate();
 unsigned short *ibufalloc();
 
 #define IMAGEDEF		/* for backwards compatibility */
-#endif	/* !__GL_IMAGE_H__ */
+#endif	/* !GRASS_GL_IMAGE_H */

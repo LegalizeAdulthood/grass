@@ -1,5 +1,6 @@
+#include <paint/protocol.h>
 #include "interface.h"
 Pflush()
 {
-    P__opcode (FLUSH);
+    P_opcode (FLUSH);
 }

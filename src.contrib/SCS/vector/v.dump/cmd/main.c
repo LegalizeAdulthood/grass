@@ -172,7 +172,7 @@ main (int argc, char *argv[])
 	    if (Edit)
 	       {                  /* Read and write header info */
                get_head_info(&(Map.head));
-               Vect__write_head_binary(&Map, &(Map.head));
+               Vect_write_head_binary(&Map, &(Map.head));
 	       continue;
 	       }
 

@@ -11,8 +11,8 @@
 #include <utility.H>
 
 HIDDEN const int MAXSTR = 301;
-HIDDEN char __spark[MAXSTR];                                            // Utility buffer
-TFixed_string spark(__spark, MAXSTR);
+HIDDEN char spark_buffer[MAXSTR];                                            // Utility buffer
+TFixed_string spark(spark_buffer, MAXSTR);
 
 // Dinamically resizes a string
 // Certified 99%
@@ -166,8 +166,8 @@ TObject* TString::dup() const
 
 void TString::read_from(istream& in)
 {
-  in >> __tmp_string;
-  set(__tmp_string);
+  in >> temporary_string;
+  set(temporary_string);
 }
 
 
@@ -390,17 +390,17 @@ TString& TString::picture(const char* pic, const char* s)
   return *this;
 }
 
-// Certified 90% (__spark size limited)
+// Certified 90% (spark_buffer size limited)
 TString& TString::format(const char* fmt, ...)
 {
   va_list pars;
   va_start(pars, fmt);
-  const int tot = vsprintf(__spark, fmt, pars);
+  const int tot = vsprintf(spark_buffer, fmt, pars);
   va_end(pars);
 
   CHECK(tot >= 0 && tot < spark.size(), "Ue'! Quanto scrivi?");
   if (tot > size()) resize(tot, FALSE);
-  strcpy(_str, __spark);
+  strcpy(_str, spark_buffer);
 
   return *this;
 }

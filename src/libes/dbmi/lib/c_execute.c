@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_execute_immediate (driver, SQLstatement)
     dbDriver *driver;
@@ -8,7 +8,7 @@ int db_execute_immediate (driver, SQLstatement)
     int ret_code;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_EXECUTE_IMMEDIATE);
 
 /* send the argument(s) to the procedure */

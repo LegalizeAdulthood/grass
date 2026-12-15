@@ -1,7 +1,7 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
-int db__send_table_definition(table)
+int db_send_table_definition(table)
     dbTable *table;
 {
     int i;
@@ -16,13 +16,13 @@ int db__send_table_definition(table)
     DB_SEND_STRING (&table->description);
 
     DB_SEND_INT (table->insert);
-    DB_SEND_INT (table->delete);
+    DB_SEND_INT (table->delete_privilege);
 
     return DB_OK;
 }
 
 int
-db__recv_table_definition(table)
+db_recv_table_definition(table)
     dbTable **table;
 {
     int i,ncols;
@@ -42,13 +42,13 @@ db__recv_table_definition(table)
     DB_RECV_STRING (&t->description);
 
     DB_RECV_INT (&t->insert);
-    DB_RECV_INT (&t->delete);
+    DB_RECV_INT (&t->delete_privilege);
 
     return DB_OK;
 }
 
 int
-db__send_table_data(table)
+db_send_table_data(table)
     dbTable *table;
 {
     int i,ncols;
@@ -64,7 +64,7 @@ db__send_table_data(table)
 }
 
 int
-db__recv_table_data(table)
+db_recv_table_data(table)
     dbTable *table;
 {
     int i,ncols;

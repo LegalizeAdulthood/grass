@@ -30,7 +30,7 @@ int write_area_lines (struct Map_info *Map, FILE *ascii)
     while(1)
     {
 	offset = ftell (binary);
-	if (-1 == (type = dig__Read_line (&Points, binary, offset)))
+	if (-1 == (type = dig_Read_line (&Points, binary, offset)))
 	    return (-1);
 	if (type == -2)	/* EOF */
 	    goto done;

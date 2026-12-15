@@ -35,7 +35,7 @@ remove_line (map, mtype)
 
 #ifdef FOO
 	/* this is redundant, as find_line already got it for me */
-	if (0 > dig__Read_line (&Gpoints, map->digit, map->Line[line].offset))
+	if (0 > dig_Read_line (&Gpoints, map->digit, map->Line[line].offset))
 	    return (-1);
 #endif
 
@@ -73,7 +73,7 @@ _remove_line (map, line)
 	if (map->Line[line].left < 0)   		/* ISLE */
 	    Del_isle (map, abs (map->Line[line].left));
     }
-    if (0 > dig__Read_line (&Gpoints, map->digit, map->Line[line].offset))
+    if (0 > dig_Read_line (&Gpoints, map->digit, map->Line[line].offset))
 	return (-1);
     erase_line (map->Line[line].type, &Gpoints, line, map);
     /*
@@ -111,5 +111,5 @@ _remove_line (map, line)
     if (att = map->Line[line].att)
 	dig_del_att (map, att);
 
-    dig__Rewrite_line (map->digit, map->Line[line].offset, type, &Gpoints);
+    dig_internal_Rewrite_line (map->digit, map->Line[line].offset, type, &Gpoints);
 }

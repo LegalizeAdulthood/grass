@@ -109,7 +109,7 @@ static int label_line (
 	{
 	    fprintf (stderr, " WARNING: line %d label: %d matched another label: %d.\n", line, map->Att[Line->att].cat, Att->cat);
 	    /* delete old att and take the new one */
-	    dig__del_att (map, Line->att);
+	    dig_internal_del_att (map, Line->att);
 	    Line->att = 0;
 	}
 	/*
@@ -117,7 +117,7 @@ static int label_line (
 	*/
 	{
 	    Att->index = line;
-	    tmp = dig__new_att (map, Att->x, Att->y, (char) Att->type, Att->index, Att->cat, Att->offset);
+	    tmp = dig_internal_new_att (map, Att->x, Att->y, (char) Att->type, Att->index, Att->cat, Att->offset);
 	    if (tmp < 0)
 	    {
 		return (-1);
@@ -166,7 +166,7 @@ static int label_area (
 	if (Area->att)
 	{
 	    fprintf (stderr, "WARNING: area %d label: %d matched another label: %d.\n", area, map->Att[Area->att].cat, Att->cat);
-	    dig__del_att (map, Area->att);
+	    dig_internal_del_att (map, Area->att);
 	    Area->att = 0;
 	}
 	/*
@@ -175,9 +175,9 @@ static int label_area (
 	{
 	    Att->index = area;
 	    /*
-	    tmp = dig__new_att (map, Att->x, Att->y, (char) dig_new_to_old_type (Att->type), Att->index, Att->cat, Att->offset);
+	    tmp = dig_internal_new_att (map, Att->x, Att->y, (char) dig_new_to_old_type (Att->type), Att->index, Att->cat, Att->offset);
 	    */
-	    tmp = dig__new_att (map, Att->x, Att->y, (char) Att->type, Att->index, Att->cat, Att->offset);
+	    tmp = dig_internal_new_att (map, Att->x, Att->y, (char) Att->type, Att->index, Att->cat, Att->offset);
 	    if (tmp < 0)
 		return (-1);
 	    Area->att = tmp;

@@ -18,7 +18,7 @@
 ** in import/main.c
 **
 **  
-**  this code can be used by an routines that call dig__Read_line ()
+**  this code can be used by an routines that call dig_Read_line ()
 ** as long as they do NOT call dig_Write_line() in an attempt to append
 ** to the end of the file.  (I did not support reallocing that space for
 ** fairly obvious reasons.)

@@ -30,7 +30,7 @@ int alloc_poly_t (
     alloced = poly->n_alloced;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(n_polys, &alloced, 10, (char *) poly->spoly,
+        dig_internal_alloc_space(n_polys, &alloced, 10, (char *) poly->spoly,
         sizeof(struct sub_poly))))
     {
 	return (dig_out_of_memory ());
@@ -64,7 +64,7 @@ alloc_poly_t_lines (struct sub_poly *spoly, int n_lines)
     alloced = spoly->n_alloced;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(n_lines, &alloced, 20, (char *) spoly->info,
+        dig_internal_alloc_space(n_lines, &alloced, 20, (char *) spoly->info,
         sizeof(struct poly_info))))
     {
 	return (dig_out_of_memory ());
@@ -88,7 +88,7 @@ alloc_intersections (struct intersects *ip, int num)
     alloced = ip->n_alloced;
     /* alloc_space will just return if no space is needed */
     if(!(p = 
-        dig__alloc_space(num, &alloced, 20, (char *) ip->points,
+        dig_internal_alloc_space(num, &alloced, 20, (char *) ip->points,
         sizeof(struct ipoints))))
     {
 	return (dig_out_of_memory ());

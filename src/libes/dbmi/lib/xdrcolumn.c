@@ -1,7 +1,7 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
-int db__send_column_definition (column)
+int db_send_column_definition (column)
     dbColumn *column;
 {
     DB_SEND_STRING (&column->columnName);
@@ -25,7 +25,7 @@ int db__send_column_definition (column)
 }
 
 int
-db__recv_column_definition (column)
+db_recv_column_definition (column)
     dbColumn *column;
 {
     DB_RECV_STRING (&column->columnName);
@@ -49,33 +49,33 @@ db__recv_column_definition (column)
 }
 
 int
-db__send_column_value (column)
+db_send_column_value (column)
     dbColumn *column;
 {
-    return db__send_value (db_get_column_value(column),
+    return db_send_value (db_get_column_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
 }
 
 int
-db__recv_column_value (column)
+db_recv_column_value (column)
     dbColumn *column;
 {
-    return db__recv_value (db_get_column_value(column),
+    return db_recv_value (db_get_column_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
 }
 
 int
-db__send_column_default_value (column)
+db_send_column_default_value (column)
     dbColumn *column;
 {
-    return db__send_value (db_get_column_default_value(column),
+    return db_send_value (db_get_column_default_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
 }
 
 int
-db__recv_column_default_value (column)
+db_recv_column_default_value (column)
     dbColumn *column;
 {
-    return db__recv_value (db_get_column_default_value(column),
+    return db_recv_value (db_get_column_default_value(column),
 			db_sqltype_to_Ctype (db_get_column_sqltype(column)));
 }

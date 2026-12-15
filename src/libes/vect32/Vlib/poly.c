@@ -29,10 +29,10 @@ struct Slink {
     struct Slink *next;
 };
 	
-static int V__within (double,double,double);
-int Vect__intersect_line_with_poly ();
+static int V_within (double,double,double);
+int Vect_intersect_line_with_poly ();
 static void destroy_links ( struct Slink *);
-static int Vect__divide_and_conquer (struct Slink *, struct line_pnts *,
+static int Vect_divide_and_conquer (struct Slink *, struct line_pnts *,
     struct link_head *, double *,double *, int);
 
 
@@ -86,7 +86,7 @@ static int comp_double (const void *ii, const void *jj)
     return 0;
 }
 
-static int V__within ( double a,double x,double b)
+static int V_within ( double a,double x,double b)
 {
     double tmp;
 
@@ -106,7 +106,7 @@ static int V__within ( double a,double x,double b)
 **
 ** returns 0  or  -1 on error 
 */
-int Vect__intersect_line_with_poly (
+int Vect_intersect_line_with_poly (
     struct line_pnts *Points,
     double y,
     struct line_pnts *Inter)
@@ -123,7 +123,7 @@ int Vect__intersect_line_with_poly (
 	c = Points->x[i-1];
 	d = Points->x[i];
 
-	if (V__within (a, y, b))
+	if (V_within (a, y, b))
 	{
 	    if(a==b) continue;
 
@@ -194,7 +194,7 @@ int Vect_get_point_in_poly ( struct line_pnts *Points, double *X,double *Y)
     tmp->x = x_max;
 
     *Y = cent_y;   /* pick line segment (x_min, cent_y) - (x_max, cent_y) */
-    ret = Vect__divide_and_conquer (Head, Points, Token, X, Y, 10);
+    ret = Vect_divide_and_conquer (Head, Points, Token, X, Y, 10);
 
     destroy_links (Head);
 
@@ -223,7 +223,7 @@ int Vect_get_point_in_poly ( struct line_pnts *Points, double *X,double *Y)
 **
 **  returns # levels it took  or -1 if exceeded # of levels
 */
-static int Vect__divide_and_conquer (
+static int Vect_divide_and_conquer (
     struct Slink *Head,
     struct line_pnts *Points,
     struct link_head *Token,
@@ -261,7 +261,7 @@ static int Vect__divide_and_conquer (
     if (levels <= 0)
 	return -1;
 
-    return Vect__divide_and_conquer (Head, Points, Token, X, Y, --levels);
+    return Vect_divide_and_conquer (Head, Points, Token, X, Y, --levels);
 }
 
 
@@ -458,12 +458,12 @@ double *att_x,double *att_y)
     else  *att_y = (hi_y + lo_y)/2.0;
 
     Intersects->n_points = 0;
-    Vect__intersect_line_with_poly (Points, *att_y, Intersects);
+    Vect_intersect_line_with_poly (Points, *att_y, Intersects);
 
     /* add in intersections w/ holes */
     for (i = 0 ; i < n_isles ; i++)
     {
-	if (0 > Vect__intersect_line_with_poly (IPoints[i], *att_y, Intersects))
+	if (0 > Vect_intersect_line_with_poly (IPoints[i], *att_y, Intersects))
 	    return -1;
     }
 

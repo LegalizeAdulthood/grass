@@ -3,8 +3,8 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include "G3d_intern.h"
-#include "g3dkeys.h"
+#include <g3d/G3d_intern.h>
+#include <g3d/g3dkeys.h>
 
 /*---------------------------------------------------------------------------*/
 

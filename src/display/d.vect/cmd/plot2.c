@@ -45,7 +45,7 @@ plot2 (char *name, char *mapset, struct line_pnts *Points)
 	return -1;
     }
 
-    Vect__get_window (&P_map, &N, &S, &E, &W);
+    Vect_get_window (&P_map, &N, &S, &E, &W);
 	if (!quiet) {
 		fprintf (stdout,"Plotting ... "); fflush (stdout);
 		Vect_print_header(&P_map);

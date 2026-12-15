@@ -1,3 +1,4 @@
+#include <vect32/portable_io.h>
 #include "Vect.h"
 #include "gis.h"
 
@@ -13,7 +14,7 @@
 */
 
 
-int Vect_x__Read_line (
+int Vect_x_Read_line (
     struct Map_info *Map,
     struct line_pnts *p,
     long offset)
@@ -23,17 +24,17 @@ int Vect_x__Read_line (
 
 #ifdef MEMORY_IO
     if (Lines_In_Memory)
-	return (Vect_x__Mem_Read_line (p, offset));
+	return (Vect_x_Mem_Read_line (p, offset));
 #endif
 
     /* reads must set in_head, but writes use default */
-    dig__set_cur_in_head (&(Map->head));
+    dig_set_cur_in_head (&(Map->head));
 
     fseek (Map->dig_fp, offset, 0);
 
-    if (0 >= dig__fread_port_L (&itype, 1, Map->dig_fp)) goto done;
+    if (0 >= dig_fread_port_L (&itype, 1, Map->dig_fp)) goto done;
     itype = dig_old_to_new_type ((char) itype);
-    if (0 >= dig__fread_port_I (&n_points, 1, Map->dig_fp)) goto done;
+    if (0 >= dig_fread_port_I (&n_points, 1, Map->dig_fp)) goto done;
 
 
     if (0 > dig_alloc_points (p, (int) n_points+1))
@@ -47,8 +48,8 @@ debugf ("Offset: %ld  Type: %d  Npoints: %d\n", offset, itype, n_points);
     }
 
     p->n_points = n_points;
-    if (0 >= dig__fread_port_D (p->x, n_points, Map->dig_fp)) goto done;
-    if (0 >= dig__fread_port_D (p->y, n_points, Map->dig_fp)) goto done;
+    if (0 >= dig_fread_port_D (p->x, n_points, Map->dig_fp)) goto done;
+    if (0 >= dig_fread_port_D (p->y, n_points, Map->dig_fp)) goto done;
 
     return ((int) itype);
 done:
@@ -58,7 +59,7 @@ done:
 
 /* write line info to DIGIT file */
 /*  returns offset into file */
-long Vect_x__Write_line(
+long Vect_x_Write_line(
     struct Map_info *Map, 
     char type,
     struct line_pnts *points)
@@ -75,7 +76,7 @@ long Vect_x__Write_line(
     fseek (Map->dig_fp, 0L, 2) ;		/*  end of file */
     offset = ftell (Map->dig_fp);
 
-    Vect_x__Rewrite_line (Map, offset, type, points);
+    Vect_x_Rewrite_line (Map, offset, type, points);
 
     return (offset);
 }
@@ -85,7 +86,7 @@ long Vect_x__Write_line(
 /*  obviously the number of points must NOT have changed */
 /*  from when line was read in */
 
-int Vect_x__Rewrite_line (
+int Vect_x_Rewrite_line (
     struct Map_info *Map,
     long offset,
     char type,
@@ -98,12 +99,12 @@ int Vect_x__Rewrite_line (
     fseek (dig_fp, offset, 0);
 
     itype = (long) dig_new_to_old_type (type);
-    if (0 >= dig__fwrite_port_L (&itype, 1, dig_fp)) return -1;
+    if (0 >= dig_fwrite_port_L (&itype, 1, dig_fp)) return -1;
 
-    dig__fwrite_port_I (&points->n_points, 1, dig_fp);
+    dig_fwrite_port_I (&points->n_points, 1, dig_fp);
 
-    if (0 >= dig__fwrite_port_D (points->x, points->n_points, dig_fp)) return -1;
-    if (0 >= dig__fwrite_port_D (points->y, points->n_points, dig_fp)) return -1;
+    if (0 >= dig_fwrite_port_D (points->x, points->n_points, dig_fp)) return -1;
+    if (0 >= dig_fwrite_port_D (points->y, points->n_points, dig_fp)) return -1;
 
     fflush (dig_fp);
 
@@ -124,7 +125,7 @@ int Vect_x__Rewrite_line (
 
 	dig_mwrite(Ptmp, sizeof(double), points->n_points, 0);
 
-	Ptmp = dig__double_convert (points->x, NULL, points->n_points);
+	Ptmp = dig_double_convert (points->x, NULL, points->n_points);
 	dig_mwrite(Ptmp, sizeof(double), points->n_points, 0);
     }
 #endif
@@ -140,16 +141,16 @@ int Vect_x__Rewrite_line (
 
 #ifndef  MEMORY_IO	/* not updated to 4.0 yet */
 
-int Vect_x__Mem_Read_line (
+int Vect_x_Mem_Read_line (
     struct line_pnts *p,
     long offset)
 {
-    G_fatal_error ("Vect_x__Mem_Read_line() was called");
+    G_fatal_error ("Vect_x_Mem_Read_line() was called");
 }
 
 #else
 
-int Vect_x__Mem_Read_line (
+int Vect_x_Mem_Read_line (
     struct line_pnts *p,
     long offset)
 {
@@ -161,11 +162,11 @@ int Vect_x__Mem_Read_line (
 
     if (0 >= dig_mread (&itype, sizeof(long), 1, 0) )
 	goto done;
-    dig__long_convert (&itype, &itype, 1);
+    dig_long_convert (&itype, &itype, 1);
     itype = dig_old_to_new_type ((char) itype);
     if (0 >= dig_mread (&l_points, sizeof(long), 1, 0) )
 	goto done;
-    dig__long_convert (&l_points, &l_points, 1);
+    dig_long_convert (&l_points, &l_points, 1);
     n_points = (int) l_points;
 
     if (0 > dig_alloc_points (p,  n_points+1))
@@ -174,10 +175,10 @@ int Vect_x__Mem_Read_line (
     p->n_points = n_points;
     if (0 >= dig_mread (p->x, sizeof(double),  n_points, 0))
 	goto done;
-    dig__double_convert (p->x, p->x,  n_points);
+    dig_double_convert (p->x, p->x,  n_points);
     if (0 >= dig_mread (p->y, sizeof(double),  n_points, 0))
 	goto done;
-    dig__double_convert (p->y, p->y,  n_points);
+    dig_double_convert (p->y, p->y,  n_points);
 
     return ((int) itype);
 done:

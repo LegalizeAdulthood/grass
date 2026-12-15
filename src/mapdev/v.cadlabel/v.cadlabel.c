@@ -152,7 +152,7 @@ int setup (char *line_file, char *line_mapset,
 
 
 	/* unsupported function */
-	if (2 > Vect__open_update_1 (&line_Map, line_file))
+	if (2 > Vect_open_update_1 (&line_Map, line_file))
 	{
 	    char buf[200];
 	    sprintf(buf,"You must first run v.support on '%s'", line_file);

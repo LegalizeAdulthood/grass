@@ -1,6 +1,6 @@
 
-#ifndef  DIG__HEAD__FOO__
-#define  DIG__HEAD__FOO__
+#ifndef  GRASS_VECTOR_DIG_HEAD_H
+#define  GRASS_VECTOR_DIG_HEAD_H
 
 
 #include "portable.h"

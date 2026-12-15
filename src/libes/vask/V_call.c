@@ -72,8 +72,8 @@ ALGORITHM:
 CALLS:      
         V_init()        Vask routine to initialize curses
         V_exit()        Vask routine to exit curses
-        V__dump_window()   V_ask
-        V__remove_trail()   V_ask
+        V_dump_window()   V_ask
+        V_remove_trail()   V_ask
         addch()         curses routine
         addstr()        curses routine
         move()          curses routine
@@ -93,8 +93,8 @@ CALLS:
 static int centered(const char *);
 static int fmt(char *,int,double);
 
-/* define the V__ struct defined in vask.h */
-struct V__ V__ ;
+/* define the V_internal_ struct defined in vask.h */
+struct V_internal_ V_internal_ ;
 
 #define DUMP	001
 #define BS	010
@@ -106,11 +106,11 @@ struct V__ V__ ;
 #define ESC	033
 #define CTRLC	003
 
-#define TARGET	V__.usr_answ[at_answer].targetptr
-#define ROW	V__.usr_answ[at_answer].row
-#define COL	V__.usr_answ[at_answer].col
-#define LENGTH	V__.usr_answ[at_answer].length
-#define TYPE	V__.usr_answ[at_answer].var_type
+#define TARGET	V_internal_.usr_answ[at_answer].targetptr
+#define ROW	V_internal_.usr_answ[at_answer].row
+#define COL	V_internal_.usr_answ[at_answer].col
+#define LENGTH	V_internal_.usr_answ[at_answer].length
+#define TYPE	V_internal_.usr_answ[at_answer].var_type
 #define ANSWER	scr_answ[at_answer].position
 #define RELINE	do {                                           \
 			move(ROW, COL) ;                       \
@@ -170,34 +170,34 @@ int V_call(void)
     for (incr=0; incr<MAX_LINE; incr++) 
     {
 	move (incr, 0) ;
-	addstr(V__.page.line[incr]) ;
+	addstr(V_internal_.page.line[incr]) ;
     }
 
 /* Display constants   */
-    for (at_constant=0; at_constant < V__.NUM_CONST; at_constant++) 
+    for (at_constant=0; at_constant < V_internal_.NUM_CONST; at_constant++)
     {
-	move(V__.constant[at_constant].row, V__.constant[at_constant].col) ;
-	switch (V__.constant[at_constant].var_type) 
+	move(V_internal_.constant[at_constant].row, V_internal_.constant[at_constant].col) ;
+	switch (V_internal_.constant[at_constant].var_type)
 	{
 	case 's':
-		addstr(V__.constant[at_constant].targetptr.c) ;
+		addstr(V_internal_.constant[at_constant].targetptr.c) ;
 		break ;
 	case 'i':
-		sprintf(temp,"%d", *V__.constant[at_constant].targetptr.i) ;
+		sprintf(temp,"%d", *V_internal_.constant[at_constant].targetptr.i) ;
 		addstr (temp) ;
 		break ;
 	case 'l':
-		sprintf(temp,"%ld", *V__.constant[at_constant].targetptr.l) ;
+		sprintf(temp,"%ld", *V_internal_.constant[at_constant].targetptr.l) ;
 		addstr (temp) ;
 		break ;
 	case 'f':
-		fmt (temp, V__.constant[at_constant].decimal_places,
-		    (double)*V__.constant[at_constant].targetptr.f) ;
+		fmt (temp, V_internal_.constant[at_constant].decimal_places,
+		    (double)*V_internal_.constant[at_constant].targetptr.f) ;
 		addstr (temp) ;
 		break ;
 	case 'd':
-		fmt (temp, V__.constant[at_constant].decimal_places,
-		    (double)*V__.constant[at_constant].targetptr.d) ;
+		fmt (temp, V_internal_.constant[at_constant].decimal_places,
+		    (double)*V_internal_.constant[at_constant].targetptr.d) ;
 		addstr (temp) ;
 		break ;
 	default:
@@ -206,7 +206,7 @@ int V_call(void)
     }
 
 /* Display answer locations  */
-    for (at_answer=0; at_answer < V__.NUM_ANSW; at_answer++) 
+    for (at_answer=0; at_answer < V_internal_.NUM_ANSW; at_answer++)
     {
 	/* clear ANSWER */
 	for (incr=0; incr<80; incr++)
@@ -236,12 +236,12 @@ int V_call(void)
 		addstr (ANSWER);
 		break ;
 	case 'f':
-		fmt (ANSWER, V__.usr_answ[at_answer].decimal_places, (double)*TARGET.f);
+		fmt (ANSWER, V_internal_.usr_answ[at_answer].decimal_places, (double)*TARGET.f);
 		RELINE ;
 		addstr (ANSWER);
 		break ;
 	case 'd':
-		fmt (ANSWER, V__.usr_answ[at_answer].decimal_places, (double)*TARGET.d);
+		fmt (ANSWER, V_internal_.usr_answ[at_answer].decimal_places, (double)*TARGET.d);
 		RELINE ;
 		addstr (ANSWER);
 		break ;
@@ -257,7 +257,7 @@ int V_call(void)
     centered("AFTER COMPLETING ALL ANSWERS, HIT <ESC><ENTER> TO CONTINUE") ;
     if (interrupts_ok)
     {
-	sprintf(temp,"(OR <Ctrl-C> TO %s)", V__.interrupt_msg);
+	sprintf(temp,"(OR <Ctrl-C> TO %s)", V_internal_.interrupt_msg);
 	centered(temp);
     }
 
@@ -281,12 +281,12 @@ int V_call(void)
 	    break;
 
 	case ESC:
-	    if (V__.NUM_ANSW <= 0)
+	    if (V_internal_.NUM_ANSW <= 0)
 		done = 1;
 	    break;
 
 	case CTRLC:
-	    if (interrupts_ok || V__.NUM_ANSW <= 0)
+	    if (interrupts_ok || V_internal_.NUM_ANSW <= 0)
 		done = 1;
 	    break;
 
@@ -356,7 +356,7 @@ int V_call(void)
 	case KEY_PRINT:
 #endif
 	case DUMP:
-	    V__dump_window() ;
+	    V_dump_window() ;
 	    break ;
 
 	case '\177':
@@ -374,7 +374,7 @@ int V_call(void)
 
 	if (new_answer != at_answer || done)
 	{
-	    V__remove_trail(LENGTH, ANSWER) ;
+	    V_remove_trail(LENGTH, ANSWER) ;
 	    switch (TYPE) 
 	    {
 	    case 's':
@@ -397,7 +397,7 @@ int V_call(void)
 	    case 'f':
 		sscanf (ANSWER,"%f",TARGET.f);
 		RELINE ;
-		fmt (ANSWER, V__.usr_answ[at_answer].decimal_places,
+		fmt (ANSWER, V_internal_.usr_answ[at_answer].decimal_places,
 		     (double)*TARGET.f);
 		sscanf (ANSWER,"%f",TARGET.f);
 		addstr (ANSWER) ;
@@ -405,7 +405,7 @@ int V_call(void)
 	    case 'd':
 		sscanf (ANSWER,"%lf",TARGET.d);
 		RELINE ;
-		fmt (ANSWER, V__.usr_answ[at_answer].decimal_places,
+		fmt (ANSWER, V_internal_.usr_answ[at_answer].decimal_places,
 		     (double)*TARGET.d);
 		sscanf (ANSWER,"%lf",TARGET.d);
 		addstr (ANSWER) ;
@@ -470,7 +470,7 @@ int V_intrpt_ok(void)
 
 int V_intrpt_msg (const char *msg)
 {
-    strcpy (V__.interrupt_msg, msg);
+    strcpy (V_internal_.interrupt_msg, msg);
 
     return 0;
 }
@@ -489,7 +489,7 @@ static int fmt(char *s,int n, double x)
  */
     sprintf (s, buf, x);
     if (n < 0)
-	V__trim_decimal(s);
+	V_trim_decimal(s);
 
     return 0;
 }

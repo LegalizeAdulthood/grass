@@ -1,10 +1,11 @@
+#include <g3d/cache_size.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <rpc/types.h>
 #include <rpc/xdr.h>
-#include "G3d_intern.h"
+#include <g3d/G3d_intern.h>
 
 static int
 G3d_xdrTile2tile (map, tile, rows, cols, depths,
@@ -446,7 +447,7 @@ G3d_minUnlocked (map, minUnlocked)
     G3d_fatalError ("G3d_autoLockOff: function invalid in non-cache mode");
 
   G3d_cache_set_minUnlock (map->cache, 
-			   G3d__computeCacheSize (map, minUnlocked));
+			   G3d_computeCacheSize (map, minUnlocked));
 }
 
 /*---------------------------------------------------------------------------*/

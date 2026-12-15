@@ -3,7 +3,7 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <unistd.h>
-#include "G3d_intern.h"
+#include <g3d/G3d_intern.h>
 
 /*---------------------------------------------------------------------------*/
 

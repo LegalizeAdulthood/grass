@@ -622,7 +622,7 @@ void gvl_load_dsp(geovol *, char *, geodsp *);
 void P_scale (float, float, float);
 void P_translate (float, float, float);
 void P_transform (int, float (*)[4], float (*)[4]);
-void P__transform (int, float (*)[4], float (*)[4], float (*)[4]);
+void P_internal_transform (int, float (*)[4], float (*)[4], float (*)[4]);
 void P_matrix_copy (float (*)[4], float (*)[4], int);
 int P_pushmatrix (void);
 int P_popmatrix (void);

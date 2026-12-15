@@ -331,7 +331,7 @@ struct line_pnts *Points)
 	offset = ftell (In);
 	if (offset < 0)
 		fprintf (stderr, "Ftell error?\n");
-	while ((itype = dig__Read_line (&Points, In, offset)) > 0)
+	while ((itype = dig_Read_line (&Points, In, offset)) > 0)
 	{
 		cnt++;
 		dig__Write_line (Out, (char) itype, &Points);

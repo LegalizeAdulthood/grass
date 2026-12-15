@@ -394,7 +394,7 @@ static int _do_break_line (
 }
 
 /*
-** This is copied from  dig__check_dist in file mapdev/lib/point_t_line.c
+** This is copied from  dig_internal_check_dist in file mapdev/lib/point_t_line.c
 **   because I needed those segments where the point of interest is NOT
 **    a node on the line.
 */

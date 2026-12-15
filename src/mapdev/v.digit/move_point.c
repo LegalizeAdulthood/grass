@@ -134,7 +134,7 @@ int move_point (struct Map_info *map)
     display_line( map->Line[line].type, &Gpoints, line, map);
 
 /*  Rewind, write out altered-code  */
-    Vect__Rewrite_line (map, map->Line[line].offset, map->Line[line].type, &Gpoints);
+    Vect_internal_Rewrite_line (map, map->Line[line].offset, map->Line[line].type, &Gpoints);
 
     ret = 1;
 done:

@@ -1,5 +1,5 @@
-#ifndef __MCA_H
-#define __MCA_H
+#ifndef GRASS_CONCORDANCE_MCA_H
+#define GRASS_CONCORDANCE_MCA_H
 
 #include <assoc.H>
 #include <matrix.H>

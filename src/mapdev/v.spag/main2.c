@@ -329,9 +329,9 @@ int main (int argc, char **argv)
 
     /* Re-write out the header w/ the possibly changed window */
     /* 4.0  dpg */
-    /*Vect__read_head_binary  (&Map, &(Map.head));*/
+    /*Vect_read_head_binary  (&Map, &(Map.head));*/
     update_head_from_ext (&(Map.head));
-    Vect__write_head_binary (&Map, &(Map.head));
+    Vect_write_head_binary (&Map, &(Map.head));
 
     fclose(Map.dig_fp) ;
     fclose(Map.att_fp) ;

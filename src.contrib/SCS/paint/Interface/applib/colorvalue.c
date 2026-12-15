@@ -1,13 +1,14 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 Pcolorvalue (n, red, grn, blu)
     float *red, *grn, *blu;
 {
-    double P__getf() ;
+    double P_getf() ;
 
-    P__opcode (COLORVALUE) ;
-    P__sendi (n);
-    *red = P__getf();
-    *grn = P__getf();
-    *blu = P__getf();
+    P_opcode (COLORVALUE) ;
+    P_sendi (n);
+    *red = P_getf();
+    *grn = P_getf();
+    *blu = P_getf();
 }

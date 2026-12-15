@@ -140,7 +140,7 @@ int plotCat (
         return -2;
     }
 
-    Vect__get_window (&P_map, &N, &S, &E, &W);
+    Vect_get_window (&P_map, &N, &S, &E, &W);
     if(!quiet)
       Vect_print_header(&P_map);
 

@@ -1,30 +1,31 @@
+#include <paint/protocol.h>
 static int ascii_int = 0 ;
 static int ascii_float = 0 ;
 
-P__opcode (c)
+P_opcode (c)
 {
     unsigned char opcode;
 
     opcode = c;
 
-    P__writedev (&opcode, 1);
+    P_writedev (&opcode, 1);
 }
 
-P__get (buf, n)
+P_get (buf, n)
     char *buf;
 {
-    P__readdev (buf, n);
+    P_readdev (buf, n);
 }
 
-P__gets (buf)
+P_gets (buf)
     char *buf;
 {
     do
-	P__readdev (buf, 1) ;
+	P_readdev (buf, 1) ;
     while (*buf++);
 }
 
-P__geti ()
+P_geti ()
 {
     int i;
 
@@ -32,17 +33,17 @@ P__geti ()
     {
 	char buf[100];
 
-	P__gets (buf);
+	P_gets (buf);
 	sscanf (buf, "%d", &i);
     }
     else
-	P__readdev (&i, sizeof i);
+	P_readdev (&i, sizeof i);
 
     return i;
 }
 
 double
-P__getf ()
+P_getf ()
 {
     double f;
 
@@ -50,62 +51,62 @@ P__getf ()
     {
 	char buf[100];
 
-	P__gets (buf);
+	P_gets (buf);
 	sscanf (buf, "%lf", &f);
     }
     else
-	P__readdev (&f, sizeof f);
+	P_readdev (&f, sizeof f);
     return f;
 }
 
-P__send (buf, n)
+P_internal_send (buf, n)
     char *buf;
 {
-    P__writedev (buf, n);
+    P_writedev (buf, n);
 }
 
-P__sendi (i)
+P_sendi (i)
 {
     if (ascii_int)
     {
 	char buf[100];
 	sprintf (buf, "%d", i);
-	P__sends (buf) ;
+	P_sends (buf) ;
     }
     else
     {
 	int ii;
 	ii = i;
-	P__writedev (&ii, sizeof ii );
+	P_writedev (&ii, sizeof ii );
     }
 }
 
-P__sendf (f)
+P_sendf (f)
     double f;
 {
     if (ascii_float)
     {
 	char buf[100];
 	sprintf (buf, "%lf", f);
-	P__sends (buf) ;
+	P_sends (buf) ;
     }
     else
     {
 	double ff;
 	ff = f;
-	P__writedev (&ff, sizeof ff);
+	P_writedev (&ff, sizeof ff);
     }
 }
 
-P__sends (buf)
+P_sends (buf)
     char *buf;
 {
     while (*buf >= 040 && *buf < 0177)
-	P__writedev (buf++, 1);
-    P__writedev ("",1);
+	P_writedev (buf++, 1);
+    P_writedev ("",1);
 }
 
-P__transparent (t)
+P_transparent (t)
 {
     ascii_float = ascii_int = 0;
     switch (t)

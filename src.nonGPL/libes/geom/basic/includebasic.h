@@ -1,6 +1,6 @@
 /* basic/basic.h --- Headerfile for The Basic C Library & Macro Extensions. */
 
-/* NOTE: Use "cc -D__DEBUG__" when debugging! */
+/* NOTE: Use "cc -D_DEBUG" when debugging! */
 
 #ifndef __BASIC_H__  /* Include this file only once! */
 #define __BASIC_H__
@@ -222,7 +222,7 @@ do { \
 /* The Assert(EX) macro indicates that expression EX is expected to be TRUE
    (ie, nonzero) at this point of the program.  When EX is FALSE (ie, zero)
    the macro calls the basic_error() routine with a diagnostic comment.
-   Compilation w/o -D__DEBUG__ ignores all Assert() and Assert_if() macros
+   Compilation w/o -D_DEBUG ignores all Assert() and Assert_if() macros
    in your code, but not Assert_always(). (Based on /usr/include/Assert.h.) */
   
 #define Assert_always(EX) \

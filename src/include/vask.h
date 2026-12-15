@@ -40,7 +40,7 @@ struct page {
 	char *line[MAX_LINE] ;
 };
 
-struct V__
+struct V_internal_
 {
 	struct	ans_rec	usr_answ[MAX_ANSW];
 	struct	ans_rec	constant[MAX_CONST] ;
@@ -56,7 +56,7 @@ struct V__
 };
 
 /* one of the library routines (V_call) will define this struct */
-extern struct V__ V__ ;
+extern struct V_internal_ V_internal_ ;
 
 #endif
 
@@ -71,6 +71,6 @@ int V_exit(void);
 int V_init(void);
 int V_line(register int,register char *);
 int V_ques(void *,char,int,int,int);
-int V__dump_window(void);
-int V__remove_trail(int,char *);
-int V__trim_decimal(char *);
+int V_dump_window(void);
+int V_remove_trail(int,char *);
+int V_trim_decimal(char *);

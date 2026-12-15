@@ -58,7 +58,7 @@ dig_build_polygon_with_line (map, first_line, Area)
     if (array_size == 0)	/* first time */
     {
 	array_size = 1000;
-	array = (plus_t *) dig__falloc (array_size, sizeof (plus_t));
+	array = (plus_t *) dig_internal_falloc (array_size, sizeof (plus_t));
 	if (array == NULL)
 	    return (dig_out_of_memory());
     }
@@ -132,7 +132,7 @@ dig_build_polygon_with_line (map, first_line, Area)
 	/* otherwise keep going */
 	if (n_lines >= array_size)
 	{
-	    p = dig__frealloc(array,array_size+100,sizeof(plus_t),array_size);
+	    p = dig_internal_frealloc(array,array_size+100,sizeof(plus_t),array_size);
 	    if (p == NULL)
 		return (dig_out_of_memory ());
 	    array = (plus_t *) p;
@@ -485,7 +485,7 @@ build_all_polygons ( map )
   if (!Aline_only)
   {
   /* DEBUG  only */
-  if ((poly_edge = (poly_attr *)dig__falloc(map->n_lines+1, sizeof (poly_attr)))
+  if ((poly_edge = (poly_attr *)dig_internal_falloc(map->n_lines+1, sizeof (poly_attr)))
       == NULL)
     return (dig_out_of_memory());
 
@@ -528,7 +528,7 @@ build_all_polygons ( map )
         }
     }
   }
-  if ((SDTS_poly_index = (int *)dig__falloc(map->n_areas + 1, sizeof (int))) == NULL)
+  if ((SDTS_poly_index = (int *)dig_internal_falloc(map->n_areas + 1, sizeof (int))) == NULL)
     return (dig_out_of_memory());
  
   /* here dealing with the mapping of polygon number between SDTS and GRASS:

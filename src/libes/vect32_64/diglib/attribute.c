@@ -14,7 +14,7 @@
 **
 ** 	returns 0 or -1 on error
 */
-int dig__del_att ( struct Map_info *map, int att)
+int dig_internal_del_att ( struct Map_info *map, int att)
 {
     int type;
     P_ATT *Att;
@@ -104,7 +104,7 @@ debugf ("DEL_ATT: old type %02x new type %02x\n", (int)Att->type, (int)type);
 **  this if for import_dig where we are going thru the att file attatching
 **  existing atts to existing features
 */
-int dig__new_att (	/* create new att  */
+int dig_internal_new_att (	/* create new att  */
     struct Map_info *map,
     double x,double y,
     char type,
@@ -153,7 +153,7 @@ int dig_new_att (	/* create new att  */
     offset = ftell (map->att_fp);
     write_att (map->att_fp, (char) dig_new_to_old_type (type), x, y, cat);
 
-    att = dig__new_att (map, x, y, type, index, cat, offset);
+    att = dig_internal_new_att (map, x, y, type, index, cat, offset);
 
     return (att);
 }

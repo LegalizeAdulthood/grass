@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_list_databases (driver, path, npaths, handles, count)
     dbDriver *driver;
@@ -13,7 +13,7 @@ int db_list_databases (driver, path, npaths, handles, count)
     dbHandle *h;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_LIST_DATABASES);
 
 /* arguments */

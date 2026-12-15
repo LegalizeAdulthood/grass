@@ -22,7 +22,7 @@ label_interval (struct Map_info *map, double interval)
 	if (LINE_LABELED (Line))
 	    continue;
 
-	if (0 > dig__Read_line (&Points, map->digit, Line->offset)) 
+	if (0 > dig_Read_line (&Points, map->digit, Line->offset))
 	{
 	    fprintf (stderr, "interval: Can't read line %d\n", line);
 	    exit (-1);

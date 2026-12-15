@@ -140,7 +140,7 @@ break_line_w_point (struct Map_info *map, int line, double ux, double uy)
     type = Line->type;
 
     /* segment  ranges from 1 -> */
-    segment = dig__check_dist (map, &Points, ux, uy, &dist);
+    segment = dig_internal_check_dist (map, &Points, ux, uy, &dist);
 /*DEBUG*/ debugf ("BREAK: segment = %d original points = %d\n", segment, Points.n_points);
 
     R_standard_color( dcolors[CLR_ERASE]);

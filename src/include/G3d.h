@@ -426,7 +426,6 @@ void G3d_getBlock(G3D_Map *, int, int, int, int, int, int, char *, int);
 int G3d_readHeader(G3D_Map *, int *, int *, double *, double *, double *, double *, double *, double *, int *, int *, int *, double *, double *, double *, int *, int *, int *, int *, int *, int *, int *, int *, int *, int *, int *, char **);
 int G3d_writeHeader(G3D_Map *, int, int, double, double, double, double, double, double, int, int, int, double, double, double, int, int, int, int, int, int, int, int, int, int, int, char *);
 int G3d_cacheSizeEncode(int, int);
-int G3d__computeCacheSize(G3D_Map *, int);
 int G3d_fillHeader(G3D_Map *, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, double, double, double, double, double, double, int, int, int, double, double, double, char *);
 /* grass/src/libes/g3d/headerinfo.c */
 void G3d_getCoordsMap(G3D_Map *, int *, int *, int *);
@@ -457,7 +456,7 @@ void G3d_freeTiles(char *);
 /* grass/src/libes/g3d/tileio.c */
 char *G3d_getTilePtr(G3D_Map *, int);
 int G3d_tileLoad(G3D_Map *, int);
-int G3d__removeTile(G3D_Map *, int);
+int G3d_internal_removeTile(G3D_Map *, int);
 float G3d_getFloatRegion(G3D_Map *, int, int, int);
 double G3d_getDoubleRegion(G3D_Map *, int, int, int);
 void G3d_getValueRegion(G3D_Map *, int, int, int, void *, int);

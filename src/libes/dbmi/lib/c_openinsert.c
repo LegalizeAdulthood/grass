@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_open_insert_cursor (driver, cursor)
     dbDriver *driver;
@@ -13,7 +13,7 @@ int db_open_insert_cursor (driver, cursor)
     cursor->driver = driver;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_OPEN_INSERT_CURSOR);
 
 /* send the argument(s) to the procedure */

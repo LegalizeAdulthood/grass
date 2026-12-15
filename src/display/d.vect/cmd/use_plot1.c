@@ -34,7 +34,7 @@ use_plot1 (char *name, char *mapset)
 	G_fatal_error (buf);
     }
 
-    Vect__get_window (&Map, &N, &S, &E, &W);
+    Vect_get_window (&Map, &N, &S, &E, &W);
 	if (!quiet)
 		Vect_print_header(&Map);
     Vect_close (&Map);

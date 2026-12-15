@@ -183,7 +183,7 @@ typedef struct _db_table {
     int        numColumns;
     dbColumn * columns;
     int        insert;
-    int        delete;
+    int        delete_privilege;
 } dbTable;
 
 typedef struct _db_cursor {

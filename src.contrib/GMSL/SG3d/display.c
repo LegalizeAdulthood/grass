@@ -1915,7 +1915,7 @@ int xmod, ymod;
 
     get_cur_matrix(m);
 
-    P__transform (MASKVERTS, vertices, new_vert, m);
+    P_internal_transform (MASKVERTS, vertices, new_vert, m);
 
     numhits = 0;
     for(i = 0; i < MASKVERTS; i++){
@@ -1962,7 +1962,7 @@ int xmod, ymod;
 	(elev_buf[toff+(int)(colmod+i)*xmod]
 			    - Zoff) * Z_exag;
 		    }
-		    P__transform (i, vertices, new_vert, m);
+		    P_internal_transform (i, vertices, new_vert, m);
 		    hedge[row][col] = check_clipt(new_vert,i);
 		}
 		/* bottom edge */
@@ -1974,7 +1974,7 @@ int xmod, ymod;
 	(elev_buf[boff+(int)(colmod+i)*xmod]
 			    - Zoff) * Z_exag;
 		    }
-		    P__transform (i, vertices, new_vert, m);
+		    P_internal_transform (i, vertices, new_vert, m);
 		    hedge[row+1][col] = check_clipt(new_vert,i);
 		}
 		/* left edge */
@@ -1986,7 +1986,7 @@ int xmod, ymod;
 	(elev_buf[((int)((rowmod+i)*ymod))*X_Size+loff]
 			    - Zoff) * Z_exag;
 		    }
-		    P__transform (i, vertices, new_vert, m);
+		    P_internal_transform (i, vertices, new_vert, m);
 		    vedge[row][col] = check_clipt(new_vert,i);
 		}
 		/* right edge */
@@ -1998,7 +1998,7 @@ int xmod, ymod;
 	(elev_buf[((int)((rowmod+i)*ymod))*X_Size+roff]
 			    - Zoff) * Z_exag;
 		    }
-		    P__transform (i, vertices, new_vert, m);
+		    P_internal_transform (i, vertices, new_vert, m);
 		    vedge[row][col+1] = check_clipt(new_vert,i);
 		}
 

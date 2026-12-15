@@ -18,7 +18,7 @@ int V2_read_line (
     if (line < 1 || line > Map->n_lines)		/* ALL DONE */
 	return -2;
 
-    return Vect__Read_line (Map, line_p, Map->Line[line].offset);
+    return Vect_internal_Read_line (Map, line_p, Map->Line[line].offset);
 }
 
 /* reads next unread line each time called.  use Vect_rewind to reset */
@@ -47,7 +47,7 @@ int V2_read_next_line (
 	}
 
 	if (Map->Constraint_region_flag)
-	    if (! V__map_overlap (Map, Line->N, Line->S, Line->E, Line->W))
+	    if (! V_map_overlap (Map, Line->N, Line->S, Line->E, Line->W))
 	    {
 		Map->next_line++;
 		continue;
@@ -58,7 +58,7 @@ int V2_read_next_line (
     /* NOTREACHED */
 }
 
-int V__map_overlap (
+int V_map_overlap (
     struct Map_info *Map,
     double n,double s,
     double e,double w)

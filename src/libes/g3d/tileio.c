@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <sys/types.h>
 #include <unistd.h>
-#include "G3d_intern.h"
+#include <g3d/G3d_intern.h>
 
 /*---------------------------------------------------------------------------*/
 /*---------------------------------------------------------------------------*/
@@ -132,7 +132,7 @@ G3d_tileLoad (map, tileIndex)
 /*---------------------------------------------------------------------------*/
 
 int
-G3d__removeTile (map, tileIndex)
+G3d_internal_removeTile (map, tileIndex)
 
  G3D_Map *map; 
      int tileIndex;

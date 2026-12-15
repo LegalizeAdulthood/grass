@@ -109,11 +109,11 @@ int dig_check_dist (
 	return (-1);
     }
 
-    return (dig__check_dist (map, &points, ux, uy, dist));
+    return (dig_internal_check_dist (map, &points, ux, uy, dist));
 }
 
 
-int dig__check_dist (
+int dig_internal_check_dist (
     struct Map_info *map,
     struct line_pnts *points,
     double ux,

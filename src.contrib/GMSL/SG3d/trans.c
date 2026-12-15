@@ -63,7 +63,7 @@ P_scale (x, y, z)
     **  and then the popmatrix() will place it as the current T matrix
     */
     P_pushmatrix ();
-    P__transform (4, d, c_stack[stack_ptr], trans_mat);
+    P_internal_transform (4, d, c_stack[stack_ptr], trans_mat);
     P_popmatrix ();
 }
 
@@ -76,7 +76,7 @@ P_translate (x, y, z)
     d[3][0] = x;  d[3][1] = y;  d[3][2] = z;  d[3][3] = 1.;
 
     P_pushmatrix ();
-    P__transform (4, d, c_stack[stack_ptr], trans_mat);
+    P_internal_transform (4, d, c_stack[stack_ptr], trans_mat);
     P_popmatrix ();
 }
 
@@ -91,10 +91,10 @@ P_transform (num_vert, in, out)
     float in[][4];
     float out[][4];
 {
-    P__transform (num_vert, in, out, trans_mat);
+    P_internal_transform (num_vert, in, out, trans_mat);
 }
 
-P__transform (num_vert, in, out, c)
+P_internal_transform (num_vert, in, out, c)
     int num_vert;
     float in[][4];
     float out[][4];
@@ -197,7 +197,7 @@ P_rot (angle, axis)
     }
 
     P_pushmatrix ();
-    P__transform (4, d, c_stack[stack_ptr], trans_mat);
+    P_internal_transform (4, d, c_stack[stack_ptr], trans_mat);
     P_popmatrix ();
 }
 
@@ -232,6 +232,6 @@ P_rad_rotate (theta, axis)
     }
 
     P_pushmatrix ();
-    P__transform (4, d, c_stack[stack_ptr], trans_mat);
+    P_internal_transform (4, d, c_stack[stack_ptr], trans_mat);
     P_popmatrix ();
 }

@@ -306,7 +306,7 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 		}
 		else /*process all the other lines spatial addresses*/
 		{
-			if (0 > Vect__Read_line (map, Gpoints, Line->offset))
+			if (0 > Vect_internal_Read_line (map, Gpoints, Line->offset))
 			{
 				fprintf (stderr, "ERROR reading line %d from file\n", line);
 			exit (-1);
@@ -315,7 +315,7 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 
 #else
 
-		if (0 > Vect__Read_line (map, Gpoints, Line->offset))
+		if (0 > Vect_internal_Read_line (map, Gpoints, Line->offset))
 		{
 			fprintf (stderr, "ERROR reading line %d from file\n", line);
 		exit (-1);
@@ -467,7 +467,7 @@ if (Mod[LE01].rec_cnt%20 == 0)
 
 /*process SADRs*/
 
-		if (0 > Vect__Read_line (map, Gpoints, Line->offset))
+		if (0 > Vect_internal_Read_line (map, Gpoints, Line->offset))
 		{
 			fprintf (stderr, "ERROR reading line %d from file\n", line);
 			exit (-1);

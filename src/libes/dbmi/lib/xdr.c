@@ -1,9 +1,9 @@
-#include "xdr.h"
+#include <dbmi/xdr.h>
 
 static FILE *_send, *_recv;
 
 void
-db__set_protocol_fds (send, recv)
+db_set_protocol_fds (send, recv)
     FILE *send, *recv;
 {
     _send = send;

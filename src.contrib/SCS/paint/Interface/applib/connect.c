@@ -1,3 +1,4 @@
+#include <paint/protocol.h>
 #include "interface.h"
 #include <stdio.h>
 Pconnect()
@@ -21,11 +22,11 @@ Pconnect()
     argv[1] = painter;
     argv[2] = NULL;
 
-    P__opendev (pgm, argv, painter);
-    P__readdev (&transparent, 1);
-    P__transparent (transparent);
+    P_opendev (pgm, argv, painter);
+    P_readdev (&transparent, 1);
+    P_transparent (transparent);
 }
 Pdisconnect()
 {
-    P__closedev();
+    P_closedev();
 }

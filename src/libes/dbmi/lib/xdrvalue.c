@@ -1,8 +1,8 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int
-db__send_value (value, Ctype)
+db_send_value (value, Ctype)
     dbValue *value;
     int Ctype;
 {
@@ -23,7 +23,7 @@ db__send_value (value, Ctype)
 }
 
 int
-db__recv_value (value, Ctype)
+db_recv_value (value, Ctype)
     dbValue *value;
     int Ctype;
 {

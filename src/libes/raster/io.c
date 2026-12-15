@@ -234,7 +234,7 @@ flushout(void)
 /* R_open_driver for communication over fifos -- 7 Oct 87 */
 /* In verbose mode, errors print a message and exit.  In quiet mode, errors */
 /* return a code and no messages are printed.  The flag quiet is set */
-/* by calling R__open_quiet just before calling R_open_driver. */
+/* by calling R_open_quiet just before calling R_open_driver. */
 /* Returns in quiet mode opens are defined in open.h */
 
 
@@ -470,7 +470,7 @@ R_open_driver(void)
 }
 
 int
-R__open_quiet(void)
+R_open_quiet(void)
 {
     quiet = 1;
 

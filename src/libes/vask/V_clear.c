@@ -44,19 +44,19 @@ int V_clear()
 	int at_answer ;
 
 	for (at_answer=0; at_answer < MAX_ANSW; at_answer++)  
-		V__.usr_answ[at_answer].length = 0 ;
+		V_internal_.usr_answ[at_answer].length = 0 ;
 
 	for (at_answer=0; at_answer < MAX_CONST; at_answer++)  
-		V__.constant[at_answer].length = 0 ;
+		V_internal_.constant[at_answer].length = 0 ;
 
 	for (at_answer=0; at_answer < MAX_LINE; at_answer++) 
-		V__.page.line[at_answer] = text ;
+		V_internal_.page.line[at_answer] = text ;
 	
-	V__.NUM_CONST = 0 ;
-	V__.NUM_ANSW  = 0 ;
-	V__.NUM_LINE  = 0 ;
+	V_internal_.NUM_CONST = 0 ;
+	V_internal_.NUM_ANSW  = 0 ;
+	V_internal_.NUM_LINE  = 0 ;
 	V_float_accuracy(DECIMAL_PLACES);
-	sprintf (V__.interrupt_msg, "CANCEL");
+	sprintf (V_internal_.interrupt_msg, "CANCEL");
 
 /* please leave this code commented out 
 	fflush(stdout);

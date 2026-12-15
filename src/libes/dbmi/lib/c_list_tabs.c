@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_list_tables (driver, names, count, system)
     dbDriver *driver;
@@ -10,7 +10,7 @@ int db_list_tables (driver, names, count, system)
     int ret_code;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_LIST_TABLES);
 
 /* arguments */

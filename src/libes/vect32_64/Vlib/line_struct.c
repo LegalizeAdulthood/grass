@@ -21,14 +21,14 @@ Vect_new_line_struct ()
 {
     struct line_pnts *p;
 
-    if (NULL == (p = Vect__new_line_struct ()))
+    if (NULL == (p = Vect_internal_new_line_struct ()))
 	G_fatal_error ("New_line: Out of memory");
 
     return p;
 }
 
 struct line_pnts *
-Vect__new_line_struct ()
+Vect_internal_new_line_struct ()
 {
     struct line_pnts *p;
 

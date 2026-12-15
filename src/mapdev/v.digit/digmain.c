@@ -157,7 +157,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
     if ( (digit = fopen(N_dig_file, "r+")) != NULL )
     {
 /*DEBUG*/ debugf ("check 1\n");
-	V2__setup_for_digit (CMap, N_name);
+	V2_setup_for_digit (CMap, N_name);
 /*DEBUG*/ debugf ("check 2\n");
 	CMap->dig_fp = digit;
 	have_old = 1;
@@ -169,7 +169,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
 	    /* TODO */
 	    /* simulate dig_init on digit file */
 
-	    Vect__read_head_binary (CMap, &thead);
+	    Vect_read_head_binary (CMap, &thead);
 
 	    if (thead.Version_Major < 4)
 	    {
@@ -198,7 +198,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
 	    sprintf (buf, _("Not able to open <%s>\n"), N_dig_file);
 	    G_fatal_error (buf);
 	}
-	V2__setup_for_digit (CMap, N_name);
+	V2_setup_for_digit (CMap, N_name);
 
 	fprintf (stdout, "\nCreating a new vector file\n");
 	have_old = 0;
@@ -243,7 +243,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
     /* do the work of dig_init()  for 4.0 */
     {
 	if (have_old)
-	    Vect__read_head_binary (CMap, &(CMap->head));
+	    Vect_read_head_binary (CMap, &(CMap->head));
 	else
 	{	/* 5/14/92  dpg
 		**  lines were disapearing after digitizing on 
@@ -251,7 +251,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
 		**  problem was that no portable_in_head info had been
 		**  placed in CMap->head struct 
 		*/
-	    Vect__copy_portable_info (Vect__get_default_out_head(), &(CMap->head));
+	    Vect_copy_portable_info (Vect_get_default_out_head(), &(CMap->head));
 	}
     }
 
@@ -270,7 +270,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
     get_head_info(have_old, &(CMap->head));
 /*DEBUG*/ debugf ("check B\n");
 
-    Vect__write_head_binary(CMap, &(CMap->head));
+    Vect_write_head_binary(CMap, &(CMap->head));
 /*DEBUG*/ debugf ("check C\n");
 
     initialize (digit, attr, N_plus_file, N_coor_file);
@@ -389,7 +389,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
     
 
 /*DEBUG*/ debugf ("entering write_head_binary ()\n");
-    Vect__write_head_binary(CMap, &(CMap->head));
+    Vect_write_head_binary(CMap, &(CMap->head));
 
     if (do_graphics()) 
     {
@@ -405,7 +405,7 @@ digmain (char *digname, char *path, char *mname, int pid, char *dev, char *lock)
     if (have_old)
     {
 /*DEBUG*/ debugf ("HAVE_OLD\n");
-	Vect__read_head_binary(CMap, &(CMap->head));
+	Vect_read_head_binary(CMap, &(CMap->head));
 /*DEBUG*/ debugf ("   Read head\n");
 	if (!Extended_Edit)
 	{

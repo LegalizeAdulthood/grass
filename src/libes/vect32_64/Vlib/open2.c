@@ -24,7 +24,7 @@ int V2_open_old ( struct Map_info  *Map, char *name,char *mapset)
 {
     Vect_init ();	/* init vector system */
 
-    if (NULL != Vect__P_init (Map, name, mapset))
+    if (NULL != Vect_internal_P_init (Map, name, mapset))
     {
 	return -1;
     }
@@ -45,7 +45,7 @@ int V2_open_old ( struct Map_info  *Map, char *name,char *mapset)
 }
 
 
-int V2__open_new_1 (	/* for digit  (unsupported) */
+int V2_open_new_1 (	/* for digit  (unsupported) */
     struct Map_info  *Map,
     char *name)
 {
@@ -54,7 +54,7 @@ int V2__open_new_1 (	/* for digit  (unsupported) */
     if (0 > V1_open_new (Map, name))	/* open dig for write */
 	return -1;
 
-    Vect__P_writeable (0);
+    Vect_P_writeable (0);
 
     Map->open = VECT_OPEN_CODE;
     Map->level = LEVEL_2;
@@ -74,7 +74,7 @@ int V2__open_new_1 (	/* for digit  (unsupported) */
 
 /* TODO */
 #ifdef FOO
-/* can use dig__P_writeable () ?? */
+/* can use dig_P_writeable () ?? */
 int V2_open_update (		/* for digit, and v.cad.label */
     struct Map_info  *Map,
     char *name)
@@ -97,17 +97,17 @@ int V2_open_new_plus (	/* for v.build */
 **    a dig file for RW, and create a dig_plus file anew.
 */
 int
-V2__init_for_create_plus (
+V2_init_for_create_plus (
     struct Map_info  *Map,
     char *name)
 {
     Vect_init ();	/* init vector system */
 
-    Vect__P_writeable (1);
-    if (NULL != Vect__P_init_new_plus (Map, name))
+    Vect_P_writeable (1);
+    if (NULL != Vect_P_init_new_plus (Map, name))
 	return -1;
 
-    Vect__P_writeable (0);
+    Vect_P_writeable (0);
 
     Map->open = VECT_OPEN_CODE;
     Map->level = LEVEL_2;
@@ -132,17 +132,17 @@ V2__init_for_create_plus (
 **
 **  It was designed to aid   v.from.3  
 */
-int V2__open_update_1 (
+int V2_open_update_1 (
     struct Map_info  *Map,
     char *name)
 {
     Vect_init ();	/* init vector system */
 
-    Vect__P_writeable (1);
-    if (NULL != (Vect__P_init (Map, name, G_mapset())))
+    Vect_P_writeable (1);
+    if (NULL != (Vect_internal_P_init (Map, name, G_mapset())))
 	return -1;
 
-    Vect__P_writeable (0);
+    Vect_P_writeable (0);
 
     Map->open = VECT_OPEN_CODE;
     Map->level = LEVEL_2;
@@ -160,7 +160,7 @@ int V2__open_update_1 (
     return 0;
 }
 
-int V2__setup_for_digit (
+int V2_setup_for_digit (
     struct Map_info  *Map,
     char *name)
 {

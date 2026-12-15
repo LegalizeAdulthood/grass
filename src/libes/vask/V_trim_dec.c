@@ -2,7 +2,7 @@
 /* this routine remove trailing zeros from decimal number
  * for example: 23.45000 would come back as 23.45
  */
-int V__trim_decimal ( char *buf)
+int V_trim_decimal ( char *buf)
 {
     char *mark;
 

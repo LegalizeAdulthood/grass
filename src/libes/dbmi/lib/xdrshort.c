@@ -1,6 +1,6 @@
-#include "xdr.h"
+#include <dbmi/xdr.h>
 
-int db__send_short(n)
+int db_send_short(n)
     short n;
 {
     XDR xdrs;
@@ -22,7 +22,7 @@ int db__send_short(n)
 }
 
 int
-db__recv_short (n)
+db_recv_short (n)
     short *n;
 {
     XDR xdrs;
@@ -42,7 +42,7 @@ db__recv_short (n)
 }
 
 int
-db__send_short_array (x, n)
+db_send_short_array (x, n)
     short *x;
     int n;
 {
@@ -73,7 +73,7 @@ db__send_short_array (x, n)
 /* caller is responsible for free() */
 
 int
-db__recv_short_array (x, n)
+db_recv_short_array (x, n)
     short **x;
     int *n;
 {

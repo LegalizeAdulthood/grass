@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 #include <stdlib.h>
 
 int
@@ -24,7 +24,7 @@ db_d_close_cursor()
 /* get rid of the cursor */
     db_drop_token (token);
     db_free_cursor (cursor);
-    db__drop_cursor_from_driver_state(cursor);
+    db_drop_cursor_from_driver_state(cursor);
     free (cursor);
 
 /* send the return code */

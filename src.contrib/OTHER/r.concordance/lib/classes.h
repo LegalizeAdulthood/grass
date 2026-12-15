@@ -1,5 +1,5 @@
-#ifndef __CLASSES_H
-#define __CLASSES_H
+#ifndef GRASS_CONCORDANCE_CLASSES_H
+#define GRASS_CONCORDANCE_CLASSES_H
 
 // @N
 // Codici identificativi delle classi
@@ -36,4 +36,4 @@
 #define CLASS_SHEET_FIELD               50
 
 // @END
-#endif // __CLASSES_H
+#endif // GRASS_CONCORDANCE_CLASSES_H

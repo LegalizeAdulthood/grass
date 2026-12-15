@@ -53,7 +53,7 @@ int V_const(
     union target targetptr ;
     targetptr.i = src;
 
-    if (V__.NUM_CONST >= MAX_CONST ) 
+    if (V_internal_.NUM_CONST >= MAX_CONST )
     {
 	V_error("Too many constants in call to V_const") ;
 	return(-1) ;
@@ -81,14 +81,14 @@ int V_const(
     if ((var_type == 's') || (var_type == 'i') || (var_type == 'f')
     ||  (var_type == 'l') || (var_type == 'd'))
     {
-	V__.constant[V__.NUM_CONST].targetptr = targetptr ;
-	V__.constant[V__.NUM_CONST].var_type  = var_type  ;
-	V__.constant[V__.NUM_CONST].row       = row       ;
-	V__.constant[V__.NUM_CONST].col       = col       ;
-	V__.constant[V__.NUM_CONST].length    = length    ;
-	V__.constant[V__.NUM_CONST].decimal_places    = V__.decimal_places    ;
+	V_internal_.constant[V_internal_.NUM_CONST].targetptr = targetptr ;
+	V_internal_.constant[V_internal_.NUM_CONST].var_type  = var_type  ;
+	V_internal_.constant[V_internal_.NUM_CONST].row       = row       ;
+	V_internal_.constant[V_internal_.NUM_CONST].col       = col       ;
+	V_internal_.constant[V_internal_.NUM_CONST].length    = length    ;
+	V_internal_.constant[V_internal_.NUM_CONST].decimal_places    = V_internal_.decimal_places    ;
 
-	V__.NUM_CONST++ ;
+	V_internal_.NUM_CONST++ ;
 	return(0) ;
     }
     else

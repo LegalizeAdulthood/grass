@@ -4,7 +4,7 @@
 #include <unistd.h>
 #include <rpc/types.h>
 #include <rpc/xdr.h>
-#include "G3d_intern.h"
+#include <g3d/G3d_intern.h>
 
 
 /*---------------------------------------------------------------------------*/
@@ -295,8 +295,8 @@ G3d_flushTile (map, tileIndex)
     return 0;
   }
 
-  if (! G3d__removeTile (map, tileIndex)) {
-    G3d_error ("G3d_flushTile: error in G3d__removeTile");
+  if (! G3d_internal_removeTile (map, tileIndex)) {
+    G3d_error ("G3d_flushTile: error in G3d_internal_removeTile");
     return 0;
   }
 

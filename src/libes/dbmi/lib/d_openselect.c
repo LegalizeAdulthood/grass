@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int
 db_d_open_select_cursor()
@@ -40,7 +40,7 @@ db_d_open_select_cursor()
     db_set_cursor_type_readonly (cursor);
 
 /* add this cursor to the cursors managed by the driver state */
-    db__add_cursor_to_driver_state(cursor);
+    db_add_cursor_to_driver_state(cursor);
 
 /* results */
     DB_SEND_TOKEN (&token);

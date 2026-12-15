@@ -569,8 +569,8 @@ scs_open_new (struct Map_info *Map, char *name, char *mapset)
     Map->Constraint_region_flag = 0;	/* these do not apply to to write, but*/
     Map->Constraint_type_flag   = 0;    /* init them anyway                   */
 
-    Vect__init_head (&(Map->head));
-    Vect__write_head_binary (Map, &(Map->head)); /* note dig_ => dig__*/
+    Vect_internal_init_head (&(Map->head));
+    Vect_write_head_binary (Map, &(Map->head)); /* note dig_ => dig_internal_*/
 
     return 1;
 }

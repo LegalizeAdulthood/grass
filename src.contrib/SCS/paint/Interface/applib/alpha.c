@@ -1,5 +1,6 @@
+#include <paint/protocol.h>
 #include "interface.h"
 Palpha()
 {
-    P__opcode (ALPHA);
+    P_opcode (ALPHA);
 }

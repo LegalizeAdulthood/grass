@@ -58,7 +58,7 @@ int Array_alloc (struct array_t *Array, int num)
       return 0;
 
     alloced = Array->n_alloced;
-    P = (char *) dig__alloc_space (num, &alloced, array_chunk_size, 
+    P = (char *) dig_internal_alloc_space (num, &alloced, array_chunk_size,
 	    (char *) Array->data, Array->size);
     if (P == NULL)
 	return dig_out_of_memory ();

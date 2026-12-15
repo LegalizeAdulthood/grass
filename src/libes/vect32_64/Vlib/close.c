@@ -2,7 +2,7 @@
 #include "Vect.h"
 #include <stdlib.h>
 
-static int V2__release_file_mem (struct Map_info  *);
+static int V2_release_file_mem (struct Map_info  *);
 
 /*  Close vector data file */
 /*  returns 0 on success,  -1 on error  */
@@ -34,7 +34,7 @@ int V1_close ( struct Map_info *Map)
 	return -1;
 
     if (Map->mode == MODE_WRITE || Map->mode == MODE_RW)
-	Vect__write_head_binary (Map, &(Map->head));
+	Vect_write_head_binary (Map, &(Map->head));
 
     free (Map->name);
     free (Map->mapset);
@@ -59,7 +59,7 @@ int V2_close (struct Map_info  *Map)
     /* close files */
     fclose (Map->dig_fp);
 
-    V2__release_file_mem (Map);	/* from dig_P_fini()  4.0 */
+    V2_release_file_mem (Map);	/* from dig_P_fini()  4.0 */
 
     free (Map->name);
     free (Map->mapset);
@@ -75,7 +75,7 @@ int V2_close (struct Map_info  *Map)
 }
 
 static int	/* dunno if this should be static or not */
-V2__release_file_mem (struct Map_info  *Map)
+V2_release_file_mem (struct Map_info  *Map)
 {
     register int i;
 
@@ -136,7 +136,7 @@ int V2_tmp_close (int Map)
 
 int V2_tmp_open (int Map)
 {
-    /* BUG, to use tmp_open along with dig__P_writable(), 
+    /* BUG, to use tmp_open along with dig_P_writable(),
     **  you must be sure that the writable flag is set to 
     **  the appropriate value each time you call tmp_open
     */

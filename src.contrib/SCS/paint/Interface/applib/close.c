@@ -1,6 +1,7 @@
+#include <paint/protocol.h>
 #include "interface.h"
 Pclose()
 {
-    P__opcode (FLUSH); /* added by Dave Duran at NPS */
-    P__opcode (CLOSE);
+    P_opcode (FLUSH); /* added by Dave Duran at NPS */
+    P_opcode (CLOSE);
 }

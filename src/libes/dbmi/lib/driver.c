@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "procs.h"
+#include <dbmi/procs.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 
@@ -43,26 +43,26 @@ db_driver(argc, argv)
     db_clear_error();
     db_auto_print_errors(0);
     db_auto_print_protocol_errors(1);
-    db__init_driver_state();
+    db_init_driver_state();
 
 #ifndef USE_BUFFERED_IO
     setbuf (recv, NULL);
     setbuf (send, NULL);
 #endif
-    db__set_protocol_fds (send, recv);
+    db_set_protocol_fds (send, recv);
 
     if(db_driver_init (argc, argv) == DB_OK)
-	db__send_success();
+	db_send_success();
     else
     {
-	db__send_failure();
+	db_send_failure();
 	exit(1);
     }
 
 
     stat = DB_OK;
     /* get the procedure number */
-    while (db__recv_procnum (&procnum) == DB_OK)
+    while (db_recv_procnum (&procnum) == DB_OK)
     {
 	db_clear_error();
 
@@ -74,12 +74,12 @@ db_driver(argc, argv)
      /* if found, call it */
 	if (procedure[i].routine)
 	{
-	    if((stat = db__send_procedure_ok(procnum)) != DB_OK)
+	    if((stat = db_send_procedure_ok(procnum)) != DB_OK)
 		break; /* while loop */
 	    if((stat = (*procedure[i].routine)()) != DB_OK)
 		break;
 	}
-	else if ((stat = db__send_procedure_not_implemented(procnum)) != DB_OK)
+	else if ((stat = db_send_procedure_not_implemented(procnum)) != DB_OK)
 	    break;
     }
 

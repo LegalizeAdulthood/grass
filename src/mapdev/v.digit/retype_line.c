@@ -82,7 +82,7 @@ retype_line (struct Map_info *map)
 
     /* Rewind, write out dead-code, then wind to next read location */
 	addr2 = ftell(map->dig_fp);
-	Vect__Rewrite_line(map, map->Line[line].offset, Line->type, &Gpoints);
+	Vect_internal_Rewrite_line(map, map->Line[line].offset, Line->type, &Gpoints);
 	fseek(map->dig_fp, addr2, 0);
     }
 }

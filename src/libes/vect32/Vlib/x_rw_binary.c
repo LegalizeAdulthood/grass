@@ -4,6 +4,7 @@
 **
 **  Modified by Dave Gerdes 1/91   more portable
 */
+#include <vect32/portable_io.h>
 #include <stdio.h>
 #include <string.h>
 #include "Vect.h"
@@ -23,7 +24,7 @@ static unsigned char Back_Vers_Code[2] = { VERSION_MAJOR, VERSION_MINOR };
 **  Write 4.0 Dig head to file.
 **  Note all files are written with the same portability options
 **  These are available in the dig_head struct returned by 
-**	dig__get_default_out_head()
+**	dig_get_default_out_head()
 **
 */
 int Vect_x_write_head_binary (
@@ -36,21 +37,21 @@ int Vect_x_write_head_binary (
 
     fseek(Map->dig_fp, 0L, 0) ;
 
-    Defhd = Vect__get_default_out_head ();
+    Defhd = Vect_get_default_out_head ();
 
 
 /******************************  3.0 and USER stuff ***************************/
-    if (0 >= dig__fwrite_port_C (dhead->organization, sizeof(dhead->organization), Map->dig_fp) ) return -1;
-    if (0>= dig__fwrite_port_C(dhead->date,       sizeof(dhead->date       ),Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_C(dhead->your_name,  sizeof(dhead->your_name  ),Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_C(dhead->map_name,   sizeof(dhead->map_name   ),Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_C(dhead->source_date,sizeof(dhead->source_date),Map->dig_fp)) return -1;
+    if (0 >= dig_fwrite_port_C (dhead->organization, sizeof(dhead->organization), Map->dig_fp) ) return -1;
+    if (0>= dig_fwrite_port_C(dhead->date,       sizeof(dhead->date       ),Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_C(dhead->your_name,  sizeof(dhead->your_name  ),Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_C(dhead->map_name,   sizeof(dhead->map_name   ),Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_C(dhead->source_date,sizeof(dhead->source_date),Map->dig_fp)) return -1;
 
      /************ Stuff in 4.0 DATA at end of old OTHER INFO line *******/
 
     strncpy ((char *) buf, dhead->line_3, NEW_LINE_3_SIZE);
     buf[NEW_LINE_3_SIZE-1] = 0;
-    if (0>= dig__fwrite_port_C ((char *) buf ,NEW_LINE_3_SIZE, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_C ((char *) buf ,NEW_LINE_3_SIZE, Map->dig_fp)) return -1;
 
     for (i = 0 ; i < VERS_4_DATA_SIZE ; i++)
 	buf[i] = 0;
@@ -63,18 +64,18 @@ int Vect_x_write_head_binary (
     buf[5] = EARLIEST_MINOR;
     buf[6] = Defhd->portable;
     buf[7] =  (unsigned char) ~(Defhd->portable);
-    if (0>= dig__fwrite_port_C ((char *) buf ,VERS_4_DATA_SIZE, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_C ((char *) buf ,VERS_4_DATA_SIZE, Map->dig_fp)) return -1;
 
      /******************************* and continue ***********************/
 
-    if (0>= dig__fwrite_port_L (&dhead->orig_scale, 1, Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_I (&dhead->plani_zone, 1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_L (&dhead->orig_scale, 1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_I (&dhead->plani_zone, 1, Map->dig_fp)) return -1;
 
-    if (0>= dig__fwrite_port_D (&dhead->W,          1, Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_D (&dhead->E,          1, Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_D (&dhead->S,          1, Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_D (&dhead->N,          1, Map->dig_fp)) return -1;
-    if (0>= dig__fwrite_port_D (&dhead->map_thresh, 1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_D (&dhead->W,          1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_D (&dhead->E,          1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_D (&dhead->S,          1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_D (&dhead->N,          1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_D (&dhead->map_thresh, 1, Map->dig_fp)) return -1;
 /******************************************************************************/
 
     /* fix up offset info */
@@ -82,7 +83,7 @@ int Vect_x_write_head_binary (
 #ifdef FOO
     data_offset = ftell (Map->dig_fp);
     fseek (Map->dig_fp, offset_offset, 0);
-    if (0>= dig__fwrite_port_L (&data_offset,        1, Map->dig_fp)) return -1;
+    if (0>= dig_fwrite_port_L (&data_offset,        1, Map->dig_fp)) return -1;
     fseek (Map->dig_fp, data_offset, 0);
 #endif
 
@@ -120,35 +121,35 @@ int Vect_x_read_head_binary (
     struct dig_head *Defhd, *fhead;
     FILE *digit;
 
-    Defhd = Vect__get_default_in_head ();	/* get default setup */
+    Defhd = Vect_get_default_in_head ();	/* get default setup */
     fhead = &(Map->head);
 
 	/* set the file head to default */
-    Vect__copy_portable_info (Defhd, fhead);
+    Vect_copy_portable_info (Defhd, fhead);
 
-    dig__set_cur_in_head (fhead);	/* and make that the current */
+    dig_set_cur_in_head (fhead);	/* and make that the current */
 
 
     digit = Map->dig_fp;
 
     fseek (digit, 0L, 0) ;		/* Back to the beginning */
 
-    if (0 >= dig__fread_port_C (dhead->organization, sizeof(dhead->organization), digit)) return -1;
+    if (0 >= dig_fread_port_C (dhead->organization, sizeof(dhead->organization), digit)) return -1;
 	dhead->organization[DIG_ORGAN_LEN-1] = 0;
 
 
-    if (0 >= dig__fread_port_C(dhead->date,       sizeof(dhead->date       ),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->date,       sizeof(dhead->date       ),digit)) return -1;
 	dhead->date[DIG_DATE_LEN-1] = 0;
-    if (0 >= dig__fread_port_C(dhead->your_name,  sizeof(dhead->your_name  ),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->your_name,  sizeof(dhead->your_name  ),digit)) return -1;
 	dhead->your_name[DIG_YOUR_NAME_LEN-1] = 0;
-    if (0 >= dig__fread_port_C(dhead->map_name,   sizeof(dhead->map_name   ),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->map_name,   sizeof(dhead->map_name   ),digit)) return -1;
 	dhead->map_name[DIG_MAP_NAME_LEN-1] = 0;
-    if (0 >= dig__fread_port_C(dhead->source_date,sizeof(dhead->source_date),digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->source_date,sizeof(dhead->source_date),digit)) return -1;
 	dhead->source_date[DIG_SOURCE_DATE_LEN-1] = 0;
 
-    if (0 >= dig__fread_port_C(dhead->line_3,     NEW_LINE_3_SIZE, digit)) return -1;
+    if (0 >= dig_fread_port_C(dhead->line_3,     NEW_LINE_3_SIZE, digit)) return -1;
     dhead->line_3[NEW_LINE_3_SIZE-1] = 0;	/* terminate string */
-    if (0 >= dig__fread_port_C((char *) buf, VERS_4_DATA_SIZE, digit)) return -1;
+    if (0 >= dig_fread_port_C((char *) buf, VERS_4_DATA_SIZE, digit)) return -1;
 
     if (buf[0] != '%' || buf[1] != '%') /* Version3.0 */
     {
@@ -180,8 +181,8 @@ int Vect_x_read_head_binary (
 	/* determine if in portable format or not */
         if (buf[6] == 1 && (~buf[6]&0xff) == buf[7])    /* portable ? */
 	{
-	    Defhd = Vect__get_default_port_head ();
-	    Vect__copy_portable_info (Defhd, fhead);
+	    Defhd = Vect_get_default_port_head ();
+	    Vect_copy_portable_info (Defhd, fhead);
 	}
 	/* else already set up */
 
@@ -192,14 +193,14 @@ int Vect_x_read_head_binary (
     }
 
 
-    if (0 >= dig__fread_port_L (&(dhead->orig_scale), 1, digit)) return -1;
-    if (0 >= dig__fread_port_I (&(dhead->plani_zone), 1, digit)) return -1;
+    if (0 >= dig_fread_port_L (&(dhead->orig_scale), 1, digit)) return -1;
+    if (0 >= dig_fread_port_I (&(dhead->plani_zone), 1, digit)) return -1;
 
-    if (0 >= dig__fread_port_D (&(dhead->W),          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&(dhead->E),          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&(dhead->S),          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&(dhead->N),          1, digit)) return -1;
-    if (0 >= dig__fread_port_D (&(dhead->map_thresh), 1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&(dhead->W),          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&(dhead->E),          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&(dhead->S),          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&(dhead->N),          1, digit)) return -1;
+    if (0 >= dig_fread_port_D (&(dhead->map_thresh), 1, digit)) return -1;
 
     return(0) ;
 }

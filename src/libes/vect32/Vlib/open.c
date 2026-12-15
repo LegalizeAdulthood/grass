@@ -24,10 +24,10 @@ static int Open_level = 0;
 /* The line below is here so I can be sure that code that requires version 
 **  4.1 of the library won't compile for 4.0
 */
-int Vect__four_point_one;	
+int Vect_four_point_one;
 
 static int (*Open_array[])() = { dummy, V1_open_old, V2_open_old };
-static int (*Open_update_array[])() = { dummy, V1__open_update_1, V2__open_update_1 };
+static int (*Open_update_array[])() = { dummy, V1_open_update_1, V2_open_update_1 };
 
 
 /*
@@ -103,7 +103,7 @@ int Vect_open_new (
     if (Open_level == 2)		/* Unsupported */
     {
 	Open_level = 0;
-	return  V2__open_new_1 (Map, name);
+	return  V2_open_new_1 (Map, name);
     }
 
     if (0 > V1_open_new (Map, name))
@@ -121,7 +121,7 @@ int Vect_open_new (
 **
 **  NOT supported!  Do not use.
 */   
-int Vect__open_update_1 ( struct Map_info *Map, char *name)
+int Vect_open_update_1 ( struct Map_info *Map, char *name)
 {
     int level;
 

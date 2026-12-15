@@ -48,7 +48,7 @@ int Customize (void)
 	    switch(command) {
 		case MCC_DTHRESH:
 		    reset_thresh (CMap);
-		    Vect__write_head_binary (CMap, &(CMap->head));
+		    Vect_write_head_binary (CMap, &(CMap->head));
 		    Changes = 1;
 		    break;
 		case MCC_STHRESH:

@@ -122,7 +122,6 @@ mat_struct *G_matrix_copy(const mat_struct *);
 mat_struct *G_matrix_add(mat_struct *, mat_struct *);
 mat_struct *G_matrix_subtract(mat_struct *, mat_struct *);
 mat_struct *G_matrix_scale(mat_struct *, const double);
-mat_struct *G__matrix_add(mat_struct *, mat_struct *, const double, const double);
 mat_struct *G_matrix_product(mat_struct *, mat_struct *);
 mat_struct *G_matrix_transpose(mat_struct *);
 int G_matrix_LU_solve(const mat_struct *, mat_struct **, const mat_struct *, mat_type);
@@ -159,5 +158,3 @@ int G_matrix_stdin(mat_struct *);
 int G_matrix_eigen_sort(vec_struct *, mat_struct *);
 
 #endif /* LA_H_ */
-
-

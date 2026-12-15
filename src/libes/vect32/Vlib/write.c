@@ -13,5 +13,5 @@ Vect_write_line (Map, type, points)
     int type;
     struct line_pnts *points;
 {
-    return Vect__Write_line (Map, (char) type, points);
+    return Vect_internal_Write_line (Map, (char) type, points);
 }

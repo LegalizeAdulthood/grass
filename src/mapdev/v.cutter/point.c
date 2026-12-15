@@ -34,7 +34,7 @@
 */
 
 static int comp_ipoints ();
-static int V__within ();
+static int V_within ();
 int Cut__intersect_line_with_poly ();
 
 /*
@@ -203,7 +203,7 @@ comp_ipoints (	/* DONE */
 }
 
 static int 
-V__within (double a, double x, double b)
+V_within (double a, double x, double b)
 {
     double tmp;
 
@@ -248,7 +248,7 @@ Cut__intersect_line_with_poly (	/* DONE */
 	d = Points->x[i];
 
 	/* TODO.  Check case were line comes up/touches and goes down */
-	if (V__within (a, y, b))
+	if (V_within (a, y, b))
 	{
 	    /* if a or b  == y, then shift it up a tad */
 	    if (a == y || b == y)

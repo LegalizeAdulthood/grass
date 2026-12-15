@@ -48,6 +48,6 @@ int V_line(
 		V_error("Linenumber out of bounds in call to V_line") ;
 		return(-1) ;
 	}
-	V__.page.line[linenumber] = text ;
+	V_internal_.page.line[linenumber] = text ;
 	return 0;
 }

@@ -57,7 +57,7 @@ get__isle_xy (struct Map_info *Map, int isle)
 		line = ABS(Isle->lines[i]);
 
 		/*replaced
-		if (0 > dig__Read_line (&Points, Map->dig_fp, Map->Line[line].offset))
+		if (0 > dig_Read_line (&Points, Map->dig_fp, Map->Line[line].offset))
 			return (NULL);
        **/
 		if (0 > V1_read_line (Map, &Points, Map->Line[line].offset))

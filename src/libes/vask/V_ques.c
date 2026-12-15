@@ -80,7 +80,7 @@ int V_ques(
 	union target targetptr ;
 	targetptr.i = src ;
 
-	if (V__.NUM_ANSW >= MAX_ANSW ) 
+	if (V_internal_.NUM_ANSW >= MAX_ANSW )
 	{
 		V_error("Too many questions in call to V_ques") ;
 		return(-1) ;
@@ -107,14 +107,14 @@ int V_ques(
 	if ((var_type == 's') || (var_type == 'i') || (var_type == 'f')
 	||  (var_type == 'l') || (var_type == 'd'))
 	{
-		V__.usr_answ[V__.NUM_ANSW].targetptr = targetptr ;
-		V__.usr_answ[V__.NUM_ANSW].var_type  = var_type  ;
-		V__.usr_answ[V__.NUM_ANSW].row       = row       ;
-		V__.usr_answ[V__.NUM_ANSW].col       = col       ;
-		V__.usr_answ[V__.NUM_ANSW].length    = length    ;
-		V__.usr_answ[V__.NUM_ANSW].decimal_places    = V__.decimal_places    ;
+		V_internal_.usr_answ[V_internal_.NUM_ANSW].targetptr = targetptr ;
+		V_internal_.usr_answ[V_internal_.NUM_ANSW].var_type  = var_type  ;
+		V_internal_.usr_answ[V_internal_.NUM_ANSW].row       = row       ;
+		V_internal_.usr_answ[V_internal_.NUM_ANSW].col       = col       ;
+		V_internal_.usr_answ[V_internal_.NUM_ANSW].length    = length    ;
+		V_internal_.usr_answ[V_internal_.NUM_ANSW].decimal_places    = V_internal_.decimal_places    ;
 
-		V__.NUM_ANSW++ ;
+		V_internal_.NUM_ANSW++ ;
 		return(0) ;
 	}
 

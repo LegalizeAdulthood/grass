@@ -43,7 +43,7 @@ int V2_read_line_poly_order (
     if (line < 1 || line > Map->n_lines)                /* ALL DONE */
         return -2;
 
-    ret = Vect__Read_line (Map, Points, Map->Line[line].offset);
+    ret = Vect_internal_Read_line (Map, Points, Map->Line[line].offset);
     if (ret < 0)
 	return 0;
     

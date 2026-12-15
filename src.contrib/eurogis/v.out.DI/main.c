@@ -158,11 +158,11 @@ main(argc, argv)
 		Sur
 		Este
 		Norte
-        Los datos sobre la ventana los obtendre con la libreria Vect__get_window, el
+        Los datos sobre la ventana los obtendre con la libreria Vect_get_window, el
         resto directamente de la estructura dig_head head de Map
         */
         norte=sur=este=oeste=0;
-        if (Vect__get_window(&Map,&norte,&sur,&este,&oeste)<0)
+        if (Vect_get_window(&Map,&norte,&sur,&este,&oeste)<0)
           fprintf (stdout,"Las coordenadas de las ventanas del mapa no estan accesibles\n");    
                  
         fprintf(fd_hd,"\n Nombre del mapa:	 %s ",Map.head.map_name);

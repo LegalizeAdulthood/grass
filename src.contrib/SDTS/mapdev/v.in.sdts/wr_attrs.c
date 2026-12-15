@@ -860,7 +860,7 @@ add_file_to_db_table_list (in_filename, type, modn)
 	  new entry in db_table_list and put the information in it */
        if (db_table_list == NULL)
 	 {
-	   if ((pt = (struct db_table *)dig__falloc (1, sizeof (struct db_table))) == NULL)
+	   if ((pt = (struct db_table *)dig_internal_falloc (1, sizeof (struct db_table))) == NULL)
 	     {
 		fprintf (stderr, "Out of memory when allocating the list of db_table\n");
 		exit (0);
@@ -874,7 +874,7 @@ add_file_to_db_table_list (in_filename, type, modn)
           }
         else
           {
-	     if ((pt = (struct db_table *)dig__frealloc (db_table_list, db_table_num+1, sizeof (struct db_table), db_table_num)) == NULL)
+	     if ((pt = (struct db_table *)dig_internal_frealloc (db_table_list, db_table_num+1, sizeof (struct db_table), db_table_num)) == NULL)
 	       {
 		 fprintf (stderr, "Out of memory when reallocating the list of db_table\n");
 		 exit (0);

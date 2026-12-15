@@ -35,7 +35,7 @@ break_line_w_point (map, line, ux, uy)
     N2 = Line->N2;
 
     type = Line->type;
-    if (0 > (dig__Read_line (&Points, map->digit, Line->offset)))
+    if (0 > (dig_Read_line (&Points, map->digit, Line->offset)))
     {
 	BEEP;
 	fprintf (stderr,  "Error reading line.");
@@ -221,7 +221,7 @@ twice_break_line_w_point (map, line, ux, uy)
     N2 = Line->N2;
 
     type = Line->type;
-    if (0 > (dig__Read_line (&Points, map->digit, Line->offset)))
+    if (0 > (dig_Read_line (&Points, map->digit, Line->offset)))
     {
 	fprintf (stderr,  "Error reading line.");
 	sleep (3);
@@ -319,7 +319,7 @@ twice_break_line_w_point (map, line, ux, uy)
 #endif
 
 /*
-** This is copied from  dig__check_dist in file mapdev/lib/point_t_line.c
+** This is copied from  dig_internal_check_dist in file mapdev/lib/point_t_line.c
 **   because I needed those segments where the point of interest is NOT
 **    a node on the line.
 */

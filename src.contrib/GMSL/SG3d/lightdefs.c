@@ -809,7 +809,7 @@ float centroid[3];
 
     get_cur_matrix(m);
 
-    P__transform (100, vertices, new_vert, m);
+    P_internal_transform (100, vertices, new_vert, m);
 
     centroid[X] = centroid[Y] = centroid[Z] = 0.0;
     numhits = 0;
@@ -878,7 +878,7 @@ float new[4];
     world[W] = 1.0;
 
     get_cur_matrix(m);
-    P__transform (1, world, new, m);
+    P_internal_transform (1, world, new, m);
 
     screen[X] = right - right *
 	    ((new[W] - new[X]) / (2.0 * new[W]));

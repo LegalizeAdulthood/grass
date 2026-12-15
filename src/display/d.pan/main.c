@@ -36,7 +36,7 @@ int main (int argc, char **argv)
 	    "region using a pointing device such as a mouse.";
 
     /* Don't let R_open_driver() cause us to exit */
-    R__open_quiet();
+    R_open_quiet();
     /* Don't fail immediately if driver isn't available */
     if (R_open_driver() == 0)
     {

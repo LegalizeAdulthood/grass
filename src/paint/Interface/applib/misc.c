@@ -1,45 +1,46 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 int 
 Pblockspace (void)
 {
-    P__opcode (BLOCKSPACE);
-    return P__geti ();
+    P_opcode (BLOCKSPACE);
+    return P_geti ();
 }
 
 int 
 Pblocksize (void)
 {
-    P__opcode (BLOCKSIZE);
-    return P__geti ();
+    P_opcode (BLOCKSIZE);
+    return P_geti ();
 }
 
 int 
 Pnblocks (void)
 {
-    P__opcode (NBLOCKS);
-    return P__geti ();
+    P_opcode (NBLOCKS);
+    return P_geti ();
 }
 
 int 
 Ptextspace (void)
 {
-    P__opcode (TEXTSPACE);
-    return P__geti ();
+    P_opcode (TEXTSPACE);
+    return P_geti ();
 }
 
 int 
 Ptextfudge (void)
 {
-    P__opcode (TEXTFUDGE);
-    return P__geti ();
+    P_opcode (TEXTFUDGE);
+    return P_geti ();
 }
 
 double 
 Ptextscale (void)
 {
-    double P__getf();
+    double P_getf();
 
-    P__opcode (TEXTSCALE);
-    return P__getf ();
+    P_opcode (TEXTSCALE);
+    return P_getf ();
 }

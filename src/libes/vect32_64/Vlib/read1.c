@@ -23,14 +23,14 @@
 
 /*
 **  Read any level I line, given offset.
-**    This is NOT affected by constraints AND is identical to Vect__Read_line()
+**    This is NOT affected by constraints AND is identical to Vect_internal_Read_line()
 */
 int V1_read_line (
     struct Map_info *Map,
     struct line_pnts  *Points,
     long offset)
 {
-    return Vect__Read_line (Map, Points, offset);
+    return Vect_internal_Read_line (Map, Points, offset);
 }
     
 
@@ -48,7 +48,7 @@ int V1_read_next_line (
 
     while (1)
     {
-	itype = Vect__Read_line (Map, line_p, ftell (Map->dig_fp));
+	itype = Vect_internal_Read_line (Map, line_p, ftell (Map->dig_fp));
 	if (itype < 0)
 	    return(itype);
 	
@@ -80,7 +80,7 @@ int V1_read_next_line (
 	{
 	    dig_bound_box2 ( line_p, &n, &s, &e, &w, 16000L); /*4.0*/
 
-	    if (! V__map_overlap (Map, n, s, e, w)) 
+	    if (! V_map_overlap (Map, n, s, e, w))
 		continue;
 	}
 

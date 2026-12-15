@@ -1,3 +1,4 @@
+#include <paint/protocol.h>
 #include "interface.h"
 #include <stdio.h>
 
@@ -12,12 +13,12 @@ int Pcolortable (
 	i = n;
 	if (i > TABLE_SIZE)
 	    i = TABLE_SIZE;
-	P__opcode (COLORTABLE);
-	P__sendi (i);
-	P__send ((char *) red, i);
-	P__send ((char *) grn, i);
-	P__send ((char *) blu, i);
-	P__get ((char *) table, i);
+	P_opcode (COLORTABLE);
+	P_sendi (i);
+	P_internal_send ((char *) red, i);
+	P_internal_send ((char *) grn, i);
+	P_internal_send ((char *) blu, i);
+	P_get ((char *) table, i);
 
 	red += i;
 	grn += i;

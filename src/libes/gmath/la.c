@@ -40,6 +40,9 @@
 #include "gis.h"
 #include "la.h"
 
+static mat_struct *G_matrix_linear_combination(mat_struct *first,
+    mat_struct *second, double first_factor, double second_factor);
+
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 
 
@@ -164,25 +167,25 @@ mat_struct *
 G_matrix_add(mat_struct *mt1, mat_struct *mt2) {
 
 
-  return G__matrix_add(mt1, mt2, 1, 1);
+  return G_matrix_linear_combination(mt1, mt2, 1, 1);
 }
 
 mat_struct *
 G_matrix_subtract(mat_struct *mt1, mat_struct *mt2) {
 
 
-  return G__matrix_add(mt1, mt2, 1, -1);
+  return G_matrix_linear_combination(mt1, mt2, 1, -1);
 }
 
 mat_struct *
 G_matrix_scale(mat_struct *mt1, const double c) {
 
 
-  return G__matrix_add(mt1, NULL, c, 0);
+  return G_matrix_linear_combination(mt1, NULL, c, 0);
 }
 
-mat_struct *
-G__matrix_add(mat_struct *mt1, mat_struct *mt2, const double c1, const double c2) {
+static mat_struct *
+G_matrix_linear_combination(mat_struct *mt1, mat_struct *mt2, const double c1, const double c2) {
 
   /* General add/subtract/scalar multiply routine:
 

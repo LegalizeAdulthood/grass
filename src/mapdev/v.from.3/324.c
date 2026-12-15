@@ -148,7 +148,7 @@ int export( char *dig_name,char *mapset, int noplus)
 	{
 	    int level;
 
-	    if (0 > (level = Vect__open_update_1 (&Map, dig_name)))
+	    if (0 > (level = Vect_open_update_1 (&Map, dig_name)))
 		G_fatal_error (err);
 	    else
 	    {

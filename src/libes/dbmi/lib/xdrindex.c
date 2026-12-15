@@ -1,7 +1,7 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
-int db__send_index(index)
+int db_send_index(index)
     dbIndex *index;
 {
     int i;
@@ -21,7 +21,7 @@ int db__send_index(index)
 }
 
 int
-db__send_index_array (list, count)
+db_send_index_array (list, count)
     dbIndex *list;
     int count;
 {
@@ -36,7 +36,7 @@ db__send_index_array (list, count)
 }
 
 int
-db__recv_index(index)
+db_recv_index(index)
     dbIndex *index;
 {
     int i,ncols;
@@ -60,7 +60,7 @@ db__recv_index(index)
 }
 
 int
-db__recv_index_array (list, count)
+db_recv_index_array (list, count)
     dbIndex **list;
     int *count;
 {

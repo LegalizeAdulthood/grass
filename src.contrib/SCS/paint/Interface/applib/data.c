@@ -1,14 +1,15 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 Pdata_begin()
 {
-    P__opcode (DATA);
+    P_opcode (DATA);
 }
 
 Pdata (buf, n)
     char *buf;
 {
-    P__send (buf, n);
+    P_internal_send (buf, n);
 }
 
 Pdata_end()

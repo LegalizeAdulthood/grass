@@ -1,3 +1,4 @@
+#include <paint/protocol.h>
 #include "interface.h"
 #include <stdlib.h>
 
@@ -40,13 +41,13 @@ int Prle_end (void)
 
     if (as_data)
     {
-	P__opcode (DATA);
-	P__send ((char *) dbuf, nd);
+	P_opcode (DATA);
+	P_internal_send ((char *) dbuf, nd);
     }
     else
     {
-	P__opcode (RLE);
-	P__send ((char *) rbuf, nr);
+	P_opcode (RLE);
+	P_internal_send ((char *) rbuf, nr);
     }
 
     return 0;

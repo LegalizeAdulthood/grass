@@ -6,19 +6,19 @@
 #include "imagery.h"
 #include "gis.h"
 
-int I__firstrow_;
-int I__lastrow_;
-int I__firstcol_;
-int I__lastcol_;
+int I_firstrow_;
+int I_lastrow_;
+int I_firstcol_;
+int I_lastcol_;
 
 int I_set_window (int firstrow,int lastrow,int firstcol,int lastcol)
 {
     struct Cell_head window;
 
-    I__firstrow_ = firstrow;
-    I__lastrow_  = lastrow;
-    I__firstcol_ = firstcol;
-    I__lastcol_  = lastcol;
+    I_firstrow_ = firstrow;
+    I_lastrow_  = lastrow;
+    I_firstcol_ = firstcol;
+    I_lastcol_  = lastcol;
 
     window.south  = -(lastrow + .5);
     window.north  = -(firstrow - .5);

@@ -1,5 +1,6 @@
+#include <paint/protocol.h>
 #include "interface.h"
 Popen()
 {
-    P__opcode (OPEN);
+    P_opcode (OPEN);
 }

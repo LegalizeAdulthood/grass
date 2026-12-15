@@ -1,7 +1,7 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
-int db__send_datetime (t)
+int db_send_datetime (t)
     dbDateTime *t;
 {
     DB_SEND_CHAR(t->current);
@@ -18,7 +18,7 @@ int db__send_datetime (t)
     return DB_OK;
 }
 
-db__recv_datetime (t)
+db_recv_datetime (t)
     dbDateTime *t;
 {
     DB_RECV_CHAR(&t->current);

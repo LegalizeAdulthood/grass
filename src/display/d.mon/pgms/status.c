@@ -19,7 +19,7 @@ main (int argc, char *argv[])
     while ((cap = R_parse_monitorcap(MON_NEXT,"")) != NULL)
     {
         G_setenv_in_memory("MONITOR",cap->name);
-        R__open_quiet();
+        R_open_quiet();
         switch(R_open_driver())
         {
         case OK:

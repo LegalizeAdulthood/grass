@@ -70,7 +70,7 @@ int write_dlg_lines (
 	}
 	else
 	{
-	    if (0 > Vect__Read_line (map, Gpoints, Line->offset))
+	    if (0 > Vect_internal_Read_line (map, Gpoints, Line->offset))
 	    {
 		fprintf (stderr, "ERROR reading line %d from file\n", line);
 		exit (-1);

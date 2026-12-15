@@ -1,4 +1,4 @@
-#define __OBJECT_CPP
+#define GRASS_CONCORDANCE_OBJECT_CPP
 
 #include <object.H>
 

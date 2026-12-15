@@ -1,7 +1,7 @@
-#ifndef __UTILITY_H
-#define __UTILITY_H
+#ifndef GRASS_CONCORDANCE_UTILITY_H
+#define GRASS_CONCORDANCE_UTILITY_H
 
-#ifndef __STDTYPES_H
+#ifndef GRASS_CONCORDANCE_STDTYPES_H
 #include <stdtypes.H>
 #endif
 
@@ -22,13 +22,13 @@ const char* esc(const char*);
 #define ODD(x)   (x & 1)
 #define EVEN(x) !(x & 1) 
 
-#ifdef __UTILITY_CPP
-char __tmp_string[1024];
+#ifdef GRASS_CONCORDANCE_UTILITY_CPP
+char temporary_string[1024];
 #else
-extern char __tmp_string[1024];
+extern char temporary_string[1024];
 #endif
 
 
 /* @END */
-#endif // __UTILITY_H
+#endif // GRASS_CONCORDANCE_UTILITY_H
 

@@ -184,7 +184,7 @@ float m[4][4], trans[4], clip;
     
     pt[W] = 1.0;
     get_cur_matrix(m);
-    P__transform (1, pt, trans, m);
+    P_internal_transform (1, pt, trans, m);
 
     clip = trans[W];
     return((trans[X] > -clip && trans[X] < clip) && 

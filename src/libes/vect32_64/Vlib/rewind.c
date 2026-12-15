@@ -30,7 +30,7 @@ int V1_rewind (struct Map_info *Map)
 {
     struct dig_head dhead;
 
-    return (Vect__read_head_binary (Map, &dhead));
+    return (Vect_read_head_binary (Map, &dhead));
 }
 
 int V2_rewind (struct Map_info *Map)

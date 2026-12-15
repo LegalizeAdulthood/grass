@@ -1,3 +1,4 @@
+#include <paint/protocol.h>
 #include <stdio.h>
 #include <string.h>
 #include <signal.h>
@@ -9,12 +10,12 @@ static char *xpgm ;
 static unsigned char xbuf[512];
 static int xcount ;
 
-P__closedev ()
+P_closedev ()
 {
     int status;
     int pid;
 
-    P__flushdev ();
+    P_flushdev ();
     close (rfd);
     close (wfd);	/* child will read EOF */
     while ((pid = wait(&status)) > 0 && pid != xchild)
@@ -22,7 +23,7 @@ P__closedev ()
     return (pid > 0 ? 1 : 0);
 }
 
-P__errordev (err)
+P_errordev (err)
     char *err;
 {
     fprintf (stderr, "ERROR %s ", err);
@@ -32,15 +33,15 @@ P__errordev (err)
     exit(1);
 }
 
-P__flushdev ()
+P_flushdev ()
 {
     if(xcount > 0 && write (wfd, xbuf, xcount) != xcount)
-	P__errordev ("error writing to");
+	P_errordev ("error writing to");
     xcount = 0;
 }
 
 /*************************************************
- * P__opendev (pgm, argv, painter)
+ * P_opendev (pgm, argv, painter)
  *	start up a child process and open a two way pipe to/from child
  *	child will read/write stdin/stdout
  * note: can not tell if the exec of pgm succeeded.
@@ -51,7 +52,7 @@ P__flushdev ()
 #define READ  0
 #define WRITE 1
 
-P__opendev (pgm, argv, name)
+P_opendev (pgm, argv, name)
     char *pgm;
     char *argv[];
     char *name;
@@ -67,11 +68,11 @@ P__opendev (pgm, argv, name)
 
 /* open the pipes */
     if ((pipe(p1) < 0 ) || (pipe(p2) < 0 )) 
-	P__errordev ("can't open any pipes to");
+	P_errordev ("can't open any pipes to");
 
 /* create a child */
     if ((pid = fork()) < 0) 
-	P__errordev ("can't create fork to");
+	P_errordev ("can't create fork to");
 
     if (pid > 0) 	/* parent */
     {
@@ -93,14 +94,14 @@ P__opendev (pgm, argv, name)
 
 	if (dup(p1[READ]) != 0) 
 	{
-	    perror("P__opendev: dup r");
+	    perror("P_opendev: dup r");
 	    kill (0, SIGKILL) ;	/* kill parent too */
 	    _exit(127) ;
 	}
 
 	if (dup(p2[WRITE]) != 1) 
 	{
-	    perror("P__opendev: dup w");
+	    perror("P_opendev: dup w");
 	    kill (0, SIGKILL) ;
 	    _exit(127) ;
 	}
@@ -114,23 +115,23 @@ P__opendev (pgm, argv, name)
     }
 }
 
-P__readdev (buf, n)
+P_readdev (buf, n)
     char *buf;
 {
     int i;
 
-    P__flushdev ();
+    P_flushdev ();
     while (n > 0)
     {
 	i = read (rfd, buf, n);
 	if (i <= 0)
-	    P__errordev ("can't read from");
+	    P_errordev ("can't read from");
 	buf += i;
 	n -= i;
     }
 }
 
-P__writedev (buf, n)
+P_writedev (buf, n)
     unsigned char *buf;
 {
     register int count;
@@ -143,7 +144,7 @@ P__writedev (buf, n)
 
 /* first flush the buffer if full */
 	if (xcount >= sizeof (xbuf))
-	    P__flushdev ();
+	    P_flushdev ();
 
 /* copy as much user data as will fit into device buf */
 	count = sizeof (xbuf)  - xcount ;

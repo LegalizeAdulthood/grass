@@ -56,8 +56,8 @@ cross_lines (Map, A, B)
     Aline = &(Map->Line[A]);
     Bline = &(Map->Line[B]);
 
-    dig__Read_line (&APoints, Map->digit, Aline->offset);
-    dig__Read_line (&BPoints, Map->digit, Bline->offset);
+    dig_Read_line (&APoints, Map->digit, Aline->offset);
+    dig_Read_line (&BPoints, Map->digit, Bline->offset);
 
 /*DEBUG*/  debugf2 ( "Checking lines:  %d  %d\n", A, B);
     endA = APoints.n_points-1;
@@ -246,8 +246,8 @@ Same_lines (Map, A, B)
 	return (0);
     }
 
-    dig__Read_line (&APoints, Map->digit, Aline->offset);
-    dig__Read_line (&BPoints, Map->digit, Bline->offset);
+    dig_Read_line (&APoints, Map->digit, Aline->offset);
+    dig_Read_line (&BPoints, Map->digit, Bline->offset);
 
 /*DEBUG*/  debugf2 ( "Checking for SIMILAR lines:  %d  %d\n", A, B);
     endA = APoints.n_points-1;

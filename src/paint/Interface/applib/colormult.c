@@ -1,12 +1,13 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 int 
 Pcolormultipliers (int *red, int *grn, int *blu)
 {
-    P__opcode (COLORMULT) ;
-    *red = P__geti();
-    *grn = P__geti();
-    *blu = P__geti();
+    P_opcode (COLORMULT) ;
+    *red = P_geti();
+    *grn = P_geti();
+    *blu = P_geti();
 
     return 0;
 }

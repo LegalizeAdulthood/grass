@@ -1,3 +1,4 @@
+#include <vect32_64/portable_io.h>
 #include "digit.h"
 #include <stdlib.h>
 /*
@@ -43,7 +44,7 @@ int dig_build_area_with_line (
     if (array_size == 0)	/* first time */
     {
 	array_size = 1000;
-	array = (plus_t *) dig__falloc (array_size, sizeof (plus_t));
+	array = (plus_t *) dig_internal_falloc (array_size, sizeof (plus_t));
 	if (array == NULL)
 	    return (dig_out_of_memory());
     }
@@ -122,7 +123,7 @@ debugf ("Unclosed area:");
 	/* otherwise keep going */
 	if (n_lines >= array_size)
 	{
-	    p = dig__frealloc(array,array_size+100,sizeof(plus_t),array_size);
+	    p = dig_internal_frealloc(array,array_size+100,sizeof(plus_t),array_size);
 	    if (p == NULL)
 		return (dig_out_of_memory ());
 	    array = (plus_t *) p;
@@ -200,7 +201,7 @@ debugf ("Line %d already had area %d to right.\n", line, map->Line[abs(line)].ri
 **  mark area as deleted,  delete its attribute 
 **  unmark references to it in Line array
 */
-int dig__del_area (
+int dig_internal_del_area (
     struct Map_info *map,
     int area)
 {
@@ -210,7 +211,7 @@ int dig__del_area (
     Area = &(map->Area[area]);
     if (Area->att)
     {
-	dig__del_att (map, Area->att);	/* delete its attribute */
+	dig_internal_del_att (map, Area->att);	/* delete its attribute */
     }
     for (i = 0 ; i < Area->n_lines ; i++)	/* delete references in lines */
     {

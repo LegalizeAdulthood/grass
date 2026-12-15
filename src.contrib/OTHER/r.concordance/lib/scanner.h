@@ -1,6 +1,6 @@
 #ifndef _SCANNER_H
 
-#ifndef __ASSOC_H
+#ifndef GRASS_CONCORDANCE_ASSOC_H
 #include <assoc.H>
 #endif
 

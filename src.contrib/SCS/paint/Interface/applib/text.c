@@ -1,7 +1,8 @@
+#include <paint/protocol.h>
 #include "interface.h"
 Ptext(s)
     char *s;
 {
-    P__opcode (TEXT);
-    P__sends(s);
+    P_opcode (TEXT);
+    P_sends(s);
 }

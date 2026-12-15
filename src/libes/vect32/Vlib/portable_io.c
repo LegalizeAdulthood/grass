@@ -1,3 +1,4 @@
+#include <vect32/portable_io.h>
 #include <string.h>
 #include "Vect.h"
 #include "V_.h"
@@ -27,7 +28,7 @@
 static int Portable_In;
 static int Portable_Out;
 static int Init_Portable_structs (void);
-static int Vect__init_default_heads (int);
+static int Vect_init_default_heads (int);
 
 
 #define FIRST  { if (First_Time) Vect_init (); }
@@ -38,7 +39,7 @@ static int Vect__init_default_heads (int);
 static int First_Time = 1;
 
 
-    /* dig__Init_V () */
+    /* dig_Init_V () */
 int Vect_init ()	/* init vector system */
 {
     if (First_Time)
@@ -75,7 +76,7 @@ static int Init_Portable_structs ()
 #endif
 
     /* DIG */
-    dig__Init_portable_code (Portable_In || Portable_Out);
+    dig_Init_portable_code (Portable_In || Portable_Out);
 
     return 0;
 }
@@ -92,7 +93,7 @@ static int Init_Portable_structs ()
 /* programmers should no longer call this.  Close will take care
 ** of it.
 */
-int Vect__write_head_binary (
+int Vect_write_head_binary (
     struct Map_info *Map,
     struct dig_head *head)
 {
@@ -108,14 +109,14 @@ int Vect__write_head_binary (
     return Vect_x_write_head_binary (Map, hp);
 }
 
-int Vect__read_head_binary (
+int Vect_read_head_binary (
     struct Map_info *Map,
     struct dig_head *head)
 {
     struct dig_head *hp;
 
     /*
-    if (NULL == dig__get_head (digit))
+    if (NULL == dig_internal_get_head (digit))
 	G_fatal_error ("Programmer did not call dig_[P_]init()");
     */
 
@@ -150,24 +151,24 @@ int Vect__read_head_binary (
 */
 
 
-int Vect__Read_line (
+int Vect_internal_Read_line (
     struct Map_info *Map,
     struct line_pnts *p,
     long offset)
 {
     FIRST;
-    return Vect_x__Read_line (Map, p, offset);
+    return Vect_x_Read_line (Map, p, offset);
 }
 
 /* write line info to DIGIT file */
 /*  returns offset into file */
-long Vect__Write_line (
+long Vect_internal_Write_line (
     struct Map_info *Map,
     char type,
     struct line_pnts *points)
 {
     FIRST;
-    return Vect_x__Write_line (Map, type, points);
+    return Vect_x_Write_line (Map, type, points);
 }
 
 /* write line info to DIGIT file */
@@ -175,14 +176,14 @@ long Vect__Write_line (
 /*  obviously the number of points must NOT have changed */
 /*  from when line was read in */
 
-int Vect__Rewrite_line (
+int Vect_internal_Rewrite_line (
     struct Map_info *Map, 
     long offset,
     char type,
     struct line_pnts *points)
 {
     FIRST;
-    return Vect_x__Rewrite_line (Map, offset, type, points);
+    return Vect_x_Rewrite_line (Map, offset, type, points);
 }
 
 
@@ -287,7 +288,7 @@ int dig_Rd_Plus_head (
     FILE *fp)
 {
 /*
-    if (NULL == dig__get_head (map->digit))
+    if (NULL == dig_internal_get_head (map->digit))
 	G_fatal_error ("Programmer did not call dig_P_init()");
 */
     FIRST;
@@ -314,7 +315,7 @@ static struct dig_head Def_Port_Head;
 static struct dig_head Def_Out_Head;
 
 
-static int Vect__init_default_heads (int do_port)
+static int Vect_init_default_heads (int do_port)
 {
     struct dig_head *head;
 
@@ -323,7 +324,7 @@ static int Vect__init_default_heads (int do_port)
     */
     do_port = Portable_In || Portable_Out;
     if (do_port)
-	dig__Init_portable_code (1);
+	dig_Init_portable_code (1);
 
     /* OUT */
 
@@ -354,7 +355,7 @@ static int Vect__init_default_heads (int do_port)
     if (Portable_Out)
     {
 	head->portable = 1;
-	dig__fill_head_portable (head);
+	dig_fill_head_portable (head);
     }
     else
 	head->portable = 0;
@@ -365,7 +366,7 @@ static int Vect__init_default_heads (int do_port)
     /*DEBUG*/ dumpflags (head);
 #endif
 
-    dig__set_cur_out_head (head);	/* set Default OUTPUT header */
+    dig_set_cur_out_head (head);	/* set Default OUTPUT header */
 
 
     /* IN */
@@ -396,7 +397,7 @@ static int Vect__init_default_heads (int do_port)
     if (Portable_In)
     {
 	head->portable = 1;
-	dig__fill_head_portable (head);
+	dig_fill_head_portable (head);
     }
     else
 	head->portable = 0;
@@ -404,7 +405,7 @@ static int Vect__init_default_heads (int do_port)
     /* IN Portable */
     if (do_port)
     {
-/*	dig__Init_portable_code (1); handled above */
+/*	dig_Init_portable_code (1); handled above */
 
 	head = &Def_Port_Head;
 
@@ -431,19 +432,19 @@ static int Vect__init_default_heads (int do_port)
 	head->Back_Minor = 0;
 
 	head->portable = 1;
-	dig__fill_head_portable (head);
+	dig_fill_head_portable (head);
     }
 
     return 0;
 }
 
-struct dig_head *Vect__get_default_out_head ()
+struct dig_head *Vect_get_default_out_head ()
 {
     static int first = 1;
 
     if (first)
     {
-	Vect__init_default_heads (0);
+	Vect_init_default_heads (0);
 	first = 0;
     }
 
@@ -451,26 +452,26 @@ struct dig_head *Vect__get_default_out_head ()
 }
 
 
-struct dig_head *Vect__get_default_in_head ()
+struct dig_head *Vect_get_default_in_head ()
 {
     static int first = 1;
 
     if (first)
     {
-	Vect__init_default_heads (0);
+	Vect_init_default_heads (0);
 	first = 0;
     }
 
     return (&Def_In_Head);
 }
 
-struct dig_head *Vect__get_default_port_head ()
+struct dig_head *Vect_get_default_port_head ()
 {
     static int first = 1;
 
     if (first)
     {
-	Vect__init_default_heads (1);
+	Vect_init_default_heads (1);
 	first = 0;
     }
 

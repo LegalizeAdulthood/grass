@@ -9,7 +9,7 @@
 **
 */
 
-int Vect__init_head ( struct dig_head *head)
+int Vect_internal_init_head ( struct dig_head *head)
 {
     head->organization[0] = 0;
     head->date[0] = 0;
@@ -44,7 +44,7 @@ int Vect__init_head ( struct dig_head *head)
 **  Copy portable data in dig_head struct from one to another
 **   without damaging other user data
 */
-int Vect__copy_portable_info (
+int Vect_copy_portable_info (
     struct dig_head *from,
     struct dig_head *to)
 {

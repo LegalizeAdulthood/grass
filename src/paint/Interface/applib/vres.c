@@ -1,9 +1,10 @@
+#include <paint/protocol.h>
 #include "interface.h"
 double 
 Pvres (void)
 {
-    double P__getf();
+    double P_getf();
 
-    P__opcode (VRES);
-    return P__getf ();
+    P_opcode (VRES);
+    return P_getf ();
 }

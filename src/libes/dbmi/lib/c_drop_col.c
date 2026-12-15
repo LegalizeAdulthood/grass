@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_drop_column (driver, tableName, columnName)
     dbDriver *driver;
@@ -9,7 +9,7 @@ int db_drop_column (driver, tableName, columnName)
     int ret_code;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_DROP_COLUMN);
 
 /* send the argument(s) to the procedure */

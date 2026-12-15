@@ -1,7 +1,7 @@
-#ifndef __ARRAY_H
-#define __ARRAY_H
+#ifndef GRASS_CONCORDANCE_ARRAY_H
+#define GRASS_CONCORDANCE_ARRAY_H
 
-#ifndef __OBJECT_H
+#ifndef GRASS_CONCORDANCE_OBJECT_H
 #include <object.H>
 #endif
 

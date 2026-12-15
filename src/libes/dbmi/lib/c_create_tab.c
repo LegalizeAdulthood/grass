@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_create_table (driver, table)
     dbDriver *driver;
@@ -8,7 +8,7 @@ int db_create_table (driver, table)
     int ret_code;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_CREATE_TABLE);
 
 /* send the argument(s) to the procedure */

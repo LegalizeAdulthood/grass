@@ -1,5 +1,6 @@
+#include <paint/protocol.h>
 #include "interface.h"
 Praster()
 {
-    P__opcode (RASTER);
+    P_opcode (RASTER);
 }

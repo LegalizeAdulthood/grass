@@ -252,7 +252,7 @@ static int add_near (
 /*DEBUG*/ fprintf (stderr, "Add_near \n");
     num = A->hit[dir].cnt + 1;
     alloced = A->hit[dir].alloc;
-    if (!(p = dig__alloc_space (num, &alloced, MIN_HIT_ALLOC, A->hit[dir].ptr, 
+    if (!(p = dig_internal_alloc_space (num, &alloced, MIN_HIT_ALLOC, A->hit[dir].ptr,
 	sizeof (struct nearness))))
     {
 	return (dig_out_of_memory ());
@@ -331,7 +331,7 @@ static int Link (struct vertex *host, struct vertex *link, int dir)
     alloced = host->link_alloc;
 
 /*DEBUG*/ fprintf (stderr, "LINK \n");
-    if (!(p = dig__alloc_space (num, &alloced, MIN_LINK_ALLOC, (char *) host->link, sizeof (struct vertex *))))
+    if (!(p = dig_internal_alloc_space (num, &alloced, MIN_LINK_ALLOC, (char *) host->link, sizeof (struct vertex *))))
     {
 	return (dig_out_of_memory ());
     }

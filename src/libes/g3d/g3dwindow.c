@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "gis.h"
 #include "G3d.h"
-#include "G3d_intern.h"
+#include <g3d/G3d_intern.h>
 
 /*---------------------------------------------------------------------------*/
 

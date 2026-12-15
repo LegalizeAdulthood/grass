@@ -63,7 +63,7 @@ char *_get_text_2(void);
 int _get (char *,int);
 int flushout(void);
 int R_open_driver(void);
-int R__open_quiet(void);
+int R_open_quiet(void);
 int _hold_signals (int);
 int R_kill_driver(void);
 int R_close_driver(void);

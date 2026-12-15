@@ -238,7 +238,7 @@ add_near (A, B, dir, x, y)
 
     num = A->hit[dir].cnt + 1;
     alloced = A->hit[dir].alloc;
-    if (!(p = dig__alloc_space (num, &alloced, MIN_HIT_ALLOC, A->hit[dir].ptr, 
+    if (!(p = dig_internal_alloc_space (num, &alloced, MIN_HIT_ALLOC, A->hit[dir].ptr,
 	sizeof (struct nearness))))
     {
 	return (dig_out_of_memory ());
@@ -270,7 +270,7 @@ load_line (Map, Line, Head)
     struct vertex *Cur, *tmp;
     int i;
 
-    dig__Read_line (&Points, Map->digit, Line->offset);
+    dig_Read_line (&Points, Map->digit, Line->offset);
 
     Cur = Head;
 
@@ -318,7 +318,7 @@ Link (host, link, dir)
     num = host->link_cnt + 1;
     alloced = host->link_alloc;
 
-    if (!(p = dig__alloc_space (num, &alloced, MIN_LINK_ALLOC, (char *) host->link, sizeof (struct vertex *))))
+    if (!(p = dig_internal_alloc_space (num, &alloced, MIN_LINK_ALLOC, (char *) host->link, sizeof (struct vertex *))))
     {
 	return (dig_out_of_memory ());
     }

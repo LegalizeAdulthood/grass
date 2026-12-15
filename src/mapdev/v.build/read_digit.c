@@ -60,7 +60,7 @@ read_digit (struct Map_info *Map, struct Plus_head *Plus)
 	while(1)
 	{
 	    offset = ftell (Map->dig_fp);
-	    /*type = dig__Read_line (&Gpoints, Map->dig_fp, offset);*/
+	    /*type = dig_Read_line (&Gpoints, Map->dig_fp, offset);*/
 	    type = V1_read_line (Map, &Gpoints, offset);
 	    if (type < 0)	/* EOF (or error...)*/
 		break;
@@ -80,7 +80,7 @@ read_digit (struct Map_info *Map, struct Plus_head *Plus)
 	dig_alloc_area (Map, (int) (num_areas/3));
 
 	/* get back to beginning of data  again, not kosher for 4.0 */
-	Vect__read_head_binary (Map, &dhead);
+	Vect_read_head_binary (Map, &dhead);
     }
 
     /****************************************************************/
@@ -90,7 +90,7 @@ read_digit (struct Map_info *Map, struct Plus_head *Plus)
     {
 	offset = ftell (Map->dig_fp);
 	G_percent (offset, filsiz, 5);
-	/*type =   dig__Read_line (&Gpoints, Map->dig_fp, offset);*/
+	/*type =   dig_Read_line (&Gpoints, Map->dig_fp, offset);*/
 	type = V1_read_line (Map, &Gpoints, offset);
 	chartype = (char) type;
 	if (type == -2)	/* EOF */
@@ -153,7 +153,7 @@ read_digit (struct Map_info *Map, struct Plus_head *Plus)
 	{
 	    snapped ++;
 	    offset2 = ftell (Map->dig_fp);
-	    Vect__Rewrite_line (Map, offset, chartype, &Gpoints);
+	    Vect_internal_Rewrite_line (Map, offset, chartype, &Gpoints);
 	    /* dont remove this!  it is needed */
 	    fseek (Map->dig_fp, offset2, 0);	/* set up for next read */
 	}

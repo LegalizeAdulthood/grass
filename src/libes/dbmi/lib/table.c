@@ -189,19 +189,19 @@ void
 db_set_table_delete_priv_granted (table)
     dbTable *table;
 {
-    table->delete = DB_GRANTED;
+    table->delete_privilege = DB_GRANTED;
 }
 
 void
 db_set_table_delete_priv_not_granted (table)
     dbTable *table;
 {
-    table->delete = DB_NOT_GRANTED;
+    table->delete_privilege = DB_NOT_GRANTED;
 }
 
 int
 db_get_table_delete_priv (table)
     dbTable *table;
 {
-    return table->delete;
+    return table->delete_privilege;
 }

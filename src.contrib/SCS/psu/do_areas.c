@@ -15,7 +15,7 @@ process_area (map, rows, cols, area)
     int row, col, a, b;
 
     /* Read in line coordinates */
-    Points = dig__P_get_area_xy (map, area);
+    Points = dig_internal_P_get_area_xy (map, area);
     if (Points == NULL)
     {
 	fprintf (stderr, "Get_area returned NULL\n");

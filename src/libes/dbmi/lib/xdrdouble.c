@@ -1,6 +1,6 @@
-#include "xdr.h"
+#include <dbmi/xdr.h>
 
-int db__send_double(d)
+int db_send_double(d)
     double d;
 {
     XDR xdrs;
@@ -18,7 +18,7 @@ int db__send_double(d)
     return stat;
 }
 
-db__recv_double (d)
+db_recv_double (d)
     double *d;
 {
     XDR xdrs;
@@ -35,7 +35,7 @@ db__recv_double (d)
     return stat;
 }
 
-db__send_double_array (x, n)
+db_send_double_array (x, n)
     double *x;
     int n;
 {
@@ -66,7 +66,7 @@ db__send_double_array (x, n)
 /* returns an allocated array of doubles */
 /* caller is responsible for free() */
 
-db__recv_double_array (x, n)
+db_recv_double_array (x, n)
     double **x;
     int *n;
 {

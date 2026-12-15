@@ -1,5 +1,5 @@
-#ifndef __GRASS_BITMAP__
-#define __GRASS_BITMAP__
+#ifndef GRASS_BITMAP_H
+#define GRASS_BITMAP_H
 
 #define BM_MAGIC  2
 
@@ -62,4 +62,4 @@ int BM_file_write_sparse(FILE *fp, struct BM *map);
 }
 #endif
 
-#endif  /*  __GRASS_BITMAP__  */
+#endif  /*  GRASS_BITMAP_H  */

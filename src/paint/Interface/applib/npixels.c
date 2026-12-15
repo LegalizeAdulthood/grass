@@ -1,10 +1,11 @@
+#include <paint/protocol.h>
 #include "interface.h"
 
 int Pnpixels (int *rows, int *cols)
 {
-    P__opcode (NPIXELS);
-    *rows = P__geti ();
-    *cols = P__geti ();
+    P_opcode (NPIXELS);
+    *rows = P_geti ();
+    *cols = P_geti ();
 
     return 0;
 }

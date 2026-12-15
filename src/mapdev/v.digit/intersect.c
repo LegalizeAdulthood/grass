@@ -163,7 +163,7 @@ int intersect_line (struct Map_info *map)
 
 	    display_line (map->Line[line].type, &Gpoints, line, map);
 
-	    Vect__Rewrite_line (map, map->Line[line].offset, map->Line[line].type, &Gpoints);
+	    Vect_internal_Rewrite_line (map, map->Line[line].offset, map->Line[line].type, &Gpoints);
 
          }
 

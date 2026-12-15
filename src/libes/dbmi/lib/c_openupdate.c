@@ -1,5 +1,5 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
 int db_open_update_cursor (driver, table_name, select, cursor, mode)
     dbDriver *driver;
@@ -14,7 +14,7 @@ int db_open_update_cursor (driver, table_name, select, cursor, mode)
     cursor->driver = driver;
 
 /* start the procedure call */
-    db__set_protocol_fds (driver->send, driver->recv);
+    db_set_protocol_fds (driver->send, driver->recv);
     DB_START_PROCEDURE_CALL(DB_PROC_OPEN_UPDATE_CURSOR);
 
 /* send the argument(s) to the procedure */

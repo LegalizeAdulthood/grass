@@ -1,15 +1,15 @@
-#include "xdr.h"
+#include <dbmi/xdr.h>
 
-int db__send_string_array(a, count)
+int db_send_string_array(a, count)
     dbString *a;
     int count;
 {
     int i;
     int stat;
 
-    stat = db__send_int (count);
+    stat = db_send_int (count);
     for (i = 0; stat==DB_OK && i < count; i++)
-	stat = db__send_string (&a[i]);
+	stat = db_send_string (&a[i]);
     
     return stat;
 }
@@ -17,7 +17,7 @@ int db__send_string_array(a, count)
 /* note: dbString *a; ...(...,&a...) */
 
 int
-db__recv_string_array (a, n)
+db_recv_string_array (a, n)
     dbString **a;
     int *n;
 {
@@ -27,7 +27,7 @@ db__recv_string_array (a, n)
 
     *n = 0;
     *a = NULL;
-    stat = db__recv_int (&count);
+    stat = db_recv_int (&count);
     if (stat != DB_OK)
 	return stat;
     if (count < 0)
@@ -41,7 +41,7 @@ db__recv_string_array (a, n)
 
     for (i = 0; i < count; i++)
     {
-	stat = db__recv_string (&b[i]);
+	stat = db_recv_string (&b[i]);
 	if (stat != DB_OK)
 	{
 	    db_free_string_array(b, count);
@@ -54,7 +54,7 @@ db__recv_string_array (a, n)
 }
 
 int
-db__send_string(x)
+db_send_string(x)
     dbString *x;
 {
     XDR xdrs;
@@ -82,7 +82,7 @@ db__send_string(x)
 }
 
 /*
- * db__recv_string (dbString *x)
+ * db_recv_string (dbString *x)
  *  reads a string from transport
  *
  *  returns DB_OK, DB_MEMORY_ERR, or DB_PROTOCOL_ERR
@@ -91,7 +91,7 @@ db__send_string(x)
  * NOTE: caller MUST initialize x by calling db_init_string()
  */
 int
-db__recv_string(x)
+db_recv_string(x)
     dbString *x;
 {
     XDR xdrs;
@@ -120,12 +120,12 @@ db__recv_string(x)
 }
 
 int
-db__send_Cstring(s)
+db_send_Cstring(s)
     char *s;
 {
     dbString x;
 
     db_init_string (&x);
     db_set_string_no_copy (&x, s);
-    return db__send_string (&x);
+    return db_send_string (&x);
 }

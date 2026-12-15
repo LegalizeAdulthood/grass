@@ -1,7 +1,7 @@
 #include "dbmi.h"
-#include "macros.h"
+#include <dbmi/macros.h>
 
-int db__send_handle (handle)
+int db_send_handle (handle)
     dbHandle *handle;
 {
     DB_SEND_STRING (&handle->dbName);
@@ -11,7 +11,7 @@ int db__send_handle (handle)
 }
 
 int
-db__recv_handle (handle)
+db_recv_handle (handle)
     dbHandle *handle;
 {
     DB_RECV_STRING (&handle->dbName);

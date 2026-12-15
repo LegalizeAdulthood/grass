@@ -237,7 +237,7 @@ int Zero_Disp_settings(void);
 int zoom_window(unsigned char type, struct line_pnts *Xpoints);
 int slid_window(unsigned char type, struct line_pnts *Xpoints);
 int scal_window(unsigned char type, struct line_pnts *Xpoints);
-#ifdef DIG___STRUCTS___
+#ifdef GRASS_VECTOR_DIG_STRUCTS_H
 int area_outside_window (P_AREA *);
 int line_outside_window (P_LINE *);
 int _line_in_window ( P_LINE *,double,double,double,double);

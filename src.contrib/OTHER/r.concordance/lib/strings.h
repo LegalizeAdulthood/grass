@@ -1,11 +1,11 @@
-#ifndef __STRINGS_H
-#define __STRINGS_H
+#ifndef GRASS_CONCORDANCE_STRINGS_H
+#define GRASS_CONCORDANCE_STRINGS_H
 
 #ifndef __STRING_H
 #include <string.h>
 #endif
 
-#ifndef __OBJECT_H
+#ifndef GRASS_CONCORDANCE_OBJECT_H
 #include <object.H>
 #endif
 
@@ -279,6 +279,3 @@ public:
 };
 
 #endif
-
-
-

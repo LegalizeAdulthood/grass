@@ -25,7 +25,7 @@ main (int argc, char **argv)
 
     /* Try to get default raster name, don't fail so --interface-description works */
     /* don't let R_open_driver() kill us */
-    R__open_quiet();
+    R_open_quiet();
     if (R_open_driver() == 0)
     {
         if(D_get_cell_name (name) < 0)

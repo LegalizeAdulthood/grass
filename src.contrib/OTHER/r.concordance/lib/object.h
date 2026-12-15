@@ -1,19 +1,19 @@
-#ifndef __OBJECT_H
-#define __OBJECT_H
+#ifndef GRASS_CONCORDANCE_OBJECT_H
+#define GRASS_CONCORDANCE_OBJECT_H
 
 #ifndef __IOSTREAM_H
 #include <iostream.h>
 #endif
 
-#ifndef __CLASSES_H
+#ifndef GRASS_CONCORDANCE_CLASSES_H
 #include <classes.H>
 #endif
 
-#ifndef __STDTYPES_H
+#ifndef GRASS_CONCORDANCE_STDTYPES_H
 #include <stdtypes.H>
 #endif
 
-#ifndef __CHECKS_H
+#ifndef GRASS_CONCORDANCE_CHECKS_H
 #include <checks.H>
 #endif
 // @C
@@ -137,7 +137,7 @@ inline bool operator !=(const TSortable& a, const TSortable& b)
   return res != 0 && res != UNDEFINED;
 }
 
-#ifdef __OBJECT_CPP
+#ifdef GRASS_CONCORDANCE_OBJECT_CPP
 #define extern
 #endif
 
@@ -147,4 +147,4 @@ extern TError_Object error;
 
 #undef extern
 
-#endif // __OBJECT_H
+#endif // GRASS_CONCORDANCE_OBJECT_H
