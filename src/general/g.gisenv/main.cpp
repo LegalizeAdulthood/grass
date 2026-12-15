@@ -8,6 +8,7 @@
 #include <io.h>
 #endif
 #include "gis.h"
+#include "shell_assignment.h"
 
 int main(int argc, char *argv[])
 {
@@ -60,17 +61,7 @@ int main(int argc, char *argv[])
                 if (tty)
                     fprintf (stdout,"%s=%s\n", name, value);
                 else
-                {
-                    fprintf(stdout, "%s='", name);
-                    for (const char *character = value; *character; ++character)
-                    {
-                        if (*character == '\'')
-                            fputs("'\\''", stdout);
-                        else
-                            fputc(*character, stdout);
-                    }
-                    fputs("';\n", stdout);
-                }
+                    write_shell_assignment(stdout, name, value, ";\n");
             }
         }
         return 0;

@@ -1,11 +1,13 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string>
 #include "gis.h"
+#include "shell_assignment.h"
 
 int main( int   argc, char *argv[])
 {
-	char file[1024], name[200], *mapset;
+	char file[1024], *mapset;
 	char *search_mapset;
 	struct GModule *module;
 	struct Option *opt1 ;
@@ -32,7 +34,7 @@ int main( int   argc, char *argv[])
 	opt2->type       = TYPE_STRING;
 	opt2->required   = NO;
 	opt2->description= "Name of a mapset" ;
-	opt2->answer     = "";
+	opt2->answer     = G_store("");
 
 	opt3 = G_define_option() ;
 	opt3->key        = "file";
@@ -47,16 +49,16 @@ int main( int   argc, char *argv[])
 	if(strcmp (".", search_mapset) == 0)
 	    search_mapset = G_mapset();
 
-	strcpy (name, opt3->answer);
+	std::string name(opt3->answer);
 
-	mapset = G_find_file2 (opt1->answer, name, search_mapset);
+	mapset = G_find_file (opt1->answer, name.data(), search_mapset);
 	if (mapset)
 	{
-		fprintf (stdout,"name='%s'\n",name);
-		fprintf (stdout,"mapset='%s'\n",mapset);
-		fprintf (stdout,"fullname='%s'\n",G_fully_qualified_name(name,mapset));
-		G_file_name (file, opt1->answer, name, mapset);
-		fprintf (stdout,"file='%s'\n",file);
+		write_shell_assignment(stdout, "name", name.c_str(), "\n");
+		write_shell_assignment(stdout, "mapset", mapset, "\n");
+		write_shell_assignment(stdout, "fullname", G_fully_qualified_name(name.data(), mapset), "\n");
+		G_file_name (file, opt1->answer, name.data(), mapset);
+		write_shell_assignment(stdout, "file", file, "\n");
 	}
 	else
 	{

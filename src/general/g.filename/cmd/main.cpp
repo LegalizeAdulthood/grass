@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "gis.h"
+#include "shell_assignment.h"
 
 int main( int   argc, char *argv[])
 {
@@ -54,6 +55,6 @@ int main( int   argc, char *argv[])
 	G_make_mapset_element(element);
 	G_file_name (path, element, name, mapset);
 
-	fprintf (stdout,"file='%s'\n", path);
+	write_shell_assignment(stdout, "file", path, "\n");
 	exit(0);
 }

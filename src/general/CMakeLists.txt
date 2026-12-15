@@ -1,3 +1,6 @@
 add_subdirectory(g.version)
 add_subdirectory(g.gisenv)
 add_subdirectory(manage)
+add_subdirectory(g.filename)
+add_subdirectory(g.findfile)
+add_subdirectory(g.tempfile)
