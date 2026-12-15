@@ -6,7 +6,7 @@ int I_cluster_exec_allocate(struct Cluster *C)
 fprintf(stderr,"I_cluster_exec_allocate(npoints=%d,nclasses=%d,nbands=%d)\n", C->npoints, C->nclasses, C->nbands);
 */
 
-    C->class     = I_alloc_int (C->npoints);
+    C->class_index     = I_alloc_int (C->npoints);
     C->reclass   = I_alloc_int (C->nclasses);
     C->count     = I_alloc_int (C->nclasses);
     C->countdiff = I_alloc_int (C->nclasses);
@@ -14,7 +14,7 @@ fprintf(stderr,"I_cluster_exec_allocate(npoints=%d,nclasses=%d,nbands=%d)\n", C-
     C->sumdiff   = I_alloc_double2 (C->nbands, C->nclasses);
     C->sum2      = I_alloc_double2 (C->nbands, C->nclasses);
     C->mean      = I_alloc_double2 (C->nbands, C->nclasses);
-    if (C->class == NULL || C->reclass == NULL   ||
+    if (C->class_index == NULL || C->reclass == NULL   ||
         C->sum == NULL   || C->sumdiff == NULL   ||
         C->count == NULL || C->countdiff == NULL  ||
         C->sum2 == NULL  || C->mean == NULL)
@@ -27,7 +27,7 @@ fprintf(stderr,"I_cluster_exec_allocate(npoints=%d,nclasses=%d,nbands=%d)\n", C-
 
 int I_cluster_exec_free (struct Cluster *C)
 {
-    I_free (C->class);
+    I_free (C->class_index);
     I_free (C->reclass);
     I_free (C->count);
     I_free (C->countdiff);
@@ -36,7 +36,7 @@ int I_cluster_exec_free (struct Cluster *C)
     I_free_double2 (C->sumdiff);
     I_free_double2 (C->mean);
 
-    C->class     = NULL;
+    C->class_index     = NULL;
     C->count     = NULL;
     C->countdiff = NULL;
     C->sum       = NULL;

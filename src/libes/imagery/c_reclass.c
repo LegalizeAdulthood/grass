@@ -29,7 +29,7 @@ int I_cluster_reclass(struct Cluster *C, int minsize)
 	    C->reclass[move] = -1;	/* eliminate this class */
 
     for (p = 0; p < C->npoints; p++)
-	C->class[p] = C->reclass[C->class[p]];
+	C->class_index[p] = C->reclass[C->class_index[p]];
     C->nclasses = hole;
 
     return 0;

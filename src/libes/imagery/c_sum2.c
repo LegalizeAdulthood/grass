@@ -15,7 +15,7 @@ fprintf (stderr, "I_cluster_sum2(npoints=%d,nclasses=%d,nbands=%d)\n", C->npoint
 
     for (p = 0; p < C->npoints; p++)
     {
-	class = C->class[p];
+	class = C->class_index[p];
 	if (class < 0)
 	    continue;
 	for (band = 0; band < C->nbands; band++)

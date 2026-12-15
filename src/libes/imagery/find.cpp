@@ -22,7 +22,8 @@ int I_find_group(char *group)
     if (group == NULL || *group == 0)
 	return 0;
 
-    return G_find_file2 ("group", group, G_mapset()) != NULL ;
+    char element[] = "group";
+    return G_find_file2 (element, group, G_mapset()) != NULL ;
 }
 
 int I_find_group_file(char *group, char *file)

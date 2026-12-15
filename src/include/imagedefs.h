@@ -54,7 +54,7 @@ int I_cluster_nclasses(struct Cluster *, int);
 /* c_point.c */
 int I_cluster_point(struct Cluster *, CELL *);
 int I_cluster_begin_point_set(struct Cluster *, int);
-int I_cluster_point_part(struct Cluster *, register CELL, int, int);
+int I_cluster_point_part(struct Cluster *, CELL, int, int);
 int I_cluster_end_point_set(struct Cluster *, int);
 /* c_reassign.c */
 int I_cluster_reassign(struct Cluster *, int *);
@@ -76,39 +76,39 @@ int I_write_group_colors(char *, struct Ref *);
 int I_write_group_red_colors(char *, struct Ref *);
 int I_write_group_grn_colors(char *, struct Ref *);
 int I_write_group_blu_colors(char *, struct Ref *);
-/* eol.c */
-int I_get_to_eol(char *, int, FILE *);
-/* find.c */
-int I_find_group(char *);
-int I_find_group_file(char *, char *);
-int I_find_subgroup(char *, char *);
-int I_find_subgroup_file(char *, char *, char *);
-/* fopen.c */
-FILE *I_fopen_group_file_new(char *, char *);
-FILE *I_fopen_group_file_append(char *, char *);
-FILE *I_fopen_group_file_old(char *, char *);
-FILE *I_fopen_subgroup_file_new(char *, char *, char *);
-FILE *I_fopen_subgroup_file_append(char *, char *, char *);
-FILE *I_fopen_subgroup_file_old(char *, char *, char *);
-/* georef.c */
-int I_compute_georef_equations(struct Control_Points *, double [3], double [3], double [3], double [3]);
-int I_georef(double, double, double *, double *, double [3], double [3]);
+/* eol.cpp */
+int I_get_to_eol(char *line, int length, FILE *file);
+/* find.cpp */
+int I_find_group(char *group);
+int I_find_group_file(char *group, char *file);
+int I_find_subgroup(char *group, char *subgroup);
+int I_find_subgroup_file(char *group, char *subgroup, char *file);
+/* fopen.cpp */
+FILE *I_fopen_group_file_new(char *group, char *file);
+FILE *I_fopen_group_file_append(char *group, char *file);
+FILE *I_fopen_group_file_old(char *group, char *file);
+FILE *I_fopen_subgroup_file_new(char *group, char *subgroup, char *file);
+FILE *I_fopen_subgroup_file_append(char *group, char *subgroup, char *file);
+FILE *I_fopen_subgroup_file_old(char *group, char *subgroup, char *file);
+/* georef.cpp */
+int I_compute_georef_equations(struct Control_Points *points, double E12[3], double N12[3], double E21[3], double N21[3]);
+int I_georef(double e1, double n1, double *e2, double *n2, double E[3], double N[3]);
 /* grey.c */
 int I_grey_scale(struct Histogram *, struct Colors *);
-/* group.c */
-int I_get_group(char *);
-int I_put_group(char *);
-int I_get_subgroup(char *, char *);
-int I_put_subgroup(char *, char *);
-int I_get_group_ref(char *, struct Ref *);
-int I_get_subgroup_ref(char *, char *, struct Ref *);
-int I_init_ref_color_nums(struct Ref *);
-int I_put_group_ref(char *, struct Ref *);
-int I_put_subgroup_ref(char *, char *, struct Ref *);
-int I_add_file_to_group_ref(char *, char *, struct Ref *);
-int I_transfer_group_ref_file(struct Ref *, int, struct Ref *);
-int I_init_group_ref(struct Ref *);
-int I_free_group_ref(struct Ref *);
+/* group.cpp */
+int I_get_group(char *group);
+int I_put_group(char *group);
+int I_get_subgroup(char *group, char *subgroup);
+int I_put_subgroup(char *group, char *subgroup);
+int I_get_group_ref(char *group, struct Ref *ref);
+int I_get_subgroup_ref(char *group, char *subgroup, struct Ref *ref);
+int I_init_ref_color_nums(struct Ref *ref);
+int I_put_group_ref(char *group, struct Ref *ref);
+int I_put_subgroup_ref(char *group, char *subgroup, struct Ref *ref);
+int I_add_file_to_group_ref(char *name, char *mapset, struct Ref *ref);
+int I_transfer_group_ref_file(struct Ref *source, int index, struct Ref *destination);
+int I_init_group_ref(struct Ref *ref);
+int I_free_group_ref(struct Ref *ref);
 /* histo.c */
 int I_get_histogram(char *, char *, struct Histogram *);
 /* histo_eq.c */
@@ -117,36 +117,36 @@ int I_histo_eq(struct Histogram *, unsigned char **, CELL *, CELL *);
 int I_image_colors(struct Ref *, unsigned char *, unsigned char *, unsigned char *);
 int I_open_image(struct Ref *);
 int I_get_image_row(struct Ref *, int);
-int I_translate_image_data(CELL *, unsigned char *, register CELL, register CELL, unsigned char *, int);
+int I_translate_image_data(CELL *, unsigned char *, CELL, CELL, unsigned char *, int);
 int I_close_image(struct Ref *);
-/* list_subgp.c */
-int I_list_subgroup(char *, char *, struct Ref *, FILE *);
+/* list_subgp.cpp */
+int I_list_subgroup(char *group, char *subgroup, struct Ref *ref, FILE *file);
 /* loc_info.c */
 int I_location_info(char *, char *);
 /* ls_groups.c */
 int I_list_groups(int);
 int I_list_subgroups(char *, int);
-/* nfiles.c */
-int I_number_of_group_ref_files(char *);
-int I_number_of_subgroup_ref_files(char *, char *);
-/* open.c */
-int I_open_group_file_new(char *, char *);
-int I_open_group_file_old(char *, char *);
+/* nfiles.cpp */
+int I_number_of_group_ref_files(char *group);
+int I_number_of_subgroup_ref_files(char *group, char *subgroup);
+/* open.cpp */
+int I_open_group_file_new(char *group, char *file);
+int I_open_group_file_old(char *group, char *file);
 /* percent.c */
 int I_percent(int, int, int);
-/* points.c */
-int I_read_control_points(FILE *, struct Control_Points *);
-int I_new_control_point(struct Control_Points *, double, double, double, double, int);
-int I_write_control_points(FILE *, struct Control_Points *);
-int I_get_control_points(char *, struct Control_Points *);
-int I_put_control_points(char *, struct Control_Points *);
-/* proj.c */
+/* points.cpp */
+int I_read_control_points(FILE *file, struct Control_Points *points);
+int I_new_control_point(struct Control_Points *points, double e1, double n1, double e2, double n2, int status);
+int I_write_control_points(FILE *file, struct Control_Points *points);
+int I_get_control_points(char *group, struct Control_Points *points);
+int I_put_control_points(char *group, struct Control_Points *points);
+/* proj.cpp */
 int I_must_be_imagery_projection(void);
-/* ref.c */
-FILE *I_fopen_group_ref_new(char *);
-FILE *I_fopen_group_ref_old(char *);
-FILE *I_fopen_subgroup_ref_new(char *, char *);
-FILE *I_fopen_subgroup_ref_old(char *, char *);
+/* ref.cpp */
+FILE *I_fopen_group_ref_new(char *group);
+FILE *I_fopen_group_ref_old(char *group);
+FILE *I_fopen_subgroup_ref_new(char *group, char *subgroup);
+FILE *I_fopen_subgroup_ref_old(char *group, char *subgroup);
 /* set_window.c */
 int I_set_window(int, int, int, int);
 /* sig.c */
@@ -184,12 +184,12 @@ FILE *I_fopen_sigset_file_old(char *, char *, char *);
 /* tape_info.c */
 int I_clear_tape_info(struct Tape_Info *);
 int I_edit_tape_info(struct Tape_Info *);
-/* target.c */
-int I_get_target(char *, char *, char *);
-int I_put_target(char *, char *, char *);
-/* title.c */
-int I_get_group_title(char *, char *, int);
-int I_put_group_title(char *, char *);
+/* target.cpp */
+int I_get_target(char *group, char *location, char *mapset);
+int I_put_target(char *group, char *location, char *mapset);
+/* title.cpp */
+int I_get_group_title(char *group, char *title, int length);
+int I_put_group_title(char *group, char *title);
 /* v_exec.c */
 int I_v_exec(void);
 /* var.c */

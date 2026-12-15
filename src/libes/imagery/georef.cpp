@@ -2,10 +2,10 @@
 #include <signal.h>
 
 static int floating_exception;
-static void catch(int);
-static double determinant(double,double,
-                double,double,double,double,double,double,double);
-void (*sigfpe)();
+static void handle_floating_exception(int signum);
+static double determinant(double a, double b, double c, double d, double e,
+                          double f, double g, double h, double i);
+
 
 /* find coefficients A,B,C for e2 = A + B*e1 + C*n1
  * also compute the reverse equations
@@ -59,7 +59,7 @@ int I_compute_georef_equations(
     if (s0 < 0.5) return 0;
 
     floating_exception = 0;
-    sigfpe = signal (SIGFPE, catch);
+    void (*sigfpe)(int) = signal (SIGFPE, handle_floating_exception);
 
 /* eastings */
     x0 = x1 = x2 = 0.0;
@@ -176,10 +176,10 @@ static double determinant (
     return a * (e*i - f*h) - b * (d*i - f*g) + c * (d*h - e*g) ;
 }
 
-static void catch(int n)
+static void handle_floating_exception(int n)
 {
     floating_exception = 1;
-    signal (n, catch);
+    signal (n, handle_floating_exception);
 }
 
 int I_georef (

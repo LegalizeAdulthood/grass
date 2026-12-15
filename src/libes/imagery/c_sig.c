@@ -20,7 +20,7 @@ fprintf (stderr, "  nbands   %d\n", C->nbands  );
 
     for (p = 0; p < C->npoints; p++)
     {
-	c = C->class[p];
+	c = C->class_index[p];
 	if (c < 0)
 	    continue;
 /*

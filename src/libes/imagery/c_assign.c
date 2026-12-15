@@ -35,7 +35,7 @@ fprintf (stderr,"I_cluster_assign(npoints=%d,nclasses=%d,nbands=%d)\n",
 		dmin = d;
 	    }
 	}
-	C->class[p] = class;
+	C->class_index[p] = class;
 	C->count[class]++;
 	for (band = 0; band < C->nbands; band++)
 	    C->sum[band][class] += (double) C->points[band][p] ;

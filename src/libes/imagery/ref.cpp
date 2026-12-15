@@ -12,14 +12,16 @@ FILE *
 I_fopen_group_ref_new (
     char *group)
 {
-    return I_fopen_group_file_new (group, "REF");
+    char filename[] = "REF";
+    return I_fopen_group_file_new (group, filename);
 }
 
 FILE *
 I_fopen_group_ref_old (
     char *group)
 {
-    return I_fopen_group_file_old (group, "REF");
+    char filename[] = "REF";
+    return I_fopen_group_file_old (group, filename);
 }
 
 /*
@@ -27,7 +29,8 @@ FILE *
 I_fopen_group_ref_append (
     char *group)
 {
-    return I_fopen_group_file_append (group, "REF");
+    char filename[] = "REF";
+    return I_fopen_group_file_append (group, filename);
 }
 */
 
@@ -36,7 +39,8 @@ I_fopen_subgroup_ref_new (
     char *group,
     char *subgroup)
 {
-    return I_fopen_subgroup_file_new (group, subgroup, "REF");
+    char filename[] = "REF";
+    return I_fopen_subgroup_file_new (group, subgroup, filename);
 }
 
 FILE *
@@ -46,6 +50,7 @@ I_fopen_subgroup_ref_old (
 {
     FILE *fd;
 
-    fd = I_fopen_subgroup_file_old (group, subgroup, "REF");
+    char filename[] = "REF";
+    fd = I_fopen_subgroup_file_old (group, subgroup, filename);
     return fd;
 }

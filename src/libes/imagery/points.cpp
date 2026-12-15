@@ -118,7 +118,8 @@ int I_get_control_points (
     char msg[100];
     int stat;
 
-    fd = I_fopen_group_file_old (group, POINT_FILE);
+    char filename[] = POINT_FILE;
+    fd = I_fopen_group_file_old (group, filename);
     if (fd == NULL)
     {
 	sprintf (msg, "unable to open control point file for group [%s in %s]",
@@ -160,7 +161,8 @@ int I_put_control_points (
     FILE *fd;
     char msg[100];
 
-    fd = I_fopen_group_file_new (group, POINT_FILE);
+    char filename[] = POINT_FILE;
+    fd = I_fopen_group_file_new (group, filename);
     if (fd == NULL)
     {
 	sprintf (msg, "unable to create control point file for group [%s in %s]",

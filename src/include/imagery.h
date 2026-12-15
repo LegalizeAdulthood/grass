@@ -5,24 +5,28 @@
 
 #define INAME_LEN 30
 
+struct Ref_Files
+{
+    char name[30]; /* length is not in sync with other definitions */
+    char mapset[30];
+};
+
+struct Ref_Color
+{
+    unsigned char *table      ;  /* color table for min-max values */
+    unsigned char *index      ;  /* data translation index */
+    unsigned char *buf        ;  /* data buffer for reading color file */
+    int fd                    ;  /* for image i/o */
+    CELL min, max             ;  /* min,max CELL values */
+    int n                     ;  /* index into Ref_Files */
+};
+
 struct Ref
 {
     int nfiles;
-    struct Ref_Files
-    {
-	char name[30]; /* length is not in sync with other definitions */
-	char mapset[30];
-    } *file;
-    struct Ref_Color
-    {
-	unsigned char *table      ;  /* color table for min-max values */
-	unsigned char *index      ;  /* data translation index */
-	unsigned char *buf        ;  /* data buffer for reading color file */
-	int fd                    ;  /* for image i/o */
-	CELL min, max             ;  /* min,max CELL values */
-	int n                     ;  /* index into Ref_Files */
-    } red, grn, blu;
-} ;
+    struct Ref_Files *file;
+    struct Ref_Color red, grn, blu;
+};
 
 struct Tape_Info
 {
@@ -68,7 +72,7 @@ struct Cluster
     double *band_sum     ; /* sum over each band */
     double *band_sum2    ; /* sum of squares over each band */
 
-    int    *class        ; /* class of each point */
+    int    *class_index        ; /* class of each point */
     int    *reclass      ; /* for removing empty classes  */
     int    *count        ; /* number of points in each class */
     int    *countdiff    ; /* change in count */
@@ -121,6 +125,14 @@ struct SigSet
 #define GROUPFILE "CURGROUP"
 #define SUBGROUPFILE "CURSUBGROUP"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "imagedefs.h"
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

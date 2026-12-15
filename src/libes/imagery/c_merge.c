@@ -9,8 +9,8 @@ int I_cluster_merge (struct Cluster *C)
     c2 = C->merge2;
 
     for (p = 0; p < C->npoints; p++)
-	if (C->class[p] == c2)
-	    C->class[p] = c1;
+	if (C->class_index[p] == c2)
+	    C->class_index[p] = c1;
     C->count[c1] += C->count[c2];
     C->count[c2] = 0;
     for (band = 0; band < C->nbands; band++)

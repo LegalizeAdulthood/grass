@@ -24,7 +24,7 @@ int I_cluster_reassign(struct Cluster *C, int *interrupted)
     for (p = 0; p < C->npoints; p++)
     {
 	if (*interrupted) return 0;
-	if (C->class[p] < 0)	/* point to be ignored */
+	if (C->class_index[p] < 0)	/* point to be ignored */
 	    continue;
 
 /* find minimum distance to center of all classes */
@@ -49,10 +49,10 @@ int I_cluster_reassign(struct Cluster *C, int *interrupted)
 	    }
 	}
 
-	if (C->class[p] != class)
+	if (C->class_index[p] != class)
 	{
-	    old = C->class[p];
-	    C->class[p] = class;
+	    old = C->class_index[p];
+	    C->class_index[p] = class;
 	    changes++;
 
 	    C->countdiff[class]++;

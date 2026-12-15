@@ -27,7 +27,8 @@ int I_get_target(
 
     *location = *mapset = 0;
     G_suppress_warnings (1);
-    fd = I_fopen_group_file_old (group, "TARGET");
+    char filename[] = "TARGET";
+    fd = I_fopen_group_file_old (group, filename);
     G_suppress_warnings (0);
     if (fd == NULL)
 	return 0;
@@ -68,7 +69,8 @@ int I_put_target (
 {
     FILE *fd;
 
-    fd = I_fopen_group_file_new (group, "TARGET");
+    char filename[] = "TARGET";
+    fd = I_fopen_group_file_new (group, filename);
     if (fd == NULL)
 	return 0;
     fprintf (fd, "%s\n%s\n", location, mapset);

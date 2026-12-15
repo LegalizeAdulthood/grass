@@ -14,9 +14,9 @@
 #include <string.h>
 #include <stdlib.h>
 #include "imagery.h"
-static int get_ref(char *,char *,struct Ref *);
-static int set_color(char *,char *,char *,struct Ref *);
-static int put_ref(char *,char *,struct Ref *);
+static int get_ref(char *group, char *subgroup, struct Ref *ref);
+static int set_color(char *name, char *mapset, char *color, struct Ref *ref);
+static int put_ref(char *group, char *subgroup, struct Ref *ref);
 
 /* get current group name from file GROUPFILE in current mapset */
 int I_get_group(char *group)
@@ -26,7 +26,9 @@ int I_get_group(char *group)
 
     *group = 0;
     G_suppress_warnings(1);
-    fd = G_fopen_old ("", GROUPFILE, G_mapset());
+    char element[] = "";
+    char filename[] = GROUPFILE;
+    fd = G_fopen_old (element, filename, G_mapset());
     G_suppress_warnings(0);
     if (fd == NULL)
 	return 0;
@@ -40,7 +42,9 @@ int I_put_group(char *group)
 {
     FILE *fd;
 
-    fd = G_fopen_new ("", GROUPFILE);
+    char element[] = "";
+    char filename[] = GROUPFILE;
+    fd = G_fopen_new (element, filename);
     if (fd == NULL)
 	return 0;
     fprintf (fd, "%s\n", group);
@@ -52,14 +56,14 @@ int I_put_group(char *group)
 int I_get_subgroup (char *group,char *subgroup)
 {
     FILE *fd;
-    FILE *I_fopen_group_file_old();
     int stat;
 
     *subgroup = 0;
     if (!I_find_group(group))
 	return 0;
     G_suppress_warnings(1);
-    fd = I_fopen_group_file_old (group, SUBGROUPFILE);
+    char filename[] = SUBGROUPFILE;
+    fd = I_fopen_group_file_old (group, filename);
     G_suppress_warnings(0);
     if (fd == NULL)
 	return 0;
@@ -72,11 +76,11 @@ int I_get_subgroup (char *group,char *subgroup)
 int I_put_subgroup(char *group,char *subgroup)
 {
     FILE *fd;
-    FILE *I_fopen_group_file_new();
 
     if (!I_find_group(group))
 	return 0;
-    fd = I_fopen_group_file_new (group, SUBGROUPFILE);
+    char filename[] = SUBGROUPFILE;
+    fd = I_fopen_group_file_new (group, filename);
     if (fd == NULL)
 	return 0;
     fprintf (fd, "%s\n", subgroup);
@@ -101,7 +105,7 @@ int I_get_group_ref(
     char *group,
     struct Ref *ref)
 {
-    return get_ref (group, "", ref);
+    return get_ref (group, nullptr, ref);
 }
 
 
@@ -137,13 +141,11 @@ static int get_ref (
     char name[INAME_LEN], mapset[INAME_LEN];
     char color[20];
     FILE *fd;
-    FILE *I_fopen_group_ref_old();
-    FILE *I_fopen_subgroup_ref_old();
 
     I_init_group_ref (ref);
 
     G_suppress_warnings(1);
-    if (*subgroup == 0)
+    if (!subgroup || *subgroup == 0)
 	fd = I_fopen_group_ref_old(group) ;
     else
 	fd = I_fopen_subgroup_ref_old(group,subgroup) ;
@@ -253,7 +255,7 @@ int I_init_ref_color_nums(struct Ref *ref)
 
 int I_put_group_ref(char *group, struct Ref *ref)
 {
-    return put_ref (group, "", ref);
+    return put_ref (group, nullptr, ref);
 }
 
 
@@ -282,11 +284,9 @@ static int put_ref( char *group, char *subgroup, struct Ref *ref)
 {
     int n;
     FILE *fd;
-    FILE *I_fopen_group_ref_new();
-    FILE *I_fopen_subgroup_ref_new();
 
 
-    if (*subgroup == 0)
+    if (!subgroup || *subgroup == 0)
 	fd = I_fopen_group_ref_new(group) ;
     else
 	fd = I_fopen_subgroup_ref_new(group,subgroup) ;

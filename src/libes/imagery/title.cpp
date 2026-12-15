@@ -8,7 +8,8 @@ int I_get_group_title (
 
     *title = 0;
     G_suppress_warnings(1);
-    fd = I_fopen_group_file_old (group, "TITLE");
+    char filename[] = "TITLE";
+    fd = I_fopen_group_file_old (group, filename);
     G_suppress_warnings(0);
     if (fd != NULL)
     {
@@ -23,7 +24,8 @@ int I_put_group_title (
     char *title)
 {
     FILE *fd;
-    fd = I_fopen_group_file_new (group, "TITLE");
+    char filename[] = "TITLE";
+    fd = I_fopen_group_file_new (group, filename);
     if (fd != NULL)
     {
 	fprintf (fd, "%s\n", title);

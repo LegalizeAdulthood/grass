@@ -2,10 +2,9 @@
 #include "gis.h"
 #include <stdlib.h>
 
-int I_must_be_imagery_projection()
+int I_must_be_imagery_projection(void)
 {
     int proj;
-    char *G_projection_name();
     if ((proj = G_projection()) == PROJECTION_XY)
 	return 1;
 

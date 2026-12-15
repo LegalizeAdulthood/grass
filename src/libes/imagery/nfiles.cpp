@@ -6,11 +6,11 @@
 #include "gis.h"
 #include <stdio.h>
 
-static int nfiles(char *,char *);
+static int nfiles(char *group, char *subgroup);
 
 int I_number_of_group_ref_files (char *group)
 {
-    return nfiles(group,"");
+    return nfiles(group, nullptr);
 }
 
 int I_number_of_subgroup_ref_files (
@@ -23,15 +23,13 @@ int I_number_of_subgroup_ref_files (
 static int nfiles(char *group,char *subgroup)
 {
     FILE *fd;
-    FILE *I_fopen_group_ref_old();
-    FILE *I_fopen_subgroup_ref_old();
     int n;
     char buf[1024];
     char name[INAME_LEN], mapset[INAME_LEN];
 
     G_suppress_warnings(1);
     n = 0;
-    if (*subgroup == 0)
+    if (!subgroup || *subgroup == 0)
 	fd = I_fopen_group_ref_old (group);
     else
 	fd = I_fopen_subgroup_ref_old (group, subgroup);
@@ -40,7 +38,7 @@ static int nfiles(char *group,char *subgroup)
     if (fd)
     {
 	while (fgets(buf, sizeof buf, fd))
-	    if (sscanf (buf, "%s %s", name, mapset) == 2)
+	    if (sscanf (buf, "%29s %29s", name, mapset) == 2)
 		n++;
 	fclose (fd);
     }
