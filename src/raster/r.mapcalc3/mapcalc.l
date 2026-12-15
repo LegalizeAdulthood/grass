@@ -1,10 +1,10 @@
+%option noyywrap nounistd never-interactive
 
 %{
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
-#include "config.h" 
+#include "config.h"
 
 #ifdef HAVE_READLINE_READLINE_H
 #include <readline/readline.h>
@@ -51,7 +51,7 @@ static int get_input_stream(char *buf, int max_size)
 		return YY_NULL;
 
 #ifdef HAVE_READLINE_READLINE_H
-	if (isatty(fileno(input_stream)))
+	if (mapcalc_stream_is_terminal(input_stream))
 	{
 		char *line_read;
 
@@ -74,7 +74,7 @@ static int get_input_stream(char *buf, int max_size)
 			return YY_NULL;
 	}
 #else
-	if (isatty(fileno(input_stream)))
+	if (mapcalc_stream_is_terminal(input_stream))
 		fputs("mapcalc> ", stderr);
 
 	if (!fgets(buf, max_size, input_stream))
@@ -131,13 +131,13 @@ F		[fF]
 		}
 
 {N}		{
-			yylval.sval = strdup(yytext);
+			yylval.sval = G_store(yytext);
 			return is_var(yytext) ? VARNAME : NAME; 
 		}
 
 \"[^"]+\"	|
 \'[^']+\'	{
-			yylval.sval = strdup(yytext + 1);
+			yylval.sval = G_store(yytext + 1);
 			yylval.sval[yyleng - 2] = '\0';
 			return is_var(yytext) ? VARSTRING : STRING; 
 		}
@@ -196,11 +196,6 @@ F		[fF]
 
 %%
 
-int yywrap(void)
-{
-	return 1;
-}
-
 void initialize_scanner_string(const char *s)
 {
 	input_string = s;
@@ -213,4 +208,3 @@ void initialize_scanner_stream(FILE *fp)
 	input_stream = fp;
 	setbuf(fp, NULL);
 }
-

@@ -93,7 +93,7 @@ extern expression *constant_float(float x);
 extern expression *constant_double(double x);
 extern expression *variable(const char *name);
 extern expression *mapname(const char *name, int mod, int row, int col, int depth);
-extern expression *operator(const char *name, const char *oper, int prec,
+extern expression *operator_expression(const char *name, const char *oper, int prec,
 			    expr_list *args);
 extern expression *function(const char *name, expr_list *args);
 extern expression *binding(const char *var, expression *val);
@@ -109,4 +109,3 @@ extern func_desc func_descs[];
 #define SET_NULL_D(x) (G_set_d_null_value((x),1))
 
 #endif /* __EXPRESSION_H_ */
-

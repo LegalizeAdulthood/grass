@@ -15,24 +15,26 @@
 
 /* mapcalc.l */
 
-extern void initialize_scanner_string(const char *);
-extern void initialize_scanner_stream(FILE *);
+extern void initialize_scanner_string(const char *text);
+extern void initialize_scanner_stream(FILE *stream);
 
 /* mapcalc.y */
 
-extern expr_list *parse_string(const char *);
-extern expr_list *parse_stream(FILE *);
+extern expr_list *parse_string(const char *text);
+extern expr_list *parse_stream(FILE *stream);
+
+bool mapcalc_stream_is_terminal(FILE *stream);
 
 extern void syntax_error(const char *fmt, ...);
 
 /* expression.c */
 
-extern int is_var(const char *);
-extern char *format_expression(const expression *);
+extern int is_var(const char *text);
+extern char *format_expression(const expression *expr);
 
 /* evaluate.c */
 
-extern void execute(expr_list *);
+extern void execute(expr_list *expressions);
 
 /* map.c/map3.c */
 
@@ -58,4 +60,3 @@ extern void create_history(const char *dst, expression *e);
 /****************************************************************************/
 
 #endif /* _MAPCALC_H_ */
-

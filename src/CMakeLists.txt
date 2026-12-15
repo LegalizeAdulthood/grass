@@ -51,3 +51,4 @@ configure_file(
 
 add_subdirectory(libes)
 add_subdirectory(display)
+add_subdirectory(raster)
