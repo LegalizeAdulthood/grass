@@ -18,7 +18,8 @@
 /*============================= Include Files ==============================*/
 
 /* System include files */
-#include <string.h>
+#include <cstring>
+#include <limits>
 
 /* Grass and local include files */
 #include "gis.h"
@@ -44,7 +45,7 @@ static int  	initialized = FALSE;
 
 /*============================== Prototypes ================================*/
 
-static int EmbedGivenNulls (void *, char *, RASTER_MAP_TYPE, int);
+static int EmbedGivenNulls(void *cell, char *nulls, RASTER_MAP_TYPE map_type, int ncols);
 static void InitError (void);
 
 /*======================= Internal Static Functions ========================*/
@@ -68,9 +69,9 @@ static int EmbedGivenNulls (void *cell, char *nulls, RASTER_MAP_TYPE map_type,
     DCELL   *d;
     int     i;
 
-    c = (CELL *) cell;
-    f = (FCELL *) cell;
-    d = (DCELL *) cell;
+    c = static_cast<CELL *>(cell);
+    f = static_cast<FCELL *>(cell);
+    d = static_cast<DCELL *>(cell);
 
     for(i = 0; i < ncols; i++)
     {
@@ -81,21 +82,21 @@ static int EmbedGivenNulls (void *cell, char *nulls, RASTER_MAP_TYPE map_type,
             	case CELL_TYPE:
 	    	    G_set_c_null_value((CELL *) (c + i), 1);
 		    break;
-            
+
 	    	case FCELL_TYPE:
 	    	    G_set_f_null_value((FCELL *) (f + i), 1);
 		    break;
-            
+
 	    	case DCELL_TYPE:
 	    	    G_set_d_null_value((DCELL *) (d + i), 1);
 		    break;
-		
+
 		default:
 		    G_warning(_("EmbedGivenNulls: wrong data type!"));
             }
     	}
     }
-    
+
     return 1;
 }
 
@@ -111,14 +112,15 @@ static int EmbedGivenNulls (void *cell, char *nulls, RASTER_MAP_TYPE map_type,
 static void InitError (void)
 {
     char    errMsg[512];    /* array to hold error message */
-    
-    strcpy(errMsg, _("Null values have not been initialized. "));
-    strcat(errMsg, _("G_gisinit() must be called first. "));
-    strcat(errMsg, _("Please advise GRASS developers of this error.\n"));
-    G_fatal_error(errMsg);
+
+    snprintf(errMsg, sizeof errMsg, "%s%s%s",
+             _("Null values have not been initialized. "),
+             _("G_gisinit() must be called first. "),
+             _("Please advise GRASS developers of this error.\n"));
+    G_fatal_error("%s", errMsg);
 
     return;
-} 
+}
 
 /*========================== Library Functions =============================*/
 
@@ -134,18 +136,17 @@ static void InitError (void)
 void G__init_null_patterns (void)
 {
     unsigned char   *bytePtr;	    /* pointer to traverse FCELL and DCELL */
-    int     	    numBits;	    /* number of bits for CELL type */
+
     int     	    i;	    	    /* counter */
-    
+
     if (!initialized)
     {
     	/* Create the null pattern for the CELL data type - set the left */
 	/* most bit to 1 and the rest to 0, basically INT_MIN. Since CELL is */
 	/* some type of integer the bytes are not split into exponent and */
-	/* mantissa. Thus a simple left shift can be used */
-    	numBits = sizeof(CELL) * 8;
-    
-    	cellNullPattern = 1 << (numBits - 1);
+	/* mantissa. The minimum CELL value has this pattern. */
+
+        cellNullPattern = std::numeric_limits<CELL>::min();
 
     	/* Create the null pattern for the FCELL data type - set all bits */
 	/* to 1, basically NaN. Need to use a byte pointer since bytes */
@@ -162,7 +163,7 @@ void G__init_null_patterns (void)
 	/* to 1, basically NaN. Need to use a byte pointer since bytes */
 	/* represent the exponent and mantissa */
     	bytePtr = (unsigned char *) &dcellNullPattern;
-    
+
     	for (i = 0; i < sizeof(DCELL); i++)
     	{
     	    *bytePtr = (unsigned char) 255;
@@ -172,7 +173,7 @@ void G__init_null_patterns (void)
     	/* Set the initialized flag to TRUE */
     	initialized = TRUE;
     }
-    
+
     return;
 }
 
@@ -193,14 +194,14 @@ void G__set_null_value (void *rast, int numVals, int null_is_zero,
 {
     if (null_is_zero)
     {
-    	G_zero((char *) rast, numVals * G_raster_size(data_type));
+    	G_zero(static_cast<char *>(rast), numVals * G_raster_size(data_type));
         return;
     }
-    
+
     G_set_null_value(rast, numVals, data_type);
 
     return;
-} 
+}
 
 /****************************************************************************
 * void G_set_null_value (void *buf, int numVals, RASTER_MAP_TYPE data_type)
@@ -216,23 +217,23 @@ void G_set_null_value (void *buf, int numVals, RASTER_MAP_TYPE data_type)
     switch (data_type)
     {
     	case CELL_TYPE:
-    	    G_set_c_null_value((CELL *) buf, numVals);
+    	    G_set_c_null_value(static_cast<CELL *>(buf), numVals);
 	    break;
-	    
+
         case FCELL_TYPE:
-	    G_set_f_null_value((FCELL *) buf, numVals);
+	    G_set_f_null_value(static_cast<FCELL *>(buf), numVals);
 	    break;
-	    
+
         case DCELL_TYPE:
-	    G_set_d_null_value((DCELL *) buf, numVals);
+	    G_set_d_null_value(static_cast<DCELL *>(buf), numVals);
 	    break;
-		
+
 	default:
 	    G_warning(_("G_set_null_value: wrong data type!"));
     }
 
     return;
-} 
+}
 
 /****************************************************************************
 * void G_set_c_null_value (CELL *cellVals, int numVals)
@@ -246,24 +247,24 @@ void G_set_c_null_value (CELL *cellVals, int numVals)
 {
     CELL    *cellPtr;	    /* pointer to CELL array to set to null */
     int     i;	    	    /* counter */
-    
+
     /* Check if the null patterns have been initialized */
     if (!initialized)
     {
     	InitError();
     }
-    
+
     /* Set numVals consecutive CELL values to null */
     cellPtr = cellVals;
-    
+
     for (i = 0; i < numVals; i++)
     {
     	*cellPtr = cellNullPattern;
 	cellPtr++;
     }
-    
+
     return;
-} 
+}
 
 /****************************************************************************
 * void G_set_f_null_value (FCELL *fcellVals, int numVals)
@@ -277,16 +278,16 @@ void G_set_f_null_value (FCELL *fcellVals, int numVals)
 {
     FCELL   *fcellPtr;	    /* pointer to FCELL array to set to null */
     int     i;	    	    /* counter */
-    
+
     /* Check if the null patterns have been initialized */
     if (!initialized)
     {
     	InitError();
     }
-    
+
     /* Set numVals consecutive FCELL values to null */
     fcellPtr = fcellVals;
-    
+
     for (i = 0; i < numVals; i++)
     {
     	*fcellPtr = fcellNullPattern;
@@ -294,7 +295,7 @@ void G_set_f_null_value (FCELL *fcellVals, int numVals)
     }
 
     return;
-} 
+}
 
 /****************************************************************************
 * void G_set_d_null_value (DCELL *dcellVals, int numVals)
@@ -308,36 +309,36 @@ void G_set_d_null_value (DCELL *dcellVals, int numVals)
 {
     DCELL   *dcellPtr;	    /* pointer to DCELL array to set to null */
     int     i;	    	    /* counter */
-    
+
     /* Check if the null patterns have been initialized */
     if (!initialized)
     {
     	InitError();
     }
-    
+
     /* Set numVals consecutive DCELL values to null */
     dcellPtr = dcellVals;
-    
+
     for (i = 0; i < numVals; i++)
     {
     	*dcellPtr = dcellNullPattern;
 	dcellPtr++;
     }
-    
+
     return;
-} 
+}
 
 /****************************************************************************
 * int G_is_null_value (void *rast, RASTER_MAP_TYPE data_type)
 *
 * PURPOSE: 	To check if a raster value is set to NULL
-* INPUT VARS:	rast	    =>	raster value to check 
+* INPUT VARS:	rast	    =>	raster value to check
 *   	    	data_type   =>	type of raster - CELL, FCELL, DCELL
 * RETURN VAL:	TRUE if raster value is NULL FALSE otherwise
 *****************************************************************************/
 
 /*!
- * \brief 
+ * \brief
  *
  * If the <em>data_type</em> is CELL_TYPE, calls G_is_c_null_value ((CELL *)
  * rast);
@@ -356,14 +357,14 @@ int G_is_null_value (const void *rast, RASTER_MAP_TYPE data_type)
     switch(data_type)
     {
       	case CELL_TYPE:
-	    return (G_is_c_null_value((CELL *) rast));
-        
+	    return (G_is_c_null_value(static_cast<const CELL *>(rast)));
+
 	case FCELL_TYPE:
-	    return (G_is_f_null_value((FCELL *) rast));
-        
+	    return (G_is_f_null_value(static_cast<const FCELL *>(rast)));
+
 	case DCELL_TYPE:
-	    return (G_is_d_null_value((DCELL *) rast));
-        
+	    return (G_is_d_null_value(static_cast<const DCELL *>(rast)));
+
 	default:
 	    G_warning("G_is_null_value: wrong data type!");
 	    return FALSE;
@@ -371,7 +372,7 @@ int G_is_null_value (const void *rast, RASTER_MAP_TYPE data_type)
 }
 
 /****************************************************************************
-* 
+*
 * int G_is_c_null_value (CELL *cellVal)
 *
 * PURPOSE: 	To check if a CELL raster value is set to NULL
@@ -380,10 +381,10 @@ int G_is_null_value (const void *rast, RASTER_MAP_TYPE data_type)
 *****************************************************************************/
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns 1 if <em>cell</em> is
- * NULL, 0 otherwise. This will test if the value <em>cell</em> is the largest <tt>int</tt>.
+ * NULL, 0 otherwise. This tests for the minimum representable CELL value.
  *
  *  \param cell
  *  \return int
@@ -391,29 +392,16 @@ int G_is_null_value (const void *rast, RASTER_MAP_TYPE data_type)
 
 int G_is_c_null_value (const CELL *cellVal)
 {
-    int     i;	    /* counter */
-
     /* Check if the null patterns have been initialized */
     if (!initialized)
-    {
-    	InitError();
-    }
-    
+        InitError();
+
     /* Check if the CELL value matches the null pattern */
-    for(i = 0; i < sizeof (CELL); i++)
-    {
-    	if(((unsigned char *) cellVal)[i] !=
-            ((unsigned char *) &cellNullPattern)[i])
-	{
-            return FALSE;
-	}
-    }
-    
-    return TRUE;
+    return std::memcmp(cellVal, &cellNullPattern, sizeof(CELL)) == 0;
 }
 
 /****************************************************************************
-* 
+*
 * int G_is_f_null_value (FCELL *fcellVal)
 *
 * PURPOSE: 	To check if a FCELL raster value is set to NULL
@@ -422,11 +410,11 @@ int G_is_c_null_value (const CELL *cellVal)
 *****************************************************************************/
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns 1 if <em>fcell</em>
- * is NULL, 0 otherwise. This will test if the value <em>fcell</em> is a NaN. It
- * isn't good enough to test for a particular NaN bit pattern since the machine
+ * is NULL, 0 otherwise. GRASS tests for its own NaN bit pattern. A test for any NaN
+ * can be used when the machine
  * code may change this bit pattern to a different NaN. The test will be
  \code
   if(fcell==0.0) return 0;
@@ -445,29 +433,16 @@ int G_is_c_null_value (const CELL *cellVal)
 
 int G_is_f_null_value (const FCELL *fcellVal)
 {
-    int     i;	    /* counter */
-
     /* Check if the null patterns have been initialized */
     if (!initialized)
-    {
-    	InitError();
-    }
-    
+        InitError();
+
     /* Check if the FCELL value matches the null pattern */
-    for(i = 0; i < sizeof (FCELL); i++)
-    {
-    	if(((unsigned char *) fcellVal)[i] != 
-            ((unsigned char *) &fcellNullPattern)[i])
-	{
-            return FALSE;
-	}
-    }
-    
-    return TRUE;
+    return std::memcmp(fcellVal, &fcellNullPattern, sizeof(FCELL)) == 0;
 }
 
 /****************************************************************************
-* 
+*
 * int G_is_d_null_value (DCELL *dcellVal)
 *
 * PURPOSE: 	To check if a DCELL raster value is set to NULL
@@ -476,10 +451,10 @@ int G_is_f_null_value (const FCELL *fcellVal)
 *****************************************************************************/
 
 /*!
- * \brief 
+ * \brief
  *
  * Returns 1 if <em>dcell</em> is
- * NULL, 0 otherwise. This will test if the value <em>dcell</em> is a NaN. Same
+ * NULL, 0 otherwise. This tests for the GRASS NaN bit pattern. Same
  * test as in <tt>G_is_f_null_value()</tt>.
  *
  *  \param dcell
@@ -488,29 +463,16 @@ int G_is_f_null_value (const FCELL *fcellVal)
 
 int G_is_d_null_value (const DCELL *dcellVal)
 {
-    int     i;	    /* counter */
-
     /* Check if the null patterns have been initialized */
     if (!initialized)
-    {
-    	InitError();
-    }
-    
+        InitError();
+
     /* Check if the DCELL value matches the null pattern */
-    for(i = 0; i < sizeof (DCELL); i++)
-    {
-    	if(((unsigned char *) dcellVal)[i] != 
-            ((unsigned char *) &dcellNullPattern)[i])
-	{
-    	    return FALSE;
-	}
-    }
-    
-    return TRUE;
+    return std::memcmp(dcellVal, &dcellNullPattern, sizeof(DCELL)) == 0;
 }
 
 /****************************************************************************
-* 
+*
 * int G_insert_null_values (void *rast, char *null_row, int ncols,
 *   RASTER_MAP_TYPE data_type)
 *
@@ -546,7 +508,7 @@ int G_insert_null_values (void *rast, char *null_row, int ncols,
 }
 
 /****************************************************************************
-* 
+*
 * int G_insert_c_null_values (CELL *cellVal, char *null_row, int ncols)
 *
 * PURPOSE: 	To insert null values into a CELL map. Needs more.....
@@ -574,7 +536,7 @@ int G_insert_c_null_values (CELL *cellVal, char *null_row, int ncols)
 }
 
 /****************************************************************************
-* 
+*
 * int G_insert_f_null_values (FCELL *fcellVal, char *null_row, int ncols)
 *
 * PURPOSE: 	To insert null values into a FCELL map. Needs more.....
@@ -602,7 +564,7 @@ int G_insert_f_null_values (FCELL *fcellVal, char *null_row, int ncols)
 }
 
 /****************************************************************************
-* 
+*
 * int G_insert_d_null_values (DCELL *dcellVal, char *null_row, int ncols)
 *
 * PURPOSE: 	To insert null values into a DCELL map. Needs more.....
@@ -653,14 +615,14 @@ int G__check_null_bit (unsigned char *flags, int bit_num, int n)
     	G_warning("G__check_null_bit: can't access index %d. Size of flags is %d (bit # is %d", ind, G__null_bitstream_size(n) - 1, bit_num);
       	return -1;
     }
-   
+
     offset = (ind+1)*8 - bit_num - 1;
 
     return ((flags[ind] & ( (unsigned char) 1 << offset)) != 0);
 }
 
 /****************************************************************************
-* int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags, 
+* int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
 *   int col, int n, int ncols)
 *
 * PURPOSE: 	given array of 0/1 of length n starting from column col
@@ -673,7 +635,7 @@ int G__check_null_bit (unsigned char *flags, int bit_num, int n)
 *   	    	ncols	    =>	??
 * RETURN VAL:	??
 *****************************************************************************/
-int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags, 
+int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
     int col, int n, int ncols)
 {
     unsigned char   v;
@@ -686,34 +648,34 @@ int G__set_flags_from_01_random (char *zero_ones, unsigned char *flags,
     	G__convert_01_flags(zero_ones, flags, n);
         return 0;
     }
-   
+
     count = 0;
     size = G__null_bitstream_size(ncols);
-   
+
     for (i = 0; i < size; i++)
     {
     	v = 0;
       	k = 8;
-      	
+
 	while (k-- > 0)
       	{
 	    if (count >= col && count < (col+ n))
-	    {  
+	    {
 	    	v = v | ((unsigned char) zero_ones[count - col] << k);
 	    }
             else if(count < ncols)
 	    {
-            	v = v | 
+            	v = v |
 		    ((unsigned char) G__check_null_bit(flags, count, ncols) << k);
 	    }
-            
+
 	    /* otherwise  keep this bit the same as it was */
             count++;
       	}
-      	
+
 	flags[i] = v;
     }
-    
+
     return 1;
 }
 
@@ -737,22 +699,22 @@ int G__convert_01_flags (char *zero_ones, unsigned char *flags, int n)
     v = flags;
     size = G__null_bitstream_size(n);
     count = 0;
-   
+
     for (i = 0; i < size; i++)
     {
       	*v = 0;
       	k = 8;
-      	
+
 	while (k-- > 0)
       	{
 	    if (count < n)
 	    {
 	    	*v = *v | ((unsigned char) zero_ones[count] << k);
 	    }
-            
+
 	    count++;
       	}
-      
+
       	v++;
     }
 
@@ -778,20 +740,20 @@ int G__convert_flags_01 (char *zero_ones, unsigned char *flags, int n)
     count = 0;
     v = flags;
     size = G__null_bitstream_size(n);
-   
+
     for (i = 0; i < size; i++)
     {
       	k = 8;
-      
+
       	while (k-- > 0)
       	{
-	    if (count < n) 
+	    if (count < n)
 	    {
 	     	zero_ones[count] = ((*v & ( (unsigned char) 1 << k)) != 0);
              	count++;
 	    }
       	}
-      	
+
 	v++;
     }
 
@@ -815,7 +777,7 @@ int G__init_null_bits (unsigned char *flags, int cols)
     /* pad the flags with 0's to make size multiple of 8 */
     v = flags;
     size = G__null_bitstream_size(cols);
-    
+
     for (i = 0; i < size; i++)
     {
       	if((i+1) * 8 <= cols)
@@ -826,7 +788,7 @@ int G__init_null_bits (unsigned char *flags, int cols)
 	{
             *v = (unsigned char) 255 << ((i+1) * 8 - cols);
 	}
-	
+
       	v++;
     }
 

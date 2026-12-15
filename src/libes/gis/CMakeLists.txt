@@ -53,7 +53,11 @@ add_library(grass-gis STATIC
     ascii_chk.cpp
     date.cpp
     history.cpp
-    timestamp.cpp)
+    timestamp.cpp
+    alloc_cell.cpp
+    null_val.cpp
+    quant.cpp
+    raster_type.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")

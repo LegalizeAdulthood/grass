@@ -49,16 +49,16 @@ void *G_calloc(int count, int bytes);
 void *G_realloc(void *buffer, int bytes);
 void G_free(void *buffer);
 
-/* alloc_cell.c */
-int G_raster_size(RASTER_MAP_TYPE);
+/* alloc_cell.cpp */
+int G_raster_size(RASTER_MAP_TYPE data_type);
 CELL *G_allocate_cell_buf(void);
-void *G_allocate_raster_buf(RASTER_MAP_TYPE);
+void *G_allocate_raster_buf(RASTER_MAP_TYPE data_type);
 CELL *G_allocate_c_raster_buf(void);
 FCELL *G_allocate_f_raster_buf(void);
 DCELL *G_allocate_d_raster_buf(void);
 char *G_allocate_null_buf(void);
-unsigned char *G__allocate_null_bits(int);
-int G__null_bitstream_size(int);
+unsigned char *G__allocate_null_bits(int columns);
+int G__null_bitstream_size(int columns);
 
 /* area.c */
 int G_begin_cell_area_calculations(void);
@@ -747,26 +747,29 @@ int G__name_in_mapset(char *input, char *name, char *mapset);
 int G__name_is_fully_qualified(char *input, char *name, char *mapset);
 char *G_fully_qualified_name(char *name, char *mapset);
 
-/* null_val.c */
-void G__init_null_patterns (void);
-void G__set_null_value (void *, int, int, RASTER_MAP_TYPE);
-void G_set_null_value (void *, int, RASTER_MAP_TYPE);
-void G_set_c_null_value (CELL *, int);
-void G_set_f_null_value (FCELL *, int);
-void G_set_d_null_value (DCELL *, int);
-int G_is_null_value (const void *, RASTER_MAP_TYPE);
-int G_is_c_null_value (const CELL *);
-int G_is_f_null_value (const FCELL *);
-int G_is_d_null_value (const DCELL *);
-int G_insert_null_values (void *, char *, int, RASTER_MAP_TYPE);
-int G_insert_c_null_values (CELL *, char *, int);
-int G_insert_f_null_values (FCELL *, char *, int);
-int G_insert_d_null_values (DCELL *, char *, int);
-int G__check_null_bit (unsigned char *, int, int);
-int G__set_flags_from_01_random (char *, unsigned char *, int, int, int);
-int G__convert_01_flags (char *, unsigned char *, int);
-int G__convert_flags_01 (char *, unsigned char *, int);
-int G__init_null_bits (unsigned char *, int);
+/* null_val.cpp */
+void G__init_null_patterns(void);
+void G__set_null_value(void *raster, int count, int null_is_zero,
+    RASTER_MAP_TYPE data_type);
+void G_set_null_value(void *raster, int count, RASTER_MAP_TYPE data_type);
+void G_set_c_null_value(CELL *cells, int count);
+void G_set_f_null_value(FCELL *cells, int count);
+void G_set_d_null_value(DCELL *cells, int count);
+int G_is_null_value(const void *raster, RASTER_MAP_TYPE data_type);
+int G_is_c_null_value(const CELL *cell);
+int G_is_f_null_value(const FCELL *cell);
+int G_is_d_null_value(const DCELL *cell);
+int G_insert_null_values(void *raster, char *null_row, int columns,
+    RASTER_MAP_TYPE data_type);
+int G_insert_c_null_values(CELL *cells, char *null_row, int columns);
+int G_insert_f_null_values(FCELL *cells, char *null_row, int columns);
+int G_insert_d_null_values(DCELL *cells, char *null_row, int columns);
+int G__check_null_bit(unsigned char *flags, int bit, int columns);
+int G__set_flags_from_01_random(char *zero_ones, unsigned char *flags,
+    int column, int count, int columns);
+int G__convert_01_flags(char *zero_ones, unsigned char *flags, int count);
+int G__convert_flags_01(char *zero_ones, unsigned char *flags, int count);
+int G__init_null_bits(unsigned char *flags, int columns);
 
 /* open.c */
 int G__open(char *, char *, char *, int);
@@ -794,9 +797,6 @@ int G__reallocate_null_buf(void);
 int G__reallocate_mask_buf(void);
 int G__reallocate_temp_buf(void);
 int G_set_fp_type(RASTER_MAP_TYPE);
-int G_raster_map_is_fp(char *, char *);
-RASTER_MAP_TYPE G_raster_map_type(char *, char *);
-RASTER_MAP_TYPE G__check_fp_type(char *, char *);
 int G_open_raster_new(char *, RASTER_MAP_TYPE);
 int G_open_raster_new_uncompressed(char *, RASTER_MAP_TYPE);
 int G_set_quant_rules(int, struct Quant *);
@@ -880,29 +880,32 @@ int G__put_window(struct Cell_head *window, char *element, char *name);
 /* putenv.c */
 void G_putenv(const char *, const char *);
 
-/* quant.c */
-void G_quant_clear(struct Quant *);
-void G_quant_free(struct Quant *);
-int G__quant_organize_fp_lookup(struct Quant *);
-int G_quant_init(struct Quant *);
-int G_quant_is_truncate(struct Quant *);
-int G_quant_is_round(struct Quant *);
-int G_quant_truncate(struct Quant *);
-int G_quant_round(struct Quant *);
-int G_quant_get_limits(struct Quant *, DCELL *, DCELL *, CELL *, CELL *);
-int G_quant_nof_rules(struct Quant *);
-void G_quant_get_ith_rule(struct Quant *, int, DCELL *, DCELL *, CELL *,
-    CELL *);
-void G_quant_set_neg_infinite_rule(struct Quant *, DCELL, CELL);
-int G_quant_get_neg_infinite_rule(struct Quant *, DCELL *, CELL *);
-void G_quant_set_pos_infinite_rule(struct Quant *, DCELL, CELL);
-int G_quant_get_pos_infinite_rule(struct Quant *, DCELL *, CELL *);
-void G_quant_add_rule(struct Quant *, DCELL, DCELL, CELL, CELL);
-void G_quant_reverse_rule_order(struct Quant *);
-CELL G_quant_get_cell_value(struct Quant *, DCELL);
-void G_quant_perform_d(struct Quant *, DCELL *, CELL *, int);
-void G_quant_perform_f(struct Quant *, FCELL *, CELL *, int);
-struct Quant_table *G__quant_get_rule_for_d_raster_val(struct Quant *, DCELL);
+/* quant.cpp */
+void G_quant_clear(struct Quant *quant);
+void G_quant_free(struct Quant *quant);
+int G__quant_organize_fp_lookup(struct Quant *quant);
+int G_quant_init(struct Quant *quant);
+int G_quant_is_truncate(struct Quant *quant);
+int G_quant_is_round(struct Quant *quant);
+int G_quant_truncate(struct Quant *quant);
+int G_quant_round(struct Quant *quant);
+int G_quant_get_limits(struct Quant *quant, DCELL *domain_min,
+    DCELL *domain_max, CELL *category_min, CELL *category_max);
+int G_quant_nof_rules(struct Quant *quant);
+void G_quant_get_ith_rule(struct Quant *quant, int index, DCELL *domain_low,
+    DCELL *domain_high, CELL *category_low, CELL *category_high);
+void G_quant_set_neg_infinite_rule(struct Quant *quant, DCELL left, CELL cell);
+int G_quant_get_neg_infinite_rule(struct Quant *quant, DCELL *left, CELL *cell);
+void G_quant_set_pos_infinite_rule(struct Quant *quant, DCELL right, CELL cell);
+int G_quant_get_pos_infinite_rule(struct Quant *quant, DCELL *right, CELL *cell);
+void G_quant_add_rule(struct Quant *quant, DCELL domain_low, DCELL domain_high,
+    CELL category_low, CELL category_high);
+void G_quant_reverse_rule_order(struct Quant *quant);
+CELL G_quant_get_cell_value(struct Quant *quant, DCELL value);
+void G_quant_perform_d(struct Quant *quant, DCELL *input, CELL *output, int count);
+void G_quant_perform_f(struct Quant *quant, FCELL *input, CELL *output, int count);
+struct Quant_table *G__quant_get_rule_for_d_raster_val(struct Quant *quant,
+    DCELL value);
 
 /* quant_io.c */
 int G__quant_import(char *, char *, struct Quant *);
@@ -937,6 +940,11 @@ int G_init_range(struct Range *);
 int G_get_range_min_max(struct Range *, CELL *, CELL *);
 int G_init_fp_range(struct FPRange *);
 int G_get_fp_range_min_max(struct FPRange *, DCELL *, DCELL *);
+
+/* raster_type.cpp */
+int G_raster_map_is_fp(char *name, char *mapset);
+RASTER_MAP_TYPE G_raster_map_type(char *name, char *mapset);
+RASTER_MAP_TYPE G__check_fp_type(char *name, char *mapset);
 
 /* raster.c */
 void *G_incr_void_ptr(void *, int);
