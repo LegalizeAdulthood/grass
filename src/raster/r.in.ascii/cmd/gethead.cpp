@@ -13,10 +13,12 @@
 #define SEEK_SET   0
 #define SEEK_CUR   1 */
 
-static int error(char *);
-static int missing(int,char *);
-static int extract(int,char *,char *,void *,int,int (*)());
-static int scan_int(char *,int *,int);
+static int error(const char *message);
+static int missing(int count, const char *label);
+template <typename Value>
+static int extract(int count, const char *label, char *text, Value *value,
+                   int projection, int (*scanner)(char *text, Value *value, int projection));
+static int scan_int(char *text, int *number, int projection);
 
 const char gs_ascii_flag[5]={"DSAA"};
 
@@ -120,7 +122,7 @@ char **nval)
 
 	  *label = *value = '\0';
 	  if(NULL == G_strstr(buf, ":")) break;
-	  if(sscanf (buf, "%[^:]:%s", label, value)!=2) break;
+	  if(sscanf (buf, "%99[^:]:%99s", label, value)!=2) break;
 	  if (*label == '\0') continue;	/* ignore blank lines */
 
 	  if (strcmp (label, "north") == 0)
@@ -279,10 +281,9 @@ static int scan_string (char *s, char *i, int proj)
         return 1;
 }
 
-static int extract ( int count,
-char *label, char *value,
-void *data, int proj,
-int (*scanner)())
+template <typename Value>
+static int extract(int count, const char *label, char *value, Value *data,
+                   int proj, int (*scanner)(char *text, Value *value, int projection))
 {
 	char msg[1024];
 	if (count)
@@ -300,7 +301,7 @@ int (*scanner)())
 	return 0;
 }
 
-static int missing (int count, char *label)
+static int missing (int count, const char *label)
 {
 	char msg[200];
 	if (count) return 0;
@@ -309,7 +310,7 @@ static int missing (int count, char *label)
 	return 1;
 }
 
-static int error( char *msg)
+static int error(const char *msg)
 {
 	static int first = 1;
 	char *G_program_name();
@@ -329,22 +330,21 @@ static int error( char *msg)
 int 
 file_scan (FILE *fd)
 {
-  long curpos;
-  char tmpbuf[TMPBUFSIZE];
-  int  size = TMPBUFSIZE;
+  const long curpos = ftell(fd);
+  if (curpos == -1)
+    return -1;
 
-  if ((curpos = ftell(fd)) == -1)
-	return -1;
-  while (!feof(fd)) {
-    if (size != fread(tmpbuf, sizeof(char), size, fd)) {
-      if (!feof(fd))
-	return -1;
-    }
-    if (strstr(tmpbuf, DOT) != NULL) {
-        fseek(fd, curpos-1L, SEEK_SET);
-	return 0;
+  int result = 1;
+  char tmpbuf[TMPBUFSIZE];
+  size_t size;
+  while ((size = fread(tmpbuf, 1, sizeof(tmpbuf), fd)) != 0) {
+    if (memchr(tmpbuf, DOT[0], size) != NULL) {
+      result = 0;
+      break;
     }
   }
-  fseek(fd, curpos-1L, SEEK_SET);
-  return 1;
+
+  if (ferror(fd) || fseek(fd, curpos, SEEK_SET) != 0)
+    return -1;
+  return result;
 }

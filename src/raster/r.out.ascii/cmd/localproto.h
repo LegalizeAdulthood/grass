@@ -1,8 +1,11 @@
-int writeGRASSheader(FILE *);
-int write_GRASS(int, FILE *, int, int, int, int, char *);
+int writeGRASSheader(FILE *output);
+int write_GRASS(int descriptor, FILE *output, int rows, int columns,
+                int type, int precision, char *null_value);
 
-int writeMFheader(FILE *, int, int, int);
-int write_MODFLOW(int, FILE *, int, int, int, int, int);
+int writeMFheader(FILE *output, int precision, int width, int type);
+int write_MODFLOW(int descriptor, FILE *output, int rows, int columns,
+                  int type, int precision, int width);
 
-int writeGSheader(FILE *, char *, char *);
-int write_GSGRID(int, FILE *, int, int, int, int, char *, int);
+int writeGSheader(FILE *output, char *name, char *mapset);
+int write_GSGRID(int descriptor, FILE *output, int rows, int columns,
+                 int type, int precision, char *null_value, int width);

@@ -2,6 +2,7 @@
 #include "gis.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "localproto.h"
 
 /*
@@ -53,59 +54,76 @@ int main(int argc, char *argv[])
     G_gisinit(argv[0]);
 
     module = G_define_module();
-    module->description =
-		"Converts a raster map layer into an ASCII text file.";
+    static char module_description[] = "Converts a raster map layer into an ASCII text file.";
+    module->description = module_description;
 
 /* Define the different options */
 
     parm.map = G_define_option() ;
-    parm.map->key        = "input";
+    static char map_key[] = "input";
+    parm.map->key = map_key;
     parm.map->type       = TYPE_STRING;
     parm.map->required   = YES;
-    parm.map->gisprompt  = "old,cell,raster" ;
-    parm.map->description= "Name of an existing raster map" ;
+    static char map_gisprompt[] = "old,cell,raster";
+    parm.map->gisprompt = map_gisprompt;
+    static char map_description[] = "Name of an existing raster map";
+    parm.map->description = map_description;
 
     parm.output = G_define_option() ;
-    parm.output->key        = "output";
+    static char output_key[] = "output";
+    parm.output->key = output_key;
     parm.output->type       = TYPE_STRING;
     parm.output->required   = NO;
-    parm.output->gisprompt  = "any,cell,raster" ;
-    parm.output->description= "Name of an output ASCII grid map (use out=- for stdout)";
+    static char output_gisprompt[] = "any,cell,raster";
+    parm.output->gisprompt = output_gisprompt;
+    static char output_description[] = "Name of an output ASCII grid map (use out=- for stdout)";
+    parm.output->description = output_description;
 
     parm.dp = G_define_option() ;
-    parm.dp->key        = "dp";
+    static char dp_key[] = "dp";
+    parm.dp->key = dp_key;
     parm.dp->type       = TYPE_INTEGER;
     parm.dp->required   = NO;
-    parm.dp->description= "Number of significant digits (floating point only)" ;
+    static char dp_description[] = "Number of significant digits (floating point only)";
+    parm.dp->description = dp_description;
 
     parm.width = G_define_option() ;
-    parm.width->key        = "width" ;
+    static char width_key[] = "width";
+    parm.width->key = width_key;
     parm.width->type       = TYPE_INTEGER;
     parm.width->required   = NO;
-    parm.width->description="Number of values printed before wrapping a line" ;
+    static char width_description[] = "Number of values printed before wrapping a line";
+    parm.width->description = width_description;
 
     parm.null = G_define_option() ;
-    parm.null->key        = "null";
+    static char null_key[] = "null";
+    parm.null->key = null_key;
     parm.null->type       = TYPE_STRING;
     parm.null->required   = NO;
-    parm.null->answer     = "*";
-    parm.null->description= "String to represent null cell (GRASS grid only)" ;
+    static char null_answer[] = "*";
+    parm.null->answer = null_answer;
+    static char null_description[] = "String to represent null cell (GRASS grid only)";
+    parm.null->description = null_description;
 
     flag.noheader = G_define_flag();
     flag.noheader->key = 'h';
-    flag.noheader->description = "Suppress printing of header information";
+    static char noheader_description[] = "Suppress printing of header information";
+    flag.noheader->description = noheader_description;
 
     flag.surfer = G_define_flag();
     flag.surfer->key = 's';
-    flag.surfer->description = "Write SURFER (Golden Software) ASCII grid";
+    static char surfer_description[] = "Write SURFER (Golden Software) ASCII grid";
+    flag.surfer->description = surfer_description;
 
     flag.modflow = G_define_flag();
     flag.modflow->key = 'M';
-    flag.modflow->description = "Write MODFLOW (USGS) ASCII array";
+    static char modflow_description[] = "Write MODFLOW (USGS) ASCII array";
+    flag.modflow->description = modflow_description;
 
     flag.int_out = G_define_flag();
     flag.int_out->key = 'i';
-    flag.int_out->description = "Force output of integer values";
+    static char int_out_description[] = "Force output of integer values";
+    flag.int_out->description = int_out_description;
 
     if (G_parser(argc, argv))
        	exit (-1);
@@ -134,7 +152,8 @@ int main(int argc, char *argv[])
         G_fatal_error("Use -M or -s, not both.");
 
     name = parm.map->answer;
-    mapset = G_find_cell2 (name, "");
+    char any_mapset[] = "";
+    mapset = G_find_cell2(name, any_mapset);
 
     map_type = G_raster_map_type(name, mapset);
     if(!flag.int_out->answer)
