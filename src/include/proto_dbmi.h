@@ -286,7 +286,7 @@ void        db_set_value_year(dbValue *value, int year);
 int         db_shutdown_driver(dbDriver *driver);
 const char *      db_sqltype_name(int sqltype);
 int         db_sqltype_to_Ctype(int sqltype);
-dbDriver *  db_start_driver(char *name);
+dbDriver *  db_start_driver(const char *name);
 int         db_start_procedure_call(int procnum);
 char *      db_store(const char *s);
 void        db_strip(char *buf);

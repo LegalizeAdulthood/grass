@@ -33,6 +33,7 @@ add_library(grass-dbmi STATIC
     cursor.cpp
     dbmscap.cpp
     dirent.cpp
+    driver_process.cpp
     datetime.cpp
     error.cpp
     handle.cpp
@@ -41,9 +42,12 @@ add_library(grass-dbmi STATIC
     isdir.cpp
     printtab.cpp
     rclsrule.cpp
+    reclass.cpp
     ret_codes.cpp
     sqlCtype.cpp
+    shutdown.cpp
     sqltype.cpp
+    start.cpp
     string.cpp
     strip.cpp
     table.cpp
@@ -72,6 +76,19 @@ target_include_directories(grass-dbmi
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_compile_definitions(grass-dbmi PRIVATE GRASS_EXECUTABLE_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}")
 target_link_libraries(grass-dbmi PRIVATE grass-gis grass-xdr)
+
+
+check_symbol_exists(CreateProcessA "windows.h" HAVE_CREATEPROCESS)
+check_symbol_exists(fork "unistd.h" HAVE_FORK)
+check_symbol_exists(pipe "unistd.h" HAVE_PIPE)
+check_symbol_exists(waitpid "sys/wait.h" HAVE_WAITPID)
+
+if(HAVE_CREATEPROCESS)
+    target_compile_definitions(grass-dbmi PRIVATE HAVE_CREATEPROCESS)
+elseif(HAVE_FORK AND HAVE_PIPE AND HAVE_WAITPID)
+    target_compile_definitions(grass-dbmi PRIVATE HAVE_FORK_PIPE_TRANSPORT)
+endif()
+
 target_folder(grass-dbmi "Libraries")
 
 add_library(grass-dbmi-driver STATIC

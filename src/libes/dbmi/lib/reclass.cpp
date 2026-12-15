@@ -3,16 +3,17 @@
 #include <dbmi.h>
 #include <stdio.h>
 #include <string.h>
+#include <memory>
+#include <string>
 
-static int cmp();
-static int srch();
+static int cmp(const void *first, const void *second);
+static int srch(const void *key, const void *value);
 
 int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
 {
     char buf[256];
     char *key;
     int i, j, nused=0, nmax=0;
-    char sel[1024];
     int more;
     int oldcat, found;
     int *fcat;  /* array for index of first structure written to *lrcl for each rule */
@@ -28,7 +29,11 @@ int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
     int sqltype, ctype;
 
     /* allocate fcat */
-    fcat = (int *) G_calloc ( rule->count+1, sizeof(int));
+    *rcl = nullptr;
+    *num = 0;
+    std::unique_ptr<int, decltype(&G_free)> category_offsets(
+        static_cast<int *>(G_calloc(rule->count+1, sizeof(int))), G_free);
+    fcat = category_offsets.get();
 
     /* get connection parameters */
     db_get_connection( &connection );
@@ -39,7 +44,7 @@ int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
     else
     {    
 	key = connection.keycol;
-	if ( strlen (key) == 0 )
+	if (!key || !*key)
 	{
 	    sprintf (buf, "key column was not specified");
 	    G_fatal_error (buf);
@@ -56,10 +61,15 @@ int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
         exit(1);
     }
 
+    std::unique_ptr<dbDriver, decltype(&db_shutdown_driver)> started(
+        driver, db_shutdown_driver);
+
     /* open default database */
     db_init_handle (&handle);
     db_set_handle (&handle, NULL, NULL);
-    if (db_open_database(driver, &handle) != DB_OK)
+    const int opened = db_open_database(driver, &handle);
+    db_free_handle(&handle);
+    if (opened != DB_OK)
     {
         sprintf (buf, "cannot open database");
         G_fatal_error (buf);
@@ -69,24 +79,30 @@ int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
     /* find size of array needed for categories to avoid reallocating */
     for(i=0;i<rule->count;i++)
     {
-	sprintf(sel,
-	    "SELECT COUNT(*) FROM %s WHERE %s > 0 and %s",rule->table,key,rule->where[i]);
+        const std::string sel = std::string("SELECT COUNT(*) FROM ") + rule->table +
+                                " WHERE " + key + " > 0 and " + rule->where[i];
 
 #ifdef DEBUG
-	printf ("SQL: %s\n", sel);
+	printf ("SQL: %s\n", sel.c_str());
 #endif 
 
 	db_init_string ( &stmt);
-	db_append_string ( &stmt, sel);
-
-        if (db_open_select_cursor(driver, &stmt, &cursor, DB_SEQUENTIAL) != DB_OK)
+        if (db_set_string(&stmt, sel.c_str()) != DB_OK)
+            return DB_FAILED;
+        const int selected = db_open_select_cursor(driver, &stmt, &cursor, DB_SEQUENTIAL);
+        db_free_string(&stmt);
+        if (selected != DB_OK)
             return DB_FAILED;
 
 	table = db_get_cursor_table (&cursor);
 
 	/* fetch the data */
-	if(db_fetch (&cursor, DB_NEXT, &more) != DB_OK)
+	if (db_fetch(&cursor, DB_NEXT, &more) != DB_OK)
+	{
+	    if (db_close_cursor(&cursor) != DB_OK)
+	        db_free_cursor(&cursor);
 	    return DB_FAILED;
+	}
 
         column = db_get_table_column(table, 0); /* first column (key) */
 	value  = db_get_column_value(column);
@@ -104,22 +120,27 @@ int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
     }
     
     /* alloc reclass table */
-    lrcl = (dbCatValI *) G_calloc ( nmax, sizeof(dbCatValI));
+    std::unique_ptr<dbCatValI, decltype(&G_free)> output(
+        static_cast<dbCatValI *>(G_calloc(nmax, sizeof(dbCatValI))), G_free);
+    lrcl = output.get();
 
     /* SQL */
     for(i=0;i<rule->count;i++)
     {
 	fcat[i+1] = fcat[i];  /* index for first structere used for next rule */
-	sprintf(sel,
-	    "SELECT DISTINCT %s FROM %s WHERE %s > 0 and ( %s ) ORDER BY %s",key,rule->table,key,rule->where[i], key);
+        const std::string sel = std::string("SELECT DISTINCT ") + key + " FROM " + rule->table +
+                                " WHERE " + key + " > 0 and ( " + rule->where[i] +
+                                " ) ORDER BY " + key;
 #ifdef DEBUG
-	printf ("SQL: %s\n", sel);
+	printf ("SQL: %s\n", sel.c_str());
 #endif 
 
 	db_init_string ( &stmt);
-	db_append_string ( &stmt, sel);
-
-        if (db_open_select_cursor(driver, &stmt, &cursor, DB_SEQUENTIAL) != DB_OK)
+        if (db_set_string(&stmt, sel.c_str()) != DB_OK)
+            return DB_FAILED;
+        const int selected = db_open_select_cursor(driver, &stmt, &cursor, DB_SEQUENTIAL);
+        db_free_string(&stmt);
+        if (selected != DB_OK)
             return DB_FAILED;
 
 	table = db_get_cursor_table (&cursor);
@@ -127,8 +148,12 @@ int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
 	/* fetch the data */
 	while(1)
         {
-	    if(db_fetch (&cursor, DB_NEXT, &more) != DB_OK)
+	    if (db_fetch(&cursor, DB_NEXT, &more) != DB_OK)
+	    {
+	        if (db_close_cursor(&cursor) != DB_OK)
+	            db_free_cursor(&cursor);
 	        return DB_FAILED;
+	    }
 
 	    if (!more)
 	        break;  
@@ -166,20 +191,19 @@ int db_rcls (dbRclsRule *rule, dbCatValI **rcl, int *num)
     }
 
     db_close_database(driver);
-    db_shutdown_driver(driver);
 
     qsort( (void *)lrcl, nused, sizeof(dbCatValI), cmp);
 
-    *rcl = lrcl; 
+    *rcl = output.release();
     *num = nused;
 
     return DB_OK;
 }
 
-int cmp ( const void *pa, const void *pb)
+static int cmp(const void *pa, const void *pb)
 {
-    dbCatValI *p1 = (dbCatValI *) pa;    
-    dbCatValI *p2 = (dbCatValI *) pb;
+    const dbCatValI *p1 = static_cast<const dbCatValI *>(pa);
+    const dbCatValI *p2 = static_cast<const dbCatValI *>(pb);
 
     if( p1->cat < p2->cat)
         return -1;
@@ -188,10 +212,10 @@ int cmp ( const void *pa, const void *pb)
     return 0;
 }
 
-int srch ( const void *pa, const void *pb)
+static int srch(const void *pa, const void *pb)
 {
-    int       *p1 = (int *) pa;    
-    dbCatValI *p2 = (dbCatValI *) pb;
+    const int *p1 = static_cast<const int *>(pa);
+    const dbCatValI *p2 = static_cast<const dbCatValI *>(pb);
 
     if( *p1 < p2->cat)
         return -1;
