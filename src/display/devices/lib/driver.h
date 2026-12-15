@@ -1,3 +1,9 @@
+#ifndef GRASS_DISPLAY_DRIVER_H
+#define GRASS_DISPLAY_DRIVER_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define DEF_WIDTH  640
 #define DEF_HEIGHT 480
@@ -16,3 +22,9 @@ extern double text_size_x;
 extern double text_size_y;
 extern double text_rotation;
 
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -1,0 +1,48 @@
+add_library(grass-monitor-driver STATIC
+    Box_abs.cpp
+    Box_rel.cpp
+    Client.cpp
+    Clr_table.cpp
+    Color.cpp
+    Cont_abs.cpp
+    Cont_rel.cpp
+    Erase.cpp
+    Font_get.cpp
+    Get_t_box.cpp
+    Linemod.cpp
+    Move_abs.cpp
+    Move_rel.cpp
+    Num_colors.cpp
+    Plydts_abs.cpp
+    Plydts_rel.cpp
+    Plylne_abs.cpp
+    Plylne_rel.cpp
+    Polygn_rel.cpp
+    Raster_int.cpp
+    Raster_chr.cpp
+    Raster_def.cpp
+    Reset_clrs.cpp
+    Respond.cpp
+    Returns.cpp
+    Set_window.cpp
+    Text.cpp
+    Text_size.cpp
+    Work.cpp
+    clip.cpp
+    color_supp.cpp
+    command.cpp
+    font.cpp
+    main.cpp
+    pad.cpp
+    utils.cpp
+    RGB.cpp
+    Text2.cpp)
+if(USE_G_SOCKS)
+    target_sources(grass-monitor-driver PRIVATE connect_sock.cpp)
+else()
+    target_sources(grass-monitor-driver PRIVATE connect_fifo.cpp)
+endif()
+target_include_directories(grass-monitor-driver
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/include")
+target_link_libraries(grass-monitor-driver PUBLIC grass-gis)
+target_folder(grass-monitor-driver "Display/Devices")

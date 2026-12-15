@@ -20,13 +20,12 @@ typedef struct _pad_ {
 } PAD;
 
 PAD *pad_list(void);
-PAD *find_pad(char *);
-int delete_pad(PAD *);
-int create_pad(char *);
-int append_item(PAD *, char *, char *, int);
-int invent_pad(char *);
-int delete_item(PAD *, char *);
-ITEM *find_item(PAD *, char *);
+PAD *find_pad(const char *name);
+int delete_pad(PAD *pad);
+int create_pad(const char *name);
+int append_item(PAD *pad, const char *name, const char *value, int replace);
+int invent_pad(char *name);
+int delete_item(PAD *pad, const char *name);
+ITEM *find_item(PAD *pad, const char *name);
 
 #endif /* _PAD_H_ */
-
