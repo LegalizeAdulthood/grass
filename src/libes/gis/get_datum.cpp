@@ -1,3 +1,4 @@
+#include "gis_paths.h"
 /***********************************************************************
  * GRASS 5.0 gis library
  * get_datum.c, get datum parameters from location database
@@ -10,7 +11,6 @@
 
 #include "gis.h"
 #include "glocale.h"
-#include <unistd.h>
 #include <ctype.h>
 #include <string.h>
 #include <stdlib.h>
@@ -55,14 +55,14 @@ G_get_datum_parameters (double *a, double *e2, double *f,
 			double *dx, double *dy, double *dz)
 {
   int in_stat, get_parms = 0;
-  char *str, *dat, *ellps, err[1024], ipath[1024];
+  char *str, *dat, *ellps, err[1024];
   struct Key_Value *proj_keys;
 
 
-  G__file_name (ipath, "", PROJECTION_FILE, PERMANENT);
+  std::string ipath = gis_file_path(nullptr, PROJECTION_FILE, PERMANENT);
   
   /* no PROJ_INFO file existing, return default wgs84 values */
-  if (access(ipath,0) !=0) 
+  if (!gis_path_exists(ipath.c_str()))
     {
       *a  = 6378137.0 ;
       *e2 = .006694385 ;
@@ -74,7 +74,7 @@ G_get_datum_parameters (double *a, double *e2, double *f,
     }
   
   /* read in key values */
-  proj_keys = G_read_key_value_file(ipath, &in_stat); 
+  proj_keys = G_read_key_value_file(ipath.data(), &in_stat);
   if (in_stat !=0)
     {
       sprintf (err, _("Unable to open file %s in %s"),PROJECTION_FILE,PERMANENT);

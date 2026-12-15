@@ -118,7 +118,33 @@ add_library(grass-gis STATIC
     set_window.cpp
     tempfile.cpp
     writ_zeros.cpp
-    zero_cell.cpp)
+    zero_cell.cpp
+    area.cpp
+    area_ellipse.cpp
+    area_poly1.cpp
+    area_poly2.cpp
+    area_sphere.cpp
+    bres_line.cpp
+    datum.cpp
+    distance.cpp
+    geo_init.cpp
+    geodesic.cpp
+    geodist.cpp
+    get_datum.cpp
+    get_datum_name.cpp
+    get_ell_name.cpp
+    get_ellipse.cpp
+    get_projinfo.cpp
+    get_projname.cpp
+    intersect.cpp
+    line_dist.cpp
+    plot.cpp
+    pole_in_poly.cpp
+    proj3.cpp
+    radii.cpp
+    rhumbline.cpp
+    short_way.cpp
+    strings.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")

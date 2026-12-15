@@ -29,7 +29,7 @@ int G_begin_zone_area_on_sphere (double r,double s)
 /*
  * part of integral for area between two latitudes
  */
-double G_darea0_on_sphere ( register double lat)
+double G_darea0_on_sphere ( double lat)
 {
     return ( M * sin (Radians(lat)) );
 }
@@ -53,8 +53,8 @@ double G_darea0_on_sphere ( register double lat)
  */
 
 double G_area_for_zone_on_sphere (
-    register double north,
-    register double south)
+    double north,
+    double south)
 {
     return (G_darea0_on_sphere(north) - G_darea0_on_sphere(south));
 }

@@ -1,4 +1,4 @@
-#include <math.h>
+#include <cmath>
 #include "gis.h"
 static double min4(double, double, double, double);
 static double min2(double, double);
@@ -65,12 +65,11 @@ int G_begin_distance_calculations()
 
 double G_distance (double e1,double n1,double e2,double n2)
 {
-    double hypot();
 
     if (projection == PROJECTION_LL)
 	return G_geodesic_distance (e1, n1, e2, n2);
     else
-	return factor * hypot (e1-e2,n1-n2);
+	return factor * std::hypot(e1 - e2, n1 - n2);
 }
 
 double

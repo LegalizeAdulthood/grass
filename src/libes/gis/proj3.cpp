@@ -1,9 +1,11 @@
+#include "gis_paths.h"
+#include "gis_paths.h"
 #include <string.h>
 #include "gis.h"
 #include "glocale.h"
 
-static int lookup(char *, char *, char *, int);
-static int equal(char *, char *);
+static int lookup(const char *file, const char *key, char *value, int len);
+static int equal(const char *a, const char *b);
 static int lower(char);
 
 
@@ -22,7 +24,6 @@ char *G_database_unit_name(int plural)
 {
     int n;
     static char name[256];
-    char *G__unit_name();
 
     switch(n=G_projection())
     {
@@ -54,7 +55,6 @@ char *G_database_projection_name()
 {
     int n;
     static char name[256];
-    char *G__projection_name();
 
     switch(n=G_projection())
     {
@@ -90,7 +90,7 @@ double G_database_units_to_meters_factor()
 
     static struct
     {
-	char *unit;
+	const char *unit;
 	double factor;
     } table[] =
     {
@@ -181,20 +181,19 @@ char *G_database_ellipse_name()
   return name;
 }
 
-static int lookup(char *file, char *key, char *value, int len)
+static int lookup(const char *file, const char *key, char *value, int len)
 {
-    char path[1024];
 
 /*
     G__file_name (path, "", file, G_mapset());
     if (access(path,0) == 0)
 	return G_lookup_key_value_from_file(path, key, value, len) == 1;
 */
-    G__file_name (path, "", file, "PERMANENT");
-    return G_lookup_key_value_from_file(path, key, value, len) == 1;
+    std::string path = gis_file_path(nullptr, file, "PERMANENT");
+    return G_lookup_key_value_from_file(path.data(), key, value, len) == 1;
 }
 
-static int equal(char *a, char *b)
+static int equal(const char *a, const char *b)
 {
     if (a == NULL || b == NULL)
 	return a==b;

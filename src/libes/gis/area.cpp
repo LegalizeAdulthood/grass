@@ -10,7 +10,7 @@ static double units_to_meters_squared = 0.0;
 static int next_row;
 static double north_value;
 static double north;
-static double (*darea0)();
+static double (*darea0)(double latitude);
 
 
 /*!
@@ -75,10 +75,10 @@ int G_begin_cell_area_calculations()
  */
 
 double
-G_area_of_cell_at_row ( register int row)
+G_area_of_cell_at_row ( int row)
 {
-    register double south_value;
-    register double cell_area;
+    double south_value;
+    double cell_area;
 
     if (projection != PROJECTION_LL)
 	return square_meters;

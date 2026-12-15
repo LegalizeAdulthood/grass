@@ -40,9 +40,9 @@ int G_begin_zone_area_on_ellipsoid (double a,double e2,double s)
  * this routine is part of the integral for the area between two latitudes
  */
 double
-G_darea0_on_ellipsoid (register double lat)
+G_darea0_on_ellipsoid (double lat)
 {
-    register double x;
+    double x;
 
     x = E * sin (Radians(lat));
 
@@ -68,7 +68,7 @@ G_darea0_on_ellipsoid (register double lat)
  */
 
 double G_area_for_zone_on_ellipsoid (
-    register double north, register double south)
+    double north, double south)
 {
     return (G_darea0_on_ellipsoid (north) - G_darea0_on_ellipsoid (south));
 }

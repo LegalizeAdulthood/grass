@@ -1,3 +1,4 @@
+#include "projection_metadata.h"
 /*
  *
  ****************************************************************************
@@ -14,7 +15,6 @@
  *****************************************************************************/
 
 #include <string.h>
-#include <unistd.h>
 #include <stdlib.h>
 #include "gis.h"
 #include "glocale.h"
@@ -73,12 +73,7 @@ int G_ask_datum_name(char *datumname, char *ellpsname)
                             dat, G_datum_description(i), G_datum_ellipsoid(i));
                 }
                 fclose(Tmp_fd);
-                if (isatty(1)) {
-                    sprintf(buff,"$GRASS_PAGER %s",Tmp_file);
-                }
-                else
-                    sprintf(buff,"cat %s",Tmp_file);
-                G_system(buff);
+                gis_show_projection_list(Tmp_file);
 
 	        remove ( Tmp_file );
 	    }
@@ -100,7 +95,7 @@ int G_ask_datum_name(char *datumname, char *ellpsname)
         /* For a custom datum we need to interactively ask for the ellipsoid */
         if(G_ask_ellipse_name(ellipse) < 0)
 	    return -1;        
-        sprintf(ellpsname, ellipse);
+        sprintf(ellpsname, "%s", ellipse);
         sprintf(datumname, "custom");
     }
     else
@@ -108,11 +103,10 @@ int G_ask_datum_name(char *datumname, char *ellpsname)
         /* else can look it up from datum.table */
         if((i = G_get_datum_by_name(answer)) < 0)
 	    return -1;
-        sprintf(ellpsname, G_datum_ellipsoid(i));
-        sprintf(datumname, G_datum_name(i));
+        sprintf(ellpsname, "%s", G_datum_ellipsoid(i));
+        sprintf(datumname, "%s", G_datum_name(i));
     }
       
     return 1;
 
 }
-

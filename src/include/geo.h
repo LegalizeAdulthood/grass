@@ -241,6 +241,10 @@ extern struct used_opt USED_out[NOPTIONS];
 extern double LLSTUFF[NLLSTUFF];
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern const struct conv_fact UNITS[NUNITS];
 
 extern struct opt_req TABLE[NPROJES][NOPTIONS];
@@ -248,7 +252,10 @@ extern struct opt_req TABLE[NPROJES][NOPTIONS];
 extern const char DESC[NOPTIONS][63];
 
 int G_geo_init_table(void);
-int G_geo_get_proj_index(char *);
+int G_geo_get_proj_index(char *name);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* #ifndef GEO_H_ */
-

@@ -1,3 +1,4 @@
+#include "projection_metadata.h"
 /*
  * $Id$
  *
@@ -15,7 +16,6 @@
  *****************************************************************************/
 
 #include <string.h>
-#include <unistd.h>
 #include <stdlib.h>
 #include  "gis.h"
 #include  "glocale.h"
@@ -49,12 +49,7 @@ int G_ask_ellipse_name( char *spheriod)
           G_strip(answer); 
           if(strlen(answer)==0) return -1;
           if (strcmp(answer,"list") == 0) {
-            if (isatty(1)) {
-	      sprintf(buff,"$GRASS_PAGER %s",Tmp_file);
-            }
-            else
-	      sprintf(buff,"cat %s",Tmp_file);
-            system(buff);
+            gis_show_projection_list(Tmp_file);
           }
           else {
             if (strcmp(answer,"sphere") == 0) break; 

@@ -44,7 +44,7 @@
  *
  * Author: Amit Parghi (USACERL), 1993 02 23
  *
- * G_strchg(char* bug, char character, char new) {
+ * G_strchg(char* bug, char character, char replacement) {
  *      replace all occurencies of character in string(inplace) with new
  *
  * Author: Bernhard Reiter (Intevation GmbH, Germany)
@@ -188,7 +188,7 @@ char *G_strdup(const char *string)
 {
     char *p;
 
-    p = malloc(strlen(string) + 1);
+    p = static_cast<char *>(malloc(strlen(string) + 1));
 
     if (p != NULL) {
 	strcpy(p, string);
@@ -198,14 +198,14 @@ char *G_strdup(const char *string)
 }
 
 
-char *G_strchg(char* bug, char character, char new) {
+char *G_strchg(char* bug, char character, char replacement) {
  /* replace all occurencies of "character" in string(bug) with
   * "new", returns new string */
 
  char *help = bug;
  while(*help) {
 	if (*help==character)
-		*help=new;
+		*help=replacement;
 	help++;
 	}
  return bug;
@@ -267,7 +267,7 @@ char *G_str_replace(char* buffer, const char* old_str, const char* new_str)
 		len = strlen(buffer);
 
 	/* Allocate new replacement */
-	replace = G_malloc (len + 1);
+	replace = static_cast<char *>(G_malloc(len + 1));
 	if (replace == NULL)
 		return NULL;
 

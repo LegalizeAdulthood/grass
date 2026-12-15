@@ -60,28 +60,28 @@ char *G_allocate_null_buf(void);
 unsigned char *G__allocate_null_bits(int columns);
 int G__null_bitstream_size(int columns);
 
-/* area.c */
+/* area.cpp */
 int G_begin_cell_area_calculations(void);
-double G_area_of_cell_at_row(int);
+double G_area_of_cell_at_row(int row);
 int G_begin_polygon_area_calculations(void);
-double G_area_of_polygon(double *, double *, int);
+double G_area_of_polygon(double *x, double *y, int n);
 
-/* area_ellipse.c */
-int G_begin_zone_area_on_ellipsoid(double, double, double);
-double G_darea0_on_ellipsoid(double);
-double G_area_for_zone_on_ellipsoid(double, double);
+/* area_ellipse.cpp */
+int G_begin_zone_area_on_ellipsoid(double a, double e2, double s);
+double G_darea0_on_ellipsoid(double lat);
+double G_area_for_zone_on_ellipsoid(double north, double south);
 
-/* area_poly1.c */
-int G_begin_ellipsoid_polygon_area(double, double);
-double G_ellipsoid_polygon_area(double *, double *, int);
+/* area_poly1.cpp */
+int G_begin_ellipsoid_polygon_area(double a, double e2);
+double G_ellipsoid_polygon_area(double *lon, double *lat, int n);
 
-/* area_poly2.c */
-double G_planimetric_polygon_area(double *, double *, int);
+/* area_poly2.cpp */
+double G_planimetric_polygon_area(double *x, double *y, int n);
 
-/* area_sphere.c */
-int G_begin_zone_area_on_sphere(double, double);
-double G_darea0_on_sphere(double);
-double G_area_for_zone_on_sphere(double, double);
+/* area_sphere.cpp */
+int G_begin_zone_area_on_sphere(double r, double s);
+double G_darea0_on_sphere(double lat);
+double G_area_for_zone_on_sphere(double north, double south);
 
 /* ascii_chk.cpp */
 int G_ascii_check(char *text);
@@ -121,8 +121,8 @@ int G__check_for_auto_masking(void);
 int G_suppress_masking(void);
 int G_unsuppress_masking(void);
 
-/* bres_line.c */
-int G_bresenham_line(int, int, int, int, int (*)());
+/* bres_line.cpp */
+int G_bresenham_line(int x0, int y0, int x1, int y1, int (*point)(int x, int y));
 
 /* cats.cpp */
 int G_read_cats(char *name, char *mapset, struct Categories *cats);
@@ -383,24 +383,23 @@ int G_free_fmatrix(float **);
 /* date.cpp */
 char *G_date(void);
 
-/* datum.c */
-int G_ask_datum_params(char *, char *);
-int G_get_datum_by_name(const char *);
-int G_datum_shift(int, double *, double *, double *);
-int G_datum_parameters(int, char *, double *, double *, double *);
-char *G_datum_name(int);
-char *G_datum_description(int);
-char *G_datum_ellipsoid(int);
-int G_get_datumparams_from_projinfo(struct Key_Value *projinfo, 
-				    char *datumname, char *params);
+/* datum.cpp */
+int G_ask_datum_params(char *datumname, char *params);
+int G_get_datum_by_name(const char *name);
+int G_datum_shift(int n, double *dx, double *dy, double *dz);
+int G_datum_parameters(int n, char *ellps, double *dx, double *dy, double *dz);
+char *G_datum_name(int n);
+char *G_datum_description(int n);
+char *G_datum_ellipsoid(int n);
+int G_get_datumparams_from_projinfo(struct Key_Value *projinfo, char *datumname, char *params);
 
-/* distance.c */
+/* distance.cpp */
 int G_begin_distance_calculations(void);
-double G_distance(double, double, double, double);
-double G_distance_between_line_segments(double, double, double, double, double,
-    double, double, double);
-double G_distance_point_to_line_segment(double, double, double, double, double,
-    double);
+double G_distance(double e1, double n1, double e2, double n2);
+double G_distance_between_line_segments(double ax1, double ay1, double ax2, double ay2,
+    double bx1, double by1, double bx2, double by2);
+double G_distance_point_to_line_segment(double xp, double yp,
+    double x1, double y1, double x2, double y2);
 
 /* done_msg.c */
 int G_done_msg(char *);
@@ -489,45 +488,44 @@ void G_fpreclass_perform_ii(struct FPReclass *, CELL *, CELL *, int);
 void G_fpreclass_perform_if(struct FPReclass *, CELL *, FCELL *, int);
 void G_fpreclass_perform_id(struct FPReclass *, CELL *, DCELL *, int);
 
-/* geodesic.c */
-int G_begin_geodesic_equation(double, double, double, double);
-double G_geodesic_lat_from_lon(double);
+/* geodesic.cpp */
+int G_begin_geodesic_equation(double lon1, double lat1, double lon2, double lat2);
+double G_geodesic_lat_from_lon(double lon);
 
-/* geodist.c */
-int G_begin_geodesic_distance(double, double);
-int G_set_geodesic_distance_lat1(double);
-int G_set_geodesic_distance_lat2(double);
-double G_geodesic_distance_lon_to_lon(double, double);
-double G_geodesic_distance(double, double, double, double);
+/* geodist.cpp */
+int G_begin_geodesic_distance(double a, double e2);
+int G_set_geodesic_distance_lat1(double lat1);
+int G_set_geodesic_distance_lat2(double lat2);
+double G_geodesic_distance_lon_to_lon(double lon1, double lon2);
+double G_geodesic_distance(double lon1, double lat1, double lon2, double lat2);
 
 /* get_cellhd.cpp */
 int G_get_cellhd(char *name, char *mapset, struct Cell_head *cellhd);
 
-/*get_datum.c */
-int G_get_datum_parameters(double *, double *, double *, double *, double *,
-    double *);
-int G_get_datum_parameters7(double *, double *, double *, double *, double *,
-    double *, double *, double *, double *, double *);
+/* get_datum.cpp */
+int G_get_datum_parameters(double *a, double *e2, double *f, double *dx, double *dy, double *dz);
+int G_get_datum_parameters7(double *a, double *e2, double *f, double *dx, double *dy,
+    double *dz, double *rx, double *ry, double *rz, double *m);
 
-/* get_datum_name.c */
-int G_ask_datum_name(char *, char *);
+/* get_datum_name.cpp */
+int G_ask_datum_name(char *datumname, char *ellpsname);
 
-/* get_ell_name.c */
-int G_ask_ellipse_name(char *);
+/* get_ell_name.cpp */
+int G_ask_ellipse_name(char *spheroid);
 
-/* get_ellipse.c */
-int G_get_ellipsoid_parameters(double *, double *);
-int G_get_spheroid_by_name(const char *, double *, double *, double*);
-int G_get_ellipsoid_by_name(const char *, double *, double *);
-char *G_ellipsoid_name(int);
-char *G_ellipsoid_description(int);
+/* get_ellipse.cpp */
+int G_get_ellipsoid_parameters(double *a, double *e2);
+int G_get_spheroid_by_name(const char *name, double *a, double *e2, double *f);
+int G_get_ellipsoid_by_name(const char *name, double *a, double *e2);
+char *G_ellipsoid_name(int n);
+char *G_ellipsoid_description(int n);
 
-/* get_projinfo.c */
+/* get_projinfo.cpp */
 struct Key_Value *G_get_projunits(void);
 struct Key_Value *G_get_projinfo(void);
 
-/* get_projname.c */
-int G_ask_proj_name(char *, char *);
+/* get_projname.cpp */
+int G_ask_proj_name(char *proj_id, char *proj_name);
 
 /* get_row.cpp */
 int G_get_map_row_nomask(int fd, CELL *buf, int row);
@@ -624,9 +622,10 @@ char *G_rindex(char *text, int delimiter);
 int G__random_d_initialize_0(int fd, int nofRows, int nofCols);
 int G__random_f_initialize_0(int fd, int nofRows, int nofCols);
 
-/* intersect.c */
-int G_intersect_line_segments(double, double, double, double, double, double,
-    double, double, double *, double *, double *, double *);
+/* intersect.cpp */
+int G_intersect_line_segments(double ax1, double ay1, double ax2, double ay2,
+    double bx1, double by1, double bx2, double by2,
+    double *ra, double *rb, double *x, double *y);
 
 /* intr_char.c */
 char G_intr_char(void);
@@ -647,15 +646,15 @@ struct Key_Value *G_read_key_value_file(char *file, int *status);
 
 /* key_value4.cpp */
 int G_update_key_value_file(char *file, char *key, char *value);
-int G_lookup_key_value_from_file(char *file, char *key, char value[], int size);
+int G_lookup_key_value_from_file(char *file, const char *key, char value[], int size);
 
 /* legal_name.cpp */
 int G_legal_filename(char *name);
 
-/* line_dist.c */
-int G_set_distance_to_line_tolerance(double);
-double G_distance2_point_to_line(double, double, double, double, double,
-    double);
+/* line_dist.cpp */
+int G_set_distance_to_line_tolerance(double t);
+double G_distance2_point_to_line(double x, double y,
+    double x1, double y1, double x2, double y2);
 
 /* list.cpp */
 int G_set_list_hit_return(int flag);
@@ -824,19 +823,20 @@ char *G_recreate_command(void);
 /* percent.c */
 int G_percent(int, int, int);
 
-/* plot.c */
-int G_setup_plot(double, double, double, double, int (*)(), int (*)());
-int G_plot_where_xy(double, double, int *, int *);
-int G_plot_where_en(int, int, double *, double *);
-int G_plot_point(double, double);
-int G_plot_line(double, double, double, double);
-int G_plot_line2(double, double, double, double);
-int G_plot_polygon(double *, double *, int);
-int G_plot_area (double **, double **, int *, int);
-int G_plot_fx(double (*)(), double, double);
+/* plot.cpp */
+int G_setup_plot(double top, double bottom, double left, double right,
+    int (*move)(int x, int y), int (*cont)(int x, int y));
+int G_plot_where_xy(double east, double north, int *x, int *y);
+int G_plot_where_en(int x, int y, double *east, double *north);
+int G_plot_point(double east, double north);
+int G_plot_line(double east1, double north1, double east2, double north2);
+int G_plot_line2(double east1, double north1, double east2, double north2);
+int G_plot_polygon(double *x, double *y, int n);
+int G_plot_area (double **xs, double **ys, int *rpnts, int rings);
+int G_plot_fx(double (*f)(double east), double east1, double east2);
 
-/* pole_in_poly.c */
-int G_pole_in_polygon(double *, double *, int);
+/* pole_in_poly.cpp */
+int G_pole_in_polygon(double *x, double *y, int n);
 
 /* popen.cpp */
 FILE *G_popen(const char *command, const char *mode);
@@ -854,8 +854,8 @@ int G__projection_units(int n);
 char *G__unit_name(int unit, int plural);
 char *G__projection_name(int n);
 
-/* proj3.c */
-char *G_database_unit_name(int);
+/* proj3.cpp */
+char *G_database_unit_name(int plural);
 char *G_database_projection_name(void);
 double G_database_units_to_meters_factor(void);
 char *G_database_datum_name(void);
@@ -928,10 +928,10 @@ int G_quantize_fp_map_range(char *name, char *mapset, DCELL fp_min, DCELL fp_max
 int G_write_quant(char *name, char *mapset, struct Quant *quant);
 int G_read_quant(char *name, char *mapset, struct Quant *quant);
 
-/* radii.c */
-double G_meridional_radius_of_curvature(double, double, double);
-double G_transverse_radius_of_curvature(double, double, double);
-double G_radius_of_conformal_tangent_sphere(double, double, double);
+/* radii.cpp */
+double G_meridional_radius_of_curvature(double lon, double a, double e2);
+double G_transverse_radius_of_curvature(double lon, double a, double e2);
+double G_radius_of_conformal_tangent_sphere(double lon, double a, double e2);
 
 /* range.cpp */
 int G__remove_fp_range(char *name);
@@ -983,9 +983,9 @@ int G_remove(char *element, char *name);
 /* rename.c */
 int G_rename(char *, char *, char *);
 
-/* rhumbline.c */
-int G_begin_rhumbline_equation(double, double, double, double);
-double G_rhumbline_lat_from_lon(double);
+/* rhumbline.cpp */
+int G_begin_rhumbline_equation(double lon1, double lat1, double lon2, double lat2);
+double G_rhumbline_lat_from_lon(double lon);
 
 /* rm_colr.cpp */
 int G_remove_colr(char *name);
@@ -994,8 +994,8 @@ int G_remove_colr(char *name);
 int G_get_set_window(struct Cell_head *window);
 int G_set_window(struct Cell_head *window);
 
-/* short_way.c */
-int G_shortest_way(double *, double *);
+/* short_way.cpp */
+int G_shortest_way(double *east1, double *east2);
 
 /* sleep.c */
 long sleep_ltp( double);
@@ -1021,19 +1021,19 @@ char *G_squeeze(char *);
 /* store.cpp */
 char *G_store(const char *text);
 
-/* strings.c */
-char *G_strcpy(char *, const char *);
-char *G_chrcpy(char *, const char *, int);
-char *G_strncpy(char *, const char *, int);
-char *G_strcat(char *, const char *);
-char *G_chrcat(char *, const char *, int);
-char *G_strmov(char *, const char *);
-char *G_chrmov(char *, const char *, int);
-int G_strcasecmp(const char *, const char *);
-char *G_strstr(char *, const char *);
-char *G_strdup(const char *);
-char *G_strchg(char*, char, char);
-char *G_str_replace(char*, const char*, const char*);
+/* strings.cpp */
+char *G_strcpy(char *T, const char *F);
+char *G_chrcpy(char *T, const char *F, int n);
+char *G_strncpy(char *T, const char *F, int n);
+char *G_strcat(char *T, const char *F);
+char *G_chrcat(char *T, const char *F, int n);
+char *G_strmov(char *T, const char *F);
+char *G_chrmov(char *T, const char *F, int n);
+int G_strcasecmp(const char *x, const char *y);
+char *G_strstr(char *mainString, const char *subString);
+char *G_strdup(const char *string);
+char *G_strchg(char* bug, char character, char replacement);
+char *G_str_replace(char* buffer, const char* old_str, const char* new_str);
 
 /* strip.cpp */
 int G_strip(char *buffer);

@@ -1,3 +1,4 @@
+#include "projection_metadata.h"
 /*
  * $Id$
  *
@@ -19,7 +20,6 @@
 #define DATUMTABLE "/etc/datum.table"
 #define DATUMTRANSFORMTABLE "/etc/datumtransform.table"
 
-#include <unistd.h>
 #include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
@@ -194,11 +194,7 @@ int G_ask_datum_params(char *datumname, char *params)
                 return -1;
             }
             if (strcmp(answer,"list") == 0) {
-                if (isatty(1))
-                    sprintf(buff,"$GRASS_PAGER %s",Tmp_file);
-                else
-                    sprintf(buff,"cat %s",Tmp_file);
-                G_system(buff);
+                gis_show_projection_list(Tmp_file);
             }
             else {
                 if ( (sscanf(answer, "%d", &currenttransform) != 1) ||
@@ -221,7 +217,7 @@ int G_ask_datum_params(char *datumname, char *params)
 	    /* Search through the linked list to find the parameter string
 	     * that corresponds to the number entered */
             if( list->count == currenttransform )
-                sprintf(params, list->params);
+                sprintf(params, "%s", list->params);
 	   
 	    /* Continue to end of list even after we find it, to free all
 	     * the memory used */
@@ -245,7 +241,7 @@ int G_ask_datum_params(char *datumname, char *params)
             G_strip(answer); 
             if(strlen(answer)==0)
                 return -1;
-	    sprintf(params, answer);
+	    sprintf(params, "%s", answer);
             sprintf(buff, "Parameters to be used are:\n\"%s\"\nIs this correct?", params);
             if (G_yes(buff, 1))
                 break;
@@ -286,13 +282,13 @@ int G_get_datumparams_from_projinfo(struct Key_Value *projinfo,
    
     if( NULL != G_find_key_value("datum", projinfo) )
     {
-        sprintf(datumname, G_find_key_value("datum", projinfo));
+        sprintf(datumname, "%s", G_find_key_value("datum", projinfo));
         returnval = 1;
     }
           
     if( G_find_key_value("datumparams", projinfo) != NULL )
     {
-        sprintf(params, G_find_key_value("datumparams", projinfo));
+        sprintf(params, "%s", G_find_key_value("datumparams", projinfo));
         returnval = 2;
     }
     else if( G_find_key_value("nadgrids", projinfo) != NULL )
@@ -374,9 +370,9 @@ static struct datum_transform_list *
 	    /* If the datum name in this line matches the one we are 
 	     * looking for, add an entry to the linked list */
 	    if(current == NULL)
-	        current = outputlist = G_malloc( sizeof(struct datum_transform_list) );
+	        current = outputlist = static_cast<struct datum_transform_list *>(G_malloc(sizeof(struct datum_transform_list)));
 	    else
-	        current = current->next = G_malloc( sizeof(struct datum_transform_list) );
+	        current = current->next = static_cast<struct datum_transform_list *>(G_malloc(sizeof(struct datum_transform_list)));
             current->params = G_store(params);
             current->where_used = G_store(where_used);
             current->comment = G_store(comment);           
@@ -393,9 +389,9 @@ static struct datum_transform_list *
 	 * end of the list, unless these have been set to all 99999 to 
 	 * indicate only entries in datumtransform.table should be used */
         if(current == NULL)
-            current = outputlist = G_malloc( sizeof(struct datum_transform_list) );
+            current = outputlist = static_cast<struct datum_transform_list *>(G_malloc(sizeof(struct datum_transform_list)));
         else
-            current = current->next = G_malloc( sizeof(struct datum_transform_list) );
+            current = current->next = static_cast<struct datum_transform_list *>(G_malloc(sizeof(struct datum_transform_list)));
         sprintf(buf, "towgs84=%.3f,%.3f,%.3f", dx, dy, dz);
         current->params = G_store(buf);
         sprintf(buf, "Default %s region", inputname);
@@ -447,7 +443,7 @@ read_datum_table(void)
         if (count >= size)
         {
             size += 50;
-            table = G_realloc(table, size * sizeof(struct table));
+            table = static_cast<struct table *>(G_realloc(table, size * sizeof(struct table)));
         }
 
         t = &table[count];
@@ -466,14 +462,15 @@ read_datum_table(void)
         count++;
     }
  
+    fclose(fd);
     qsort(table, count, sizeof(struct table), compare_table_names);
 }
 
 static int
 compare_table_names(const void *aa, const void *bb)
 {
-    const struct table *a = aa;
-    const struct table *b = bb;
+    const struct table *a = static_cast<const struct table *>(aa);
+    const struct table *b = static_cast<const struct table *>(bb);
 
     return G_strcasecmp(a->name, b->name);
 }

@@ -1,6 +1,6 @@
+#include "gis_paths.h"
 #include "gis.h"
 #include "glocale.h"
-#include <unistd.h>
 #include <ctype.h>
 #include <string.h>
 #include <stdlib.h>
@@ -20,7 +20,7 @@ static int count = -1;
 /* static int get_a_e2 (char *, char *, double *,double *); */
 static int get_a_e2_f (const char*, const char *, double *, double *, double*);
 void ellipsoid_table_file(char *);
-static int compare_table_names(const struct table *, const struct table *);
+static int compare_table_names(const void *left, const void *right);
 static int read_ellipsoid_table(int );
 
 /*
@@ -63,19 +63,19 @@ int
 G_get_ellipsoid_parameters (double *a, double *e2)
 {
     int in_stat;
-    char err[1024], ipath[1024], *str, *str1;
+    char err[1024], *str, *str1;
     struct Key_Value *proj_keys;
-    static char *PERMANENT = "PERMANENT";
+    static const char *PERMANENT = "PERMANENT";
 
 
-    G__file_name (ipath, "", PROJECTION_FILE, PERMANENT);
-    if (access(ipath,0) !=0) 
+    std::string ipath = gis_file_path(nullptr, PROJECTION_FILE, PERMANENT);
+    if (!gis_path_exists(ipath.c_str()))
     {
 	*a = 6378137.0 ;
 	*e2 = .006694385 ;
 	return 0;
     }
-    proj_keys = G_read_key_value_file(ipath, &in_stat); 
+    proj_keys = G_read_key_value_file(ipath.data(), &in_stat);
     if (in_stat !=0)
     {
 	sprintf (err, _("Unable to open file %s in %s"),PROJECTION_FILE,PERMANENT);
@@ -375,8 +375,10 @@ void ellipsoid_table_file(char *file)
 }
 
 static int 
-compare_table_names(const struct table *a, const struct table *b)
+compare_table_names(const void *left, const void *right)
 {
+  const struct table *a = static_cast<const struct table *>(left);
+  const struct table *b = static_cast<const struct table *>(right);
   /* return strcmp(a->name,b->name); */
   return G_strcasecmp(a->name, b->name); 
 }
@@ -443,10 +445,11 @@ read_ellipsoid_table(int fatal)
 	    continue;
 	}
     }
+    fclose(fd);
     if (!err)
     {
     	/* over correct typed version */
-	qsort ((void *)table, (size_t)count, (size_t)sizeof(*table), (int (*)(const void*, const void *))(compare_table_names));
+	qsort(table, count, sizeof(*table), compare_table_names);
 	return 1;
     }
     

@@ -1,3 +1,5 @@
+#include "projection_metadata.h"
+#include "gis_paths.h"
 /*
  * $Id$
  *
@@ -15,14 +17,11 @@
  *****************************************************************************/
 
 #include <string.h>
-#include <unistd.h>
 #include <stdlib.h>
 #include  "gis.h"
 #include  "glocale.h"
 
-int G_ask_proj_name(proj_id, proj_name)
- char *proj_id;
- char *proj_name;
+int G_ask_proj_name(char *proj_id, char *proj_name)
      {
 	char path[1024], buff[1024], answer[50], *a;
         struct Key_Value *in_proj_keys;
@@ -31,7 +30,7 @@ int G_ask_proj_name(proj_id, proj_name)
 	int   in_stat, i, npr;
 
         sprintf(path,"%s/etc/projections",G_gisbase());
-        while (access(path,0) !=0)
+        while (!gis_path_exists(path))
         { 
           sprintf(buff,_("%s not found"),path);
           G_fatal_error(buff);
@@ -64,12 +63,7 @@ int G_ask_proj_name(proj_id, proj_name)
           G_strip(answer); 
           if(strlen(answer)==0) return -1;
           if (strcmp(answer,"list") == 0) {
-            if (isatty(1)) {
-	      sprintf(buff,"$GRASS_PAGER %s",Tmp_file);
-            }
-            else
-	      sprintf(buff,"cat %s",Tmp_file);
-            system(buff);
+            gis_show_projection_list(Tmp_file);
           }
           else {
             a = G_find_key_value(answer,in_proj_keys);
@@ -86,4 +80,3 @@ int G_ask_proj_name(proj_id, proj_name)
         remove ( Tmp_file );
         return 1;
       }
-

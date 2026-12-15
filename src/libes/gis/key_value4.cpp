@@ -33,7 +33,7 @@ int G_update_key_value_file (char *file,char *key,char *value)
  */
 int G_lookup_key_value_from_file(
     char *file,
-    char *key,
+    const char *key,
     char value[],
     int n)
 {

@@ -20,7 +20,7 @@
 
 #include "pi.h"
 
-extern double sin(), cos(), tan(), atan();
+#include <cmath>
 
 static double A, B;
 #define swap(a,b) temp=a;a=b;b=temp
@@ -37,7 +37,7 @@ int G_begin_geodesic_equation(double lon1,double lat1,double lon2,double lat2)
     adjust_lat (&lat2);
     if (lon1 > lon2)
     {	
-	register double temp;
+	double temp;
 	swap(lon1,lon2);
 	swap(lat1,lat2);
     }

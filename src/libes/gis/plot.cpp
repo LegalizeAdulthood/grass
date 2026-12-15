@@ -20,8 +20,10 @@ static double left, right, top, bottom;
 static int ymin, ymax;
 static struct Cell_head window;
 static int fastline(double,double,double,double);
-static int slowline(double,double,double,double);
-static int plot_line(double,double,double,double,int (*)());
+static int slowline(double x1, double y1, double x2, double y2);
+static int plot_line(double east1, double north1, double east2, double north2,
+    int (*line)(double x1, double y1, double x2, double y2));
+
 static double nearest(double,double);
 static int edge (double,double,double,double);
 static int edge_point(double,int);
@@ -36,10 +38,10 @@ static int edge_order(const void *, const void *);
 static int row_fill(int,double,double);
 static int ifloor(double);
 static int iceil(double);
-static int (*move)() = NULL;
-static int (*cont)() = NULL;
+static int (*move)(int x, int y) = NULL;
+static int (*cont)(int x, int y) = NULL;
 
-static double fabs(double x)
+static double absolute_value(double x)
 {
     return x>0?x:-x;
 }
@@ -58,12 +60,12 @@ static double fabs(double x)
  *  \return double
  */
 
-extern double G_adjust_easting();
+
 
 /*
  * G_setup_plot (t, b, l, r, Move, Cont)
  *     double t, b, l, r;
- *     int (*Move)(), (*Cont)();
+ *     int (*Move)(int x, int y), (*Cont)();
  *
  * initialize the plotting capability.
  *    t,b,l,r:   top, bottom, left, right of the output x,y coordinate space.
@@ -99,8 +101,8 @@ extern double G_adjust_easting();
 
 int G_setup_plot (
     double t,double b,double l,double r,
-    int (*Move)(),
-    int (*Cont)())
+    int (*Move)(int x, int y),
+    int (*Cont)(int x, int y))
 {
     G_get_set_window (&window);
 
@@ -149,9 +151,7 @@ int G_setup_plot (
  *  \return int
  */
 
-int G_plot_where_xy (east, north, x, y)
-    double east, north;
-    int *x, *y;
+int G_plot_where_xy (double east, double north, int *x, int *y)
 {
     *x = ifloor(X(G_adjust_easting(east,&window))+0.5);
     *y = ifloor(Y(north)+0.5);
@@ -173,8 +173,7 @@ int G_plot_where_xy (east, north, x, y)
  *  \return int
  */
 
-int G_plot_where_en (x, y, east, north)
-    double *east, *north;
+int G_plot_where_en (int x, int y, double *east, double *north)
 {
     *east = G_adjust_easting(EAST(x),&window);
     *north = NORTH(y);
@@ -182,8 +181,7 @@ int G_plot_where_en (x, y, east, north)
     return 0;
 }
 
-int G_plot_point (east, north)
-    double east, north;
+int G_plot_point (double east, double north)
 {
     int x,y;
 
@@ -215,19 +213,15 @@ int G_plot_point (east, north)
  *  \return int
  */
 
-int G_plot_line (east1, north1, east2, north2)
-    double east1, north1, east2, north2;
+int G_plot_line (double east1, double north1, double east2, double north2)
 {
-    int fastline();
     plot_line (east1, north1, east2, north2, fastline);
 
     return 0;
 }
 
-int G_plot_line2 (east1, north1, east2, north2)
-    double east1, north1, east2, north2;
+int G_plot_line2 (double east1, double north1, double east2, double north2)
 {
-    int slowline();
     plot_line (east1, north1, east2, north2, slowline);
 
     return 0;
@@ -260,7 +254,7 @@ static int slowline(double x1,double y1,double x2,double y2)
     dx = x2-x1;
     dy = y2-y1;
 
-    if (fabs(dx) > fabs(dy))
+    if (absolute_value(dx) > absolute_value(dy))
     {
 	m = dy/dx;
 	b = y1 - m * x1;
@@ -320,7 +314,7 @@ static int slowline(double x1,double y1,double x2,double y2)
 }
 
 static int plot_line(double east1,double north1,double east2,double north2,
-    int (*line)())
+    int (*line)(double x1, double y1, double x2, double y2))
 {
     double x1,x2,y1,y2;
 
@@ -689,14 +683,14 @@ int G_plot_area (double **xs, double **ys, int *rpnts, int rings)
 			  
 static int edge (double x0,double y0,double x1,double y1)
 {
-    register double m;
+    double m;
     double dy, x;
     int ystart, ystop;
 
 
 /* tolerance to avoid FPE */
     dy = y0 - y1;
-    if (fabs(dy) < 1e-10)
+    if (absolute_value(dy) < 1e-10)
 	return 1;
 
     m = (x0 - x1) / dy;
@@ -726,7 +720,7 @@ static int edge (double x0,double y0,double x1,double y1)
     return 1;
 }
 
-static int edge_point( double x, register int y)
+static int edge_point( double x, int y)
 {
 
     if (y < ymin || y > ymax)
@@ -756,7 +750,8 @@ static int edge_point( double x, register int y)
 
 static int edge_order(const void *aa, const void *bb)
 {
-    const struct point *a = aa, *b = bb;
+    const struct point *a = static_cast<const struct point *>(aa);
+    const struct point *b = static_cast<const struct point *>(bb);
     if (a->y < b->y) return (-1);
     if (a->y > b->y) return (1);
 
@@ -817,14 +812,14 @@ static int iceil(double x)
  */
 
 int G_plot_fx (
-    double (*f)(),
+    double (*f)(double east),
     double east1,double east2)
 {
     double east,north,north1;
     double incr;
 
 
-    incr = fabs(1.0 / xconv) ;
+    incr = absolute_value(1.0 / xconv) ;
 
     east  = east1;
     north = f(east1);
