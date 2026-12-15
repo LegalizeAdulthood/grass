@@ -18,16 +18,16 @@ int dots(char *, char *, int);
 /* execute.c */
 int execute(void);
 /* falloc.c */
-char *falloc(unsigned, unsigned, char *);
+void *falloc(unsigned count, unsigned size, const char *message);
 /* getc.c */
 int mygetc(FILE *);
 /* gets.c */
-char *mygets(char *);
+char *mygets(char *buffer);
 /* gis_lxcl.c */
-int main(void);
-int yywrap(void);
+
+extern "C" int yywrap(void);
 /* gis_pars.c */
-int yyerror(char *);
+int yyerror(const char *message);
 int yyparse(void);
 /* histo.c */
 int get_histo(char *, char *, struct Histogram *);

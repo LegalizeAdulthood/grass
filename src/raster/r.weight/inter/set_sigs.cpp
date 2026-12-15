@@ -1,12 +1,14 @@
 #include "externs.h"
 #include <signal.h>
 
-static void catch(int);
+struct signalflag signalflag;
+
+static void catch_interrupt(int signal_number);
 
 int set_signals (int on)
 {
-    static void (*sigint)() = SIG_DFL;
-    static void (*sigtstp)() = SIG_DFL;
+    static void (*sigint)(int signal_number) = SIG_DFL;
+    static void (*sigtstp)(int signal_number) = SIG_DFL;
 
 
 /* set the ctrlz ignore */
@@ -22,15 +24,15 @@ int set_signals (int on)
     signalflag.interrupt = 0;
 
     if (on)
-	sigint = signal (SIGINT, catch);
+	sigint = signal (SIGINT, catch_interrupt);
     else
 	signal (SIGINT, sigint);
 
     return 0;
 }
 
-static void catch(int n)
+static void catch_interrupt(int n)
 {
-    signal (n,catch);
+    signal (n,catch_interrupt);
     signalflag.interrupt = n;
 }

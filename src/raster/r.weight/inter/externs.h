@@ -1,4 +1,7 @@
+#include <signal.h>
+
 struct signalflag
 {
-    int interrupt;
-} signalflag ;
+    volatile sig_atomic_t interrupt;
+};
+extern struct signalflag signalflag;

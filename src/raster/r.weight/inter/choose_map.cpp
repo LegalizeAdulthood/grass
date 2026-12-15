@@ -19,7 +19,8 @@ int choose_map (char *name)
 	    }
     }
 
-    mapset = G_find_cell(name, "") ;
+    char any_mapset[] = "";
+    mapset = G_find_cell(name, any_mapset) ;
     if (mapset == 0)
     {
 	fprintf (stdout,"    error: map <%s> not found\n", name) ;

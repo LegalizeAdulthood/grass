@@ -1,14 +1,9 @@
-:
-
-eval `g.gisenv`
+#!/bin/sh
+settings=$(g.gisenv) || exit $?
+eval "$settings"
 
 WEIGHT=${GISDBASE?}/${LOCATION_NAME?}/${MAPSET?}/WEIGHT
-if test -d $WEIGHT
-then
-        echo ""
-else
-        mkdir $WEIGHT
-fi
-cd $WEIGHT
+mkdir -p "$WEIGHT" || exit $?
+cd "$WEIGHT" || exit $?
 
-exec $GISBASE/etc/r.weight
+exec "$GISBASE/etc/r.weight" "$@"

@@ -1,5 +1,4 @@
 #include <string.h>
-#include <unistd.h>
 #include <stdlib.h>
 #include "include.h"
 #include "yes_no.h"
@@ -90,7 +89,7 @@ list_analysis (int print)
     fclose (fd);
     sprintf (command, "%s %s", print?"lpr":"$GRASS_PAGER",tempfile);
     system (command) ;
-    unlink (tempfile);
+    remove(tempfile);
 
     return 0;
 }

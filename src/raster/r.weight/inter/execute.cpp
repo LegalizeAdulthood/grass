@@ -1,7 +1,8 @@
 #include "include.h"
 #include "display.h"
 #include "D.h"
-#include <unistd.h>
+#include <chrono>
+#include <thread>
 #include "raster.h"
 #include "externs.h"
 
@@ -166,13 +167,15 @@ execute (void)
     fprintf (stdout,"\nEXECUTE Step III: Get Output File Name:\n") ;
 /* Get a new map name to store results */
 
-    G_set_ask_return_msg("just see analysis results and not save the results") ;
-    mapset = G_ask_cell_new("Enter new map name", name) ;
+    static char show_only[] = "just see analysis results and not save the results";
+    G_set_ask_return_msg(show_only);
+    char new_map_prompt[] = "Enter new map name";
+    mapset = G_ask_cell_new(new_map_prompt, name);
 
     if (mapset == NULL)
     {
 	fprintf (stdout,"\nResults will be displayed only\n\n") ;
-	sleep(1) ;
+	std::this_thread::sleep_for(std::chrono::seconds(1));
 	saving = 0 ;
     }
     else
@@ -258,7 +261,7 @@ execute (void)
 	    {
 		sprintf(buff,"Reading row [%d] of [%s] in [%s]",
 			row, mapdef[map].name, mapdef[map].mapset) ;
-		G_fatal_error(buff) ;
+		G_fatal_error("%s", buff);
 	    }
 
 	    outbufptr = result_buf ;
@@ -329,7 +332,7 @@ execute (void)
 	    if(!(row%mod_row))
 	    {
 		finbufptr = final_buf ;
-		for(col = 0 ; col <= window.cols ; col++, finbufptr++)
+		for(col = 0 ; col < window.cols ; col++, finbufptr++)
 		{
 		    if(!(col%mod_col))
 			fprintf (stdout,"%d", ((int)(*finbufptr))%10) ;

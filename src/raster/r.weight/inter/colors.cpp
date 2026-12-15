@@ -1,3 +1,4 @@
+#include <string.h>
 #include "gis.h"
 
 #define GREY 1

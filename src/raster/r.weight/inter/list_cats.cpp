@@ -1,5 +1,4 @@
 #include "include.h"
-#include <unistd.h>
 #include <stdlib.h>
 
 int list_cats (char *name)
@@ -16,7 +15,8 @@ int list_cats (char *name)
     if (tempfile == NULL)
 	tempfile = G_tempfile();
 
-    mapset = G_find_cell (name, "") ;
+    char any_mapset[] = "";
+    mapset = G_find_cell (name, any_mapset) ;
     if (mapset == NULL)
     {
 	fprintf (stdout,"    error: %s not found\n", name) ;
@@ -53,6 +53,6 @@ int list_cats (char *name)
 
     sprintf (command, "$GRASS_PAGER %s", tempfile);
     system (command);
-    unlink (tempfile);
+    remove(tempfile);
     return 0;
 }

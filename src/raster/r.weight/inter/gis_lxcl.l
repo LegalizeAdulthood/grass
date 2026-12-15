@@ -1,3 +1,5 @@
+%option nounistd always-interactive
+
 %{
 #include <string.h>
 #include <stdlib.h>
@@ -8,14 +10,13 @@
 #undef getc
 #endif
 #define getc mygetc
-long atol();
 %}
 
-D       [-0-9]
+D       [0-9]
 N        [A-Za-z_][A-Za-z_.0-9]*
 %%
 
-{D}+    {
+"-"?{D}+ {
 		yylval.long_val = atol(yytext) ;
 		return (LONG_NUM) ;
 	}
@@ -141,14 +142,14 @@ to		{
 [ ]     {
 	}
 
-[\t]    {
+[\t\r]  {
 	}
 
 [\n]    {
 		return (LINE_TKN) ;
 	}
 %%
-int yywrap()
+int yywrap(void)
 {
 	return(1) ;
 }

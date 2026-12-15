@@ -1,8 +1,14 @@
+#include <stdlib.h>
 
 #include "include.h"
 #include "display.h"
 #include "D.h"
+#include "config.h"
+#if defined(HAVE_UNISTD_H)
 #include <unistd.h>
+#elif defined(HAVE_IO_H)
+#include <io.h>
+#endif
 #include "raster.h"
 
 struct mapdef mapdef[MAX_MAPS] ;
@@ -23,7 +29,14 @@ main (int argc, char **argv)
     G_gisinit(argv[0]) ;
 
 /* Advertising */
-    if (isatty(0))
+#if defined(HAVE_UNISTD_H)
+    const bool terminal = isatty(fileno(stdin)) != 0;
+#elif defined(HAVE_IO_H)
+    const bool terminal = _isatty(_fileno(stdin)) != 0;
+#else
+    const bool terminal = false;
+#endif
+    if (terminal)
 	G_gishelp("WEIGHT", "intro") ;
 
     if(G_yes("Do you want graphics to go to the color monitor? ", 0))
@@ -39,8 +52,9 @@ main (int argc, char **argv)
 	if (D_get_cur_wind(window_name))
 	{
 	    Dclearscreen();
-	    Dnew ("full", 0, 100, 0, 100);
-	    Dchoose ("full");
+	    char full_frame[] = "full";
+	    Dnew(full_frame, 0, 100, 0, 100);
+	    Dchoose(full_frame);
 	}
 
 	if (D_get_cur_wind(window_name))
@@ -49,7 +63,8 @@ main (int argc, char **argv)
 	if (D_set_cur_wind(window_name))
 	    G_fatal_error("Current graphics window not available") ;
 
-	D_set_cell_name("weight result") ;
+	char result_name[] = "weight result";
+	D_set_cell_name(result_name);
 
 /* Get color offset value for current graphics window and pass to driver */
 	D_offset_is(&offset) ;

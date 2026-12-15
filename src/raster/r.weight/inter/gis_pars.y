@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include "raster.h"
 #include "include.h"
+int yylex(void);
+static char prompt_for_filename[] = "";
 %}
 
 %union
@@ -176,13 +178,13 @@ choose_expr:    CHOS_TKN NAM_STR LINE_TKN
 save_expr:      SAV_TKN NAM_STR LINE_TKN
 					{ save($2) ; }
 			|	SAV_TKN LINE_TKN
-					{ save(NUL_STR) ; }
+					{ save(prompt_for_filename) ; }
 	;
 
 recover_expr:   REC_TKN NAM_STR LINE_TKN
 					{ recover($2) ; }
 			|   REC_TKN LINE_TKN
-					{ recover(NUL_STR) ; }
+					{ recover(prompt_for_filename) ; }
 	;
 
 execute_expr:   EXEC_TKN LINE_TKN
@@ -259,7 +261,7 @@ null_expr:      LINE_TKN
 
 %%
 /* ========================================================================= */
-int yyerror(char *message )
+int yyerror(const char *message)
 {
         printf ("What?  Type help for help (%s)\n", message);
 
