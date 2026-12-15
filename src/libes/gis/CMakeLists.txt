@@ -174,6 +174,7 @@ add_library(grass-gis STATIC
     squeeze.cpp
     token.cpp
     unctrl.cpp
+    system.cpp
     view.cpp)
 if(HAVE_UNIX_DOMAIN_SOCKETS)
     target_sources(grass-gis PRIVATE unix_socks.cpp)

@@ -1,7 +1,8 @@
+#include <errno.h>
 #include <stdlib.h>
+#include "config.h"
+#ifdef HAVE_UNISTD_H
 #include <unistd.h>
-#include <sys/types.h>
-#ifndef __MINGW32__
 #include <sys/wait.h>
 #endif
 #include "gis.h"
@@ -43,60 +44,45 @@
  *  \return int
  */
 
-int G_system ( char *command)
+int G_system(char *command)
 {
-    int status, pid, w;
-    void (*sigint)()
+#ifdef HAVE_UNISTD_H
+    void (*previous_interrupt)(int signum) = signal(SIGINT, SIG_IGN);
 #ifdef SIGQUIT
-        , (*sigquit)()
-#endif
-            ;
-
-    sigint  = signal (SIGINT,  SIG_IGN);
-#ifdef SIGQUIT
-    sigquit = signal (SIGQUIT, SIG_IGN);
+    void (*previous_quit)(int signum) = signal(SIGQUIT, SIG_IGN);
 #endif
 
-    fflush (stdout);
-    fflush (stderr);
+    fflush(stdout);
+    fflush(stderr);
 
-#ifdef __MINGW32__
-    signal (SIGINT,  SIG_DFL);
-    _spawnl ( P_WAIT,
-              "command",
-              "command",
-              "/c",
-              command,
-              NULL );
-#else    
-    if ( (pid = fork()) == 0)
-    {
-	signal (SIGINT,  SIG_DFL);
-	signal (SIGQUIT, SIG_DFL);
-    
-	execl ("/bin/sh", "sh", "-c", command, 0);
-	_exit(127);
+    const pid_t child = fork();
+    if (child == 0) {
+        signal(SIGINT, SIG_DFL);
+#ifdef SIGQUIT
+        signal(SIGQUIT, SIG_DFL);
+#endif
+        execl("/bin/sh", "sh", "-c", command, static_cast<char *>(nullptr));
+        _exit(127);
     }
 
-    if (pid < 0)
-    {
-	fprintf (stderr, _("WARNING: can not create a new process\n"));
-	status = -1;
+    int status = -1;
+    if (child < 0)
+        fprintf(stderr, "%s", _("WARNING: can not create a new process\n"));
+    else {
+        pid_t waited;
+        do {
+            waited = waitpid(child, &status, 0);
+        } while (waited < 0 && errno == EINTR);
+        if (waited < 0)
+            status = -1;
     }
-    else
-    {
-	while ( (w = wait (&status)) != pid && w != -1);
 
-	if (w == -1)
-	    status = -1;
-    }
-
-#endif
-
-    signal (SIGINT,  sigint);
+    signal(SIGINT, previous_interrupt);
 #ifdef SIGQUIT
-    signal (SIGQUIT, sigquit);
+    signal(SIGQUIT, previous_quit);
 #endif
-
-    return (status);
+    return status;
+#else
+    return system(command);
+#endif
 }

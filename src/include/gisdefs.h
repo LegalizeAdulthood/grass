@@ -1011,7 +1011,7 @@ int G_svbksb(double **u, double values[], double **v, int rows, int cols,
 int G_svelim(double *values, int size);
 
 /* system.c */
-int G_system(char *);
+int G_system(char *command);
 
 /* tempfile.cpp */
 char *G_tempfile(void);

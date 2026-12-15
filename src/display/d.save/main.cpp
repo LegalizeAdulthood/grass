@@ -18,6 +18,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <string>
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
@@ -38,13 +39,6 @@ char  Nstr[20], Sstr[20], Estr[20], Wstr[20], EWRESstr[20], NSRESstr[20];
 
 struct list_struct *List = NULL, *List_last = NULL;
 
-int in_frame_list(struct Option *, char *);
-int init_globals(void);
-int which_item(char *);
-int set_item(char *, char **);
-int process_list(char *, char **, int);
-int process_items(char **, int);
-int process_pad(char ***, int *);
 
 int main (int argc, char **argv)
 {
@@ -69,7 +63,7 @@ int main (int argc, char **argv)
 	struct Option *opt2;
 	struct Option *opt3;
 	struct GModule *module;
-	char buff[1024];
+	std::string frame_list;
 	char current_frame[64];
 
 	G_gisinit(argv[0]);
@@ -87,7 +81,7 @@ int main (int argc, char **argv)
 		Sheight = R_screen_bot() - R_screen_top() + 1;
 		Swidth = R_screen_rite() - R_screen_left() + 1;
 
-		Mwind = (struct Cell_head *) G_malloc(sizeof(struct Cell_head));
+		Mwind = static_cast<struct Cell_head *>(G_calloc(1, sizeof(struct Cell_head)));
 		R_pad_list (&pads, &npads);
 
 		/* process the screen pad */
@@ -101,12 +95,11 @@ int main (int argc, char **argv)
 
 
 		opt1->answer = Scurwin;
-		buff[0] = '\0';
 		for (p=npads-1; p>=0; p--) {
-			strcat(buff, pads[p]);
-			if (p != 0)  strcat(buff, ",");
+			frame_list += pads[p];
+			if (p != 0)  frame_list += ',';
 		}
-		opt1->options = buff;
+		opt1->options = frame_list.c_str();
 	}
 	else
 		stat = -1; /* used to exit, if driver open failed */
@@ -359,7 +352,10 @@ int main (int argc, char **argv)
 	R_close_driver();
 
 	if (redraw)
-		G_system("d.redraw");
+	{
+		char command[] = "d.redraw";
+		G_system(command);
+	}
 
 	return 0;
 }
@@ -436,17 +432,18 @@ set_item (char *item, char **list)
 	else {
 		switch (which_item(item)) {
 		case 0: /* cur_w */
-			strcpy(Scurwin, list[0]);
+			snprintf(Scurwin, sizeof(Scurwin), "%s", list[0]);
 			break;
 		case 1:  /* d_win */
 			sscanf(list[0]," %d %d %d %d ", &Wtop, &Wbot, &Wleft, &Wright);
 			break;
 		case 2:  /* m_win */
-			sscanf(list[0], " %d %d %s %s %s %s %d %d ", 
+			sscanf(list[0], " %d %d %19s %19s %19s %19s %d %d ",
 			    &Mtype, &(Mwind->zone),
 			    Estr, Wstr, Nstr, Sstr, 
 			    &(Mwind->rows), &(Mwind->cols));
                         proj = G_projection();
+			Mwind->proj = proj;
 			G_scan_easting(Estr, &(Mwind->east), proj);
 			G_scan_easting(Wstr, &(Mwind->west), proj);
 			G_scan_northing(Nstr, &(Mwind->north), proj);
@@ -458,24 +455,24 @@ set_item (char *item, char **list)
 		case 3: /* time */
 			break;
 		case 5: /* d.erase color */
-			sscanf(list[0]," %s ", Wcolor);
+			sscanf(list[0]," %24s ", Wcolor);
 			break;
 		case 6: /* cell */
-			sscanf(list[0]," %s ", Wcell);
+			sscanf(list[0]," %99s ", Wcell);
 			break;
 		case 7: /* dig */
-			sscanf(list[0]," %s ", Wdig);
+			sscanf(list[0]," %99s ", Wdig);
 			break;
 		case 8: /* site */
-			sscanf(list[0]," %s ", Wsite);
+			sscanf(list[0]," %99s ", Wsite);
 			break;
 		case 9:
 		case 10:
 		case 11:
 			break;
 		default:
-			sprintf(tempbuf,"Unkown item type in pad: %s", item);
-			G_warning(tempbuf);
+			snprintf(tempbuf, sizeof(tempbuf), "Unknown item type in pad: %s", item);
+			G_warning("%s", tempbuf);
 			break;
 		}
 	}
@@ -511,8 +508,8 @@ process_list (char *item, char **list, int count)
 	case 11:
 		break;
 	default: /* otherwise */
-		sprintf(tempbuf,"Unkown item type in pad: %s", item);
-		G_warning(tempbuf);
+		snprintf(tempbuf, sizeof(tempbuf), "Unknown item type in pad: %s", item);
+		G_warning("%s", tempbuf);
 		break;
 	}
 

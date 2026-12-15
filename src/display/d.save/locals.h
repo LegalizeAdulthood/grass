@@ -1,15 +1,14 @@
 /* main.c */
 struct list_struct {
-	char *string;
-	struct list_struct *ptr;
+    char *string;
+    struct list_struct *ptr;
 };
 
-int main(int, char **);
-int in_frame_list(struct Option *, char *);
+int in_frame_list(struct Option *option, char *padname);
 int init_globals(void);
-int which_item(char *);
-int set_item(char *, char **);
-int process_list(char *, char **, int);
-int process_items(char **, int);
-int process_pad(char ***, int *);
-int list_alloc(int, struct list_struct*, char *);
+int which_item(char *item);
+int set_item(char *item, char **list);
+int process_list(char *item, char **list, int count);
+int process_items(char **items, int count);
+int process_pad(char ***items, int *count);
+int list_alloc(int count, struct list_struct *list, char *text);

@@ -24,8 +24,8 @@ int main(int argc,char *argv[])
 {
 	struct Option *color;
 	struct GModule *module;
-	char name[256], buf[128];
-	char *err;
+	char name[256];
+	const char *err;
 
 	G_gisinit(argv[0]);
 
@@ -33,7 +33,7 @@ int main(int argc,char *argv[])
 	color->key = "color";
 	color->type = TYPE_STRING;
 	color->required = NO;
-	color->answer = DEFAULT_BG_COLOR;
+	color->answer = G_store(DEFAULT_BG_COLOR);
 	color->description =
 	   "Color to erase with, either a standard GRASS color or R:G:B triplet (separated by colons)";
 
@@ -41,7 +41,7 @@ int main(int argc,char *argv[])
 	module->description = 
 	  "Erase the contents of the active display frame with user defined color";
 
-	if (argc > 1 && G_parser(argc, argv))
+	if (G_parser(argc, argv))
 		exit(1);
 
 	if (R_open_driver() != 0)
@@ -57,13 +57,12 @@ int main(int argc,char *argv[])
 		R_standard_color(D_translate_color(color->answer));
 		D_erase_window(); */
 		Derase(color->answer) ;
-		sprintf(buf, "d.erase color=%s", color->answer);
-		D_add_to_list(buf);
+		D_add_to_list(G_recreate_command());
 	}
 
 	R_close_driver();
 	if (err)
-		G_fatal_error(err) ;
+		G_fatal_error("%s", err) ;
 
 	exit(0);
 }
