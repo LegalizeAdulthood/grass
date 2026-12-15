@@ -78,7 +78,7 @@ main (int argc, char *argv[])
     parm.fs->type = TYPE_STRING;
     parm.fs->required = NO;
     parm.fs->description = "input field separator";
-    parm.fs->answer = "space";
+    parm.fs->answer = G_store("space");
 
     parm.date = G_define_option();
     parm.date->key = "date";
@@ -151,14 +151,15 @@ main (int argc, char *argv[])
     G_free(shead.labels);
  */   
     while ((site = get_site (in_fd, dims, fs, &has_cat)))
-      G_site_put_new (out_fd, site, has_cat);
-    fclose (out_fd);
+      if (G_site_put_new(out_fd, site, has_cat) < 0)
+        G_fatal_error("Cannot write sites file <%s>", output);
+    if (fclose(out_fd) != 0)
+      G_fatal_error("Cannot finish sites file <%s>", output);
     exit(0);
 }
 static int 
 format_double (double value, char *buf)
 {
-  int G_trim_decimal ();
   sprintf (buf, "%.8f", value);
   G_trim_decimal (buf);
   return 0;
@@ -182,7 +183,6 @@ G_site_put_new (FILE *fptr, Site *s, int has_cat)
   char ebuf[MAX_SITE_STRING], nbuf[MAX_SITE_STRING];
   char xbuf[MAX_SITE_STRING], buf[MAX_SITE_LEN];
   int fmt, i, j, k;
-  int G_format_northing(), G_format_easting(), G_projection();
 
   fmt = G_projection ();
 
@@ -270,6 +270,5 @@ G_site_put_new (FILE *fptr, Site *s, int has_cat)
       G_strcat (buf, xbuf);
     }
   }
-  fprintf (fptr, "%s\n", buf);
-  return 0;
+  return fprintf(fptr, "%s\n", buf) < 0 ? -1 : 0;
 }

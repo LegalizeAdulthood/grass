@@ -1,6 +1,11 @@
 /* $Id$ */
 #include <string.h>
+#include "config.h"
+#if defined(HAVE_UNISTD_H)
 #include <unistd.h>
+#elif defined(HAVE_IO_H)
+#include <io.h>
+#endif
 #include <ctype.h>
 
 #include "gis.h"
@@ -11,8 +16,8 @@
 
 #define isnull(c) (c=='\0')
 
-static char *my_next_att (char *);
-int is_decimal(char *);
+static char *my_next_att(char *attributes);
+int is_decimal(char *attribute);
 
 Site *get_site (FILE *fd, int dims, char *fs, int *has_cat)
 {
@@ -23,7 +28,7 @@ Site *get_site (FILE *fd, int dims, char *fs, int *has_cat)
     static unsigned int line = 0;
     static int tty;
     static int proj;
-    int i, err,itmp;
+    int i, err, itmp, coordinates_end = 0;
     int n = 0;			/* number of categories */
     int d = 0;			/* number of floating point attributes */
     int c = 0;			/* number of string attributes */
@@ -33,12 +38,18 @@ Site *get_site (FILE *fd, int dims, char *fs, int *has_cat)
     if (first) {
 	site = G_site_new_struct (-1, dims, 0, 0);
 
-        ibuf = G_malloc (1024 * sizeof (char));
-        buf = G_malloc (1024 * sizeof (char));
+        ibuf = static_cast<char *>(G_malloc(1024));
+        buf = static_cast<char *>(G_malloc(1024));
         save = buf;
         if (ibuf == NULL || buf == NULL)
         G_fatal_error ("memory allocation errory");
-        tty = isatty (fileno (fd));
+#if defined(HAVE_UNISTD_H)
+        tty = isatty(fileno(fd));
+#elif defined(HAVE_IO_H)
+        tty = _isatty(_fileno(fd));
+#else
+        tty = 0;
+#endif
         proj = G_projection ();
         if (tty) {
             fprintf (stdout,"Enter sites, one per line, in the format:\n");
@@ -85,7 +96,7 @@ Site *get_site (FILE *fd, int dims, char *fs, int *has_cat)
                 if (*b == *fs)
                     *b = ' ';
         }
-        if (sscanf (buf, "%s %s", ebuf, nbuf) != 2
+        if (sscanf (buf, "%255s %255s%n", ebuf, nbuf, &coordinates_end) != 2
                 || !G_scan_easting (ebuf, &site->east, proj)
                 || !G_scan_northing (nbuf, &site->north, proj)) {
             if (!tty) {
@@ -100,12 +111,15 @@ Site *get_site (FILE *fd, int dims, char *fs, int *has_cat)
             err = 0;
     }
 
-    buf += strlen (ebuf) + strlen (nbuf) + 1;
+    buf += coordinates_end;
     dims -= 2;
     for (i = 0; i < dims; ++i) {
-        sscanf (buf, "%s", ebuf);
-        sscanf (ebuf, "%lf", &(site->dim[i]));
-        buf += strlen (ebuf) + 1;
+        while (isspace(static_cast<unsigned char>(*buf)))
+            ++buf;
+        int consumed = 0;
+        if (sscanf(buf, "%lf%n", &site->dim[i], &consumed) != 1)
+            G_fatal_error("Line %u: missing or invalid site dimension", line);
+        buf += consumed;
     }
 
 /* no more dimensions-now we parse attribute fields */
@@ -117,7 +131,8 @@ Site *get_site (FILE *fd, int dims, char *fs, int *has_cat)
 /* check for prefixed atts first, then without prefix */
             case '#':			/* category field */
                 if (n == 0) {
-                    sscanf(buf,"#%s ",ebuf);
+                    ebuf[0] = '\0';
+                    sscanf(buf,"#%255s ",ebuf);
                     if(G_strstr(ebuf,".")==NULL && sscanf(ebuf,"%d", &itmp) ==1) {
                         site->cattype=CELL_TYPE;
                         site->ccat=itmp;

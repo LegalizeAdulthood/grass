@@ -300,6 +300,9 @@ Site *G_site_new_struct (RASTER_MAP_TYPE cattype,
 
   s->cattype=cattype;
   s->ccat=s->fcat=s->dcat=0;
+  s->dim = nullptr;
+  s->dbl_att = nullptr;
+  s->str_att = nullptr;
 
   if (n_dim > 2)
   {
