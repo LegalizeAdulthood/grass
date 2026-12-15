@@ -9,7 +9,7 @@ adjust_window (struct Cell_head *window)
     {
 	char msg[100];
 	sprintf (msg, "Invalid region: %s", err);
-        G_fatal_error (msg);
+        G_fatal_error ("%s", msg);
     }
 
     return 0;

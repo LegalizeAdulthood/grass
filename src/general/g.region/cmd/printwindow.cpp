@@ -6,7 +6,7 @@
 
 int print_window(struct Cell_head *window,int print_flag, int dist_flag)
 {
-	char *prj, *datum, *ellps;
+	const char *prj, *datum, *ellps;
 	int x;
 	char north[30], south[30], east[30], west[30], nsres[30], ewres[30];
 	/* BOB */

@@ -25,7 +25,7 @@ int zoom (struct Cell_head *window,char *name,char *mapset)
 
 	sprintf (msg, "Unable to open raster map <%s> in <%s>",
 		name, mapset);
-	G_fatal_error (msg);
+	G_fatal_error ("%s", msg);
     }
     raster = G_allocate_raster_buf(map_type);
 
@@ -49,7 +49,7 @@ int zoom (struct Cell_head *window,char *name,char *mapset)
 	if (row < top) top = row;
 	if (row > bottom) bottom = row;
 	if (col < left) left = col;
-	for (mark = col++; col < ncols; col++)
+	for (mark = col; col < ncols; col++)
 	{
 	    if (!G_is_null_value(rast_ptr, map_type))
 		mark = col;

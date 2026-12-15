@@ -23,9 +23,14 @@
 #include "Vect.h"
 #include "local_proto.h"
 
-static int nsew(char *,char *,char *,char *);
-static void die(struct Option *);
-static char *llinfo(char *,char *,int);
+static int nsew(const char *value, const char *first, const char *second, const char *third);
+static void die(struct Option *option);
+static const char *llinfo(const char *msg, const char *llformat, int proj);
+
+static char current_element[] = "";
+static char current_window[] = "WIND";
+static char saved_windows[] = "windows";
+static char view_element[] = "3d.view";
 
 int main (int argc, char *argv[])
 {
@@ -65,6 +70,15 @@ int main (int argc, char *argv[])
 	} parm;
 
 	G_gisinit (argv[0]);
+
+	/* get current region.
+	 * if current region not valid, set it from default
+	 * note: G_get_default_window() dies upon error
+	 */
+	const bool reset_window =
+	    G_internal_get_window(&window, current_element, current_window, G_mapset()) != NULL;
+	if (reset_window)
+	    G_get_default_window(&window);
 
 	module = G_define_module();
 	module->description =
@@ -234,15 +248,8 @@ int main (int argc, char *argv[])
 	if (G_parser(argc,argv))
 		exit(1);
 
-	/* get current region.
-	 * if current region not valid, set it from default
-	 * note: G_get_default_window() dies upon error
-	 */
-	if (G_internal_get_window (&window, "", "WIND", G_mapset()) != NULL)
-	{
-		G_get_default_window (&window);
-		G_put_window (&window);
-	}
+	if (reset_window)
+	    G_put_window(&window);
 	projection = window.proj;
 
 	set_flag = ! flag.update->answer;
@@ -274,10 +281,10 @@ int main (int argc, char *argv[])
 	/* region= */
 	if (name = parm.region->answer)
 	{
-		mapset = G_find_file ("windows", name, "");
+		mapset = G_find_file (saved_windows, name, nullptr);
 		if (!mapset)
 			G_fatal_error ("region <%s> not found", name);
-		if (G_internal_get_window (&window, "windows", name, mapset) != NULL)
+		if (G_internal_get_window (&window, saved_windows, name, mapset) != NULL)
 			G_fatal_error ("can't read region <%s> in <%s>", name, mapset);
 	}
 
@@ -288,14 +295,15 @@ int main (int argc, char *argv[])
 		FILE *fp;
 		int ret;
 		
-		mapset = G_find_file2 ("3d.view", name, "");
+		mapset = G_find_file (view_element, name, nullptr);
 		if (!mapset)
 			G_fatal_error ("3dview file <%s> not found", name);
 
 		G_3dview_warning(0); /* suppress boundary mismatch warning */
 
-		if(NULL == (fp = G_fopen_old("3d.view",name,mapset)))
+		if(NULL == (fp = G_fopen_old(view_element, name, mapset)))
 		    G_fatal_error ("can't open 3dview file <%s> in <%s>", name, mapset);
+        fclose(fp);
 
 		G_copy (&temp_window, &window, sizeof(window));
 
@@ -322,17 +330,17 @@ int main (int argc, char *argv[])
 	/* raster= */
 	if (name = parm.raster->answer)
 	{
-		mapset = G_find_cell2 (name, "");
+		mapset = G_find_cell2 (name, nullptr);
 		if (!mapset)
 		{
 			sprintf (msg, "raster map <%s> not found", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 		if (G_get_cellhd (name, mapset, &window) < 0)
 		{
 			sprintf (msg, "can't read header for <%s> in <%s>",
 			    name, mapset);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 	}
 
@@ -340,11 +348,11 @@ int main (int argc, char *argv[])
 	if (name = parm.vect->answer)
 	{
 		struct Map_info Map;
-		mapset = G_find_vector2 (name, "");
+		mapset = G_find_vector2 (name, nullptr);
 		if (!mapset)
 		{
 			sprintf (msg, "vector map <%s> not found", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 
 		G_copy (&temp_window, &window, sizeof(window));
@@ -353,7 +361,7 @@ int main (int argc, char *argv[])
 		if (1 != Vect_open_old (&Map, name, mapset))
 		{
 			sprintf (msg, "can't open vector file <%s> in <%s>", name, mapset);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 
 		window.north = Map.head.N;
@@ -384,16 +392,16 @@ int main (int argc, char *argv[])
 		int i, rtype, ndim, nstr, ndec;
                 Site *mysite;
 
-		mapset = G_find_sites2 (name, "");
+		mapset = G_find_sites2 (name, nullptr);
 		if (!mapset)
 		{
 			sprintf (msg, "sites map <%s> not found", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 		if (NULL == (fp = G_fopen_sites_old (name, mapset)))
 		{
 			sprintf (msg, "Could not open sites map <%s>", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 
 		rtype = -1;
@@ -592,11 +600,11 @@ int main (int argc, char *argv[])
 	/* zoom= */
 	if (name = parm.zoom->answer)
 	{
-		mapset = G_find_cell2 (name, "");
+		mapset = G_find_cell2 (name, nullptr);
 		if (!mapset)
 		{
 			sprintf (msg, "raster map <%s> not found", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 		zoom (&window, name, mapset);
 	}
@@ -604,22 +612,22 @@ int main (int argc, char *argv[])
 	/* align= */
 	if (name = parm.align->answer)
 	{
-		mapset = G_find_cell2 (name, "");
+		mapset = G_find_cell2 (name, nullptr);
 		if (!mapset)
 		{
 			sprintf (msg, "raster map <%s> not found", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 		if (G_get_cellhd (name, mapset, &temp_window) < 0)
 		{
 			sprintf (msg, "can't read header for <%s> in <%s>",
 			    name, mapset);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 		if (err = G_align_window (&window, &temp_window))
 		{
 			sprintf (msg, "%s in %s: %s", name, mapset, err);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 	}
 
@@ -629,14 +637,14 @@ int main (int argc, char *argv[])
 		if (G_legal_filename (name) < 0)
 		{
 			sprintf (msg, "<%s> - illegal region name", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 		G_copy (&temp_window, &window, sizeof(window));
 		adjust_window (&temp_window);
-		if (G_internal_put_window (&temp_window, "windows", name) < 0)
+		if (G_internal_put_window (&temp_window, saved_windows, name) < 0)
 		{
 			sprintf (msg, "can't write region <%s>", name);
-			G_fatal_error (msg);
+			G_fatal_error ("%s", msg);
 		}
 	}
 
@@ -662,7 +670,7 @@ static void die(struct Option *parm)
     G_fatal_error("<%s=%s> ** invalid input **", parm->key, parm->answer);
 }
 
-static int nsew(char *value,char *a,char *b,char *c)
+static int nsew(const char *value, const char *a, const char *b, const char *c)
 {
 	if (strncmp (value, a, strlen(a)) == 0 ) return 1;
 	if (strncmp (value, b, strlen(b)) == 0 ) return 2;
@@ -670,7 +678,7 @@ static int nsew(char *value,char *a,char *b,char *c)
 	return 0;
 }
 
-static char *llinfo(char *msg,char *llformat,int proj)
+static const char *llinfo(const char *msg, const char *llformat, int proj)
 {
 	char buf[256];
 	if (proj != PROJECTION_LL)
