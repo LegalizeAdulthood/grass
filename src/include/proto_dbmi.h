@@ -197,7 +197,7 @@ int         db_recv_table_data(dbTable *table);
 int         db_recv_table_definition(dbTable **table);
 int         db_recv_token(dbToken *token);
 int         db_recv_value(dbValue *value, int Ctype);
-int         db_send_Cstring(char *s);
+int         db_send_Cstring(const char *s);
 int         db_send_char(int d);
 int         db_send_column_default_value(dbColumn *column);
 int         db_send_column_definition(dbColumn *column);
