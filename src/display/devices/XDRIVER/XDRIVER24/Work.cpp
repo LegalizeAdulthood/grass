@@ -23,7 +23,7 @@ Do_work(int opened)
 
     if (opened)
     {
-        if(--cmd_loop_count <= 0) 
+        if(--cmd_loop_count <= 0)
         {
             Service_Xevent(opened);  /* take care of any events */
             cmd_loop_count = LOOP_PER_SERVICE;
@@ -31,9 +31,8 @@ Do_work(int opened)
     }
     else
     {
-        Service_Xevent(opened); 
+        Service_Xevent(opened);
         XNoOp(dpy);            /* see if X is still running */
         cmd_loop_count = 0;
     }
 }
-

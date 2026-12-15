@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/types.h>
@@ -67,13 +68,13 @@ int Service_Xevent (int opened)
 	switch (event.type)
 	{
 	case ConfigureNotify:
-	    if ( event.xconfigure.width != screen_right || 
-		 event.xconfigure.height != screen_bottom ) 
+	    if ( event.xconfigure.width != screen_right ||
+		 event.xconfigure.height != screen_bottom )
 		do_resize = 1; /* group requests into one */
 	    break;
 
         case ClientMessage:
-            WM_DELETE_WINDOW = XInternAtom(event.xclient.display, 
+            WM_DELETE_WINDOW = XInternAtom(event.xclient.display,
 					   "WM_DELETE_WINDOW", False);
             if (event.xclient.data.l[0] != WM_DELETE_WINDOW)
 		break;
@@ -327,7 +328,6 @@ static void setTitleBusy(int busy)
 #ifndef X11R3
     static const char text[] = " [redraw]";
     XTextProperty prop;
-    char title[1024], *p;
 
     if (external_window)
 	return;
@@ -340,22 +340,22 @@ static void setTitleBusy(int busy)
 
     if (!prop.value || !prop.nitems || prop.format != 8)
     {
+	XFree(prop.value);
 	fprintf(stderr, "Monitor: XGetWMName: bad result\n");
 	return;
     }
 
-    strcpy(title, prop.value);
+    std::string title(reinterpret_cast<char *>(prop.value), prop.nitems);
     XFree(prop.value);
 
-    p = strstr(title, text);
-    if (p)
-	*p = '\0';
+    const size_t suffix = title.find(text);
+    if (suffix != std::string::npos)
+        title.erase(suffix);
     if (busy)
-	strcat(title, text);
+        title += text;
 
-    prop.value = title;
-    prop.nitems = strlen(title);
-
+    prop.value = reinterpret_cast<unsigned char *>(title.data());
+    prop.nitems = title.size();
     XSetWMName(dpy, grwin, &prop);
 #endif
 }

@@ -8,8 +8,8 @@
 
 int Polygon_abs (int *xarray, int *yarray, int number)
 {
-    register int i;
-    register XPoint *xpnts;
+    int i;
+    XPoint *xpnts;
 
     /* The two separate x and y coord arrays must be combined for X.
      * First allocate space for the XPoint struct. */
@@ -26,8 +26,8 @@ int Polygon_abs (int *xarray, int *yarray, int number)
 
 int Polygon_rel (int *xarray, int *yarray, int number)
 {
-    register int i = 0;
-    register XPoint *xpnts;
+    int i = 0;
+    XPoint *xpnts;
 
     xpnts = AllocXPoints(number);
     xpnts[i].x = (short) (xarray[i] + cur_x);

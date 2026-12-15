@@ -2,9 +2,9 @@
  * Button numbers must be the following values which correspond to the
  * following software meanings: 1 - left button 2 - middle button 3 -
  * right button
- * 
+ *
  * This is called directly by the application programs.
- * 
+ *
  * A "pointing hand" pointer is used. Upon button depression, the current
  * coordinate is returned in (*wx, *wy) and the button pressed in
  * returned in *button. */
@@ -30,7 +30,7 @@ int Get_location_with_pointer (int *wx, int *wy, int *button)
 
     XSelectInput(dpy, grwin, ButtonPressMask);
 
-    do 
+    do
     {
 	if (!Get_Xevent(ButtonPressMask, &bpevent))
 	    break;

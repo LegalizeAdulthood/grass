@@ -29,6 +29,11 @@ if(GRASS_BUILD_PNG_DRIVER)
     list(APPEND VCPKG_MANIFEST_FEATURES png-driver)
 endif()
 
+option(GRASS_BUILD_XDRIVER "Build the legacy X11 workstation driver" OFF)
+if(GRASS_BUILD_XDRIVER)
+    list(APPEND VCPKG_MANIFEST_FEATURES xdriver)
+endif()
+
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
 include(CTest)

@@ -9,4 +9,3 @@ Respond(void)
     XSync(dpy, 1);
     needs_flush = 0;
 }
-

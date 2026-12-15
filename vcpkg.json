@@ -29,6 +29,12 @@
     "win32": {
       "description": "Enable the Windows workstation configuration",
       "supports": "windows"
+    },
+    "xdriver": {
+      "description": "Build the legacy X11 workstation driver",
+      "dependencies": [
+        { "name": "libx11", "platform": "linux | osx" }
+      ]
     }
   }
 }

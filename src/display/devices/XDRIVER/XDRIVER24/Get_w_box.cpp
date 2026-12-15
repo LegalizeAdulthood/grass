@@ -2,9 +2,9 @@
  * Button numbers must be the following values which correspond to the
  * following software meanings: 1 - left button 2 - middle button 3 -
  * right button
- * 
+ *
  * This is called directly by the application programs.
- * 
+ *
  * A "rubberband" box is used.  One corner is fixed at the (cx, cy)
  * coordinate.  The opposite coordinate starts out at (*nx, *ny) and
  * then tracks the mouse.  Upon button depression, the current
@@ -101,7 +101,7 @@ int Get_location_with_box (
         }
     }
 
-    if (drawn) 
+    if (drawn)
         XDrawRectangle(dpy, grwin, xor_gc, oldx, oldy, oldwidth, oldheight);
     drawn = 0;
     XUndefineCursor(dpy, grwin);        /* reset cursor */

@@ -41,7 +41,7 @@
 
 static int red[256], grn[256], blu[256];
 
-int 
+int
 Set_RGB_color(unsigned char r[256], unsigned char g[256], unsigned char b[256])
 {
 	int i;
@@ -56,7 +56,7 @@ Set_RGB_color(unsigned char r[256], unsigned char g[256], unsigned char b[256])
 	return 0;
 }
 
-int 
+int
 RGB_raster(int n, int nrows,
 	   unsigned char *r, unsigned char *g, unsigned char *b,
 	   unsigned char *nul)
@@ -70,7 +70,7 @@ RGB_raster(int n, int nrows,
 	img = XCreateImage(dpy, attr.visual, attr.depth, ZPixmap,
 			   0, NULL, n, 1, 8, 0);
 
-	img->data = G_malloc(img->bytes_per_line + 4);
+	img->data = static_cast<char *>(G_malloc(img->bytes_per_line + 4));
 	*(int *)(img->data + img->bytes_per_line) = 0xDEADBEEF;
 
 	if (!img)
@@ -107,4 +107,3 @@ RGB_raster(int n, int nrows,
 
 	return 0;
 }
-

@@ -1,1 +1,6 @@
-#define WIN_NAME "@VERSION_NUMBER@"
+#ifndef GRASS_WINNAME_H
+#define GRASS_WINNAME_H
+
+#define WIN_NAME "@GRASS_WINDOW_VERSION@"
+
+#endif

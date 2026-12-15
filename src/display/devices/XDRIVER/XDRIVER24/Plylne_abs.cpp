@@ -23,7 +23,7 @@ int Polyline_abs (int *xarray, int *yarray, int number)
 
 int Polyline_rel (int *xarray, int *yarray, int number)
 {
-    register int i = 0;
+    int i = 0;
     XPoint *xpnts = NULL;
 
     xpnts = AllocXPoints(number);

@@ -2,9 +2,9 @@
  * Button numbers must be the following values which correspond to the
  * following software meanings: 1 - left button 2 - middle button 3 -
  * right button
- * 
+ *
  * This is called directly by the application programs.
- * 
+ *
  * A "rubberband" line is used.  One end is fixed at the (cx, cy)
  * coordinate. The opposite end starts out at (*nx, *ny) and then
  * tracks the mouse. Upon button depression, the current coordinate is
@@ -76,7 +76,7 @@ int Get_location_with_line (
         }
     }
 
-    if (drawn) 
+    if (drawn)
         XDrawLine(dpy, grwin, xor_gc, cx, cy, oldx, oldy);
     drawn = 0;
     XUndefineCursor(dpy, grwin);        /* reset cursor */

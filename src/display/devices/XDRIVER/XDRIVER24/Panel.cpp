@@ -7,11 +7,11 @@ int Panel_save(char *name, int top, int bottom, int left, int right)
 {
     Pixmap pix;
     Window root;
-    int dummy;
-    unsigned int depth;
+    int x, y;
+    unsigned int actualWidth, actualHeight, border, depth;
     FILE *fp;
     int width, height;
-    
+
     /* Adjust panel edges if outside window necessary */
     if (top < screen_top)
         top = screen_top;
@@ -25,7 +25,7 @@ int Panel_save(char *name, int top, int bottom, int left, int right)
     height = bottom - top;
     width = right - left;
 
-    if (!XGetGeometry(dpy, bkupmap, &root, &dummy, &dummy, &dummy, &dummy, &dummy, &depth))
+    if (!XGetGeometry(dpy, bkupmap, &root, &x, &y, &actualWidth, &actualHeight, &border, &depth))
     {
 	perror("Panel_Save: cannot get depth");
 	return -1;
@@ -104,4 +104,3 @@ done:
     remove(name);
     return 0;
 }
-

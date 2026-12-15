@@ -1,5 +1,5 @@
-     
-#include "gis.h"     
+
+#include "gis.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "includes.h"
@@ -131,7 +131,7 @@ unsigned long
 find_color(unsigned int r, unsigned int g, unsigned int b)
 {
 
-    switch (use_visual->class)
+    switch (use_visual->c_class)
     {
     case StaticGray:
     case GrayScale:
@@ -143,7 +143,7 @@ find_color(unsigned int r, unsigned int g, unsigned int b)
     case DirectColor:
 	return find_color_rgb(r, g, b);
     default:
-	G_fatal_error("Unknown visual class %d\n", use_visual->class);
+	G_fatal_error("Unknown visual class %d\n", use_visual->c_class);
 	return 0;
     }
 }
@@ -294,7 +294,7 @@ InitColorTableFixed(Colormap cmap)
     int r, g, b, y, i;
 
     /* "truecolor" really indicates that we can't do "float" color mode */
-    switch (use_visual->class)
+    switch (use_visual->c_class)
     {
     case GrayScale:
     case PseudoColor:
@@ -308,7 +308,7 @@ InitColorTableFixed(Colormap cmap)
 	break;
     }
 
-    switch (use_visual->class)
+    switch (use_visual->c_class)
     {
     case StaticGray:
     case GrayScale:
@@ -367,7 +367,7 @@ InitColorTableFixed(Colormap cmap)
 	break;
 
     default:
-	G_fatal_error("Unknown visual class %d\n", use_visual->class);
+	G_fatal_error("Unknown visual class %d\n", use_visual->c_class);
 	break;
     }
 
@@ -416,7 +416,7 @@ int Color_table_fixed (void)
 
 int _get_lookup_for_color(int r, int g, int b)
 {
-    switch (use_visual->class)
+    switch (use_visual->c_class)
     {
     case StaticGray:
     case GrayScale:
@@ -434,7 +434,7 @@ int _get_lookup_for_color(int r, int g, int b)
 	break;
 
     default:
-	G_fatal_error("Unknown visual class %d\n", use_visual->class);
+	G_fatal_error("Unknown visual class %d\n", use_visual->c_class);
 	break;
     }
 }

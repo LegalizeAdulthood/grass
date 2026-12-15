@@ -11,5 +11,6 @@
 #include <sys/types.h>
 
 #include "driver.h"
+#include "driverlib.h"
 #include "local_proto.h"
 #include "local_vars.h"

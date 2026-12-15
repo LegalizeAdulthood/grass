@@ -17,7 +17,7 @@ static int gotimage;
  * either be written directly to the screen or used to reference a
  * color look-up table. */
 
-int 
+int
 Raster_int(int num, int nrows, int *array, int withzeros, int color_type)
 {
     int i, j;
@@ -50,7 +50,7 @@ Raster_int(int num, int nrows, int *array, int withzeros, int color_type)
 	{
 	    static int first = 1;
 	    if (first) {
-		fprintf (stdout,"visual = %d, depth = %d\n",xwa.visual->class,xwa.depth);
+		fprintf (stdout,"visual = %d, depth = %d\n",xwa.visual->c_class,xwa.depth);
 		fprintf (stdout,"ximage->width = %d\n",grimage->width);
 		fprintf (stdout,"ximage->height = %d\n",grimage->height);
 		fprintf (stdout,"ximage->xoffset = %d\n",grimage->xoffset);
@@ -71,9 +71,9 @@ Raster_int(int num, int nrows, int *array, int withzeros, int color_type)
 #endif
         bytes_per_pixel = (grimage->bits_per_pixel + 7)/8;
         if (alloc == 0)
-            grimage->data =  G_malloc(num * bytes_per_pixel);
+            grimage->data = static_cast<char *>(G_malloc(num * bytes_per_pixel));
         else
-            grimage->data =  G_realloc(grimage->data, num * bytes_per_pixel);
+            grimage->data = static_cast<char *>(G_realloc(grimage->data, num * bytes_per_pixel));
         if (grimage->data == NULL)
             return (-1);        /* not enough space left */
     }
@@ -90,7 +90,7 @@ Raster_int(int num, int nrows, int *array, int withzeros, int color_type)
 	    for (i = 0; i < num; i++)
 		XPutPixel(grimage, i, 0, (u_long) *arr++);
         }
-        else if (use_visual->class >= TrueColor) {
+        else if (use_visual->c_class >= TrueColor) {
 	    for (i = 0; i < num; i++)
 		XPutPixel(grimage, i, 0, (u_long) *arr++);
         }
@@ -129,10 +129,10 @@ Raster_int(int num, int nrows, int *array, int withzeros, int color_type)
                     if ( color_type )
                         XPutPixel(grimage, width++, 0,
 				  (u_long) _get_color_index(*arr));
-                    else 
+                    else
                         XPutPixel(grimage, width++, 0,
 				  (u_long) *arr);
-                } else if (use_visual->class >= TrueColor) {
+                } else if (use_visual->c_class >= TrueColor) {
                     if ( color_type )
                         XPutPixel(grimage, width++, 0,
 				  (u_long) _get_color_index(*arr));

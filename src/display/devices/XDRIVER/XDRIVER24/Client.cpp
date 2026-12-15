@@ -50,4 +50,3 @@ Client_Close(void)
 		usleep(50000);
 	Service_Xevent(0);
 }
-

@@ -1,7 +1,7 @@
 /* Set the GC foreground value to the number passed to color. All
  * subsequent graphics calls will use this number, hence they will be
  * drawn in that color's number.
- * 
+ *
  * Called by: Color() in ../lib/Color.c */
 
 #include <stdio.h>
@@ -19,7 +19,7 @@ int color(int number)
 
     if (get_table_type() == FLOAT)
         XSetForeground(dpy, gc, number);
-    else if (use_visual->class >= TrueColor)
+    else if (use_visual->c_class >= TrueColor)
 	XSetForeground(dpy, gc, number);
     else
 	XSetForeground(dpy, gc, xpixels[number]);

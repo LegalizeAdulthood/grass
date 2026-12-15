@@ -90,7 +90,7 @@ XAllocClassHint(void)
 
 #endif
 
-static RETSIGTYPE
+static void
 sigint (int sig)
 {
     Graph_Close();
@@ -107,7 +107,7 @@ find_truecolor_visual(void)
     int vis_num;
     int highest_bit_depth = 0;
 
-    search_template.class  = TrueColor;
+    search_template.c_class  = TrueColor;
     search_template.screen = scrn;
 
     mvisual_info = XGetVisualInfo(dpy, search_mask, &search_template, &num_visuals);
@@ -194,7 +194,7 @@ create_window(int argc, char **argv)
 	use_visual = DefaultVisual(dpy, scrn);
 	use_bit_depth = DefaultDepth(dpy, scrn);
 	fprintf(stderr, "using default visual which is %s\n",
-		classname[use_visual->class]);
+		classname[use_visual->c_class]);
     }
 
     /* Deal with providing the window with an initial size.
@@ -223,16 +223,17 @@ create_window(int argc, char **argv)
 
     /* properties for window manager */
     wmhints = XAllocWMHints();
-    wmhints->icon_pixmap = XCreateBitmapFromData(dpy, grwin, icon_bits,
+    wmhints->icon_pixmap = XCreateBitmapFromData(dpy, grwin, reinterpret_cast<const char *>(icon_bits),
 						 icon_width, icon_height);
     wmhints->flags |= IconPixmapHint;
 
     clshints = XAllocClassHint();
+    char windowClass[] = WIN_NAME;
     clshints->res_name = NULL;
-    clshints->res_class = WIN_NAME;
+    clshints->res_class = windowClass;
 
 #ifndef X11R3
-    sprintf (title, "GRASS %s - Monitor: %s", WIN_NAME, monitor_name);
+    snprintf(title, sizeof(title), "GRASS %s - Monitor: %s", WIN_NAME, monitor_name);
 
     iconName.encoding = XA_STRING;
     iconName.format = 8;
@@ -283,8 +284,8 @@ create_cross_cursor(void)
     bg.pixel = WhitePixel(dpy, scrn);
     XQueryColor(dpy, fixedcmap, &bg);
 
-    pix  = XCreateBitmapFromData(dpy, grwin, pix_data, width, height);
-    mask = XCreateBitmapFromData(dpy, grwin, mask_data, width, height);
+    pix  = XCreateBitmapFromData(dpy, grwin, reinterpret_cast<const char *>(pix_data), width, height);
+    mask = XCreateBitmapFromData(dpy, grwin, reinterpret_cast<const char *>(mask_data), width, height);
 
     return XCreatePixmapCursor(dpy, pix, mask, &fg, &bg, x0, y0);
 }
@@ -318,7 +319,7 @@ Graph_Set(int argc, char **argv)
     /* if this is not the default visual we must use a private colormap  */
 
     if (use_visual != DefaultVisual(dpy,scrn) || (privcmap && privcmap[0]))
-        fixedcmap = XCreateColormap(dpy, DefaultRootWindow(dpy), 
+        fixedcmap = XCreateColormap(dpy, DefaultRootWindow(dpy),
                                     use_visual, AllocNone);
     else
 	fixedcmap = DefaultColormap(dpy, scrn);
@@ -385,4 +386,3 @@ Graph_Set(int argc, char **argv)
     XFlush(dpy);
     return 0;
 }
-
