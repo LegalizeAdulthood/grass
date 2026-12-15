@@ -7,7 +7,6 @@
 
 #include <stdio.h>
 #include "Vect.h"
-#include "Vect.h"
 #include "gis.h"
 
 #define BUFFSIZE 128
@@ -80,10 +79,11 @@ the_switch:
 
 		for(;;)
 		{
-			sscanf(buff, "%1c%lf%lf", &ctype, y, x) ;
-
+			const int scanned = sscanf(buff, "%1c%lf%lf", &ctype, y, x);
 			if (ctype != ' ')
-				break ;
+				break;
+			if (scanned != 3)
+				return -1;
 			
 			n_points++ ;
 			x++;
@@ -136,9 +136,11 @@ the_switch:
 		if (0 > Vect_copy_xy_to_pnts (Points, xarray, yarray, n_points))
 		    G_fatal_error ("Out of memory");
 
-		Vect_write_line (Map,  (unsigned int) type, Points);
+		if (Vect_write_line(Map, type, Points) < 0)
+		    return -1;
 
 		if (end_of_file)
 			return 0;
 	}
+    return 0;
 }

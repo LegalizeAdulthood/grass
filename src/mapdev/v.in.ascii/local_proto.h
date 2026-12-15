@@ -1,7 +1,7 @@
 /* asc_to_bin.c */
-int asc_to_bin(FILE *, struct Map_info *);
+int asc_to_bin(FILE *stream, struct Map_info *map);
 /* bin_to_asc.c */
-int bin_to_asc(FILE *, struct Map_info *);
+int bin_to_asc(FILE *stream, struct Map_info *map);
 
-int debugf(char *, ...);
-int cp_file(char *, char *);
+int debugf(const char *format, ...);
+int cp_file(char *source, char *destination);
