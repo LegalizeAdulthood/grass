@@ -2,7 +2,10 @@
 #define	_ODBC_H_
 
 /* configure checks for sql.h and stores in $(ODBCINC) */
-#include <sql.h>     
+#ifdef HAVE_WINDOWS_H
+#include <windows.h>
+#endif
+#include <sql.h>
 #include <sqlext.h>  
 #include <sqltypes.h>
 

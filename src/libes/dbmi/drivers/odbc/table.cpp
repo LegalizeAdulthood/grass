@@ -1,10 +1,11 @@
 #include <dbmi.h>
+#include "prototypes.h"
 #include "odbc.h"
 #include "globals.h"
 #include "proto.h"
 #include <stdio.h>
 
-/* NAME: db_driver_create_table 
+/* NAME: db_driver_create_table
  * INPUT:
  * OUTPUT:
  * PROCESSING: issue a CREATE TABLE tableName (column data_type [ DEFAULT
@@ -71,7 +72,7 @@ dbString *cmd;
     default: break;
   }
 }
-*/ 
+*/
 /*
 build_column_default(col, cmd)
 dbColumn *col;
@@ -93,77 +94,59 @@ dbString *cmd;
   }
 }*/
 
-db_driver_drop_table (name)
-dbString *name;
+int db_driver_drop_table(dbString *name)
 {
-    char        cmd[200];
-    cursor      *c;
-    SQLRETURN   ret;
-    char        msg[OD_MSG], emsg[DB_MSG];    
-    SQLINTEGER  err;  
-    SQLCHAR     ttype[50], *tname;
-    SQLINTEGER  nrow=0;
-
-
     /* allocate cursor */
-    c = alloc_cursor();
-    if (c == NULL)
+    cursor *c = alloc_cursor();
+    if (!c)
         return DB_FAILED;
-	
-    tname = db_get_string(name);
 
-    ret = SQLTables( c->stmt, NULL, 0, NULL, 0, tname, sizeof(tname), NULL, 0 ); 
-    if ( ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO )
+    char *table = db_get_string(name);
+    SQLRETURN result = SQLTables(c->stmt, nullptr, 0, nullptr, 0,
+                                 reinterpret_cast<SQLCHAR *>(table), SQL_NTS, nullptr, 0);
+    if (!SQL_SUCCEEDED(result))
     {
-        report_error("SQLTables()");
+        report_odbc_error(SQL_HANDLE_STMT, c->stmt, "SQLTables()");
+        free_cursor(c);
         return DB_FAILED;
     }
 
-    /* Get number of rows */
-    ret = SQLRowCount(c->stmt, &nrow);
-    if ( ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO)
+    /* Read the matching table or view from the catalog rows. */
+    std::string found;
+    std::string type;
+    SQLLEN length = 0;
+    while (SQL_SUCCEEDED(result = SQLFetch(c->stmt)))
     {
-        report_error("SQLRowCount()");
-        return DB_FAILED;
-    } 
+        if (read_text(c->stmt, 3, found, length) != DB_OK)
+            break;
+        if (found != table)
+            continue;
+        if (read_text(c->stmt, 4, type, length) != DB_OK)
+            type.clear();
+        break;
+    }
 
-    if ( nrow == 0 )
+    if (type.empty())
     {
-        snprintf(emsg, sizeof(emsg),"Table %s doesn't exist\n",tname);
-        report_error(emsg);
+        if (result == SQL_NO_DATA)
+            report_error((std::string("Table ") + table + " doesn't exist").c_str());
+        else
+            report_odbc_error(SQL_HANDLE_STMT, c->stmt, "SQLTables()");
+        free_cursor(c);
         return DB_FAILED;
     }
-    
-    ret = SQLFetchScroll( c->stmt, SQL_FETCH_NEXT, 0 );
-    ret = SQLGetData( c->stmt, 4, SQL_C_CHAR, ttype, sizeof(ttype), NULL );
+    if (type != "TABLE" && type != "VIEW")
+    {
+        report_error((std::string("Table ") + table + " isn't 'TABLE' or 'VIEW' but " + type).c_str());
+        free_cursor(c);
+        return DB_FAILED;
+    }
 
-    if ( strcmp(ttype, "TABLE") == 0 )
-    {
-	sprintf(cmd, "DROP TABLE %s", tname);
-    }
-    else if ( strcmp(ttype, "VIEW") == 0 )
-    {
-	sprintf(cmd, "DROP VIEW %s", tname);
-    }
-    else
-    {
-        snprintf(emsg, sizeof(emsg),"Table %s isn't 'TABLE' or 'VIEW' but %s\n",tname, ttype);
-        report_error(emsg);
-        return DB_FAILED;
-    }
-    
-    SQLCloseCursor( c->stmt );
-    
-    ret = SQLExecDirect(c->stmt,cmd,SQL_NTS);
-    if ((ret != SQL_SUCCESS) && (ret != SQL_SUCCESS_WITH_INFO))
-    {
-        SQLGetDiagRec(SQL_HANDLE_STMT, c->stmt,1, NULL, &err,msg,sizeof(msg),NULL);
-        snprintf(emsg, sizeof(emsg),"SQLExecDirect():\n%s\n%s (%d)\n",cmd,msg,err);
-        report_error(emsg);
-        return DB_FAILED;
-    }
-			 
-    free_cursor (c);
-					     
-    return DB_OK; 				
+    SQLCloseCursor(c->stmt);
+    std::string sql = "DROP " + type + " " + table;
+    result = SQLExecDirect(c->stmt, reinterpret_cast<SQLCHAR *>(sql.data()), SQL_NTS);
+    if (!SQL_SUCCEEDED(result))
+        report_odbc_error(SQL_HANDLE_STMT, c->stmt, "SQLExecDirect()", sql.c_str());
+    free_cursor(c);
+    return SQL_SUCCEEDED(result) ? DB_OK : DB_FAILED;
 }

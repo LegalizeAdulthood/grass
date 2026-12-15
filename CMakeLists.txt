@@ -9,6 +9,11 @@ include(vs_startup_project)
 set_cxx_standard(17)
 
 set(GRASS_PROJECT_NAME "GRASS" CACHE STRING "Default project name for IDEs")
+option(GRASS_BUILD_ODBC "Build the ODBC database driver" OFF)
+if(GRASS_BUILD_ODBC)
+    list(APPEND VCPKG_MANIFEST_FEATURES odbc)
+endif()
+
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
 include(CTest)

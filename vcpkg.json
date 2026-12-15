@@ -8,6 +8,12 @@
     "zlib"
   ],
   "features": {
+    "odbc": {
+      "description": "Build the ODBC database driver",
+      "dependencies": [
+        { "name": "unixodbc", "platform": "linux | osx" }
+      ]
+    },
     "win32": {
       "description": "Enable the Windows workstation configuration",
       "supports": "windows"

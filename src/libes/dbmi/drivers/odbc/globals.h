@@ -9,10 +9,5 @@ typedef struct _cursor {
     int type;              /* type of cursor: SELECT, UPDATE, INSERT */
 } cursor;  
 
-#ifndef MAIN
-    SQLHENV	ODenvi;  /* Handle ODBC environment */
-    SQLHDBC    	ODconn;  /* Handle connection */
-#else
-    extern  SQLHENV  ODenvi;  /* Handle ODBC environment */
-    extern  SQLHDBC  ODconn;  /* Handle connection */
-#endif 
+extern SQLHENV ODenvi;  /* Handle ODBC environment */
+extern SQLHDBC ODconn;  /* Handle connection */
