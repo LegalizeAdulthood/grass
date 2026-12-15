@@ -12,6 +12,10 @@
       "description": "Build Fourier transform support",
       "dependencies": [ "fftw3" ]
     },
+    "linalg": {
+      "description": "Build the BLAS and LAPACK matrix wrappers",
+      "dependencies": [ "blas", "lapack" ]
+    },
     "odbc": {
       "description": "Build the ODBC database driver",
       "dependencies": [

@@ -8,12 +8,12 @@
  * Last updated:
  * $Id$
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
- 
+
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -21,24 +21,25 @@
 
  ******************************************************************************/
 
-#include <stdio.h>  /* needed here for ifdef/else */
-#include <stdlib.h>
-#include <string.h>
-
-
-/********
- ******** only compile this LAPACK/BLAS wrapper file if g2c.h is present!
- ********/
-#include "config.h"
-
-#if defined(HAVE_LIBLAPACK) && defined(HAVE_LIBBLAS) && defined(HAVE_G2C_H)
-
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <limits>
+#include <vector>
 #include "gis.h"
 #include "la.h"
+
+/* CMake compiles these wrappers when both BLAS and LAPACK are available. */
+#ifdef HAVE_CBLAS_H
+#include <cblas.h>
+
+/* The LAPACK solver uses the provider's Fortran entry point. */
+extern "C" void dgesv_(int *size, int *rhsCount, double *matrix, int *matrixStride,
+                      int *pivots, double *rhs, int *rhsStride, int *status);
+#else
+#include <Accelerate/Accelerate.h>
+#endif
 
 static mat_struct *G_matrix_linear_combination(mat_struct *first,
     mat_struct *second, double first_factor, double second_factor);
@@ -70,9 +71,9 @@ G_matrix_init(int rows, int cols, int ldim ) {
   tmp_arry->ldim = ldim;
   tmp_arry->type = MATRIX_;
   tmp_arry->v_indx = -1;
-  
-  tmp_arry->vals = (doublereal *)G_calloc( ldim * cols,
-					   sizeof(doublereal) );
+
+  tmp_arry->vals = (double *)G_calloc( ldim * cols,
+					   sizeof(double) );
   tmp_arry->is_init = 1;
 
   return tmp_arry;
@@ -102,13 +103,13 @@ G_matrix_set(mat_struct *A, int rows, int cols, int ldim) {
   A->ldim = ldim;
   A->type = MATRIX_;
   A->v_indx = -1;
-  
-  A->vals = (doublereal *)G_calloc( ldim * cols,
-					   sizeof(doublereal) );
+
+  A->vals = (double *)G_calloc( ldim * cols,
+					   sizeof(double) );
   A->is_init = 1;
 
   return 0;
-  
+
 }
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
@@ -136,10 +137,10 @@ G_matrix_copy(const mat_struct *A) {
     return NULL;
   }
 
-  memcpy( &B->vals[0], &A->vals[0], A->cols * A->ldim * sizeof(doublereal) );
+  memcpy( &B->vals[0], &A->vals[0], A->cols * A->ldim * sizeof(double) );
 
   return B;
-  
+
 }
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
@@ -189,7 +190,7 @@ G_matrix_linear_combination(mat_struct *mt1, mat_struct *mt2, const double c1, c
 
   /* General add/subtract/scalar multiply routine:
 
-     c2 may be zero, but c1 must be non-zero 
+     c2 may be zero, but c1 must be non-zero
 
   */
 
@@ -253,17 +254,13 @@ G_matrix_linear_combination(mat_struct *mt1, mat_struct *mt2, const double c1, c
 }
 
 
-#if defined(HAVE_LIBBLAS)
 
 mat_struct *
 G_matrix_product(mat_struct *mt1, mat_struct *mt2) {
 
   mat_struct *mt3;
-  doublereal unity = 1, zero = 0;
-  integer rows, cols, interdim, lda, ldb;
-  integer1 no_trans = 'n';
 
-  if( !( (mt1->is_init) || (mt2->is_init) ) ) {
+  if (!mt1->is_init || !mt2->is_init) {
     fprintf(stderr, "Error: One or both input matrices uninitialised\n");
     return NULL;
   }
@@ -279,23 +276,12 @@ G_matrix_product(mat_struct *mt1, mat_struct *mt2) {
   }
 
   /* Call the driver */
-
-  rows = (integer)mt1->rows;
-  interdim = (integer)mt1->cols;
-  cols = (integer)mt2->cols;
-
-  lda = (integer)mt1->ldim;
-  ldb = (integer)mt2->ldim;
-
-  f77_dgemm(&no_trans, &no_trans, &rows, &cols, &interdim, &unity, mt1->vals,
-	    &lda, mt2->vals, &ldb, &zero, mt3->vals, &lda);
-
+  cblas_dgemm(CblasColMajor, CblasNoTrans, CblasNoTrans,
+              mt1->rows, mt2->cols, mt1->cols, 1.0, mt1->vals, mt1->ldim,
+              mt2->vals, mt2->ldim, 0.0, mt3->vals, mt3->ldim);
   return mt3;
 }
 
-#else /* defined(HAVE_LIBBLAS) */
-#warning G_matrix_product() not compiled; requires BLAS library
-#endif /* defined(HAVE_LIBBLAS) */
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 
@@ -315,7 +301,7 @@ G_matrix_transpose(mat_struct *mt) {
 
   mat_struct *mt1;
   int ldim, ldo;
-  doublereal *dbo, *dbt, *dbx, *dby;
+  double *dbo, *dbt, *dbx, *dby;
   int cnt, cnt2;
 
   /* Word align the workspace blocks */
@@ -349,7 +335,7 @@ G_matrix_transpose(mat_struct *mt) {
       dbo += ldo;
       dbt++;
     }
-    
+
   }
 
   return mt1;
@@ -371,7 +357,6 @@ G_matrix_transpose(mat_struct *mt) {
 
 /*** NOT YET COMPLETE: only some solutions' options available ***/
 
-#if defined(HAVE_LIBBLAS) && defined(HAVE_LIBLAPACK)
 
 
 /*!
@@ -395,11 +380,10 @@ G_matrix_transpose(mat_struct *mt) {
  */
 
 int
-G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0, 
+G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0,
 			const mat_struct *bmat, mat_type mtype) {
 
-  int i; /* loop */
-  mat_struct *wmat, *xmat, *mtx; 
+  mat_struct *wmat, *xmat, *mtx;
 
   if(mt1->is_init == 0 || bmat->is_init == 0) {
     fprintf(stderr, "Input error: one or both data matrices uninitialised\n");
@@ -411,8 +395,8 @@ G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0,
     return -1;
   }
 
-  if(bmat->cols < 1) {
-    fprintf(stderr, "Input error: you must have at least one array to solve\n");
+  if (bmat->cols < 1 || bmat->rows != mt1->rows) {
+    fprintf(stderr, "Input error: right-hand side dimensions must match the system\n");
     return -1;
   }
 
@@ -427,15 +411,18 @@ G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0,
 
   if( (mtx = G_matrix_copy(mt1)) == NULL ) {
     fprintf(stderr, "Could not allocate space for working matrix\n");
+    G_matrix_free(xmat);
     return -1;
   }
 
   /* Copy the contents of the data matrix, to preserve the
-     original information 
+     original information
   */
 
   if( (wmat = G_matrix_copy(bmat)) == NULL ) {
     fprintf(stderr, "Could not allocate space for working matrix\n");
+    G_matrix_free(mtx);
+    G_matrix_free(xmat);
     return -1;
   }
 
@@ -445,21 +432,18 @@ G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0,
 
   case NONSYM:
     {
-      integer *perm, res_info;
-      int indx1, indx2, iperm; /* loop variable */
-      integer num_eqns, nrhs, lda, ldb;
-      doublereal *ptin, *ptout;
-
-      perm = (integer *)G_malloc(wmat->rows);
+      int num_eqns, nrhs, lda, ldb;
+      int res_info;
+      std::vector<int> perm(mt1->rows);
 
       /* Set fields to pass to fortran routine */
-      num_eqns = (integer)mt1->rows;
-      nrhs = (integer)wmat->cols;
-      lda = (integer)mt1->ldim;
-      ldb = (integer)wmat->ldim;
+      num_eqns = (int)mt1->rows;
+      nrhs = (int)wmat->cols;
+      lda = (int)mt1->ldim;
+      ldb = (int)wmat->ldim;
 
       /* Call LA driver */
-      f77_dgesv(&num_eqns, &nrhs, mtx->vals, &lda, perm, wmat->vals,
+      dgesv_(&num_eqns, &nrhs, mtx->vals, &lda, perm.data(), wmat->vals,
 		&ldb, &res_info);
 
       /* Copy the results from the modified data matrix, taking account of pivot
@@ -478,31 +462,35 @@ G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0,
 	  ptout += xmat->ldim;
 	}
 
-	*ptout = *ptin;	
-	
+	*ptout = *ptin;
+
       }
       */
 
-      memcpy(xmat->vals, wmat->vals, wmat->cols * wmat->ldim * sizeof(doublereal) );
-      
+      memcpy(xmat->vals, wmat->vals, wmat->cols * wmat->ldim * sizeof(double) );
+
       /* Free temp arrays */
-      G_free(perm);
       G_matrix_free(wmat);
       G_matrix_free(mtx);
 
       if( res_info > 0 ) {
+        G_matrix_free(xmat);
 	fprintf(stderr, "Error: matrix (or submatrix is singular). Solution undetermined\n");
 	return 1;
       }
 
       else if( res_info < 0 ) {
+        G_matrix_free(xmat);
 	fprintf(stderr, "Error in LA routine.\n");
-	return -1;	
+	return -1;
       }
       break;
     }
   default:
     {
+      G_matrix_free(mtx);
+      G_matrix_free(wmat);
+      G_matrix_free(xmat);
       fprintf(stderr, "Procedure not yet available for selected matrix type\n");
       return -1;
     }
@@ -513,9 +501,6 @@ G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0,
   return 0;
 }
 
-#else /* defined(HAVE_LIBBLAS) && defined(HAVE_LIBLAPACK) */
-#warning G_matrix_LU_solve() not compiled; requires BLAS and LAPACK libraries
-#endif /* defined(HAVE_LIBBLAS) && defined(HAVE_LIBLAPACK) */
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 
@@ -532,7 +517,6 @@ G_matrix_LU_solve(const mat_struct *mt1, mat_struct **xmat0,
  ************************************************************/
 
 
-#if defined(HAVE_LIBBLAS) && defined(HAVE_LIBLAPACK)
 
 mat_struct *
 G_matrix_inverse(mat_struct *mt) {
@@ -542,12 +526,12 @@ G_matrix_inverse(mat_struct *mt) {
 
   if(mt->rows != mt->cols) {
       fprintf(stderr, "Error matrix is not square. Cannot determine inverse\n");
-      return NULL;    
+      return NULL;
   }
 
   if( (mt0 = G_matrix_init(mt->rows, mt->rows, mt->ldim)) == NULL ) {
       fprintf(stderr, "Unable to allocate space for matrix\n");
-      return NULL;    
+      return NULL;
   }
 
   /* Set `B' matrix to unit matrix */
@@ -567,13 +551,13 @@ G_matrix_inverse(mat_struct *mt) {
   if( (k = G_matrix_LU_solve(mt, &res, mt0, NONSYM)) == 1 ) {
       fprintf(stderr, "Error: matrix is singular\n");
       G_matrix_free(mt0);
-      return NULL;        
+      return NULL;
   }
 
   else if( k < 0 ) {
       fprintf(stderr, "Error in LA procedure.\n");
       G_matrix_free(mt0);
-      return NULL;        
+      return NULL;
   }
 
   else {
@@ -583,9 +567,6 @@ G_matrix_inverse(mat_struct *mt) {
 
 }
 
-#else /* defined(HAVE_LIBBLAS) && defined(HAVE_LIBLAPACK) */
-#warning G_matrix_inverse() not compiled; requires BLAS and LAPACK libraries
-#endif /* defined(HAVE_LIBBLAS) && defined(HAVE_LIBLAPACK) */
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 
@@ -716,7 +697,7 @@ G_matrix_set_element(mat_struct *mt, int rowval, int colval,
     return -1;
   }
 
-  mt->vals[rowval + colval * mt->ldim] = (doublereal)val;
+  mt->vals[rowval + colval * mt->ldim] = (double)val;
 
   return 0;
 }
@@ -796,7 +777,7 @@ G_matvect_get_column(mat_struct *mt, int col) {
   }
 
   for ( i = 0; i < mt->rows; i++ )
-    G_matrix_set_element( (mat_struct *)vc1, i, 0, 
+    G_matrix_set_element( (mat_struct *)vc1, i, 0,
 			  G_matrix_get_element(mt, i, col) );
 
   return vc1;
@@ -836,7 +817,7 @@ G_matvect_get_row(mat_struct *mt, int row) {
   }
 
   for ( i = 0; i < mt->cols; i++ )
-    G_matrix_set_element( (mat_struct *)vc1, 0, i, 
+    G_matrix_set_element( (mat_struct *)vc1, 0, i,
 			  G_matrix_get_element(mt, row, i) );
 
   return vc1;
@@ -905,7 +886,7 @@ G_matvect_extract_vector( mat_struct *mt, vtype vt, int indx ) {
   }
 
   return 0;
-  
+
 }
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
@@ -985,9 +966,9 @@ G_vector_init(int cells, int ldim, vtype vt) {
   }
 
   tmp_arry->v_indx = 0;
-  
-  tmp_arry->vals = (doublereal *)G_calloc( ldim * tmp_arry->cols,
-					   sizeof(doublereal) );
+
+  tmp_arry->vals = (double *)G_calloc( ldim * tmp_arry->cols,
+					   sizeof(double) );
   tmp_arry->is_init = 1;
 
   return tmp_arry;
@@ -1129,7 +1110,7 @@ G_vector_set(vec_struct *A, int cells, int ldim, vtype vt, int vindx) {
   if(vt == RVEC && vindx >= A->cols ||
      vt == CVEC && vindx >= A->rows) {
     fprintf(stderr, "Error: Row/column out of range\n");
-    return -1;    
+    return -1;
   }
 
   if (vt == RVEC) {
@@ -1149,13 +1130,13 @@ G_vector_set(vec_struct *A, int cells, int ldim, vtype vt, int vindx) {
     A->v_indx = 0;
   else
     A->v_indx = vindx;
-  
-  A->vals = (doublereal *)G_calloc( ldim * A->cols,
-					   sizeof(doublereal) );
+
+  A->vals = (double *)G_calloc( ldim * A->cols,
+					   sizeof(double) );
   A->is_init = 1;
 
   return 0;
-  
+
 }
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
@@ -1167,11 +1148,10 @@ G_vector_set(vec_struct *A, int cells, int ldim, vtype vt, int vindx) {
  * G_vector_norm_euclid()                                   *
  *                                                          *
  * Calculates the euclidean norm of a row or column         *
- * vector, using BLAS routine dnrm2_()                      *
+ * vector, using BLAS routine cblas_dnrm2()                      *
  *                                                          *
  ************************************************************/
 
-#if defined(HAVE_LIBBLAS)
 
 
 /*!
@@ -1179,7 +1159,7 @@ G_vector_set(vec_struct *A, int cells, int ldim, vtype vt, int vindx) {
  *       norm
  *
  * Calculates the euclidean norm of a row or column vector, using BLAS
- * routine dnrm2_()
+ * routine cblas_dnrm2()
  *
  *  \param vc
  *  \return double
@@ -1188,8 +1168,8 @@ G_vector_set(vec_struct *A, int cells, int ldim, vtype vt, int vindx) {
 double
 G_vector_norm_euclid(vec_struct *vc) {
 
-  integer incr, Nval;
-  doublereal *startpt;
+  int incr, Nval;
+  double *startpt;
 
   if(!vc->is_init) {
     fprintf(stderr, "Error: matrix is not initialised\n");
@@ -1198,15 +1178,15 @@ G_vector_norm_euclid(vec_struct *vc) {
 
 
   if(vc->type == ROWVEC_) {
-    Nval = (integer)vc->cols;
-    incr = (integer)vc->ldim;
+    Nval = (int)vc->cols;
+    incr = (int)vc->ldim;
     if(vc->v_indx < 0)
       startpt = vc->vals;
     else
       startpt = vc->vals + vc->v_indx;
   }
   else {
-    Nval = (integer)vc->rows;
+    Nval = (int)vc->rows;
     incr = 1;
     if(vc->v_indx < 0)
       startpt = vc->vals;
@@ -1214,15 +1194,12 @@ G_vector_norm_euclid(vec_struct *vc) {
       startpt = vc->vals + vc->v_indx * vc->ldim;
   }
 
-  /* Call the BLAS routine dnrm2_() */
+  /* Call the BLAS routine cblas_dnrm2() */
 
-  return (double)f77_dnrm2(&Nval, startpt, &incr);
+  return cblas_dnrm2(Nval, startpt, incr);
 
 }
 
-#else /* defined(HAVE_LIBBLAS) */
-#warning G_vector_norm_euclid() not compiled; requires BLAS library
-#endif /* defined(HAVE_LIBBLAS) */
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 
@@ -1257,7 +1234,7 @@ G_vector_norm_euclid(vec_struct *vc) {
 double
 G_vector_norm_maxval(vec_struct *vc, int vflag) {
 
-  doublereal xval, *startpt, *curpt;
+  double xval, *startpt, *curpt;
   double cellval;
   int ix;       /* loop */
   int ncells, incr, cnt;
@@ -1268,15 +1245,15 @@ G_vector_norm_maxval(vec_struct *vc, int vflag) {
   }
 
   if(vc->type == ROWVEC_) {
-    ncells = (integer)vc->cols;
-    incr = (integer)vc->ldim;
+    ncells = (int)vc->cols;
+    incr = (int)vc->ldim;
     if(vc->v_indx < 0)
       startpt = vc->vals;
     else
       startpt = vc->vals + vc->v_indx;
   }
   else {
-    ncells = (integer)vc->rows;
+    ncells = (int)vc->rows;
     incr = 1;
     if(vc->v_indx < 0)
       startpt = vc->vals;
@@ -1342,7 +1319,7 @@ G_vector_norm1(vec_struct *vc) {
 
   if(!vc->is_init) {
     fprintf(stderr, "Error: matrix is not initialised\n");
-    return 0.0/0.0; /* NaN */
+    return std::numeric_limits<double>::quiet_NaN(); /* NaN */
   }
 
   idx = (vc->v_indx > 0) ? vc->v_indx : 0;
@@ -1378,7 +1355,7 @@ G_vector_copy(const vec_struct *vc1, int comp_flag) {
 
   vec_struct *tmp_arry;
   int incr1, incr2;
-  doublereal *startpt1, *startpt2, *curpt1, *curpt2;
+  double *startpt1, *startpt2, *curpt1, *curpt2;
   int cnt;
 
   if( !vc1->is_init ) {
@@ -1409,7 +1386,7 @@ G_vector_copy(const vec_struct *vc1, int comp_flag) {
     }
   }
   else if(comp_flag == NO_COMPACT) {
-    tmp_arry->v_indx = vc1->v_indx;    
+    tmp_arry->v_indx = vc1->v_indx;
     tmp_arry->rows = vc1->rows;
     tmp_arry->cols = vc1->cols;
     tmp_arry->ldim = vc1->ldim;
@@ -1420,8 +1397,8 @@ G_vector_copy(const vec_struct *vc1, int comp_flag) {
     return NULL;
   }
 
-  tmp_arry->vals = (doublereal *) G_calloc( tmp_arry->ldim * tmp_arry->cols,
-					     sizeof(doublereal) );
+  tmp_arry->vals = (double *) G_calloc( tmp_arry->ldim * tmp_arry->cols,
+					     sizeof(double) );
   if(comp_flag == DO_COMPACT) {
     if(tmp_arry->type == ROWVEC_) {
       startpt1 = tmp_arry->vals;
@@ -1461,7 +1438,7 @@ G_vector_copy(const vec_struct *vc1, int comp_flag) {
   }
 
   while(cnt > 0) {
-    memcpy(curpt1, curpt2, sizeof(doublereal));
+    memcpy(curpt1, curpt2, sizeof(double));
     curpt1 += incr1;
     curpt2 += incr2;
     cnt--;
@@ -1559,8 +1536,8 @@ G_matrix_stdin(mat_struct *out)
 static int
 egcmp(const void *pa, const void *pb)
 {
-  double a = *(doublereal * const)pa;
-  double b = *(doublereal * const)pb;
+  double a = *static_cast<const double *>(pa);
+  double b = *static_cast<const double *>(pb);
   if (a > b) return 1;
   if (a < b) return -1;
   return 0;
@@ -1590,7 +1567,7 @@ G_matrix_eigen_sort(vec_struct *d, mat_struct *m)
 
   /* sort the combined matrix */
 
-  qsort(tmp.vals, tmp.cols, tmp.ldim * sizeof(doublereal), egcmp);
+  qsort(tmp.vals, tmp.cols, tmp.ldim * sizeof(double), egcmp);
 
   /* split tmp into m and d */
 
@@ -1609,5 +1586,3 @@ G_matrix_eigen_sort(vec_struct *d, mat_struct *m)
 }
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
-
-#endif

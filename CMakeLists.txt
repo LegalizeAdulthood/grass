@@ -19,6 +19,11 @@ if(GRASS_BUILD_FFTW)
     list(APPEND VCPKG_MANIFEST_FEATURES fftw)
 endif()
 
+option(GRASS_BUILD_LINALG "Build the BLAS and LAPACK matrix wrappers" OFF)
+if(GRASS_BUILD_LINALG)
+    list(APPEND VCPKG_MANIFEST_FEATURES linalg)
+endif()
+
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
 include(CTest)

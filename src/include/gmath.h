@@ -24,7 +24,7 @@
 #define GMATH_H_
 
 #include "config.h"
-#if defined(HAVE_LIBLAPACK) && defined(HAVE_LIBBLAS) && defined(HAVE_G2C_H)
+#if defined(HAVE_BLAS_LAPACK)
  /* only include if available */
 #include "la.h"
 #endif

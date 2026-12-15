@@ -25,28 +25,7 @@
 #ifndef LA_H_
 #define LA_H_
 
-#include <g2c.h>
-/* QUESTION: On some systems there appears to be no default link
-   to this. Do we create a symlink to
-   /usr/lib/gcc-lib/<platform>/<vers_num>/include/g2c.h
-
-   or link to any old f2c.h that happens to hanging around?
-
-   A job for autoconf
-
-   [Also a consideration for -lg2c]
-*/
-
 #include <stdio.h>
-
-/* The following may have to be selectively installed according
-   to platform, at least partly
-*/
-
-#include "blas.h"
-#include "lapack.h"
-
-
 
 /* Useful defines */
 
@@ -57,14 +36,6 @@
 #define DO_COMPACT       0   /* Elliminate unnecessary rows (cols) in matrix  */
 #define NO_COMPACT       1   /* ... or not                                    */
 
-
-/* define macros for fortran symbols (called directly). Needed because 
-   of platform invariance on fortran->C symbol translations
-*/
-
-#define f77_dgesv                   dgesv_
-#define f77_dgemm                   dgemm_
-#define f77_dnrm2                   dnrm2_
 
 /* Operations should know type of coefficient matrix, so that
    they can call the right driver
@@ -100,7 +71,7 @@ typedef struct matrix_ {
 			How many `rows' are alloc'ed? May exceed
 			the real number of rows `rows'
 		     */
-  doublereal *vals;  /* The values (should be dimensioned to
+  double *vals;  /* The values (should be dimensioned to
 			lda * cols
 		     */
   int is_init;       /* Is this matrix initialised: values array
@@ -114,47 +85,54 @@ typedef mat_struct vec_struct;
 
 /* Prototypes */
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* Matrix routines corresponding to BLAS Level III */
 
-mat_struct *G_matrix_init(int, int, int);
-int G_matrix_set(mat_struct *, int, int, int);
-mat_struct *G_matrix_copy(const mat_struct *);
-mat_struct *G_matrix_add(mat_struct *, mat_struct *);
-mat_struct *G_matrix_subtract(mat_struct *, mat_struct *);
-mat_struct *G_matrix_scale(mat_struct *, const double);
-mat_struct *G_matrix_product(mat_struct *, mat_struct *);
-mat_struct *G_matrix_transpose(mat_struct *);
-int G_matrix_LU_solve(const mat_struct *, mat_struct **, const mat_struct *, mat_type);
-mat_struct *G_matrix_inverse(mat_struct *);
-void G_matrix_free(mat_struct *);
-void G_matrix_print(mat_struct *);
-int G_matrix_set_element(mat_struct *, int, int, double);
-double G_matrix_get_element(mat_struct *, int, int);
-
+mat_struct *G_matrix_init(int rows, int columns, int stride);
+int G_matrix_set(mat_struct *matrix, int rows, int columns, int stride);
+mat_struct *G_matrix_copy(const mat_struct *matrix);
+mat_struct *G_matrix_add(mat_struct *left, mat_struct *right);
+mat_struct *G_matrix_subtract(mat_struct *left, mat_struct *right);
+mat_struct *G_matrix_scale(mat_struct *matrix, double factor);
+mat_struct *G_matrix_product(mat_struct *left, mat_struct *right);
+mat_struct *G_matrix_transpose(mat_struct *matrix);
+int G_matrix_LU_solve(const mat_struct *matrix, mat_struct **solution,
+                      const mat_struct *rhs, mat_type type);
+mat_struct *G_matrix_inverse(mat_struct *matrix);
+void G_matrix_free(mat_struct *matrix);
+void G_matrix_print(mat_struct *matrix);
+int G_matrix_set_element(mat_struct *matrix, int row, int column, double value);
+double G_matrix_get_element(mat_struct *matrix, int row, int column);
 
 /* Matrix-vector routines corresponding to BLAS Level II */
 
-vec_struct *G_matvect_get_column(mat_struct *, int);
-vec_struct *G_matvect_get_row(mat_struct *, int);
-int G_matvect_extract_vector( mat_struct *, vtype, int);
-int G_matvect_retrieve_matrix(vec_struct *);
-
+vec_struct *G_matvect_get_column(mat_struct *matrix, int column);
+vec_struct *G_matvect_get_row(mat_struct *matrix, int row);
+int G_matvect_extract_vector(mat_struct *matrix, vtype type, int index);
+int G_matvect_retrieve_matrix(vec_struct *vector);
 
 /* Vector routines corresponding to BLAS Level I */
 
-vec_struct *G_vector_init(int, int, vtype);
-int G_vector_set(vec_struct *, int, int, vtype, int);
-double G_vector_norm_euclid(vec_struct *);
-double G_vector_norm_maxval(vec_struct *, int);
-vec_struct *G_vector_copy(const vec_struct *, int);
+vec_struct *G_vector_init(int count, int stride, vtype type);
+int G_vector_set(vec_struct *vector, int count, int stride, vtype type, int index);
+double G_vector_norm_euclid(vec_struct *vector);
+double G_vector_norm_maxval(vec_struct *vector, int mode);
+vec_struct *G_vector_copy(const vec_struct *vector, int compact);
 
 /* Matrix and vector routines corresponding to ?? */
 
-void G_vector_free(vec_struct *);
-vec_struct *G_vector_sub(vec_struct *, vec_struct *, vec_struct *);
-double G_vector_norm1(vec_struct *);
-int G_matrix_read(FILE *, mat_struct *);
-int G_matrix_stdin(mat_struct *);
-int G_matrix_eigen_sort(vec_struct *, mat_struct *);
+void G_vector_free(vec_struct *vector);
+vec_struct *G_vector_sub(vec_struct *left, vec_struct *right, vec_struct *out);
+double G_vector_norm1(vec_struct *vector);
+int G_matrix_read(FILE *input, mat_struct *matrix);
+int G_matrix_stdin(mat_struct *matrix);
+int G_matrix_eigen_sort(vec_struct *values, mat_struct *vectors);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* LA_H_ */
