@@ -167,6 +167,9 @@ add_library(grass-gis STATIC
     token.cpp
     unctrl.cpp
     view.cpp)
+if(HAVE_UNIX_DOMAIN_SOCKETS)
+    target_sources(grass-gis PRIVATE unix_socks.cpp)
+endif()
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/private"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")

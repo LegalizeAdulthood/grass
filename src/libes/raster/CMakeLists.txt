@@ -43,7 +43,12 @@ add_library(grass-raster STATIC
     pad_invent.cpp
     pad_list.cpp
     pad_select.cpp
+    parse_mon.cpp
     perror.cpp)
+if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
+    target_sources(grass-raster PRIVATE io.cpp)
+endif()
+target_compile_definitions(grass-raster PRIVATE USE_NLS=0)
 target_include_directories(grass-raster
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include"
     PRIVATE "${PROJECT_BINARY_DIR}/include")

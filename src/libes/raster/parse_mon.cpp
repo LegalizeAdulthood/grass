@@ -1,7 +1,10 @@
 /* parse_mon - parse monitorcap entry */
 
 #include <stdio.h>
-#include <unistd.h>
+#include <cctype>
+#include <chrono>
+#include <string>
+#include <thread>
 #include <stdlib.h>
 #include <string.h>
 #include "monitors.h"
@@ -11,46 +14,50 @@
 static FILE *monitors = NULL;
 static struct MON_CAP cap;
 
-static int build_path(char *,char *);
-static char *substr(char *,char *);
-static int read_line(FILE *,char *,int);
+static int build_path(char *line, const char *gisbase, size_t size);
+static char *substr(const char *string, char *buffer);
+static int read_line(FILE *file, char *line, int size);
+
+static bool has_drive_prefix(const char *path)
+{
+    return std::isalpha(static_cast<unsigned char>(path[0])) && path[1] == ':' &&
+           (path[2] == '/' || path[2] == '\\');
+}
 
 struct MON_CAP *R_parse_monitorcap(int field, char *key)
 {
 	int  rewound;
 	char line[1024];
 	char *p;
-	char file[500];
-	char *gisbase;
+	std::string file;
+	const char *gisbase;
 
-	gisbase = getenv ("GISBASE");
+    if (field == MON_CLOSE)
+    {
+        if (monitors)
+            fclose(monitors);
+        monitors = nullptr;
+        return nullptr;
+    }
+    gisbase = getenv("GISBASE");
 	if (gisbase == NULL)
 	{
 		fprintf (stderr, _("ERROR: GISBASE not set\n"));
-		sleep(2);
+		std::this_thread::sleep_for(std::chrono::seconds(2));
 		exit(1);
 	}
 	rewound = 0;
 	if (!(field == MON_NEXT || field == MON_NAME ||
-	    field == MON_PATH || field == MON_LINK || field == MON_CLOSE))
+	    field == MON_PATH || field == MON_LINK))
 		return(NULL);
 	if (monitors == NULL)
 	{
-		sprintf (file, "%s/etc/monitorcap", gisbase) ;
-		if ((monitors = fopen(file,"r")) == NULL)
+		file = std::string(gisbase) + "/etc/monitorcap";
+		if ((monitors = fopen(file.c_str(), "r")) == NULL)
 		{
-			perror (file);
-			sleep(2);
+			perror(file.c_str());
+			std::this_thread::sleep_for(std::chrono::seconds(2));
 			exit(1);
-		}
-	}
-	else
-	{
-		if (field == MON_CLOSE)
-		{
-			fclose(monitors);
-			monitors = NULL;
-			return(NULL);
 		}
 	}
 	while (-1)
@@ -64,16 +71,17 @@ struct MON_CAP *R_parse_monitorcap(int field, char *key)
 				return(NULL);
 			rewound = -1;
 		}
-		build_path (line, gisbase);
+        if (build_path(line, gisbase, sizeof(line)) < 0)
+            continue;
 		cap.path = cap.comment = cap.link = cap.tty = cap.where = NULL;
-		if ((cap.name = malloc(strlen(line)+1)) == NULL)
+		if ((cap.name = static_cast<char *>(malloc(strlen(line) + 1))) == NULL)
 			return(NULL);
 		strcpy(cap.name,line);
 		if ((p = substr(":",cap.name)) != NULL)
 		{
 			*p++ = '\0';
 			cap.path = p;
-			if ((p = substr(":",p)) != NULL)
+			if ((p = substr(":", has_drive_prefix(p) ? p + 2 : p)) != NULL)
 			{
 				*p++ = '\0';
 				cap.comment = p;
@@ -118,7 +126,7 @@ char *line,				/* buffer in which to put it */
 int size)				/* size of buffer */
 {
 	int length, full_line, eof, done;
-	char c, last_c;
+	int c, last_c;
 
 	*line ='\0';
 	for (length = full_line = eof = 0; !full_line && !eof; )
@@ -132,9 +140,9 @@ int size)				/* size of buffer */
 				break ;
 		}
 		length = strlen(line) - 1;
-		if (*(line + length) == '\n')
+		if (length >= 0 && line[length] == '\n')
 		{
-			if (*(line + length - 1) == '\\')
+			if (length > 0 && line[length - 1] == '\\')
 				--length;
 			else
 				full_line = -1;
@@ -167,7 +175,7 @@ int size)				/* size of buffer */
 /* substr - find substring in a string.  returns pointer to start of */
 /* substring or NULL if not found */
 
-static char *substr(char *string,char *buffer)
+static char *substr(const char *string, char *buffer)
 {
 	int start, i, found;
 	char c;
@@ -192,42 +200,30 @@ static char *substr(char *string,char *buffer)
 		return(NULL);
 }
 
-static int build_path(char *line,char *gisbase)
+static int build_path(char *line, const char *gisbase, size_t size)
 {
-	char temp[1024];
-	char *t, *l;
+    /* second field is monitor program
+     * prepend gisbase to relative program paths
+     */
+    const char *separator = substr(":", line);
+    if (!separator)
+        return 1;
+    if (separator[1] == '/' || separator[1] == '\\' || has_drive_prefix(separator + 1))
+        return 1;    /* already a full path name */
 
-	/* second field is monitor program
- * if it doesn't start with / then prepend gisbase
- */
+    /* copy up to first : */
+    std::string absolute(line, static_cast<size_t>(separator - line + 1));
 
-	t = substr (":", line);
-	if (t == NULL)
-	{
-		return 1;
-	}
-	if (t[1] == '/')
-	{
-		return 1;	/* aready a full path name */
-	}
+    /* prepend gisbase */
+    absolute += gisbase;
+    absolute += '/';
 
-	/* copy up to first : */
-	t = temp;
-	l = line;
-	while (*l != ':')
-		*t++ = *l++;
-	*t++ = *l++;
+    /* copy rest of line */
+    absolute += separator + 1;
 
-	/* prepend gisbase */
-	while (*gisbase)
-		*t++ = *gisbase++;
-	*t++ = '/' ;
-
-	/* copy rest of line */
-	while (*t++ = *l++);
-
-	/* now put it all back into the original line */
-	strcpy (line, temp);
-
-	return 0;
+    /* now put it all back into the original line */
+    if (absolute.size() >= size)
+        return -1;
+    memcpy(line, absolute.c_str(), absolute.size() + 1);
+    return 0;
 }

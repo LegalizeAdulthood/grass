@@ -2,7 +2,7 @@
 *
 ****************************************************************************
 *
-* LIBRARY:      unix_socks.c  -- Routines related to using UNIX domain 
+* LIBRARY:      unix_socks.c  -- Routines related to using UNIX domain
 *               sockets for IPC mechanisms (such as XDRIVER).
 *
 * AUTHOR(S):    Eric G. Miller
@@ -25,8 +25,6 @@
 *
 *****************************************************************************/
 
-#ifndef __MINGW32__
-
 #include "gis.h"
 #include <stdio.h>
 #include <stddef.h>
@@ -39,7 +37,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 
-/** For systems where the *_LOCAL (POSIX 1g) is not defined 
+/** For systems where the *_LOCAL (POSIX 1g) is not defined
  ** There's not really any difference between PF and AF in practice.
  **/
 #ifndef AF_LOCAL
@@ -62,7 +60,7 @@ _get_make_sock_path (void)
     const char *prefix = "/tmp/grass-";
     int len, status;
     struct stat theStat;
-    
+
     user = G_whoami(); /* Don't free() return value ever! */
     if (user == NULL)
         return NULL;
@@ -72,14 +70,14 @@ _get_make_sock_path (void)
     }
 
     len = strlen(prefix) + strlen(user) + 1;
-    path = G_malloc (len);
+    path = static_cast<char *>(G_malloc(len));
     sprintf (path, "%s%s", prefix, user);
 
     if ((status = lstat (path, &theStat)) != 0)
     {
         status = mkdir (path, S_IRWXU);
     }
-    else 
+    else
     {
         if (!S_ISDIR (theStat.st_mode))
         {
@@ -100,9 +98,9 @@ _get_make_sock_path (void)
     return path;
 }
 
-        
+
  /* ----------------------------------------------------------------------
- * G_sock_get_fname(), builds the full path for a UNIX socket.  Caller 
+ * G_sock_get_fname(), builds the full path for a UNIX socket.  Caller
  * should free() the return value when it is no longer needed.  Returns
  * NULL on failure.
  * ---------------------------------------------------------------------*/
@@ -119,7 +117,7 @@ _get_make_sock_path (void)
  * longer needed.
  *
  *  \param name
- *  \return char * 
+ *  \return char *
  */
 
 char *
@@ -130,14 +128,14 @@ G_sock_get_fname (char *name)
 
     if (name == NULL)
         return NULL;
-    
+
     dirpath = _get_make_sock_path();
-    
+
     if (dirpath == NULL)
         return NULL;
 
     len = strlen (dirpath) + strlen(name) + 2;
-    path = G_malloc (len);
+    path = static_cast<char *>(G_malloc(len));
     sprintf (path, "%s/%s", dirpath, name);
     G_free (dirpath);
 
@@ -149,7 +147,7 @@ G_sock_get_fname (char *name)
  * G_sock_exists(char *): Returns 1 if path is to a UNIX socket that
  * already exists, 0 otherwise.
  * -------------------------------------------------------------------*/
-    
+
 
 /*!
  * \brief does the socket exist
@@ -196,7 +194,7 @@ G_sock_exists (char *name)
  * set the global <b>errno</b> to <b>EADDRINUSE</b>.  Other error
  * numbers may be set if the call to <b>bind()</b> fails.  Server
  * programs wishing to bind a socket should test if the socket file
- * they wish to use already exists.  And, if so, they may try to 
+ * they wish to use already exists.  And, if so, they may try to
  * connect to the socket to see if it is in use.  If it is not in use,
  * such programs may then call <b>unlink()</b> or <b>remove()</b>
  * to delete the file before calling <b>G_sock_bind()</b>.  It is
@@ -237,14 +235,14 @@ G_sock_bind (char *name)
     /* The path to the unix socket must fit in sun_path[] */
     if (sizeof (addr.sun_path) < strlen(name) + 1)
         return -1;
-    
+
     strncpy (addr.sun_path, name, sizeof (addr.sun_path) - 1);
-    
+
     addr.sun_family = AF_LOCAL;
 
     sockfd = socket (PF_LOCAL, SOCK_STREAM, 0);
 
-    size = (offsetof (struct sockaddr_un, sun_path) 
+    size = (offsetof (struct sockaddr_un, sun_path)
             + strlen (addr.sun_path) + 1);
 
     if (bind (sockfd, (struct sockaddr *) &addr, size) != 0)
@@ -255,7 +253,7 @@ G_sock_bind (char *name)
 
 
 /* ---------------------------------------------------------------------
- * G_sock_listen(int, unsigned int): Wrapper around the listen() 
+ * G_sock_listen(int, unsigned int): Wrapper around the listen()
  * function.
  * --------------------------------------------------------------------*/
 
@@ -322,10 +320,10 @@ int
 G_sock_accept (int sockfd)
 {
     struct sockaddr_un addr;
-    int len = sizeof(addr);
+    socklen_t len = sizeof(addr);
     return accept (sockfd, (struct sockaddr *) &addr, &len);
 }
- 
+
 
 /* ----------------------------------------------------------------------
  * G_sock_connect (char *name):  Tries to connect to the unix socket
@@ -369,9 +367,9 @@ G_sock_connect (char *name)
     /* The path to the unix socket must fit in sun_path[] */
     if (sizeof (addr.sun_path) < strlen(name) + 1)
         return -1;
-    
+
     strncpy (addr.sun_path, name, sizeof (addr.sun_path) - 1);
-    
+
     addr.sun_family = AF_LOCAL;
 
     sockfd = socket (PF_LOCAL, SOCK_STREAM, 0);
@@ -383,4 +381,3 @@ G_sock_connect (char *name)
 }
 
 /* vim: set softtabstop=4 shiftwidth=4 expandtab : */
-#endif

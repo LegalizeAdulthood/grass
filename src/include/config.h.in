@@ -10,5 +10,6 @@
 #cmakedefine HAVE_UNAME 1
 #cmakedefine HAVE_STAT_UID 1
 #cmakedefine HAVE_TERMINAL_JOB_CONTROL 1
+#cmakedefine USE_G_SOCKS 1
 
 #endif

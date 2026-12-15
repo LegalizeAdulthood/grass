@@ -1047,14 +1047,14 @@ int G_trim_decimal(char *buffer);
 /* unctrl.cpp */
 char *G_unctrl(int character);
 
-/* unix_socks.c */
+/* unix_socks.cpp */
 #ifndef SWIGGING
-char *G_sock_get_fname(char *);
-int G_sock_exists(char *);
-int G_sock_bind(char *);
-int G_sock_listen(int, unsigned int);
-int G_sock_accept(int);
-int G_sock_connect(char *);
+char *G_sock_get_fname(char *name);
+int G_sock_exists(char *path);
+int G_sock_bind(char *path);
+int G_sock_listen(int socketFd, unsigned int queueLength);
+int G_sock_accept(int socketFd);
+int G_sock_connect(char *path);
 #endif
 
 /* view.cpp */

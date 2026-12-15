@@ -1,5 +1,3 @@
-#ifndef __MINGW32__
-
 #include "config.h"
 
 #include <stdio.h>
@@ -8,6 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <string>
 
 #ifndef USE_G_SOCKS
 #include <fcntl.h>
@@ -35,36 +34,31 @@
 #define CANT_READ -2
 #define CANT_WRITE -3
 
-#ifdef USE_G_SOCKS
-static char *sockpath;
-#else
-static int _fifo_ino;
+#ifndef USE_G_SOCKS
+static ino_t _fifo_ino;
 #endif
 
 static unsigned char outbuf[BUFFERSIZ] ;
 static int cursiz;
-static volatile int no_mon;
+static volatile sig_atomic_t no_mon;
 
-static int _rfd;
-static int _wfd;
+static int _rfd = -1;
+static int _wfd = -1;
 
 static int quiet;
 
 #ifndef USE_G_SOCKS
-static int find_process (int);
-static int get_ids (char *,int *,int);
-static char *who_locked_driver();
-static int lockfile(char *);
-static int fifoto(char *,char *,int);
-static int lock_driver (int);
+static int find_process(int pid);
+static int get_ids(char *file, int *id, int count);
+static char *who_locked_driver(void);
+static int lockfile(char *file);
+static int fifoto(char *input, char *output, int alarm_time);
+static int lock_driver(int lock_pid);
 #endif
 
-static int unlock_driver (int);
-static int sync_driver(char *);
-static RETSIGTYPE dead(int);
-
-int _get(char *,int);
-int flushout (void);
+static int unlock_driver(int wipeout);
+static int sync_driver(char *name);
+static void dead(int signal);
 
 
 int
@@ -184,7 +178,7 @@ _get_text_2 (void)
 	if (i >= len)
 	{
 	    len += 1000;
-	    buf = realloc(buf, len);
+	    buf = static_cast<char *>(realloc(buf, len));
 	    if (!buf)
 	    {
 		fprintf(stderr, _("Unable to allocate memory\n"));
@@ -202,17 +196,18 @@ _get_text_2 (void)
 int
 _get (char *buf, int n)
 {
-    int x;
     while (n > 0)
     {
-        x = read (_rfd, buf, n);
+        const ssize_t x = read(_rfd, buf, n);
+        if (x < 0 && errno == EINTR)
+            continue;
         if (x <= 0)
         {
             fprintf(stderr, _("ERROR %s from graphics driver.\n"),
 		    x ? "reading" : "eof");
             exit(1);
         }
-        n -= x;
+        n -= static_cast<int>(x);
         buf += x;
     }
 
@@ -222,12 +217,20 @@ _get (char *buf, int n)
 int
 flushout(void)
 {
-    if (cursiz)
+    int sent = 0;
+    while (sent < cursiz)
     {
-        write (_wfd, outbuf, (size_t) cursiz);
-        cursiz = 0 ;
+        const ssize_t size = write(_wfd, outbuf + sent, cursiz - sent);
+        if (size < 0 && errno == EINTR)
+            continue;
+        if (size <= 0)
+        {
+            fprintf(stderr, _("ERROR writing to graphics driver.\n"));
+            exit(1);
+        }
+        sent += static_cast<int>(size);
     }
-
+    cursiz = 0;
     return 0;
 }
 
@@ -257,7 +260,7 @@ int
 R_open_driver(void)
 {
     int verbose;
-    int try;
+    int attempt;
     struct MON_CAP *mon;
     char *name;
 #ifndef USE_G_SOCKS
@@ -299,7 +302,9 @@ R_open_driver(void)
 
 #ifdef USE_G_SOCKS
     /* Get the full path to the unix socket */
-    if ( (sockpath = G_sock_get_fname (name)) == NULL)
+    G_free(mon->name);
+    char *path = G_sock_get_fname(name);
+    if (!path)
     {
         if (verbose)
         {
@@ -309,10 +314,13 @@ R_open_driver(void)
         return (NO_MON);
     }
 
+    std::string sockpath(path);
+    G_free(path);
+
     /* See if the socket exists, if it doesn't no point in trying to
      * connect to it.
      */
-    if (!G_sock_exists (sockpath))
+    if (!G_sock_exists(sockpath.data()))
     {
         if (verbose)
         {
@@ -329,14 +337,21 @@ R_open_driver(void)
      */
 
     /** We try to make a connection now **/
-    for (try = 0; try < 2; try++)
+    for (attempt = 0; attempt < 2; attempt++)
     {
-        _wfd = G_sock_connect (sockpath);
-        if (_wfd > 0) /* success */
+        _wfd = G_sock_connect(sockpath.data());
+        if (_wfd >= 0) /* success */
         {
             _rfd = dup(_wfd);
-            sync_driver (name);
-            return (OK);
+            if (_rfd >= 0)
+            {
+                sync_driver(name);
+                return OK;
+            }
+            const int error = errno;
+            close(_wfd);
+            _wfd = -1;
+            errno = error;
         }
         switch (errno)
         {
@@ -366,25 +381,28 @@ R_open_driver(void)
                     break;
         }
         fprintf (stderr, _("Not connected...\n"));
-        if (verbose && try < 1)
+        if (verbose && attempt < 1)
         {
             fprintf (stderr, _("Couldn't connect to monitor. "
 		     "Will try once more.\n"));
             sleep (1);
         }
-        else if (verbose && try > 0)
+        else if (verbose && attempt > 0)
         {
             fprintf (stderr, _("Connection failed.\n"));
         }
     }
-            
+
     /* We couldn't connect... */
     return (NO_RUN);
 
 #else /* USE_G_SOCKS */
 
     /* get the fifos and get the inode number of one of them */
-    sscanf(mon->link,"%s %s",our_output_file,our_input_file);
+        const int paths = sscanf(mon->link, "%511s %511s", our_output_file, our_input_file);
+    G_free(mon->name);
+    if (paths != 2)
+        return NO_OPEN;
     if (stat (our_output_file, &stat_buf) != 0)
     {
         if (verbose)
@@ -426,16 +444,16 @@ R_open_driver(void)
     }
     if (verbose)
     {
-        for (try = 0; try < 2; try++)
+        for (attempt = 0; attempt < 2; attempt++)
         {
-            switch (fifoto (our_input_file,our_output_file,try?15:3))
+            switch (fifoto (our_input_file,our_output_file,attempt?15:3))
             {
             case -1:
                 fprintf(stderr, _("Error - Can't set up pipe to graphics device.\n"));
                 unlock_driver(1);
                 exit(-1);
             case 0:
-                if (try)
+                if (attempt)
                 {
                     fprintf (stderr, _("Error - Graphics monitor <%s> not running!\n"),name);
                     unlock_driver(1);
@@ -480,8 +498,9 @@ R_open_quiet(void)
 static int
 sync_driver(char *name)
 {
-    RETSIGTYPE (*sigalarm)(int);
-    int try;
+    struct sigaction handler = {};
+    struct sigaction previous = {};
+    int attempt;
     int count;
     unsigned char c;
 
@@ -495,11 +514,13 @@ sync_driver(char *name)
  * try twice. first timeout is warning, second is fatal
  */
     count = 0;
-    sigalarm = signal(SIGALRM, dead);
-    for (try = 0; try < 2; try++)
+    handler.sa_handler = dead;
+    sigemptyset(&handler.sa_mask);
+    sigaction(SIGALRM, &handler, &previous);
+    for (attempt = 0; attempt < 2; attempt++)
     {
         no_mon = 0;
-        alarm(try?10:5);
+        alarm(attempt?10:5);
         while(no_mon == 0)
         {
             if (read (_rfd, &c, (size_t) 1) != 1)
@@ -517,23 +538,25 @@ sync_driver(char *name)
                 count = 0;  /* start over */
         }
         alarm(0);
-        signal(SIGALRM, sigalarm);
         if (no_mon == 0)
+        {
+            sigaction(SIGALRM, &previous, nullptr);
             return 1;   /* ok! */
-        if (try)
+        }
+        if (attempt)
             break;
 
         fprintf (stderr, _("Warning - no response from graphics monitor <%s>.\n"),
             name);
         fprintf (stderr, _("Check to see if the mouse is still active.\n"));
-        signal(SIGALRM, dead);
     }
+    sigaction(SIGALRM, &previous, nullptr);
     fprintf (stderr, _("ERROR - no response from graphics monitor <%s>.\n"),
         name);
     exit(-1);
 }
 
-static RETSIGTYPE
+static void
 dead(int sig)
 {
     no_mon = 1 ;
@@ -542,8 +565,8 @@ dead(int sig)
 int
 _hold_signals (int hold)
 {
-    static RETSIGTYPE (*sigint)(int);
-    static RETSIGTYPE (*sigquit)(int);
+    static void (*sigint)(int);
+    static void (*sigquit)(int);
 
     if (hold)
     {
@@ -635,7 +658,7 @@ lockfile(char *file)
     }
     umask (mask);
 
-    sprintf (file, "%s/mon.%d", lock_dir, _fifo_ino);
+    sprintf(file, "%s/mon.%llu", lock_dir, static_cast<unsigned long long>(_fifo_ino));
 
         return 0;
 }
@@ -779,13 +802,13 @@ fifoto( char *input, char *output, int alarm_time)
 {
     struct sigaction mysig, savesig;
     sigset_t mask;
-    
+
     /* Set up signal handling */
     sigemptyset (&mask);
     mysig.sa_handler = dead;
     mysig.sa_mask = mask;
     mysig.sa_flags = 0;
-    
+
     no_mon = 0;
     sigaction (SIGALRM, &mysig, &savesig);
     alarm(alarm_time);
@@ -835,6 +858,8 @@ R_kill_driver(void)
 int
 R_close_driver(void)
 {
+    if (_rfd < 0)
+        return 0;
     R_stabilize();
 
     close (_rfd);
@@ -848,8 +873,13 @@ R_close_driver(void)
 int
 R_release_driver(void)
 {
-    close (_rfd);
-    close (_wfd);
+    if (_rfd < 0 && _wfd < 0)
+        return 0;
+    if (_rfd >= 0)
+        close(_rfd);
+    if (_wfd >= 0)
+        close(_wfd);
+    cursiz = 0;
     _wfd = _rfd = -1;
     unlock_driver (1);
 
@@ -881,8 +911,3 @@ R_stabilize(void)
 
     return 0;
 }
-
-#else /* __MINGW32__ */
-
-
-#endif /* __MINGW32__ */

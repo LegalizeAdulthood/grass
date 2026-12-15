@@ -1,6 +1,7 @@
 include(CheckIncludeFile)
 include(CheckSymbolExists)
 include(CheckCXXSourceCompiles)
+include(CheckCXXSymbolExists)
 
 check_include_file(io.h HAVE_IO_H)
 check_symbol_exists(_setmode "io.h;fcntl.h" HAVE_SETMODE)
@@ -31,6 +32,17 @@ if(HAVE_UNISTD_H)
             return kill(getpid(), SIGTSTP);
         }
     ]=] HAVE_TERMINAL_JOB_CONTROL)
+endif()
+
+option(GRASS_USE_MONITOR_FIFO "Use FIFOs for legacy monitor connections" OFF)
+check_cxx_symbol_exists(AF_UNIX "sys/socket.h;sys/un.h" HAVE_UNIX_DOMAIN_SOCKETS)
+check_cxx_symbol_exists(mkfifo "sys/stat.h" HAVE_MKFIFO)
+if(GRASS_USE_MONITOR_FIFO)
+    if(NOT HAVE_MKFIFO)
+        message(FATAL_ERROR "Legacy FIFO monitor connections require mkfifo")
+    endif()
+elseif(HAVE_UNIX_DOMAIN_SOCKETS)
+    set(USE_G_SOCKS ON)
 endif()
 
 configure_file(
