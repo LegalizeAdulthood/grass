@@ -23,13 +23,13 @@ char *G__unit_name (int unit,int plural)
     switch (unit)
     {
     case 0:
-	return plural ? "units" : "unit";
+	return const_cast<char *>(plural ? "units" : "unit");
     case METERS:
-	return plural ? "meters" : "meter";
+	return const_cast<char *>(plural ? "meters" : "meter");
     case FEET:
-	return plural ? "feet" : "foot";
+	return const_cast<char *>(plural ? "feet" : "foot");
     case DEGREES:
-	return plural ? "degrees" : "degree";
+	return const_cast<char *>(plural ? "degrees" : "degree");
     default:
 	return NULL;
     }
@@ -40,15 +40,15 @@ char *G__projection_name(int n)
     switch (n)
     {
     case PROJECTION_XY:
-	return "x,y";
+	return const_cast<char *>("x,y");
     case PROJECTION_UTM:
-	return "UTM";
+	return const_cast<char *>("UTM");
     case PROJECTION_SP:
-	return "State Plane";
+	return const_cast<char *>("State Plane");
     case PROJECTION_LL:
-	return _("Latitude-Longitude");
+	return const_cast<char *>(_("Latitude-Longitude"));
     case PROJECTION_OTHER:
-	return _("Other Projection");
+	return const_cast<char *>(_("Other Projection"));
     default:
 	return NULL;
     }

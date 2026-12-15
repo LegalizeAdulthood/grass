@@ -6,30 +6,26 @@
 
    returns 1 if successful and 0 for any kind of error. */
 
-#include "G.h"
+#include "raster_state.h"
 #define FCB          G__.fileinfo[fd]
 
 /*--------------------------------------------------------------------------*/
 
 int
-G__random_d_initialize_0 (fd, nofRows, nofCols)
-     
-     int fd;
-     int nofRows, nofCols;
-
+G__random_d_initialize_0 (int fd, int nofRows, int nofCols)
 {
   int row, col;
   double zeroVal, *zeroValP;
-  register XDR* xdrs;
+  RasterStream * xdrs;
   
   xdrs = &FCB.xdrstream; /* xdr stream is initialized to write into */
-  xdr_setpos (xdrs, 0);  /* G__.work_buf in 'opencell.c' */
+  *xdrs = {G__.work_buf, static_cast<std::size_t>(FCB.nbytes) * nofCols, 0, true};  /* G__.work_buf in 'opencell.c' */
 
   zeroVal = 0;
   zeroValP = &zeroVal;
 
   for (col = nofCols; col--;) 
-    if (! xdr_double (xdrs, zeroValP)) {
+    if (! xdrs->transfer(zeroValP)) {
       G_warning( "G_random_d_initialize_0: xdr_double failed for index %d.\n", 
 	       col);
       return -1;
@@ -54,25 +50,21 @@ G__random_d_initialize_0 (fd, nofRows, nofCols)
 
 
 int
-G__random_f_initialize_0 (fd, nofRows, nofCols)
-     
-     int fd;
-     int nofRows, nofCols;
-
+G__random_f_initialize_0 (int fd, int nofRows, int nofCols)
 {
   int row, col;
   float zeroVal, *zeroValP;
-  register XDR* xdrs;
+  RasterStream * xdrs;
   
   
   xdrs = &FCB.xdrstream; /* xdr stream is initialized to write into */
-  xdr_setpos (xdrs, 0);  /* G__.work_buf in 'opencell.c' */
+  *xdrs = {G__.work_buf, static_cast<std::size_t>(FCB.nbytes) * nofCols, 0, true};  /* G__.work_buf in 'opencell.c' */
 
   zeroVal = 0;
   zeroValP = &zeroVal;
 
   for (col = nofCols; col--;) 
-    if (! xdr_float (xdrs, zeroValP)) {
+    if (! xdrs->transfer(zeroValP)) {
       G_warning("G_random_f_initialize_0: xdr_float failed for index %d.\n", 
 	       col);
       return 0;

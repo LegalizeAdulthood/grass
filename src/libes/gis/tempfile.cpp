@@ -22,9 +22,27 @@
  ***********************************************************/
 
 #include <string.h>
-#include <unistd.h>
 #include <sys/stat.h>
 #include "gis.h"
+#include "config.h"
+#include <atomic>
+
+#ifdef HAVE_GETPID_CRT
+#include <process.h>
+#elif defined(HAVE_GETPID)
+#include <unistd.h>
+#endif
+
+static int current_process_id()
+{
+#ifdef HAVE_GETPID_CRT
+    return _getpid();
+#elif defined(HAVE_GETPID)
+    return getpid();
+#else
+    return 0;
+#endif
+}
 
 /*!
  * \brief returns a temporary file name
@@ -48,23 +66,23 @@
 
 char *G_tempfile(void)
 {
-    return G__tempfile(getpid());
+    return G__tempfile(0);
 }
 
 char *G__tempfile (int pid)
 {
     char path[1024];
-    char name[20];
+    char name[32];
     char element[100];
-    static int uniq = 0;
+    static std::atomic<unsigned int> uniq{0};
     struct stat st;
 
     if (pid <= 0)
-	pid = getpid();
+	pid = current_process_id();
     G__temp_element(element);
     do
     {
-	sprintf (name, "%d.%d", pid, uniq++) ;
+	sprintf (name, "%d.%u", pid, uniq++) ;
 	G__file_name (path, element, name, G_mapset()) ;
     }
     while (stat(path, &st) == 0) ;

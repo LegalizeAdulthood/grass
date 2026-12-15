@@ -1,5 +1,5 @@
 #include "gis.h"
-#include "G.h"
+#include "raster_state.h"
 
 
 /*!
@@ -46,7 +46,7 @@ G_get_raster_row_colors(
 	if (set_size < cols)
 	{
 		set_size = cols;
-		set = G_realloc(set, set_size);
+		set = static_cast<unsigned char *>(G_realloc(set, set_size));
 	}
 
 	if (G_get_raster_row(fd, array, row, type) < 0)

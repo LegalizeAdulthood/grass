@@ -1,5 +1,5 @@
+#include "gis_fd.h"
 #include "gis.h"
-#include <unistd.h>
 /*******************************************************
  * 
  * G_write_zeros (fd ,n)
@@ -12,8 +12,8 @@
 int G_write_zeros(int fd, long n)
 {
     char zeros[1024];
-    register char *z;
-    register int i;
+    char *z;
+    int i;
 
 /*
  * there is a subtle gotcha to be avoided here
@@ -41,7 +41,7 @@ int G_write_zeros(int fd, long n)
 	    i = sizeof zeros;
 	else
 	    i = n;	/* this is ok here */
-	write (fd, zeros, i);
+	gis_fd_write (fd, zeros, i);
 	n -= i;
     }
 

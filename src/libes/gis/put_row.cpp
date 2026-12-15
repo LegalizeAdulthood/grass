@@ -1,3 +1,5 @@
+#include <filesystem>
+#include "gis_fd.h"
 /*
  * $Id$
  */
@@ -127,12 +129,11 @@
 
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <unistd.h>
 #include <fcntl.h>
 
 #include "config.h"
 
-#include "G.h"
+#include "raster_state.h"
 #include "glocale.h"
 
 static int _zeros_r_nulls = 1;
@@ -323,7 +324,7 @@ int G__write_data(int fd, int row, int n)
     struct fileinfo *fcb = &G__.fileinfo[fd];
     int nwrite = fcb->nbytes * n;
 
-    if (write(fd, G__.work_buf, nwrite) != nwrite)
+    if (gis_fd_write(fd, G__.work_buf, nwrite) != nwrite)
     {
 	write_error(fd, row);
 	return -1;
@@ -351,9 +352,9 @@ int G__write_data_compressed(int fd, int row, int n)
 static int seek_random(int fd, int row, int col)
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
-    off_t offset = ((off_t) fcb->cellhd.cols * row + col) * fcb->nbytes;
+    std::int64_t offset = ((std::int64_t) fcb->cellhd.cols * row + col) * fcb->nbytes;
 
-    if (lseek(fd, offset, 0) < 0)
+    if (gis_fd_seek(fd, offset, 0) < 0)
     {
 	write_error(fd, row);
 	return -1;
@@ -368,7 +369,7 @@ static void set_file_pointer(int fd, int row)
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
 
-    fcb->row_ptr[row] = lseek(fd, (off_t) 0, 1);
+    fcb->row_ptr[row] = gis_fd_seek(fd, (std::int64_t) 0, 1);
 }
 
 /*--------------------------------------------------------------------------*/
@@ -376,7 +377,7 @@ static void set_file_pointer(int fd, int row)
 /*--------------------------------------------------------------------------*/
 
 static int convert_float(
-	XDR *xdrs, const FCELL *rast, int row, int col, int n, int random)
+	RasterStream *xdrs, const FCELL *rast, int row, int col, int n, int random)
 {
     int i;
 
@@ -394,7 +395,7 @@ static int convert_float(
 	else 
 	    f = rast[i];
 
-	if (!xdr_float(xdrs, &f)) 
+	if (!xdrs->transfer(&f))
 	{
 	    G_warning("xdr_float failed for index %d of row %d.",  i, row);
 	    return -1;
@@ -405,7 +406,7 @@ static int convert_float(
 }
 
 static int convert_double(
-	XDR *xdrs, const DCELL *rast, int row, int col, int n, int random)
+	RasterStream *xdrs, const DCELL *rast, int row, int col, int n, int random)
 {
     int i;
 
@@ -423,7 +424,7 @@ static int convert_double(
 	else
 	    d = rast[i];
 
-	if (!xdr_double(xdrs, &d)) 
+	if (!xdrs->transfer(&d))
 	{
 	    G_warning("xdr_double failed for index %d of row %d.", i, row);
 	    return -1;
@@ -442,7 +443,7 @@ static int put_fp_data(int fd, void *rast, int row, int col, int n, RASTER_MAP_T
     struct fileinfo *fcb = &G__.fileinfo[fd];
     int random     = (fcb->open_mode == OPEN_NEW_RANDOM);
     int compressed = (fcb->open_mode == OPEN_NEW_COMPRESSED);
-    XDR *xdrs = &fcb->xdrstream;
+    RasterStream *xdrs = &fcb->xdrstream;
 
     if (row < 0 || row >= fcb->cellhd.rows)
 	return 0;
@@ -458,22 +459,19 @@ static int put_fp_data(int fd, void *rast, int row, int col, int n, RASTER_MAP_T
     else if (compressed)
 	set_file_pointer(fd, row);
   
-    xdrmem_create(xdrs, (caddr_t) G__.work_buf,
-		  (u_int) (fcb->nbytes * fcb->cellhd.cols), XDR_ENCODE);
-    xdr_setpos (xdrs, 0);
+    *xdrs = {G__.work_buf, static_cast<std::size_t>(fcb->nbytes) * fcb->cellhd.cols, 0, true};
   
     if (data_type == FCELL_TYPE)
     {
-	if (convert_float(xdrs, rast, row, col, n, random) < 0)
+	if (convert_float(xdrs, static_cast<const FCELL *>(rast), row, col, n, random) < 0)
 	    return -1;
     }
     else
     {
-	if (convert_double(xdrs, rast, row, col, n, random) < 0)
+	if (convert_double(xdrs, static_cast<const DCELL *>(rast), row, col, n, random) < 0)
 	    return -1;
     }
 
-    xdr_destroy(&fcb->xdrstream);
   
     if (compressed)
     {
@@ -674,7 +672,7 @@ static int put_data(int fd, CELL *cell, int row, int col, int n, int zeros_r_nul
 	{
 	    nwrite++;
 
-	    if (write(fd, G__.compressed_buf, nwrite) != nwrite)
+	    if (gis_fd_write(fd, G__.compressed_buf, nwrite) != nwrite)
 	    {
 		write_error(fd, row);
 		return -1;
@@ -683,7 +681,7 @@ static int put_data(int fd, CELL *cell, int row, int col, int n, int zeros_r_nul
 	else
 	{
 	    nwrite = nbytes * n + 1;
-	    if (write(fd, G__.work_buf, nwrite) != nwrite)
+	    if (gis_fd_write(fd, G__.work_buf, nwrite) != nwrite)
 	    {
 		write_error(fd, row);
 		return -1;
@@ -694,7 +692,7 @@ static int put_data(int fd, CELL *cell, int row, int col, int n, int zeros_r_nul
     {
 	nwrite = fcb->nbytes * n;
 
-	if (write(fd, G__.work_buf, nwrite) != nwrite)
+	if (gis_fd_write(fd, G__.work_buf, nwrite) != nwrite)
 	{
 	    write_error(fd, row);
 	    return -1;
@@ -711,7 +709,7 @@ static int put_data(int fd, CELL *cell, int row, int col, int n, int zeros_r_nul
 static int put_raster_data(int fd, void *rast, int row, int col, int n, int zeros_r_nulls, RASTER_MAP_TYPE map_type)
 {
     return (map_type == CELL_TYPE)
-	? put_data(fd, rast, row, col, n, zeros_r_nulls)
+	? put_data(fd, static_cast<CELL *>(rast), row, col, n, zeros_r_nulls)
 	: put_fp_data(fd, rast, row, col, n, map_type);
 }
 
@@ -748,7 +746,7 @@ static int put_null_data(int fd, char *flags, int row)
 
 	    } /* done writing out memory rows */
 	    if (null_fd >= 0)
-		close(null_fd);
+		gis_fd_close(null_fd);
 	}
 
 	/* now initialize memory to store new NULL_ROWS_INMEM rows */
@@ -766,14 +764,15 @@ int G__open_null_write(int fd)
     struct fileinfo *fcb = &G__.fileinfo[fd];
     int null_fd;
 
-    if (access(fcb->null_temp_name, 0) != 0) 
+    std::error_code error;
+    if (!std::filesystem::exists(fcb->null_temp_name, error))
     {
 	G_warning("unable to find a temporary null file %s", 
 		  fcb->null_temp_name);
 	return -1;
     }
 
-    null_fd = open(fcb->null_temp_name, O_WRONLY);
+    null_fd = gis_fd_open(fcb->null_temp_name, O_WRONLY);
     if (null_fd < 0)
 	return -1;
 
@@ -782,19 +781,19 @@ int G__open_null_write(int fd)
 
 int G__write_null_bits(int null_fd, unsigned char *flags, int row, int cols, int fd)
 {
-    off_t offset;
+    std::int64_t offset;
     int size;
 
     size = G__null_bitstream_size(cols);
-    offset = (off_t) size * row;
+    offset = (std::int64_t) size * row;
 
-    if (lseek(null_fd, offset, 0) < 0)
+    if (gis_fd_seek(null_fd, offset, 0) < 0)
     {
 	G_warning(_("error writing null row %d"),row);
 	return -1;
     }
 
-    if (write(null_fd, flags, size) != size)
+    if (gis_fd_write(null_fd, flags, size) != size)
     {
 	G_warning(_("error writing null row %d"),row);
 	return -1;
@@ -806,8 +805,9 @@ int G__write_null_bits(int null_fd, unsigned char *flags, int row, int cols, int
 /*--------------------------------------------------------------------------*/
 /*--------------------------------------------------------------------------*/
 
-static int convert_and_write_if(int fd, CELL *buf)
+static int convert_and_write_if(int fd, const void *buffer)
 {
+    const CELL *buf = static_cast<const CELL *>(buffer);
     struct fileinfo *fcb = &G__.fileinfo[fd];
     FCELL *p = (FCELL *) fcb->data;
     int i;
@@ -821,8 +821,9 @@ static int convert_and_write_if(int fd, CELL *buf)
     return G_put_f_raster_row(fd, p);
 }
 
-static int convert_and_write_df(int fd, DCELL *buf)
+static int convert_and_write_df(int fd, const void *buffer)
 {
+    const DCELL *buf = static_cast<const DCELL *>(buffer);
     struct fileinfo *fcb = &G__.fileinfo[fd];
     FCELL *p = (FCELL *) fcb->data;
     int i;
@@ -836,8 +837,9 @@ static int convert_and_write_df(int fd, DCELL *buf)
     return G_put_f_raster_row(fd, p);
 }
 
-static int convert_and_write_id(int fd, CELL *buf)
+static int convert_and_write_id(int fd, const void *buffer)
 {
+    const CELL *buf = static_cast<const CELL *>(buffer);
     struct fileinfo *fcb = &G__.fileinfo[fd];
     DCELL *p = (DCELL *) fcb->data;
     int i;
@@ -851,8 +853,9 @@ static int convert_and_write_id(int fd, CELL *buf)
     return G_put_d_raster_row(fd, p);
 }
 
-static int convert_and_write_fd(int fd, FCELL *buf)
+static int convert_and_write_fd(int fd, const void *buffer)
 {
+    const FCELL *buf = static_cast<const FCELL *>(buffer);
     struct fileinfo *fcb = &G__.fileinfo[fd];
     DCELL *p = (DCELL *) fcb->data;
     int i;
@@ -866,8 +869,9 @@ static int convert_and_write_fd(int fd, FCELL *buf)
     return G_put_d_raster_row(fd, p);
 }
 
-static int convert_and_write_fi(int fd, FCELL *buf)
+static int convert_and_write_fi(int fd, const void *buffer)
 {
+    const FCELL *buf = static_cast<const FCELL *>(buffer);
     struct fileinfo *fcb = &G__.fileinfo[fd];
     CELL *p = (CELL *) fcb->data;
     int i;
@@ -881,8 +885,9 @@ static int convert_and_write_fi(int fd, FCELL *buf)
     return G_put_c_raster_row(fd, p);
 }
 
-static int convert_and_write_di(int fd, DCELL *buf)
+static int convert_and_write_di(int fd, const void *buffer)
 {
+    const DCELL *buf = static_cast<const DCELL *>(buffer);
     struct fileinfo *fcb = &G__.fileinfo[fd];
     CELL *p = (CELL *) fcb->data;
     int i;
@@ -903,7 +908,7 @@ static int put_raster_row(
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
 
-    static int (*convert_and_write_FtypeOtype[3][3])() = {
+    static int (*convert_and_write_FtypeOtype[3][3])(int fd, const void *buffer) = {
 	{NULL                , convert_and_write_if, convert_and_write_id},
 	{convert_and_write_fi, NULL                , convert_and_write_fd},
 	{convert_and_write_di, convert_and_write_df, NULL                }
@@ -927,8 +932,8 @@ static int put_raster_row(
     if (data_type == CELL_TYPE)
     {
 	if (fcb->want_histogram)
- 	    G_update_cell_stats(buf, fcb->cellhd.cols, &fcb->statf);
-	G__row_update_range(buf, fcb->cellhd.cols, &fcb->range, zeros_r_nulls);
+            G_update_cell_stats(static_cast<CELL *>(buf), fcb->cellhd.cols, &fcb->statf);
+	G__row_update_range(static_cast<CELL *>(buf), fcb->cellhd.cols, &fcb->range, zeros_r_nulls);
     }
     else
         G_row_update_fp_range (buf, fcb->cellhd.cols, &fcb->fp_range, data_type);
@@ -942,4 +947,3 @@ static int put_raster_row(
 /*--------------------------------------------------------------------------*/
 /*--------------------------------------------------------------------------*/
 /*--------------------------------------------------------------------------*/
-

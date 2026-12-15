@@ -10,7 +10,7 @@
  *               -1        if no mask is in use
  **********************************************************************/
 
-#include "G.h"
+#include "raster_state.h"
 /*
  * open mask file and return file descriptor
  */

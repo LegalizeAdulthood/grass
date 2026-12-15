@@ -40,7 +40,7 @@
  it).
 
  As for the format of the actual row data, see put_fp_data() in
- src/libes/gis/put_row.c and RFC 1014 (the XDR specification):
+ src/libes/gis/put_row.cpp and RFC 1014 (the XDR specification):
  http://www.faqs.org/rfcs/rfc1014.html
 
 */
@@ -161,7 +161,8 @@ int G__write_row_ptrs(int fd)
     if (count <= 0 || !file.row_ptr || count > (std::numeric_limits<int>::max() - 1) / 8)
         return 0;
 
-    const int width = file.row_ptr[count - 1] <= 0xffffffffLL ? 4 : 8;
+    const int width = file.row_address_width ? file.row_address_width :
+        (file.row_ptr[count - 1] <= 0xffffffffLL ? 4 : 8);
     const int size = count * width + 1;
     std::vector<unsigned char> bytes(size);
     bytes[0] = static_cast<unsigned char>(width);

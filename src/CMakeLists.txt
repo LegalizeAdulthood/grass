@@ -1,8 +1,13 @@
 include(CheckIncludeFile)
+include(CheckSymbolExists)
 include(CheckCXXSourceCompiles)
 
 check_include_file(io.h HAVE_IO_H)
 check_include_file(unistd.h HAVE_UNISTD_H)
+check_symbol_exists(_getpid "process.h" HAVE_GETPID_CRT)
+check_symbol_exists(getpid "unistd.h" HAVE_GETPID)
+check_symbol_exists(gethostname "unistd.h" HAVE_GETHOSTNAME)
+check_symbol_exists(uname "sys/utsname.h" HAVE_UNAME)
 
 if(HAVE_UNISTD_H)
     check_cxx_source_compiles([=[

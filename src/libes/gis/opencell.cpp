@@ -96,16 +96,16 @@
  *
  ***********************************************************/
 
-#include <rpc/types.h>
-#include <rpc/xdr.h>
-#include <unistd.h>
+#include "gis_fd.h"
+#include <cstdlib>
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include "G.h"
+#include "raster_state.h"
 #include "gis.h"
 #include "glocale.h"
+#include "raster_metadata.h"
 
 #define FCB G__.fileinfo[fd]
 #define WINDOW grass_window
@@ -230,6 +230,14 @@ int G__open_cell_old (
 /* make sure window is set    */
     G__init_window ();
 
+    // Keep the resolved mapset for the data and its support files.
+    std::string raster_name = name ? name : "";
+    std::string owner = gis_find_raster_mapset(raster_name.data(), mapset);
+    if (owner.empty())
+        return -1;
+    name = raster_name.data();
+    mapset = owner.data();
+
 /* Check for reclassification */
     reclass_flag = G_get_reclass (name, mapset, &reclass) ;
 
@@ -325,7 +333,7 @@ int G__open_cell_old (
 
     if (fd >= MAXFILES)
     {
-        close (fd);
+        gis_fd_close (fd);
         G_warning("Too many open raster files");
         return -1;
     }
@@ -366,7 +374,7 @@ int G__open_cell_old (
 /* check for compressed data format, making initial reads if necessary */
     if(G__check_format (fd) < 0)
     {
-        close (fd); /* warning issued by check_format() */
+        gis_fd_close (fd); /* warning issued by check_format() */
         return -1;
     }
 
@@ -410,8 +418,7 @@ int G__open_cell_old (
     FCB.null_file_exists = -1;
 
     if(FCB.map_type != CELL_TYPE)
-        	xdrmem_create (&FCB.xdrstream, (caddr_t) FCB.data, 
-            (u_int) (FCB.nbytes * FCB.cellhd.cols), XDR_DECODE);
+        FCB.xdrstream = {FCB.data, static_cast<std::size_t>(FCB.nbytes) * FCB.cellhd.cols, 0, false};
 
     return fd;
 }
@@ -610,7 +617,7 @@ static int G__open_raster_new (char *name, int open_mode)
 
 /* open a tempfile name */
     tempname = G_tempfile ();
-    fd = creat (tempname, 0666);
+    fd = gis_fd_open(tempname, O_WRONLY | O_CREAT | O_EXCL);
     if (fd < 0)
     {   
         G_warning ("G__open_raster_new: no temp files available");
@@ -625,7 +632,7 @@ static int G__open_raster_new (char *name, int open_mode)
         G_free (tempname);
 	G_free (map);
 	G_free (mapset);
-        close (fd);
+        gis_fd_close (fd);
         G_warning("G__open_raster_new: too many open files");
         return -1;
     }
@@ -660,10 +667,18 @@ static int G__open_raster_new (char *name, int open_mode)
  *   allocate/enlarge both the compress_buf and the work_buf
  */
     G_copy ((char *) &FCB.cellhd, (char *) &WINDOW, sizeof (FCB.cellhd));
+    if (open_mode == OPEN_NEW_COMPRESSED && DATA_NROWS > 0)
+    {
+        // Reserve a wider index up front when rows could exceed four-byte offsets.
+        const std::int64_t bytes_per_cell = FCB.map_type == CELL_TYPE ? sizeof(CELL) : WRITE_NBYTES;
+        const std::int64_t max_row_size = 1 + bytes_per_cell * DATA_NCOLS;
+        const std::int64_t small_index_size = 1 + 4 * (std::int64_t{DATA_NROWS} + 1);
+        FCB.row_address_width = small_index_size <= 0xffffffffLL &&
+            max_row_size <= (0xffffffffLL - small_index_size) / DATA_NROWS ? 4 : 8;
+    }
     if (open_mode == OPEN_NEW_COMPRESSED && FCB.map_type == CELL_TYPE)
     {
-	FCB.row_ptr = G_calloc(DATA_NROWS + 1, sizeof(off_t)) ;
-	G_zero(FCB.row_ptr,(DATA_NROWS + 1) * sizeof(off_t)) ;
+	FCB.row_ptr = static_cast<std::int64_t *>(G_calloc(DATA_NROWS + 1, sizeof(std::int64_t)));
 	G__write_row_ptrs (fd);
 	FCB.cellhd.compressed = COMPRESSION_TYPE;
 
@@ -678,8 +693,7 @@ static int G__open_raster_new (char *name, int open_mode)
         FCB.nbytes = WRITE_NBYTES ;
         if(open_mode == OPEN_NEW_COMPRESSED)
         {
-	      FCB.row_ptr = G_calloc(DATA_NROWS + 1, sizeof(off_t)) ;
-      	      G_zero(FCB.row_ptr,(DATA_NROWS + 1) * sizeof(off_t)) ;
+	      FCB.row_ptr = static_cast<std::int64_t *>(G_calloc(DATA_NROWS + 1, sizeof(std::int64_t)));
 	      G__write_row_ptrs (fd);
 	      FCB.cellhd.compressed = COMPRESSION_TYPE;
         }
@@ -722,7 +736,7 @@ static int G__open_raster_new (char *name, int open_mode)
 
 /* open a null tempfile name */
     tempname = G_tempfile ();
-    null_fd = creat (tempname, 0666);
+    null_fd = gis_fd_open(tempname, O_WRONLY | O_CREAT | O_EXCL);
     if (null_fd < 0)
     {   
         G_warning ("opencell opening temp null file: no temp files available");
@@ -730,24 +744,24 @@ static int G__open_raster_new (char *name, int open_mode)
 	G_free (FCB.name);
 	G_free (FCB.mapset);
 	G_free (FCB.temp_name);
-	close (fd);
+	gis_fd_close (fd);
         return -1;
     }
 
     if (null_fd >= MAXFILES)
     {
         G_free (tempname);
-        close (null_fd);
+        gis_fd_close (null_fd);
 	G_free (FCB.name);
 	G_free (FCB.mapset);
 	G_free (FCB.temp_name);
-	close (fd);
+	gis_fd_close (fd);
         G_warning("opencell: too many open files");
         return -1;
     }
 
     FCB.null_temp_name = tempname;
-    close(null_fd);
+    gis_fd_close(null_fd);
 
 /* next row to be written (in order) is zero */
     FCB.null_cur_row = 0;

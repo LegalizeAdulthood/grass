@@ -16,7 +16,7 @@
 
 #include "gis.h"
 #include "glocale.h"
-#include "G.h"
+#include "raster_state.h"
 
 int G_set_window (struct Cell_head *window)
 {
@@ -83,7 +83,10 @@ int G_set_window (struct Cell_head *window)
               continue;
 
 	if (G__.fileinfo[i].open_mode == OPEN_OLD)
+	{
 	    G__create_window_mapping (i);
+	    G__.fileinfo[i].min_null_row = -NULL_ROWS_INMEM;
+	}
 /* code commented 10/1999 due to problems */
 /*      else */
         /* opened for writing */

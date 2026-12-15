@@ -1,4 +1,3 @@
-#include <unistd.h>
 #include "gis.h"
 /* this routine returns a name for the machine
  * it returns the empty string, if this info
@@ -13,7 +12,10 @@
 
 #include "config.h"
 
-#ifdef HAVE_SYS_UTSNAME_H
+#ifdef HAVE_GETHOSTNAME
+#include <unistd.h>
+#elif defined(HAVE_UNAME)
+#include <cstring>
 #include <sys/utsname.h>
 static struct utsname attname;
 #endif

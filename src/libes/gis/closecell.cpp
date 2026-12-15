@@ -20,26 +20,21 @@
  *
  **********************************************************************/
 
-#ifdef __MINGW32__
-#  include <windows.h>
-#endif
-
+#include "gis_fd.h"
 #include <string.h>
 #include <stdlib.h>
-#include <unistd.h>
+#include <filesystem>
 #include <fcntl.h>
-#include <signal.h>
 #include "gis.h"
 #include "glocale.h"
-#include "G.h"
+#include "raster_state.h"
 
 #define FCB G__.fileinfo[fd]
 #define FORMAT_FILE "f_format"
 #define NULL_FILE   "null"
 
-static int close_old (int);
-static int close_new (int,int);
-static char CELL_DIR[100];
+static int close_old (int fd);
+static int close_new (int fd, int ok);
 
 
 /*!
@@ -142,23 +137,23 @@ static int close_old (int fd)
     if(FCB.map_type != CELL_TYPE)
     {
         G_quant_free(&FCB.quant);
-        xdr_destroy(&FCB.xdrstream);
     } 
-    close (fd);
+    gis_fd_close (fd);
     return 1;
 }
 
 static int close_new (int fd,int ok)
 {
-    int stat;
+    int stat = 1;
     struct Categories cats;
     struct History hist;
     char buf[4096];
     char path[4096];
     CELL cell_min, cell_max;
-    int row, i, open_mode;
+    int row, i;
     char element[100];
-    char command[4096];
+    std::error_code move_error;
+    const bool floating_point = FCB.map_type != CELL_TYPE;
 
     if (ok) {
 #ifdef DEBUG
@@ -205,23 +200,15 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
                       G__write_null_bits(null_fd, FCB.null_work_buf, row, 
                                                           FCB.cellhd.cols, fd);
             }
-            close (null_fd);
+            gis_fd_close (null_fd);
             
 
-#ifdef __MINGW32__
-	    if ( CopyFile ( FCB.null_temp_name, path, FALSE ) == 0 ) {
-#else
-	    if(link (FCB.null_temp_name, path) < 0) {
-#endif
-	        sprintf(command, "mv %s %s", FCB.null_temp_name, path);
-	        if(system(command)) {
-	            sprintf(buf,"closecell: can't move %s\nto null file %s",
-		    FCB.null_temp_name, path);
-	            G_warning (buf);
-	            stat = -1;
-	        }
-	    } else {
-                remove ( FCB.null_temp_name );
+            std::filesystem::rename(FCB.null_temp_name, path, move_error);
+            if (move_error)
+            {
+                G_warning("closecell: can't move %s\nto null file %s: %s",
+                          FCB.null_temp_name, path, move_error.message().c_str());
+                stat = -1;
             }
         } else {
             remove ( FCB.null_temp_name );
@@ -229,8 +216,9 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
         } /* null_cur_row > 0 */
 
         if (FCB.open_mode == OPEN_NEW_COMPRESSED) { /* auto compression */
-            FCB.row_ptr[FCB.cellhd.rows] = lseek (fd, 0L, 1);
-            G__write_row_ptrs (fd);
+            FCB.row_ptr[FCB.cellhd.rows] = gis_fd_seek(fd, 0, SEEK_CUR);
+            if (!G__write_row_ptrs(fd))
+                stat = -1;
         }
         if(FCB.map_type != CELL_TYPE) {  /* floating point map */
            int cell_fd;
@@ -242,9 +230,9 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
             }
             /* now write 0-length cell file */
             G__make_mapset_element ("cell");
-            cell_fd = creat (G__file_name(path, "cell", FCB.name, FCB.mapset), 0666);
-            close( cell_fd);
-            strcpy(CELL_DIR, "fcell");
+            cell_fd = gis_fd_open(G__file_name(path, "cell", FCB.name, FCB.mapset), O_WRONLY | O_CREAT | O_TRUNC);
+            if (cell_fd < 0 || gis_fd_close(cell_fd) != 0)
+                stat = -1;
        } else {
             /* remove fcell/name file */
    	    G__file_name (path, "fcell", FCB.name, FCB.mapset);
@@ -253,15 +241,14 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
             sprintf(element,"cell_misc/%s",FCB.name);
    	    G__file_name (path, element, "f_format", FCB.mapset);
             remove ( path );
-            strcpy(CELL_DIR, "cell");
-            close (fd);
        }
     } /* ok */
     /* NOW CLOSE THE FILE DESCRIPTOR */
 
-    close (fd);
+    if (gis_fd_close(fd) != 0)
+        stat = -1;
     /* remember open_mode */
-    open_mode = FCB.open_mode;
+    const int open_mode = FCB.open_mode;
     FCB.open_mode = -1;
 
     if (FCB.data != NULL)
@@ -269,6 +256,7 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
 
     if (FCB.null_temp_name != NULL)
     {
+        remove(FCB.null_temp_name);
 	free (FCB.null_temp_name);
         FCB.null_temp_name = NULL;
     }
@@ -278,27 +266,20 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
  * if the move fails, tell the user, but go ahead and create
  * the support files
  */
-    stat = 1;
     if (ok && (FCB.temp_name != NULL)) {
-	G__file_name (path, CELL_DIR, FCB.name, FCB.mapset);
-        remove ( path );
-#ifdef __MINGW32__
-        if ( CopyFile ( FCB.temp_name, path, FALSE ) == 0 ) {
-#else
-	if(link (FCB.temp_name, path) < 0) {
-#endif
-	    sprintf(command, "mv %s %s", FCB.temp_name, path);
-	    if(system(command)) {
-	        sprintf(buf,"closecell: can't move %s\nto cell file %s",
-	        FCB.temp_name, path);
-	        G_warning (buf);
-	        stat = -1;
-	    }
-        } else {
-            remove ( FCB.temp_name );
+        char float_cell[] = "fcell";
+        char integer_cell[] = "cell";
+	G__file_name (path, floating_point ? float_cell : integer_cell, FCB.name, FCB.mapset);
+        std::filesystem::rename(FCB.temp_name, path, move_error);
+        if (move_error)
+        {
+            G_warning("closecell: can't move %s\nto cell file %s: %s",
+                      FCB.temp_name, path, move_error.message().c_str());
+            stat = -1;
         }
     }
     if (FCB.temp_name != NULL) {
+        remove(FCB.temp_name);
 	free (FCB.temp_name);
     }
 
@@ -377,6 +358,8 @@ case OPEN_NEW_RANDOM: fprintf (stderr, "close %s random\n",FCB.name); break;
     for (i=0;i<NULL_ROWS_INMEM;i++)
        free (FCB.NULL_ROWS[i]);
     free(FCB.null_work_buf);
+    if (open_mode == OPEN_NEW_COMPRESSED)
+        free(FCB.row_ptr);
 
     if(FCB.map_type != CELL_TYPE)
        G_quant_free(&FCB.quant);

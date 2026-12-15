@@ -76,17 +76,17 @@
  *
  **********************************************************************/
 
+#include <limits>
 #include <string.h>
-#include <unistd.h>
 #include <sys/types.h>
 
-#include <rpc/types.h> /* need this for sgi */
-#include <rpc/xdr.h>
+#include "gis_fd.h"
+/* The former system RPC headers needed rpc/types.h on SGI. */
 
 #include "config.h"
 #include "glocale.h"
 
-#include "G.h"
+#include "raster_state.h"
 
 /*--------------------------------------------------------------------------*/
 
@@ -132,7 +132,7 @@ static int compute_window_row(int fd, int row, int *cellRow)
 static void do_reclass_int(int fd, void *cell, int null_is_zero)
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
-    CELL *c = cell;
+    CELL *c = static_cast<CELL *>(cell);
     CELL *reclass_table = fcb->reclass.table;
     CELL min = fcb->reclass.min;
     CELL max = fcb->reclass.max;
@@ -168,12 +168,14 @@ static void do_reclass_int(int fd, void *cell, int null_is_zero)
 static int read_data_fp_compressed(int fd, int row, unsigned char *data_buf, int *nbytes)
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
-    off_t t1 = fcb->row_ptr[row];
-    off_t t2 = fcb->row_ptr[row + 1];
-    size_t readamount = t2 - t1;
-    size_t bufsize = fcb->cellhd.cols * fcb->nbytes;
+    std::int64_t t1 = fcb->row_ptr[row];
+    std::int64_t t2 = fcb->row_ptr[row + 1];
+    if (t1 < 0 || t2 <= t1 || t2 - t1 > std::numeric_limits<int>::max())
+        return -1;
+    const int readamount = static_cast<int>(t2 - t1);
+    const int bufsize = fcb->cellhd.cols * fcb->nbytes;
 
-    if (lseek(fd, t1, 0) < 0)
+    if (gis_fd_seek(fd, t1, 0) < 0)
 	return -1;
 
     *nbytes = fcb->nbytes;
@@ -186,15 +188,20 @@ static int read_data_fp_compressed(int fd, int row, unsigned char *data_buf, int
 
 /*--------------------------------------------------------------------------*/
 
-static void rle_decompress(
-    unsigned char *dst, const unsigned char *src, int nbytes, int size)
+static bool rle_decompress(
+    unsigned char *dst, const unsigned char *src, int nbytes, int size, int cols)
 {
+    if (size % (nbytes + 1) != 0)
+        return false;
     int pairs = size / (nbytes + 1);
     int i;
 
     for (i = 0; i < pairs; i++)
     {
 	int repeat = *src++;
+	if (repeat > cols)
+	    return false;
+	cols -= repeat;
 	int j;
 
 	for (j = 0; j < repeat; j++)
@@ -205,21 +212,24 @@ static void rle_decompress(
 
 	src += nbytes;
     }
+    return cols == 0;
 }
 
 static int read_data_compressed(int fd, int row, unsigned char *data_buf, int *nbytes)
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
-    off_t t1 = fcb->row_ptr[row];
-    off_t t2 = fcb->row_ptr[row + 1];
-    size_t readamount = t2 - t1;
+    std::int64_t t1 = fcb->row_ptr[row];
+    std::int64_t t2 = fcb->row_ptr[row + 1];
+    if (t1 < 0 || t2 <= t1 || t2 - t1 > G__.compressed_buf_size)
+        return -1;
+    int readamount = static_cast<int>(t2 - t1);
     unsigned char *cmp = G__.compressed_buf;
     int n;
 
-    if (lseek(fd, t1, 0) < 0)
+    if (gis_fd_seek(fd, t1, 0) < 0)
 	return -1;
 
-    if (read(fd, cmp, readamount) != readamount)
+    if (gis_fd_read(fd, cmp, readamount) != readamount)
 	return -1;
   
     /* Now decompress the row */
@@ -233,15 +243,18 @@ static int read_data_compressed(int fd, int row, unsigned char *data_buf, int *n
 	/* pre 3.0 compression */
 	n = *nbytes = fcb->nbytes;
   
-    if (fcb->cellhd.compressed < 0 || readamount < n * fcb->cellhd.cols)
+    if (n < 1 || n > fcb->nbytes)
+        return -1;
+    const int row_size = n * fcb->cellhd.cols;
+    if (fcb->cellhd.compressed < 0 || readamount < row_size)
     {
-	if (fcb->cellhd.compressed == 2)
-	    G_zlib_expand(cmp, readamount, data_buf, n * fcb->cellhd.cols);
-	else
-	    rle_decompress(data_buf, cmp, n, readamount);
+        if (fcb->cellhd.compressed == 2)
+            return G_zlib_expand(cmp, readamount, data_buf, row_size) == row_size ? 0 : -1;
+        return rle_decompress(data_buf, cmp, n, readamount, fcb->cellhd.cols) ? 0 : -1;
     }
-    else
-	memcpy(data_buf, cmp, readamount);
+    if (readamount != row_size)
+        return -1;
+    memcpy(data_buf, cmp, readamount);
 
     return 0;
 }
@@ -255,10 +268,10 @@ static int read_data_uncompressed(int fd, int row, unsigned char *data_buf, int 
 
     *nbytes = fcb->nbytes;
 
-    if (lseek(fd, (off_t) row * bufsize, 0) == -1)
+    if (gis_fd_seek(fd, (std::int64_t) row * bufsize, 0) == -1)
 	return -1;
   
-    if (read(fd, data_buf, bufsize) != bufsize)
+    if (gis_fd_read(fd, data_buf, bufsize) != bufsize)
 	return -1;
 
     return 0;
@@ -291,7 +304,7 @@ static void cell_values_int(
     int fd, unsigned char *data, COLUMN_MAPPING *cmap, int nbytes,
     void *cell, int n)
 {
-    CELL *c = cell;
+    CELL *c = static_cast<CELL *>(cell);
     COLUMN_MAPPING cmapold = 0;
     int big = nbytes >= sizeof(CELL);
     int i;
@@ -344,14 +357,14 @@ static void cell_values_float(
     void *cell, int n)
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
-    FCELL *c = cell;
+    FCELL *c = static_cast<FCELL *>(cell);
     COLUMN_MAPPING cmapold = 0;
-    XDR* xdrs = &fcb->xdrstream;
+    RasterStream * xdrs = &fcb->xdrstream;
     int i;
 
     /* xdr stream is initialized to read from */
     /* fcb->data in 'opencell.c' */
-    xdr_setpos(xdrs, 0);
+    xdrs->position = 0;
 
     for (i = 0; i < n; i++)
     {
@@ -369,12 +382,12 @@ static void cell_values_float(
 
 	if (cmap[i] < cmapold)
 	{
-	    xdr_setpos(xdrs, 0);
+	    xdrs->position = 0;
 	    cmapold = 0;
 	}
 
 	while (cmapold++ != cmap[i]) /* skip */
-	    if (!xdr_float(xdrs, &c[i]))
+	    if (!xdrs->transfer(&c[i]))
 	    {
 		G_fatal_error("cell_values_float: xdr_float failed for index %d.", i);
 		return;
@@ -391,14 +404,14 @@ static void cell_values_double(
     void *cell, int n)
 {
     struct fileinfo *fcb = &G__.fileinfo[fd];
-    DCELL *c = cell;
+    DCELL *c = static_cast<DCELL *>(cell);
     COLUMN_MAPPING cmapold = 0;
-    XDR* xdrs = &fcb->xdrstream;
+    RasterStream * xdrs = &fcb->xdrstream;
     int i;
 
     /* xdr stream is initialized to read from */
     /* fcb->data in 'opencell.c' */
-    xdr_setpos(xdrs, 0);
+    xdrs->position = 0;
 
     for (i = 0; i < n; i++)
     {
@@ -416,12 +429,12 @@ static void cell_values_double(
 
 	if (cmap[i] < cmapold)
 	{
-	    xdr_setpos(xdrs, 0);
+	    xdrs->position = 0;
 	    cmapold = 0;
 	}
 
 	while (cmapold++ != cmap[i]) /* skip */
-	    if (!xdr_double(xdrs, &c[i]))
+	    if (!xdrs->transfer(&c[i]))
 	    {
 		G_fatal_error(_("cell_values_double: xdr_double failed for index %d."), i);
 		return;
@@ -449,7 +462,7 @@ static void cell_values_double(
 
 static void transfer_to_cell_XX(int fd, void *cell)
 {
-    static void (*cell_values_type[3])() = {
+    static void (*cell_values_type[3])(int fd, unsigned char *data, COLUMN_MAPPING *cmap, int nbytes, void *cell, int n) = {
 	cell_values_int,
 	cell_values_float,
 	cell_values_double
@@ -538,7 +551,7 @@ static void transfer_to_cell_fd(int fd, void *cell)
 
 static int get_map_row_nomask(int fd, void *rast, int row, RASTER_MAP_TYPE data_type)
 {
-    static void (*transfer_to_cell_FtypeOtype[3][3])() =
+    static void (*transfer_to_cell_FtypeOtype[3][3])(int fd, void *cell) =
 	{{transfer_to_cell_XX, transfer_to_cell_if, transfer_to_cell_id},
 	 {transfer_to_cell_fi, transfer_to_cell_XX, transfer_to_cell_fd},
 	 {transfer_to_cell_di, transfer_to_cell_df, transfer_to_cell_XX}};
@@ -562,6 +575,7 @@ static int get_map_row_nomask(int fd, void *rast, int row, RASTER_MAP_TYPE data_
 
 	if (read_data(fd, fcb->cur_row, fcb->data, &fcb->cur_nbytes) < 0)
 	{
+	    fcb->cur_row = -1;
 	    G_zero_raster_buf(rast, data_type);
 
 	    if (!fcb->io_error)
@@ -891,7 +905,7 @@ static int open_null_read(int fd)
 
     if (null_fd >= MAXFILES)
     {
-	close(null_fd);
+	gis_fd_close(null_fd);
 	G_warning(_("Too many open raster files"));
 	return -1;
     }
@@ -903,7 +917,7 @@ static int open_null_read(int fd)
 static int read_null_bits(
     int null_fd, unsigned char *flags, int row, int cols, int fd)
 {
-    off_t offset;
+    std::int64_t offset;
     int size, R;
 
     if (compute_window_row(fd, row, &R) <= 0) 
@@ -916,15 +930,15 @@ static int read_null_bits(
 	return -1;
 
     size = G__null_bitstream_size(cols);
-    offset = (off_t) size * R;
+    offset = (std::int64_t) size * R;
 
-    if (lseek(null_fd, offset, 0) < 0)
+    if (gis_fd_seek(null_fd, offset, 0) < 0)
     {
 	G_warning(_("error reading null row %d"), R);
 	return -1;
     }
 
-    if (read(null_fd, flags, size) != size)
+    if (gis_fd_read(null_fd, flags, size) != size)
     {
 	G_warning(_("error reading null row %d"), R);
 	return -1;
@@ -1003,17 +1017,15 @@ static void get_null_value_row_nomask(int fd, char *flags, int row)
 	 
 	    /*bf-We should take of the size - or we get 
 	      zeros running on their own after flags convertions -A.Sh.*/
-	    fcb->NULL_ROWS[i] = realloc(fcb->NULL_ROWS[i],
-					G__null_bitstream_size(grass_window.cols)+1);
-	    if (fcb->NULL_ROWS[i] == NULL)
-		G_fatal_error(_("Could not realloc buffer"));
+	    const int size = G__null_bitstream_size(grass_window.cols) + 1;
+	    fcb->NULL_ROWS[i] = static_cast<unsigned char *>(G_realloc(fcb->NULL_ROWS[i], size));
 		
 	    G__convert_01_flags(flags, fcb->NULL_ROWS[i], grass_window.cols);
 
 	}  /* for loop */
 
 	if (null_fd > 0)
-	    close(null_fd);
+	    gis_fd_close(null_fd);
     } /* row is not in memory */
 
     /* copy null file data translated by column mapping to user null row */

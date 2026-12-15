@@ -26,6 +26,30 @@ struct RasterStream
     std::size_t size;
     std::size_t position;
     bool encode;
+
+    bool transfer(float *value)
+    {
+        if (size - position < grass_xdr::float_size)
+            return false;
+        if (encode)
+            grass_xdr::encode_float(bytes + position, *value);
+        else
+            *value = grass_xdr::decode_float(bytes + position);
+        position += grass_xdr::float_size;
+        return true;
+    }
+
+    bool transfer(double *value)
+    {
+        if (size - position < grass_xdr::double_size)
+            return false;
+        if (encode)
+            grass_xdr::encode_double(bytes + position, *value);
+        else
+            *value = grass_xdr::decode_double(bytes + position);
+        position += grass_xdr::double_size;
+        return true;
+    }
 };
 
 struct fileinfo                  /* Information for opened cell files */
@@ -43,6 +67,7 @@ struct fileinfo                  /* Information for opened cell files */
     double C1,C2;              /* Data to window row constants */
     int cur_row ;              /* Current data row in memory   */
     int null_cur_row ;         /* Current null row in memory   */
+    int row_address_width;
     int cur_nbytes;            /* nbytes per cell for current row */
     unsigned char *data ;      /* Decompressed data buffer     */
     int nbytes;                /* bytes per cell               */

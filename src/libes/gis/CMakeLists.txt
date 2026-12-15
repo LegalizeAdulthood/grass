@@ -100,7 +100,25 @@ add_library(grass-gis STATIC
     gisinit.cpp
     open.cpp
     raster_buffers.cpp
-    raster_window.cpp)
+    raster_window.cpp
+    auto_mask.cpp
+    closecell.cpp
+    get_row.cpp
+    get_row_colr.cpp
+    init_map.cpp
+    mach_name.cpp
+    mask_info.cpp
+    maskfd.cpp
+    opencell.cpp
+    put_cellhd.cpp
+    put_row.cpp
+    proj2.cpp
+    remove.cpp
+    rm_colr.cpp
+    set_window.cpp
+    tempfile.cpp
+    writ_zeros.cpp
+    zero_cell.cpp)
 target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
