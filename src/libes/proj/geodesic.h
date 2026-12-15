@@ -6,7 +6,7 @@ static char GEODESIC_H_ID[] = "@(#)geodesic.h	4.3	95/08/19	GIE	REL";
 extern "C" {
 #endif
 
-extern double dmstor();
+double dmstor(const char *text, char **end);
 double proj_strtod(const char *, char **);
 struct geodesic {
 	double	A;
@@ -15,7 +15,8 @@ struct geodesic {
 	double	DIST;
 	double	ONEF, FLAT, FLAT2, FLAT4, FLAT64;
 	int	ELLIPSE;
-} GEODESIC;
+};
+extern struct geodesic GEODESIC;
 # define a	GEODESIC.A
 # define lam1	GEODESIC.LAM1
 # define phi1	GEODESIC.PHI1
@@ -31,13 +32,11 @@ struct geodesic {
 # define ff2	GEODESIC.FLAT4
 # define f64	GEODESIC.FLAT64
 # define ellipse GEODESIC.ELLIPSE
-	int
-n_alpha, n_S;
-	double
-to_meter, fr_meter, del_alpha;
+extern int n_alpha, n_S;
+extern double to_meter, fr_meter, del_alpha;
 void geod_set(int, char **);
 void geod_for(void);
-void geod_prefor(void);
+void geod_pre(void);
 void geod_inv(void);
 
 #ifdef __cplusplus

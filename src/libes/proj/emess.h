@@ -25,7 +25,7 @@ extern char *sys_errlist[];
 #else	/* for for calling procedures */
 
 extern struct EMESS emess_dat;
-void emess(int, char *, ...);
+void emess(int code, const char *format, ...);
 
 #endif /* use type */
 

@@ -61,6 +61,7 @@
 #include <stdlib.h>
 
 #ifdef __cplusplus
+#include <new>
 extern "C" {
 #endif
 
@@ -89,8 +90,7 @@ extern "C" {
 #ifndef MAX_PATH_FILENAME
 #define MAX_PATH_FILENAME 1024
 #endif
-	/* prototype hypot for systems where absent */
-extern double hypot(double, double);
+	/* hypot is declared by the standard math header. */
 	/* some useful constants */
 #define HALFPI		1.5707963267948966
 #define FORTPI		0.78539816339744833
@@ -138,35 +138,38 @@ typedef struct { double lam, phi; } LP;
 
 typedef union { double  f; int  i; char *s; } PVALUE;
 
+struct PJconsts;
 struct PJ_LIST {
-	char	*id;		/* projection keyword */
-	void	*(*proj)();	/* projection entry point */
-	char 	* const *descr;	/* description text */
+	const char *id;		/* projection keyword */
+	struct PJconsts *(*proj)(struct PJconsts *projection);	/* projection entry point */
+	const char * const *descr;	/* description text */
 };
 struct PJ_ELLPS {
-	char	*id;	/* ellipse keyword name */
-	char	*major;	/* a= value */
-	char	*ell;	/* elliptical parameter */
-	char	*name;	/* comments */
+	const char	*id;	/* ellipse keyword name */
+	const char	*major;	/* a= value */
+	const char	*ell;	/* elliptical parameter */
+	const char	*name;	/* comments */
 };
 struct PJ_UNITS {
-	char	*id;	/* units keyword */
-	char	*to_meter;	/* multiply by value to get meters */
-	char	*name;	/* comments */
+	const char	*id;	/* units keyword */
+	const char	*to_meter;	/* multiply by value to get meters */
+	const char	*name;	/* comments */
 };
 
 struct PJ_DATUMS {
-    char    *id;     /* datum keyword */
-    char    *defn;   /* ie. "to_wgs84=..." */
-    char    *ellipse_id; /* ie from ellipse table */
-    char    *comments; /* EPSG code, etc */
+    const char    *id;     /* datum keyword */
+    const char    *defn;   /* ie. "to_wgs84=..." */
+    const char    *ellipse_id; /* ie from ellipse table */
+    const char    *comments; /* EPSG code, etc */
+};
+
+struct DERIVS {
+	double x_l, x_p; /* derivatives of x for lambda-phi */
+	double y_l, y_p; /* derivatives of y for lambda-phi */
 };
 
 struct FACTORS {
-	struct DERIVS {
-		double x_l, x_p; /* derivatives of x for lambda-phi */
-		double y_l, y_p; /* derivatives of y for lambda-phi */
-	} der;
+	struct DERIVS der;
 	double h, k;	/* meridinal, parallel scales */
 	double omega, thetap;	/* angular distortion, theta prime */
 	double conv;	/* convergence */
@@ -211,7 +214,7 @@ typedef struct PJconsts {
         int     datum_type; /* PJD_UNKNOWN/3PARAM/7PARAM/GRIDSHIFT/WGS84 */
         double  datum_params[7];
         
-#ifdef PROJ_PARMS__
+#if defined(PROJ_PARMS__) && !defined(__cplusplus)
 PROJ_PARMS__
 #endif /* end of optional extensions */
 } PJ;
@@ -224,7 +227,7 @@ PROJ_PARMS__
 extern struct PJ_LIST pj_list[];
 #else
 #define PROJ_HEAD(id, name) \
-	extern void *pj_##id(); extern char * const pj_s_##id;
+	extern PJ *pj_##id(PJ *projection); extern const char * const pj_s_##id;
 #ifndef lint
 #define DO_PJ_LIST_ID
 #endif
@@ -242,21 +245,52 @@ pj_list[] = {
 #undef PROJ_HEAD
 #endif
 
-#ifndef PJ_ELLPS__
 extern struct PJ_ELLPS pj_ellps[];
-#endif
 
-#ifndef PJ_UNITS__
 extern struct PJ_UNITS pj_units[];
-#endif
 
-#ifndef PJ_DATUMS__
 extern struct PJ_DATUMS pj_datums[];
-#endif
 
 #ifdef PJ_LIB__
     /* repeatative projection code */
 #define PROJ_HEAD(id, name) static const char des_##id [] = name
+#ifdef __cplusplus
+#ifdef PROJ_PARMS__
+namespace {
+struct LocalProjection : PJ
+{
+    PROJ_PARMS__
+};
+}
+#else
+using LocalProjection = PJ;
+#endif
+
+#define ENTRYA(name) extern "C" const char * const pj_s_##name = des_##name; \
+	extern "C" PJ *pj_##name(PJ *projection) { \
+	LocalProjection *P = static_cast<LocalProjection *>(projection); \
+	if (!P) { \
+	if (void *storage = pj_malloc(sizeof(LocalProjection))) { \
+	P = ::new (storage) LocalProjection{}; \
+	P->pfree = freeup; P->fwd = 0; P->inv = 0; \
+	P->spc = 0; P->descr = des_##name;
+#define ENTRYX } return P; } else {
+#define ENTRY0(name) ENTRYA(name) ENTRYX
+#define ENTRY1(name, a) ENTRYA(name) P->a = 0; ENTRYX
+#define ENTRY2(name, a, b) ENTRYA(name) P->a = 0; P->b = 0; ENTRYX
+#define ENDENTRY(p) } return (p); }
+#define E_ERROR(err) { pj_errno = err; freeup(P); return(0); }
+#define E_ERROR_0 { freeup(P); return(0); }
+#define F_ERROR { pj_errno = -20; return(xy); }
+#define I_ERROR { pj_errno = -20; return(lp); }
+#define FORWARD(name) static XY name(LP lp, PJ *projection) { \
+	LocalProjection *P = static_cast<LocalProjection *>(projection); XY xy
+#define INVERSE(name) static LP name(XY xy, PJ *projection) { \
+	LocalProjection *P = static_cast<LocalProjection *>(projection); LP lp
+#define FREEUP static void freeup(PJ *projection) { \
+	LocalProjection *P = static_cast<LocalProjection *>(projection);
+#define SPECIAL(name) static void name(LP lp, PJ *projection, struct FACTORS *fac)
+#else
 #define ENTRYA(name) const char * const pj_s_##name = des_##name; \
 	PJ *pj_##name(PJ *P) { if (!P) { \
 	if( (P = pj_malloc(sizeof(PJ))) != NULL) { \
@@ -276,6 +310,7 @@ extern struct PJ_DATUMS pj_datums[];
 #define FREEUP static void freeup(PJ *P) {
 #define SPECIAL(name) static void name(LP lp, PJ *P, struct FACTORS *fac)
 #endif
+#endif
 #define MAX_TAB_ID 80
 typedef struct { float lam, phi; } FLP;
 typedef struct { int lam, phi; } ILP;
@@ -293,8 +328,8 @@ void set_rtodms(int, int);
 char *rtodms(char *, double, int, int);
 double adjlon(double);
 double aacos(double), aasin(double), asqrt(double), aatan2(double, double);
-PVALUE pj_param(paralist *, char *);
-paralist *pj_mkparam(char *);
+PVALUE pj_param(paralist *parameters, const char *key);
+paralist *pj_mkparam(const char *argument);
 int pj_ell_set(paralist *, double *, double *);
 int pj_datum_set(paralist *, PJ *);
 double *pj_enfn(double);
@@ -309,19 +344,20 @@ double *pj_authset(double);
 double pj_authlat(double, double *);
 COMPLEX pj_zpoly1(COMPLEX, COMPLEX *, int);
 COMPLEX pj_zpolyd1(COMPLEX, COMPLEX *, int, COMPLEX *);
-FILE *pj_open_lib(char *, char *);
+FILE *pj_open_lib(const char *name, const char *mode);
 
 int pj_deriv(LP, double, PJ *, struct DERIVS *);
 int pj_factors(LP, PJ *, double, struct FACTORS *);
 
 /* Approximation structures and procedures */
+struct PW_COEF { /* row coefficient structure */
+	int m;		/* number of c coefficients (=0 for none) */
+	double *c;	/* power coefficients */
+};
 typedef struct {	/* Chebyshev or Power series structure */
 	projUV a, b;		/* power series range for evaluation */
 					/* or Chebyshev argument shift/scaling */
-	struct PW_COEF {/* row coefficient structure */
-		int m;		/* number of c coefficients (=0 for none) */
-		double *c;	/* power coefficients */
-	} *cu, *cv;
+	struct PW_COEF *cu, *cv;
 	int mu, mv;		/* maximum cu and cv index (+1 for count) */
 	int power;		/* != 0 if power series, else Chebyshev */
 } Tseries;
@@ -330,7 +366,8 @@ projUV bpseval(projUV, Tseries *);
 projUV bcheval(projUV, Tseries *);
 projUV biveval(projUV, Tseries *);
 void *vector1(int, int);
-void **vector2(int, int, int);
+void **vector2(int rows, int columns, int size);
+void freev2(void **vector, int rows);
 int bchgen(projUV, projUV, int, int, projUV **, projUV(*)(projUV));
 int bch2bps(projUV, projUV, projUV **, int, int);
 /* nadcon related protos */

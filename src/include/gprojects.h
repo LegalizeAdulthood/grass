@@ -35,29 +35,29 @@
 #endif
 
 struct pj_info {
-      projPJ     *pj;
+      projPJ      pj;
       double meters;
       int    zone;
       char   proj[100];
 };
 
-#ifndef PROTO
-
-#ifdef __STDC__
-# define	PROTO(s) s
-#else
-# define PROTO(s) ()
+#ifdef __cplusplus
+extern "C" {
 #endif
 
-#endif	/* PROTO */
-
 /* do_proj.c */
-int pj_do_proj PROTO((double *, double *, struct pj_info *, struct pj_info *));
-int pj_do_transform PROTO((int, double *, double *, double *, 
-                           struct pj_info *, struct pj_info *));
+int pj_do_proj(double *east, double *north, struct pj_info *input, struct pj_info *output);
+int pj_do_transform(int count, double *east, double *north, double *height,
+                    struct pj_info *input, struct pj_info *output);
+
 /* get_proj.c */
-int pj_get_kv PROTO((struct pj_info *, struct Key_Value *, struct Key_Value *));
-int pj_get_string PROTO((struct pj_info *, char *));
-int pj_zero_proj PROTO((struct pj_info *));
-const char * set_proj_lib PROTO((const char *));
+struct Key_Value;
+int pj_get_kv(struct pj_info *info, struct Key_Value *projection, struct Key_Value *units);
+int pj_get_string(struct pj_info *info, char *parameters);
+int pj_zero_proj(struct pj_info *info);
+const char *set_proj_lib(const char *name);
 int pj_print_proj_params(struct pj_info *iproj, struct pj_info *oproj);
+
+#ifdef __cplusplus
+}
+#endif
