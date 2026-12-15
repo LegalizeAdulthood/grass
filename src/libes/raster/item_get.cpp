@@ -2,7 +2,7 @@
 #include "graph.h"
 
 int R_pad_get_item (
-    char *item,
+    const char *item,
     char ***list,
     int *count)
 {

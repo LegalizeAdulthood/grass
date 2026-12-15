@@ -13,7 +13,7 @@
  *   D_move_rel(x,y)   move to +x,+y.
  *      Set current position. Position is not clipped.
  *
- * Draw line 
+ * Draw line
  *   D_cont_abs(x,y)   draw to x,y.
  *   D_cont_rel(x,y)   draw to +x,+y.
  *      Line draw from current position. New postion is not clipped.
@@ -22,7 +22,7 @@
  *        0 no clipping
  *        1 part of the line is drawn
  *       -1 none of the line is drawn
- *   
+ *
  *
  */
 #include "raster.h"
@@ -30,7 +30,7 @@
 #include "display.h"
 
 static int clip (void);
-static int line_eq(int,int,int,int,int,int);
+static int line_eq(int x, int x0, int y0, int dx, int dy, int round);
 
 static int curx, cury;
 static int left, right, top, bottom;     /* window edges */
@@ -92,7 +92,7 @@ int D_set_clip_window (int Top, int Bottom, int Left, int Right)
  *  \return int
  */
 
-int D_set_clip_window_to_map_window ()
+int D_set_clip_window_to_map_window (void)
 {
     D_set_clip_window (
 	(int)D_get_d_north(),
@@ -210,10 +210,10 @@ int D_move_rel (int x,int y)
 #define X(y)  line_eq(y,y0,x0,dy,dx,yround)
 
 
-static int clip ()
+static int clip (void)
 {
-    register int x0,y0;
-    register int dx,dy;
+    int x0,y0;
+    int dx,dy;
     int xround;
     int yround;
     int clipped;
@@ -353,7 +353,7 @@ static int clip ()
 
 static int line_eq(int x,int x0,int y0,int dx,int dy,int round)
 {
-    register int t;
+    int t;
 
     if((t = dy*(x-x0)) < 0) t-= round;
     else t += round;;

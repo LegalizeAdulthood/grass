@@ -8,7 +8,7 @@
  *   Sets up the environment for D_draw_cell
  *
  * D_draw_cell(A_row, xarray, colors)
- *    int A_row ;  
+ *    int A_row ;
  *    CELL *xarray ;
  *   - determinew which pixle row gets the data
  *   - resamples the data to create a pixle array
@@ -37,7 +37,7 @@ static int *D_to_A_tab = NULL;
 static int D_x_beg, D_y_beg, D_x_end, D_y_end ;
 static int cur_D_row ;
 static void *raster = NULL ;
-static int draw_cell(int,void *,struct Colors *,RASTER_MAP_TYPE);
+static int draw_cell(int row, void *raster, struct Colors *colors, RASTER_MAP_TYPE type);
 
 int D_draw_raster(
     int A_row,
@@ -111,7 +111,7 @@ static int draw_cell(
     int cur_A_row ;
 
 /* Allocate memory for raster */
-    if(!raster) 
+    if(!raster)
 	raster = G_malloc((D_x_end - D_x_beg) * G_raster_size(data_type)) ;
 
 /* If picture is done, return -1 */
@@ -138,7 +138,7 @@ static int draw_cell(
 
     /* Make the screen raster */
     {
-        register int D_col ;
+        int D_col ;
 	void *rasptr, *arr_ptr;
 
 	rasptr = raster;
@@ -155,7 +155,7 @@ static int draw_cell(
 
     /* Check to see if raster contains one category */
     {
-        register int D_col ;
+        int D_col ;
 	void *rasptr, *first_val_ptr;
 
 	first_val_ptr = (void *) G_malloc(G_raster_size(data_type));
@@ -172,6 +172,7 @@ static int draw_cell(
             }
 	    rasptr = G_incr_void_ptr(rasptr, G_raster_size(data_type));
         }
+        G_free(first_val_ptr);
     }
 
     /* Send the raster */
@@ -221,7 +222,7 @@ int D_cell_draw_setup(int t,int b,int l,int r)
     int D_col ;
     struct Cell_head window ;
 
-    if (G_get_set_window(&window) == -1) 
+    if (G_get_set_window(&window) == -1)
         G_fatal_error("Current window not available") ;
     if (D_do_conversions(&window, t, b, l, r))
         G_fatal_error("Error in calculating conversions") ;

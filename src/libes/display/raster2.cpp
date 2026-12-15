@@ -47,7 +47,7 @@
  *      CELL *raster;            /raster data to be plotted/
  *      INT N;                 /NUMBER OF ITEMS IN RASTER ARRAY/
  *      struct Colors *colors; /color info/
- *      
+ *
  *
  * Note: the same Colors structure must be passed to all routines.
  *
@@ -74,9 +74,9 @@ static int nalloc = 0;
 
 static int color_buf_size = 0;
 static int *color_buf = NULL;
-static int is_grey_scale(struct Colors *);
+static int is_grey_scale(struct Colors *colors);
 static int synch(void);
-static int allocate_colors(int);
+static int allocate_colors(int ncolors);
 
 int D_raster_overlay_mode = 0; /* external for now, but to be fixed later */
 
@@ -177,7 +177,7 @@ if(getenv("DEBUG"))fprintf (stderr, "# monitor colors = %d (mode: %s)\n", ncolor
 
 	    if (ncolors > nalloc)
 		allocate_colors (ncolors);
-     
+
 	    if (nl > 1)
 		span = 255.0 / (nl-1) ;
 	    else
@@ -271,7 +271,7 @@ int D_reset_color (CELL cat,int r,int g,int b)
     if (fixed) return 0;
     if(!G_is_c_null_value(&cat))
     {
-	if (cat < cmin || cat > cmax) 
+	if (cat < cmin || cat > cmax)
             cat = cmax - cmin + 3;
 	else
             cat -= cmin - 1;
@@ -309,9 +309,9 @@ int D_c_color ( CELL cat,
 /* select color for line drawing */
 
 /*!
- * \brief 
+ * \brief
  *
- * Same functionality as <tt>D_color()</tt> except that the <em>value</em> is type 
+ * Same functionality as <tt>D_color()</tt> except that the <em>value</em> is type
  * <tt>DCELL</tt>.  This implies that the floating-point interfaces to the <em>colors</em>
  *  are used by this routine.
  *
@@ -335,10 +335,10 @@ int D_d_color (DCELL val,
 /* select color for line drawing */
 
 /*!
- * \brief 
+ * \brief
  *
  * Same
- * functionality as <tt>D_color()</tt> except that the <em>value</em> is type <tt>FCELL</tt>. 
+ * functionality as <tt>D_color()</tt> except that the <em>value</em> is type <tt>FCELL</tt>.
  * This implies that the floating-point interfaces to the <em>colors</em> are used by this routine.
  *
  *  \param value
@@ -361,7 +361,7 @@ int D_f_color (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If the <em>data_type</em> is CELL_TYPE,
  * calls D_color((CELL *value, colors);
@@ -399,10 +399,10 @@ int D_lookup_colors ( CELL *raster,int ncols, struct Colors *colors)
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same functionality as <tt>D_lookup_colors()</tt>
- * except that the resultant color numbers are placed into a separate <em>colornum</em> 
+ * except that the resultant color numbers are placed into a separate <em>colornum</em>
  *  array (which the caller must allocate).
  *
  *  \param cell
@@ -423,7 +423,7 @@ int D_lookup_c_raster_colors (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same functionality as <tt>D_lookup_colors()</tt>
  * except that the <em>fcell</em> array is type <tt>FCELL</tt> and that the resultant
@@ -449,7 +449,7 @@ int D_lookup_f_raster_colors (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * Same functionality as <tt>D_lookup_colors()</tt>
  * except that the <em>dcell</em> array is type <tt>DCELL</tt> and that the resultant
@@ -475,7 +475,7 @@ int D_lookup_d_raster_colors (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If the <em>data_type</em> is
  * CELL_TYPE, calls D_lookup_c_raster_colors((CELL *) rast, colornum, n,
@@ -545,7 +545,7 @@ int D_lookup_raster_colors (
 
 
 /*!
- * \brief 
+ * \brief
  *
  * If <em>map_type</em> is
  * CELL_TYPE, calls D_raster((CELL *) rast, ncols, nrows, colors);
@@ -568,16 +568,19 @@ int D_raster_of_type (
     RASTER_MAP_TYPE data_type)
 {
     /* reallocate color_buf if necessary */
-    if(data_type != CELL_TYPE && ncols >= color_buf_size)
+    int *mapped = static_cast<int *>(raster);
+    if (data_type != CELL_TYPE)
     {
-       color_buf = (int *) G_realloc((char *) color_buf, ncols * sizeof(int));
-       color_buf_size = ncols;
+        if (ncols > color_buf_size)
+        {
+            color_buf = static_cast<int *>(G_realloc(color_buf, ncols * sizeof(int)));
+            color_buf_size = ncols;
+        }
+        mapped = color_buf;
     }
-    else
-       color_buf = (int *) raster;
 
-    D_lookup_raster_colors (raster, color_buf, ncols, colors, data_type);
-    R_raster (ncols, nrows, !D_raster_overlay_mode, color_buf);
+    D_lookup_raster_colors(raster, mapped, ncols, colors, data_type);
+    R_raster(ncols, nrows, !D_raster_overlay_mode, mapped);
 
     return 0;
 }
@@ -620,9 +623,9 @@ int D_c_raster (
 
 
 /*!
- * \brief 
+ * \brief
  *
- * Same functionality as <tt>D_raster()</tt> except that the <em>fcell</em> array 
+ * Same functionality as <tt>D_raster()</tt> except that the <em>fcell</em> array
  * is type <tt>FCELL</tt>. This implies that the floating-point
  * interfaces to the <em>colors</em> are used by this routine.
  *
@@ -651,7 +654,7 @@ int D_f_raster (FCELL *fraster,int ncols,int nrows, struct Colors *colors)
 
 
 /*!
- * \brief 
+ * \brief
  *
  *  Same functionality as <tt>D_raster()</tt> except that the <em>dcell</em> array
  *  is type <tt>DCELL</tt>. This implies that the floating-point
@@ -688,8 +691,8 @@ int D_d_raster (
  * If the colors will fit,
  *   the required number of colors is passed back (in ncolors), computed as
  *     max-min+4   (1 extra for shift 2 extra for null value and undef)
- *   All categories are shifter up by 1 so that 0 means no color 
- *   cat=0 should only be sent to R_raster() if not overlay mode 
+ *   All categories are shifter up by 1 so that 0 means no color
+ *   cat=0 should only be sent to R_raster() if not overlay mode
  *   for R_raster().
  *   and 1 is returned.
  *
@@ -739,7 +742,7 @@ int D_check_colormap_size (CELL min,CELL max,int *ncolors)
     return 1;
 }
 
-static int synch()
+static int synch(void)
 {
     R_stabilize();
 
@@ -769,15 +772,15 @@ static int is_grey_scale(struct Colors *colors)
     cp = &colors->modular;
     for (rule = cp->rules; rule; rule = rule->next)
     {
-        if (rule->low.red != rule->low.grn 
-	 || rule->low.red != rule->low.blu 
+        if (rule->low.red != rule->low.grn
+	 || rule->low.red != rule->low.blu
 	 || rule->low.grn != rule->low.blu)
         {
   	   return 0;
         }
 
-        if (rule->high.red != rule->high.grn 
-	 || rule->high.red != rule->high.blu 
+        if (rule->high.red != rule->high.grn
+	 || rule->high.red != rule->high.blu
 	 || rule->high.grn != rule->high.blu)
         {
   	   return 0;
@@ -785,17 +788,17 @@ static int is_grey_scale(struct Colors *colors)
     }
 
     cp = &colors->fixed;
-    for (rule = cp->rules; rule; rule = rule->next) 
+    for (rule = cp->rules; rule; rule = rule->next)
     {
-        if (rule->low.red != rule->low.grn 
-	 || rule->low.red != rule->low.blu 
+        if (rule->low.red != rule->low.grn
+	 || rule->low.red != rule->low.blu
 	 || rule->low.grn != rule->low.blu)
         {
   	   return 0;
         }
 
-        if (rule->high.red != rule->high.grn 
-	 || rule->high.red != rule->high.blu 
+        if (rule->high.red != rule->high.grn
+	 || rule->high.red != rule->high.blu
 	 || rule->high.grn != rule->high.blu)
         {
   	   return 0;

@@ -4,7 +4,7 @@
  *    int text_color ;          color of text and border
  *    int div_color ;           color of item divider lines
  *    int left, top ;           pixle coordinates of top-left corner
- *                              (Coordinate system is 0,0 lower left, 
+ *                              (Coordinate system is 0,0 lower left,
  *                              100,100 upper right)
  *    int percent_per_line ;    percent of entire window per line of text
  *    char *options[] ;         array of text showing options.

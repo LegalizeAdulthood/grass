@@ -64,7 +64,7 @@ int ident_win(char *cur_pad )
 				strcpy(cur_pad, pads[p]) ;
 			}
 		}
-		
+
 		if (gotone)
 			D_set_cur_wind(cur_pad) ;
 	}

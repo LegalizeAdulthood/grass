@@ -7,7 +7,7 @@
  *   Sets up the environment for D_draw_cell_RGB et al
  *
  * D_draw_cell_RGB(A_row, r_array, g_array, b_array, minval, maxval)
- *    int A_row ;  
+ *    int A_row ;
  *    CELL *r_array, *b_array, *g_array ;
  *    CELL minval, maxval ;
  *   - determinew which pixel row gets the data
@@ -149,7 +149,7 @@ static int draw_cell_RGB(
 
     /* Make the screen raster */
     {
-        register int D_col ;
+        int D_col ;
 	void *r_ptr, *r_arr_ptr;
 	void *g_ptr, *g_arr_ptr;
 	void *b_ptr, *b_arr_ptr;
@@ -195,7 +195,7 @@ int D_cell_draw_setup_RGB(int t,int b,int l,int r)
     int D_col ;
     struct Cell_head window ;
 
-    if (G_get_set_window(&window) == -1) 
+    if (G_get_set_window(&window) == -1)
         G_fatal_error("Current window not available") ;
     if (D_do_conversions(&window, t, b, l, r))
         G_fatal_error("Error in calculating conversions") ;

@@ -1,7 +1,7 @@
 #include "raster.h"
 #include "graph.h"
 
-int R_pad_delete_item ( char *name)
+int R_pad_delete_item ( const char *name)
 {
     char result;
 

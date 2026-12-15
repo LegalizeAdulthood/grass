@@ -19,7 +19,7 @@
  *   outlines current window in color (from ../colors.h)
  *
  * D_get_screen_window(t, b, l, r)
- *   returns current window's coordinates 
+ *   returns current window's coordinates
  *
  * D_check_map_window(wind)
  *   if map window (m_win) already assigned
@@ -122,7 +122,7 @@ int D_set_cur_wind( char *name )
 /* Abort if window name is not available */
 	if (stat = R_pad_select(name))
 		return(stat) ;
-	
+
 /* Get name of current window pad */
 	D_get_cur_wind(pad_cur) ;
 
@@ -155,7 +155,7 @@ int D_set_cur_wind( char *name )
 	/* Select new window pad */
 		if (stat = R_pad_select(name))
 			return(stat) ;
-		
+
 	/* Outline new window in highlight color */
 		D_show_window(D_translate_color(DEFAULT_FG_COLOR)) ;
 
@@ -375,7 +375,7 @@ int D_reset_screen_window(int t,int b,int l,int r)
  *  \return int
  */
 
-int D_timestamp()
+int D_timestamp(void)
 {
 	char buff[128] ;
 	int stat ;
@@ -418,7 +418,7 @@ int D_timestamp()
  *  \return int
  */
 
-int D_remove_window()
+int D_remove_window(void)
 {
 	R_pad_delete() ;
 
@@ -441,7 +441,7 @@ int D_remove_window()
  *  \return int
  */
 
-int D_erase_window()
+int D_erase_window(void)
 {
 	int t, b, l, r ;
 

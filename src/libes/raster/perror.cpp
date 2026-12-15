@@ -2,7 +2,7 @@
 #include "graph.h"
 #include <stdio.h>
 
-int R_pad_perror (char *msg,int code)
+int R_pad_perror (const char *msg,int code)
 {
     const char *err;
     fprintf (stderr, "%s", msg);

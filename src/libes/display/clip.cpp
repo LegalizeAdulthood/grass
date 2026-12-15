@@ -1,3 +1,5 @@
+#include "display.h"
+
 /* D_clip()  D_clips, if necessary, lines extending outside of a window.
  *
  * The limits of the window are described by:
@@ -31,8 +33,8 @@
  * The <b>x</b> and <b>c_x</b> are values to be compared to <b>w</b> and
 <b>e.</b> The <b>y</b> and <b>c_y</b> are values to be compared to
 <b>s</b> and <b>n.</b>
- * The <b>x</b> and <b>c_x</b> values returned lie between <b>w</b> and 
-<b>e.</b> The <b>y</b> and <b>c_y</b> values returned lie between 
+ * The <b>x</b> and <b>c_x</b> values returned lie between <b>w</b> and
+<b>e.</b> The <b>y</b> and <b>c_y</b> values returned lie between
 <b>s</b> and <b>n.</b>
  *
  *  \param s
@@ -47,14 +49,14 @@
  */
 
 int D_clip(
-	register double s,
-	register double n,
-	register double w,
-	register double e,
-	register double *x,
-	register double *y,
-	register double *c_x,
-	register double *c_y )
+	double s,
+	double n,
+	double w,
+	double e,
+	double *x,
+	double *y,
+	double *c_x,
+	double *c_y )
 {
 	int mod ;
 

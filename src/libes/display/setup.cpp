@@ -39,7 +39,7 @@
  *  \return int
  */
 
- 
+
 /*!
  * \brief graphics frame setup
  *

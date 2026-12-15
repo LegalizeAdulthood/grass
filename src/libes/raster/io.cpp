@@ -76,7 +76,7 @@ _send_ident(int anint)
 }
 
 int
-_send_char(unsigned char *achar)
+_send_char(const unsigned char *achar)
 {
     if( (cursiz+2) >= BUFFERSIZ)
         flushout() ;
@@ -88,7 +88,7 @@ _send_char(unsigned char *achar)
 }
 
 int
-_send_char_array(int num, unsigned char *achar)
+_send_char_array(int num, const unsigned char *achar)
 {
     while (num-- > 0)
         _send_char (achar++);
@@ -121,9 +121,9 @@ _send_float(float *afloat)
 }
 
 int
-_send_text(char *text)
+_send_text(const char *text)
 {
-    return _send_char_array(1 + strlen(text), (unsigned char *)text) ;
+    return _send_char_array(1 + strlen(text), reinterpret_cast<const unsigned char *>(text)) ;
 }
 
 int

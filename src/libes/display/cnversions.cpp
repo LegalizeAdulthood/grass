@@ -7,7 +7,7 @@
  *       struct Cell_head *window ;
  *       int t, b, l, r ;
  *
- *  Sets up conversion coefficients to translate between three 
+ *  Sets up conversion coefficients to translate between three
  *  coordinate systems:
  *
  *  1.  Screen coordinates   (given by t, b, l, r values)
@@ -37,7 +37,7 @@ static double D_west   ;  /*  western edge  (screen dots) */
 static double D_east   ;  /*  eastern edge  (screen dots) */
 static double D_south  ;  /*  southern edge (screen dots) */
 static double D_north  ;  /*  northern edge (screen dots) */
-	
+
 /* Conversion factors */
 static double U_to_D_xconv, U_to_D_yconv ;     /* UTM to Dot   */
 static double D_to_A_xconv, D_to_A_yconv ;     /* Dot to Array */
@@ -140,7 +140,7 @@ int D_do_conversions(struct Cell_head *window , int t,int b,int l,int r)
 	fprintf(stderr,
 		" ARRAY_COLS %d  resolution_ew %10.2f\n", ARRAY_COLS, window->ew_res) ;
 	fprintf(stderr,
-		" D_to_A_xconv %10.1f D_to_A_yconv %10.1f \n", 
+		" D_to_A_xconv %10.1f D_to_A_yconv %10.1f \n",
 		D_to_A_xconv, D_to_A_yconv ) ;
 	fprintf(stderr,
 		" BOT %10.1f  TOP %10.1f  LFT %10.1f  RHT %10.1f\n",
@@ -183,7 +183,7 @@ double D_get_d_south(void)		{	return(D_south) ;	}
  */
 
 double D_u_to_a_row(double U_row)
-{ 
+{
 	return (U_north - U_row) / ns_resolution;
 }
 
@@ -199,8 +199,8 @@ double D_u_to_a_row(double U_row)
  */
 
 double D_u_to_a_col(double U_col)
-{ 
-	return (U_col - U_west) / ew_resolution; 
+{
+	return (U_col - U_west) / ew_resolution;
 }
 
 
@@ -215,7 +215,7 @@ double D_u_to_a_col(double U_col)
  */
 
 double D_a_to_d_row(double A_row)
-{ 
+{
 	return D_north + (A_row - A_north) / D_to_A_yconv;
 }
 
@@ -232,8 +232,8 @@ double D_a_to_d_row(double A_row)
  */
 
 double D_a_to_d_col(double A_col)
-{ 
-	return D_west + (A_col - A_west) / D_to_A_xconv; 
+{
+	return D_west + (A_col - A_west) / D_to_A_xconv;
 }
 
 
@@ -248,8 +248,8 @@ double D_a_to_d_col(double A_col)
  */
 
 double D_u_to_d_row(double U_row)
-{ 
-	return D_north + (U_north - U_row) * U_to_D_yconv; 
+{
+	return D_north + (U_north - U_row) * U_to_D_yconv;
 }
 
 
@@ -264,8 +264,8 @@ double D_u_to_d_row(double U_row)
  */
 
 double D_u_to_d_col(double U_col)
-{ 
-	return D_west + (U_col - U_west) * U_to_D_xconv; 
+{
+	return D_west + (U_col - U_west) * U_to_D_xconv;
 }
 
 
@@ -280,7 +280,7 @@ double D_u_to_d_col(double U_col)
  */
 
 double D_d_to_u_row(double D_row)
-{ 
+{
 	return U_north - (D_row - D_north) / U_to_D_yconv;
 }
 
@@ -296,7 +296,7 @@ double D_d_to_u_row(double D_row)
  */
 
 double D_d_to_u_col(double D_col)
-{ 
+{
 	return U_west + (D_col - D_west) / U_to_D_xconv;
 }
 
@@ -312,8 +312,8 @@ double D_d_to_u_col(double D_col)
  */
 
 double D_d_to_a_row(double D_row)
-{ 
-	return A_north + (D_row - D_north) * D_to_A_yconv; 
+{
+	return A_north + (D_row - D_north) * D_to_A_yconv;
 }
 
 
@@ -328,6 +328,6 @@ double D_d_to_a_row(double D_row)
  */
 
 double D_d_to_a_col(double D_col)
-{ 
+{
 	return A_west + (D_col - D_west) * D_to_A_xconv;
 }

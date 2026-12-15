@@ -10,7 +10,7 @@
        the displaylib library calls.
  */
 
-int R_pad_select (char *pad)
+int R_pad_select (const char *pad)
 {
     char result;
 

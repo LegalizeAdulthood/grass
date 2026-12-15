@@ -1,7 +1,7 @@
 #include "raster.h"
 #include "graph.h"
 
-int R_pad_set_item ( char *item, char *value)
+int R_pad_set_item ( const char *item, const char *value)
 {
     char result;
 
