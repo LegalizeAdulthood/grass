@@ -5,8 +5,8 @@
 #include "mask.h"
 #include "local_proto.h"
 
-static int parse_catlist ( char **, Mask *);
-static int parse_vallist ( char **, d_Mask *);
+static int parse_catlist(char **catlist, Mask *mask);
+static int parse_vallist(char **vallist, d_Mask *mask);
 
 int main(
     int argc,
@@ -80,12 +80,12 @@ int main(
     invert = flag_i->answer;
 
 /* Make sure map is available */
-    mapset = G_find_cell2 (name, "") ;
+    mapset = G_find_cell (name, nullptr) ;
     if (mapset == NULL)
     {
 	char buf[256];
         sprintf(buf,"Raster map [%s] not available", name);
-        G_fatal_error(buf) ;
+        G_fatal_error("%s", buf) ;
     }
 
     if (R_open_driver() != 0)

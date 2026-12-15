@@ -16,7 +16,7 @@ static struct xy_arrays {
 static void init_xy_arrays (int parts)
 {
     ring_data.nused  = 0;
-    ring_data.npnts  = G_calloc (parts, sizeof(int));
+    ring_data.npnts  = static_cast<int *>(G_calloc(parts, sizeof(int)));
     ring_data.xs     = (double **)G_malloc (sizeof(double *) * parts);
     ring_data.ys     = (double **)G_malloc (sizeof(double *) * parts);
     ring_data.nparts = parts;
@@ -24,7 +24,7 @@ static void init_xy_arrays (int parts)
 
 static void free_xy_arrays (void)
 {
-    register int i;
+    int i;
     
     if (ring_data.nparts) {
         free (ring_data.npnts);
@@ -44,7 +44,7 @@ static void free_xy_arrays (void)
 static void
 add_boundary_to_xy_arrays (struct line_pnts *pnts)
 {
-    register int i, count;
+    int i, count;
 
     if (ring_data.nused >= ring_data.nparts)
         G_fatal_error (" [%s :: %d] Bad call to add_boundary_to_xy_arrays",
@@ -52,8 +52,8 @@ add_boundary_to_xy_arrays (struct line_pnts *pnts)
     
     count = pnts->n_points;
     
-    ring_data.xs[ring_data.nused] = G_malloc (sizeof (double) * count);
-    ring_data.ys[ring_data.nused] = G_malloc (sizeof (double) * count);
+    ring_data.xs[ring_data.nused] = static_cast<double *>(G_malloc(sizeof(double) * count));
+    ring_data.ys[ring_data.nused] = static_cast<double *>(G_malloc(sizeof(double) * count));
     
     for (i = 0; i < count; i++) {
         ring_data.xs[ring_data.nused][i] = pnts->x[i];
@@ -78,7 +78,7 @@ build_catlist (char **cats)
         ;
     if (i) 
     {
-        catlist = G_calloc (sizeof (int), i);
+        catlist = static_cast<int *>(G_calloc(i, sizeof(int)));
         for (i = 0, cur = cats[i]; cur; cur = cats[++i])
         {
             cat = atoi(cur);

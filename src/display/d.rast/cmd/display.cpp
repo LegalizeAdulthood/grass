@@ -5,7 +5,8 @@
 #include "mask.h"
 #include "local_proto.h"
 
-static int cell_draw(char *,char *,struct Colors *,int,int,RASTER_MAP_TYPE);
+static int cell_draw(char *name, char *mapset, struct Colors *colors,
+                     int overlay, int invert, RASTER_MAP_TYPE data_type);
 
 int display(
     char *name ,
@@ -93,7 +94,7 @@ static int cell_draw(
     if (D_cell_draw_setup(t, b, l, r))
     {
 	sprintf(buff,"Cannot use current window") ;
-	G_fatal_error(buff) ;
+	G_fatal_error("%s", buff) ;
     }
     D_set_overlay_mode(overlay);
 
@@ -101,7 +102,7 @@ static int cell_draw(
     if ((cellfile = G_open_cell_old(name, mapset)) == -1)
     {
 	sprintf(buff,"Not able to open cellfile for [%s]", name);
-	G_fatal_error(buff) ;
+	G_fatal_error("%s", buff) ;
     }
 
     /* Allocate space for cell buffer */

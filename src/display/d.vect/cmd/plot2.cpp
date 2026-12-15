@@ -9,13 +9,7 @@
 #include "gis.h"
 #include "Vect.h"
 
-extern double D_get_d_north();
-extern double D_get_d_south();
-extern double D_get_d_west();
-extern double D_get_d_east();
-
-extern int D_move_abs();
-extern int D_cont_abs();
+#include "display.h"
 
 extern int quiet;
 

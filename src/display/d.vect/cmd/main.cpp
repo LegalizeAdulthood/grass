@@ -31,7 +31,7 @@ static int check_catlist (const char *answer)
     if (answer) {
         cptr = answer;
         while (*cptr) {
-            if (!isdigit(*cptr) && !(*cptr == ','))
+            if (!isdigit(static_cast<unsigned char>(*cptr)) && !(*cptr == ','))
             {
                 G_warning ("bad argument <catnum=%s>", answer);
                 status = 1;
@@ -73,7 +73,7 @@ int main( int argc , char **argv )
     opt2 = G_define_option() ;
     opt2->key        = "color" ;
     opt2->type       = TYPE_STRING ;
-    opt2->answer     = "white" ;
+    opt2->answer     = G_store("white");
 /*    opt2->options    = D_COLOR_LIST ; */
     opt2->description= "Name of color desired for drawing map or R:G:B triplet";
 
@@ -101,14 +101,13 @@ int main( int argc , char **argv )
     fill=flag1->answer;
     quiet = !flag2->answer;
 
-    strcpy(map_name, opt1->answer);
+    snprintf(map_name, sizeof(map_name), "%s", opt1->answer);
 
 
     /* Parse and select text color */
     /* this isn't a totally correct use of the color table(s), but it works */
     if(sscanf(opt2->answer, "%d:%d:%d", &R, &G, &B) == 3) {
 	if (R>=0 && R<256 && G>=0 && G<256 && B>=0 && B<256) {
-	    R_reset_color(R, G, B, customcolor);
 	    color = customcolor;
 	}
     }
@@ -120,7 +119,7 @@ int main( int argc , char **argv )
 
 
     /* Make sure map is available */
-    mapset = G_find_file2 ("dig", map_name, "") ;
+    mapset = G_find_vector(map_name, nullptr) ;
     if (mapset == NULL)
         G_fatal_error("Vector file [%s] not available", map_name) ;
 
@@ -129,8 +128,10 @@ int main( int argc , char **argv )
 
     D_setup(0);
 
-    if(color > MAXCOLORS)      /* ie custom RGB color */
+    if(color > MAXCOLORS) {    /* ie custom RGB color */
+	R_reset_color(R, G, B, customcolor);
 	R_color(customcolor);
+    }
     else
 	R_standard_color(color);
 

@@ -17,7 +17,6 @@ use_plot1 (char *name, char *mapset)
 {
     char buf[128];
     double N,S,E,W;
-    double G_window_percentage_overlap();
     struct Cell_head window;
     double x;
     struct Map_info Map;
@@ -31,7 +30,7 @@ use_plot1 (char *name, char *mapset)
     if (0 > Vect_open_old (&Map, name, mapset))
     {
 	sprintf (buf, "Cannot open vector file %s", name);
-	G_fatal_error (buf);
+	G_fatal_error ("%s", buf);
     }
 
     Vect_get_window (&Map, &N, &S, &E, &W);
