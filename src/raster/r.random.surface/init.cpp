@@ -7,13 +7,16 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <cmath>
+#include <cstring>
+#include <random>
 
 #undef MAIN
 #include "ransurf.h"
 
-Init (argc, argv)
-	int	argc;
-	char    *argv[];
+static void check_map_name(char *name);
+
+void Init(int argc, char *argv[])
 {
     struct Option 	*Output;
     struct Option 	*TheoryS;
@@ -71,6 +74,7 @@ Init (argc, argv)
     SeedStuff->key        = "seed";
     SeedStuff->type       = TYPE_INTEGER;
     SeedStuff->required   = NO;
+    SeedStuff->multiple   = YES;
     SeedStuff->description=
    "Input value: random seed (SEED_MIN >= value >= SEED_MAX), default [random]";
 
@@ -95,7 +99,7 @@ Init (argc, argv)
     Rs = G_window_rows();
     Cs = G_window_cols();
     Surface = (double **) G_malloc( Rs * sizeof( double *));
-    for( row = 0; row < Rs; row++) 
+    for( row = 0; row < Rs; row++)
 	Surface[ row] = (double *) G_malloc( Cs * sizeof( double));
     G_get_set_window(&Region);
     EW = Region.ew_res;
@@ -114,7 +118,8 @@ Init (argc, argv)
                 MapCount = 0;
                 CellBuffer = G_allocate_cell_buf();
                 for (row = 0; row < Rs; row++)     {
-                        G_get_map_row_nomask( FDM, CellBuffer, row);
+                        if (G_get_map_row_nomask(FDM, CellBuffer, row) < 0)
+                            G_fatal_error("Unable to read mask row");
                         for( col = 0; col < Cs; col++)     {
                                 if( CellBuffer[ col])
                                         MapCount++;
@@ -134,19 +139,19 @@ Init (argc, argv)
     }
     if( 1 >= High) {
         sprintf(Buf, "high [%d] must be greater than 1\n", High);
-        G_fatal_error( Buf);
+        G_fatal_error("%s", Buf);
     }
     CatInfo.NumCat = High;
     NumMaps = 0;
     OutNames = (char **) G_malloc( sizeof(char *));
     for (i = 0; Name = Output->answers[i]; i++) {
-	IsLegal( Name);
+	check_map_name(Name);
         for( j = i - 1; j >= 0; j--) {
                 if( strcmp(OutNames[j], Name) == 0) {
                     sprintf( Buf,
                         "%s: Random map [%s] repeated, maps must be unique",
                         G_program_name(), Name);
-                    G_fatal_error( Buf);
+                    G_fatal_error("%s", Buf);
                 }
         }
         OutNames = (char **) G_realloc (OutNames, (i+1) * sizeof(char *));
@@ -156,110 +161,110 @@ Init (argc, argv)
     }
     if( NumMaps == 0) {
 	sprintf( Buf, "%s: requires an output map\n", G_program_name());
-	G_fatal_error( Buf);
+	G_fatal_error("%s", Buf);
     }
     Theory = 0;
 /*
     TheoryName = TheoryS->answer;
     if (G_legal_filename (TheoryName) != -1) {
-       	Theory++;
+        Theory++;
     }
 */
     NumSeeds = 0;
     Seeds = (int *) G_malloc( NumMaps * sizeof( int));
-    if(! SeedStuff->answers){
-	for( i = 0; i < NumMaps; i++) {
-		Seeds[ i] = SEED_MIN - 1;
-		Seed = (int) getpid();
-	}
-    } else {
-	for( i = 0; (Number = SeedStuff->answers[i]) && i < NumMaps; i++) {
-        	sscanf( Number, "%d", &(Seeds[i]));
-        	if (Seeds[i] > SEED_MAX){
-           	    if(! Verbose->answer)
+    std::random_device seed_source;
+    Seed = static_cast<int>(seed_source() % SEED_MAX);
+    for (i = 0; i < NumMaps; ++i)
+        Seeds[i] = SEED_MIN - 1;
+    if (SeedStuff->answers) {
+	for (i = 0; i < NumMaps && (Number = SeedStuff->answers[i]); ++i) {
+                sscanf( Number, "%d", &(Seeds[i]));
+                if (Seeds[i] > SEED_MAX){
+                    if(! Verbose->answer)
 			printf( "Warning: seed [%d] larger than maximum [%d]\n",
-                       		Seeds[i], SEED_MAX);
-           	    Seeds[i] = Seeds[i] % SEED_MAX;
-           	    if(! Verbose->answer)
+                                Seeds[i], SEED_MAX);
+                    Seeds[i] = Seeds[i] % SEED_MAX;
+                    if(! Verbose->answer)
 			printf( "  seed is set to %d\n", Seeds[i]);
-        	} else if (Seeds[i] < SEED_MIN){
-           	    if(! Verbose->answer)
+                } else if (Seeds[i] < SEED_MIN){
+                    if(! Verbose->answer)
 			printf("Warning: seed [%d] smaller than minimum [%d]\n",
                             Seeds[i], SEED_MIN);
-           	    while( Seeds[i] < SEED_MIN) 
+                    while( Seeds[i] < SEED_MIN)
 			Seeds[i] += SEED_MAX - SEED_MIN;
-           	    if(! Verbose->answer)
+                    if(! Verbose->answer)
 			printf( "  seed is set to %d\n", Seeds[i]);
 		}
 	}
     }
-    CellBuffer = G_allocate_cell_buf();
+    if (!CellBuffer)
+        CellBuffer = G_allocate_cell_buf();
     CatInfo.NumValue = (int *) G_malloc( CatInfo.NumCat * sizeof( int));
     CatInfo.Average = (double *) G_malloc( CatInfo.NumCat * sizeof( double));
     CatInfo.Min = (double *) G_malloc( CatInfo.NumCat * sizeof( double));
     CatInfo.Max = (double *) G_malloc( CatInfo.NumCat * sizeof( double));
     NumFilters = 1;
-    AllFilters = (FILTER *) G_malloc( sizeof( FILTER));
+    AllFilters = (FILTER *) G_calloc(1, sizeof(FILTER));
 /*
     if( ! Distance->answers) {
 	NumDist = 1;
 	AllFilters[ 0].MaxDist = MinRes / 2.0;
     } else {
-    	NumDist = 0;
-    	for (i = 0; Number = Distance->answers[i]; i++) {
+        NumDist = 0;
+        for (i = 0; Number = Distance->answers[i]; i++) {
 		if(NumDist == NumFilters) {
-    			AllFilters = (FILTER *) G_realloc( AllFilters,
+                        AllFilters = (FILTER *) G_realloc( AllFilters,
 					++NumFilters * sizeof( FILTER));
 		}
 		sscanf( Number, "%lf", &(AllFilters[NumDist].MaxDist));
-		if( AllFilters[NumDist].MaxDist < 0.0) {
+		if (!std::isfinite(AllFilters[NumDist].MaxDist) || AllFilters[NumDist].MaxDist < 0.0) {
 			sprintf( Buf,
 				"%s: distance value[%d]: [%lf] must be >= 0.0",
 				G_program_name(), NumDist,
 				AllFilters[NumDist].MaxDist);
-			G_fatal_error( Buf);
+			G_fatal_error("%s", Buf);
 		}
-        	NumDist++;
-    	}
+                NumDist++;
+        }
     }
 */
     NumDist = 0;
     if( Distance->answer) {
 	sscanf( Distance->answer, "%lf", &(AllFilters[NumDist].MaxDist));
-	if( AllFilters[NumDist].MaxDist < 0.0) {
+	if (!std::isfinite(AllFilters[NumDist].MaxDist) || AllFilters[NumDist].MaxDist < 0.0) {
 		sprintf( Buf, "%s: distance value[%d]: [%lf] must be >= 0.0",
 		    G_program_name(), NumDist, AllFilters[NumDist].MaxDist);
-		G_fatal_error( Buf);
+		G_fatal_error("%s", Buf);
 	}
 	NumDist++;
     }
 /*
     NumExp = 0;
     if( Exponent->answers) {
-    	for (i = 0; Number = Exponent->answers[i]; i++) {
-		if(NumExp == NumFilters) 
-    			AllFilters = (FILTER *) G_realloc(
+        for (i = 0; Number = Exponent->answers[i]; i++) {
+		if(NumExp == NumFilters)
+                        AllFilters = (FILTER *) G_realloc(
 				AllFilters, ++NumFilters * sizeof( FILTER));
 		sscanf( Number, "%lf", &(AllFilters[NumExp].Exp));
 		DOUBLE(AllFilters[NumExp].Exp);
-		if( AllFilters[NumExp].Exp <= 0.0) {
+		if (!std::isfinite(AllFilters[NumExp].Exp) || AllFilters[NumExp].Exp <= 0.0) {
 			sprintf( Buf, "%s: exponent value [%lf] must be > 0.0",
 				G_program_name(), AllFilters[NumExp].Exp);
-			G_fatal_error( Buf);
+			G_fatal_error("%s", Buf);
 		}
 		AllFilters[ NumExp].Exp = 1.0 / AllFilters[ NumExp].Exp;
-        	NumExp++;
-    	}
+                NumExp++;
+        }
     }
     INT(NumExp);
 */
     NumExp = 0;
     if( Exponent->answer) {
 	sscanf( Exponent->answer, "%lf", &(AllFilters[NumExp].Exp));
-	if( AllFilters[NumExp].Exp <= 0.0) {
+	if (!std::isfinite(AllFilters[NumExp].Exp) || AllFilters[NumExp].Exp <= 0.0) {
 		sprintf( Buf, "%s: exponent value [%lf] must be > 0.0",
 			G_program_name(), AllFilters[NumExp].Exp);
-		G_fatal_error( Buf);
+		G_fatal_error("%s", Buf);
 	}
 	NumExp++;
     }
@@ -267,14 +272,14 @@ Init (argc, argv)
 /*
     if( Weight->answers) {
       for (i = 0; Number = Weight->answers[i]; i++) {
-	if(NumWeight == NumFilters) 
-    		AllFilters = (FILTER *) G_realloc(
+	if(NumWeight == NumFilters)
+                AllFilters = (FILTER *) G_realloc(
 			AllFilters, ++NumFilters * sizeof( FILTER));
 	sscanf( Numbers, "%lf", &(AllFilters[NumWeight].Mult));
 	if( AllFilters[NumWeight].Mult == 0.0) {
 		sprintf( Buf, "%s: weight value [%lf] must not be 0.0",
 			G_program_name(), AllFilters[NumWeight].Mult);
-		G_fatal_error( Buf);
+		G_fatal_error("%s", Buf);
 	}
         NumWeight++;
       }
@@ -287,28 +292,28 @@ Init (argc, argv)
 		"%s: flat value [%lf] must be less than distance value [%lf]",
 			G_program_name(), AllFilters[NumWeight].Mult,
 			AllFilters[NumWeight].MaxDist);
-		G_fatal_error( Buf);
+		G_fatal_error("%s", Buf);
 	}
 	NumWeight++;
     }
     if( NumDist > 0) {
-    	sprintf( String, " dist=");
-    	strcat( Buf, String);
-    	for( i = 0; i < NumDist - 1; i++) {
-    		sprintf( String, "%.*lf,",
+        sprintf( String, " dist=");
+        strcat( Buf, String);
+        for( i = 0; i < NumDist - 1; i++) {
+                sprintf( String, "%.*lf,",
 			Digits(  AllFilters[i].MaxDist, 6),
 			AllFilters[i].MaxDist);
-    		strcat( Buf, String);
-    	}
-    	sprintf( String, "%.*lf",
+                strcat( Buf, String);
+        }
+        sprintf( String, "%.*lf",
 			Digits(  AllFilters[i].MaxDist, 6),
 			AllFilters[i].MaxDist);
-    	strcat( Buf, String);
+        strcat( Buf, String);
     }
     if( NumDist > 1 && NumDist < NumFilters) {
 	sprintf( Buf, "%s: must have a distance value for each filter",
 		G_program_name());
-	G_fatal_error( Buf);
+	G_fatal_error("%s", Buf);
     }
     if( NumDist == 0) {
 	AllFilters[0].MaxDist = MinRes / 4.0;
@@ -323,41 +328,41 @@ Init (argc, argv)
 	else	AllFilters[NumDist].MaxDist *= 0.5 ;
     }
     if( NumExp > 0) {
-    	sprintf( String, " exp=");
-    	strcat( Buf, String);
-    	for( i = 0; i < NumExp - 1; i++) {
-    		sprintf( String, "%.*lf,",
+        sprintf( String, " exp=");
+        strcat( Buf, String);
+        for( i = 0; i < NumExp - 1; i++) {
+                sprintf( String, "%.*lf,",
 			Digits( AllFilters[i].Exp, 6), AllFilters[i].Exp);
-    		strcat( Buf, String);
-    	}
-    	sprintf( String, "%.*lf",
+                strcat( Buf, String);
+        }
+        sprintf( String, "%.*lf",
 			Digits( AllFilters[i].Exp, 6), AllFilters[i].Exp);
-    	strcat( Buf, String);
+        strcat( Buf, String);
     }
     if( NumExp > 1 && NumExp < NumFilters) {
 	sprintf( Buf, "%s: must have a exponent value for each filter",
 		G_program_name());
-	G_fatal_error( Buf);
+	G_fatal_error("%s", Buf);
     }
     if( NumWeight > 0) {
-    	sprintf( String, " flat=");
-    	strcat( Buf, String);
-    	for( i = 0; i < NumWeight - 1; i++) {
-    		sprintf( String, "%.*lf,",
+        sprintf( String, " flat=");
+        strcat( Buf, String);
+        for( i = 0; i < NumWeight - 1; i++) {
+                sprintf( String, "%.*lf,",
 			Digits( AllFilters[i].Mult, 6),
 			AllFilters[i].Mult);
-    		strcat( Buf, String);
+                strcat( Buf, String);
 		DOUBLE(AllFilters[i].Mult);
-    	}
-    	sprintf( String, "%.*lf",
+        }
+        sprintf( String, "%.*lf",
 			Digits( AllFilters[i].Mult, 6),
 			AllFilters[i].Mult);
-    	strcat( Buf, String);
+        strcat( Buf, String);
     }
     if( NumWeight > 1 && NumWeight < NumFilters) {
 	sprintf( Buf, "%s: must have a weight value for each filter",
 		G_program_name());
-	G_fatal_error( Buf);
+	G_fatal_error("%s", Buf);
     }
     if( NumExp == 1) {
 	for( NumExp = 1; NumExp < NumFilters; NumExp++)
@@ -374,8 +379,8 @@ Init (argc, argv)
     RETURN;
     AllMaxDist = 0.0;
     for( i = 0; i < NumFilters; i++) {
-	if( AllMaxDist < AllFilters[i].MaxDist) 
-		AllMaxDist = AllFilters[i].MaxDist; 
+	if( AllMaxDist < AllFilters[i].MaxDist)
+		AllMaxDist = AllFilters[i].MaxDist;
 	AllFilters[ i].MaxSq = AllFilters[ i].MaxDist * AllFilters[ i].MaxDist;
 	INT(i);
 	DOUBLE(AllFilters[i].Mult);
@@ -397,13 +402,12 @@ Init (argc, argv)
     AllMaxDist *= 2.0;
 }
 
-IsLegal (Name)
-char *Name;
+static void check_map_name(char *Name)
 {
         if (G_legal_filename (Name) == -1) {
                 sprintf (Buf, "%s: map name [%s] not legal for GRASS\n",
                         G_program_name(), Name);
-                G_fatal_error (Buf);
+                G_fatal_error("%s", Buf);
                 exit (1);
         }
 }

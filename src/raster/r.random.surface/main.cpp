@@ -9,13 +9,10 @@
 #include "ransurf.h"
 #undef MAIN
 
-main (argc, argv)
-	int	argc;
-	char    *argv[];
+int main(int argc, char *argv[])
 {
 	struct GModule *module;
 	int	DoMap, DoFilter, MapSeed;
-	double	ran1();
 	FUNCTION(main);
 
 	G_gisinit( argv[0]);
@@ -29,18 +26,12 @@ main (argc, argv)
 		GenNorm();
 	CalcSD();
 	for( DoMap = 0; DoMap < NumMaps; DoMap++) {
-		OutFD = G_open_cell_new ( OutNames[ DoMap]);
-        	if( OutFD < 0) {
-                	sprintf( Buf, 
-				"%s: unable to open [%s] random raster map",
-                        	G_program_name(), OutNames[ DoMap]);
-                	G_fatal_error (Buf);
-        	}
 		if(! Verbose->answer)
 			printf( "\nStarting map [%s]\n", OutNames[DoMap]);
 		if( Seeds[DoMap] == SEED_MIN - 1)
 			Seeds[ DoMap] = (int) (ran1() * SEED_MAX);
-		MapSeed = Seed = Seeds[DoMap];
+		MapSeed = Seeds[DoMap];
+		reset_random(MapSeed);
 		ZeroMapCells();
 		for( DoFilter = 0; DoFilter < NumFilters; DoFilter++) {
 		    CopyFilter( &Filter, AllFilters[DoFilter]);
@@ -62,4 +53,26 @@ main (argc, argv)
 		if(! Verbose->answer) printf( "\n");
 		SaveMap( DoMap, MapSeed);
 	}
+    if (FDM >= 0)
+        G_close_cell(FDM);
+    for (int map = 0; map < NumMaps; ++map)
+        G_free(OutNames[map]);
+    for (int row = 0; row < Rs; ++row)
+        G_free(Surface[row]);
+    for (int row = 0; row < BigF.NumR; ++row)
+        G_free(BigF.F[row]);
+    G_free(BigF.F);
+    G_free(BigF.LowBF);
+    G_free(BigF.HihBF);
+    G_free(OutNames);
+    G_free(Surface);
+    G_free(Seeds);
+    G_free(Norm);
+    G_free(CellBuffer);
+    G_free(AllFilters);
+    G_free(CatInfo.NumValue);
+    G_free(CatInfo.Average);
+    G_free(CatInfo.Min);
+    G_free(CatInfo.Max);
+    return 0;
 }

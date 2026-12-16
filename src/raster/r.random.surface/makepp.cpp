@@ -9,10 +9,7 @@
 #include "ransurf.h"
 
 double
-MakePP( Row, Col, OutRows, OutCols, Randoms, BigF)
-	int	Row, Col, OutRows, OutCols;
-	double	**Randoms;
-	BIGF	BigF;
+MakePP(int Row, int Col, int OutRows, int OutCols, double **Randoms, BIGF BigF)
 {
 	int	DRow, DCol, LR, HR, LC, HC;
 	int	RRow, RCol;

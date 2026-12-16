@@ -8,9 +8,7 @@
 #undef MAIN
 #include "ransurf.h"
 
-Digits( Double, MaxSig)
-	double	Double;
-	int	MaxSig;
+int Digits(double Double, int MaxSig)
 {
 	int	I, Round;
 	double	Check, RD, Right;

@@ -8,10 +8,10 @@
 #undef MAIN
 #include "ransurf.h"
 
-MakeBigF()
+void MakeBigF()
 {
 	int	R, C;
-	double	Dist, RDist, CDist, DD();
+	double	Dist, RDist, CDist;
 
 	FUNCTION(MakeBigF);
 	for( R = 0; R < BigF.NumR; R++) {

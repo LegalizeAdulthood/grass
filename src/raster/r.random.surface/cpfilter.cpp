@@ -8,8 +8,7 @@
 #undef MAIN
 #include "ransurf.h"
 
-CopyFilter( FPtr, Filter)
-	FILTER	*FPtr, Filter;
+void CopyFilter(FILTER *FPtr, FILTER Filter)
 {
 	FUNCTION(CopyFilter);
 

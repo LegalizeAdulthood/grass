@@ -7,17 +7,19 @@
 
 #undef MAIN
 #include "ransurf.h"
+#include <algorithm>
+#include <cstring>
+#include <limits>
 
-SaveMap( NumMap, MapSeed)
-	int	NumMap, MapSeed;
+void SaveMap(int NumMap, int MapSeed)
 {
 	int	Index, Row, Col, NormIndex;
 	int	LowColor, MidColor, HighColor;
-	double	DownInterval, UpInterval, Value, 
+	double	DownInterval, UpInterval, Value,
 		Ratio, Mean, StdDev, MeanMod;
         double  MaxDist, Me, Va, SD, DI, UI, AD, Sk, Cu;
 	struct Categories	Cats;
-    	struct Colors 		Colr;
+        struct Colors 		Colr;
 	char	String[80], Label[240];
 	FUNCTION(SaveMap);
 
@@ -25,73 +27,25 @@ SaveMap( NumMap, MapSeed)
 	if( OutFD < 0) {
 		sprintf( Buf, "%s: unable to open new raster map [%s]",
 			G_program_name(), OutNames[ NumMap]);
-		G_fatal_error( Buf);
+		G_fatal_error("%s", Buf);
 	}
-	MeanMod = 0.0;
-	INT(FDM);
-	if( FDM == -1) {
-            for (Row = 0; Row < Rs; Row++) {
-                for (Col = 0; Col < Cs; Col++) {
-                        Value = Surface[ Row][ Col];
-			MeanMod += Value;
-		}
-	    }
-	    MeanMod /= MapCount;
-	    /* Value = (Value - MeanMod) / FilterSD + MeanMod / FilterSD; */
-	    Value /= FilterSD;
-	    DownInterval = UpInterval = Value;
-            for (Row = 0; Row < Rs; Row++) {
-                for (Col = 0; Col < Cs; Col++) {
-			Value = Surface[ Row][ Col];
-			/*
-			Value = (Value - MeanMod) / FilterSD
-				+ MeanMod / FilterSD;
-			*/
-			Value /= FilterSD;
-			Surface[ Row][ Col] = Value;
-			if( UpInterval < Value)
-				UpInterval = Value;
-			if( DownInterval > Value)
-				DownInterval = Value;
-                }
-            }
-	} else {
-            for (Row = 0; Row < Rs; Row++) {
-                G_get_map_row_nomask( FDM, CellBuffer, Row);
-                for (Col = 0; Col < Cs; Col++) {
-                    if( CellBuffer[ Col] != 0) {
-                        Value = Surface[ Row][ Col];
-                        MeanMod += Value;
-                    }
-                }
-            }
-	    MeanMod /= MapCount;
-	    DOUBLE(MeanMod);
-	    DOUBLE(FilterSD);
-	    /* Value = (Value - MeanMod) / FilterSD + MeanMod / FilterSD; */
-	    Value /= FilterSD;
-	    DOUBLE(Value);
-	    RETURN;
-	    DownInterval = UpInterval = Value;
-            for (Row = 0; Row < Rs; Row++) {
-                G_get_map_row_nomask( FDM, CellBuffer, Row);
-                for (Col = 0; Col < Cs; Col++) {
-                    if( CellBuffer[ Col] != 0) {
-			Value = Surface[ Row][ Col];
-			/*
-			Value = (Value - MeanMod) / FilterSD
-				+ MeanMod / FilterSD;
-			*/
-			Value /= FilterSD;
-			Surface[ Row][ Col] = Value;
-			if( UpInterval < Value)
-				UpInterval = Value;
-			if( DownInterval > Value)
-				DownInterval = Value;
-		    }
-                }
-            }
+    DownInterval = std::numeric_limits<double>::infinity();
+    UpInterval = -DownInterval;
+    for (Row = 0; Row < Rs; ++Row) {
+        if (FDM >= 0 && G_get_map_row_nomask(FDM, CellBuffer, Row) < 0)
+            G_fatal_error("Unable to read mask row");
+        for (Col = 0; Col < Cs; ++Col) {
+            if (FDM >= 0 && !CellBuffer[Col])
+                continue;
+            /* Value = (Value - MeanMod) / FilterSD + MeanMod / FilterSD; */
+            Value = Surface[Row][Col] / FilterSD;
+            Surface[Row][Col] = Value;
+            UpInterval = std::max(UpInterval, Value);
+            DownInterval = std::min(DownInterval, Value);
         }
+    }
+    if (MapCount == 0)
+        DownInterval = UpInterval = 0;
 	if(! Verbose->answer) {
 		printf("\n%s: saving [%s] raster map layer.\nPercent complete:",
 			G_program_name(), OutNames[ NumMap]);
@@ -108,7 +62,11 @@ SaveMap( NumMap, MapSeed)
 	     FUNCTION(NOT_UNIFORM);
              /* normal distribution */
              for (Row = 0; Row < Rs; Row++) {
+                if (FDM >= 0 && G_get_map_row_nomask(FDM, CellBuffer, Row) < 0)
+                    G_fatal_error("Unable to read mask row");
                 for (Col = 0; Col < Cs; Col++) {
+                    if (FDM >= 0 && !CellBuffer[Col])
+                        continue;
 			Value = Surface[ Row][ Col];
 			if( Value > UpInterval) {
 				Value = UpInterval;
@@ -131,13 +89,19 @@ SaveMap( NumMap, MapSeed)
         } else {
              /* mapping to cumulative normal distribution function */
              for (Row = 0; Row < Rs; Row++) {
+                if (FDM >= 0 && G_get_map_row_nomask(FDM, CellBuffer, Row) < 0)
+                    G_fatal_error("Unable to read mask row");
                 for (Col = 0; Col < Cs; Col++) {
+                    if (FDM >= 0 && !CellBuffer[Col])
+                        continue;
 			Value = Surface[ Row][ Col];
                         Ratio = (double) (Value - MIN_INTERVAL)/
                                         (MAX_INTERVAL - MIN_INTERVAL);
-                        Index = (int)   (Ratio * (SIZE_OF_DISTRIBUTION-1));
+                        Index = static_cast<int>(std::clamp(Ratio, 0.0, 1.0) *
+                                                 (SIZE_OF_DISTRIBUTION - 1));
                         /* Norm[Index] is always smaller than 1.  */
-                        NormIndex = (int) (Norm[Index] * CatInfo.NumCat);
+                        NormIndex = std::min(static_cast<int>(Norm[Index] * CatInfo.NumCat),
+                                             CatInfo.NumCat - 1);
                         /* record the catogory information */
                         CatInfo.NumValue[NormIndex]++;
                         CatInfo.Average[NormIndex] += Value;
@@ -150,15 +114,22 @@ SaveMap( NumMap, MapSeed)
                 }
              }
         }
-	for( Row = 0; Row < Rs; Row++) {
-		for( Col = 0; Col < Cs; Col++) {
-			CellBuffer[ Col] = (CELL) Surface[ Row][ Col];
-		}
-		G_put_raster_row( OutFD, CellBuffer, CELL_TYPE);
-        	if(! Verbose->answer)
-			G_percent( Row + 1, Rs, 1);
-	}
-	G_close_cell( OutFD);
+    for (Row = 0; Row < Rs; ++Row) {
+        if (FDM >= 0 && G_get_map_row_nomask(FDM, CellBuffer, Row) < 0)
+            G_fatal_error("Unable to read mask row");
+        for (Col = 0; Col < Cs; ++Col) {
+            if (FDM >= 0 && !CellBuffer[Col])
+                G_set_c_null_value(CellBuffer + Col, 1);
+            else
+                CellBuffer[Col] = static_cast<CELL>(Surface[Row][Col]);
+        }
+        if (G_put_raster_row(OutFD, CellBuffer, CELL_TYPE) < 0)
+            G_fatal_error("Unable to write random surface row %d", Row + 1);
+        if (!Verbose->answer)
+            G_percent(Row + 1, Rs, 1);
+    }
+    if (G_close_cell(OutFD) < 0)
+        G_fatal_error("Unable to close random surface");
 	strcpy( Label, Buf);
 	sprintf( String, " seed=%d", MapSeed);
 	strcat ( Label, String);
@@ -172,25 +143,27 @@ SaveMap( NumMap, MapSeed)
 	              CatInfo.Average[Index] /= CatInfo.NumValue[Index];
 	              sprintf( Label, "%+lf %+lf to %+lf",
 				CatInfo.Average[Index],
-	              		CatInfo.Min[Index],
+                                CatInfo.Min[Index],
 				CatInfo.Max[Index]);
 	              G_set_cat( 1 + Index, Label, &Cats);
 	      }
 	}
 	G_write_cats( OutNames[ NumMap], &Cats);
-    	G_init_colors( &Colr);
+	G_free_cats(&Cats);
+        G_init_colors( &Colr);
 	LowColor = (int) (127.5 * (CatInfo.Average[0] + 3.5) / 3.5);
-	HighColor = (int) (255.0 - 127.5 * 
+	HighColor = (int) (255.0 - 127.5 *
 			(3.5 - CatInfo.Average[CatInfo.NumCat-1]) / 3.5);
 	if( Uniform->answer || LowColor < 0) LowColor = 0;
 	if( Uniform->answer || HighColor > 255) HighColor = 255;
 	INT(LowColor);
 	INT(HighColor);
-    	G_add_color_rule( 1, LowColor, LowColor, LowColor,
+        G_add_color_rule( 1, LowColor, LowColor, LowColor,
 			  High, HighColor, HighColor, HighColor, &Colr);
-    	if( G_write_colors( OutNames[ NumMap], G_mapset(), &Colr) == -1) {
-        	sprintf( Buf, "%s: unable to write colr file for %s\n",
-                	G_program_name(), OutNames[ NumMap]);
-        	G_warning( Buf);
-    	}
+        if( G_write_colors( OutNames[ NumMap], G_mapset(), &Colr) == -1) {
+                sprintf( Buf, "%s: unable to write colr file for %s\n",
+                        G_program_name(), OutNames[ NumMap]);
+                G_warning("%s", Buf);
+        }
+	G_free_colors(&Colr);
 }

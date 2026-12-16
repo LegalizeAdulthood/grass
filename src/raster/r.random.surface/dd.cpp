@@ -9,12 +9,11 @@
 #include "ransurf.h"
 
 double
-DD( Dist)
-	double	Dist;
+DD(double Dist)
 {
 	double	SmallD, SmallDist, Power;
 
-	if( Dist < Filter.Mult) 
+	if (Dist <= Filter.Mult)
 		return( (double) 1.0);
 	SmallD = Filter.MaxDist - Filter.Mult;
 	SmallDist = Dist - Filter.Mult;

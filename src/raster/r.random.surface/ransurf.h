@@ -71,3 +71,20 @@ GLOBAL  struct Option *Distance, *Exponent, *Weight;
 #else
 #define FUNCTION(a)
 #endif
+
+void CalcSD();
+void CalcSurface();
+void CopyFilter(FILTER *target, FILTER source);
+double DD(double distance);
+void DistDecay(double *effect, int row, int col);
+int Digits(double value, int max_digits);
+double GasDev();
+void GenNorm();
+void Init(int argc, char *argv[]);
+void MakeBigF();
+double MakePP(int row, int col, int output_rows, int output_cols,
+              double **random_values, BIGF filter);
+double ran1();
+void reset_random(int seed);
+void SaveMap(int map, int seed);
+void ZeroMapCells();

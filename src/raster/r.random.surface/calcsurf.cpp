@@ -8,13 +8,13 @@
 #undef MAIN
 #include "ransurf.h"
 
-CalcSurface()
+void CalcSurface()
 {
 	int	RanRow, RanCol, Count, OutRows, OutCols;
 	int	Row, Row2, Col, Col2, RanRows, RanCols;
 	int	owC, oeC, onR, osR, wC, eC, nR, sR;
 	int	isMoreOutRows;
-	double	**Randoms, MakePP(), GasDev();
+	double	**Randoms;
 
     FUNCTION(CalcSurface);
 
@@ -102,7 +102,8 @@ end OLD */
 	}
     } else {
 	for( Row = 0; Row < Rs; Row++) {
-	    G_get_map_row_nomask( FDM, CellBuffer, Row);
+	    if (G_get_map_row_nomask(FDM, CellBuffer, Row) < 0)
+		G_fatal_error("Unable to read mask row");
             if( ODD( Row)) {
                 for( Col = Cs - 1; Col >= 0; Col--) {
 		    if( CellBuffer[ Col] == 0)
@@ -128,6 +129,8 @@ end OLD */
             }
         }
     }
-    free( Randoms);
+    for (int row = 0; row < RanRows; ++row)
+        G_free(Randoms[row]);
+    G_free(Randoms);
     FUNCTION(end calcsurf);
 }

@@ -8,7 +8,7 @@
 #undef MAIN
 #include "ransurf.h"
 
-ZeroMapCells()
+void ZeroMapCells()
 {
 	int Row, Col;
 	FUNCTION(ZeroMapCells);

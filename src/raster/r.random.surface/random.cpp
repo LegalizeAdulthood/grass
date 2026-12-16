@@ -20,18 +20,25 @@
 #define IA3 4561
 #define IC3 51349
 
+static bool initialized = false;
+
+void reset_random(int seed)
+{
+    Seed = seed;
+    initialized = false;
+}
+
 /* ran1() returns a double with a value between 0.0 and 1.0		*/
 double ran1()
 {
 	static long ix1,ix2,ix3;
 	static double r[98];
 	double temp;
-	static int iff=0;
 	int j;
 	FUNCTION(ran1);
 
-	if (Seed < 0 || iff == 0) {
-		iff = 1;
+	if (Seed < 0 || !initialized) {
+		initialized = true;
 		ix1 = (IC1 - Seed) % M1;
 		ix1 = (IA1 * ix1 + IC1) % M1;
 		ix2 = ix1 % M2;
@@ -50,7 +57,7 @@ double ran1()
 	j = 1 + ((97 * ix3) / M3);
 	if (j > 97 || j < 1) {
 		sprintf( Buf, "RAN1: j==%d shouldn't happen", j);
-		G_fatal_error( Buf);
+		G_fatal_error("%s", Buf);
 	}
 	temp = r[j];
 	r[j] = (ix1 + ix2 * RM2) * RM1;

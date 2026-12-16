@@ -8,9 +8,7 @@
 #undef MAIN
 #include "ransurf.h"
 
-DistDecay( Effect, R, C)
-	double	*Effect;
-	int	R, C;
+void DistDecay(double *Effect, int R, int C)
 {
 	FUNCTION(DistDecay);
 	INT(R); INT(C);

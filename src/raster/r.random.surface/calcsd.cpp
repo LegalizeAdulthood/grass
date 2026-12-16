@@ -8,7 +8,7 @@
 #undef MAIN
 #include "ransurf.h"
 
-CalcSD()
+void CalcSD()
 {
 	int	Row, Col, Rows, Cols, MaxRows, MaxCols, DoFilter;
 	double	RowDist, ColDist, Effect;

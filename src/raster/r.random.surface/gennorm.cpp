@@ -8,7 +8,7 @@
 #undef MAIN
 #include "ransurf.h"
 
-GenNorm()
+void GenNorm()
 {
 	double  t, b, c, sqr;
         int     i;
