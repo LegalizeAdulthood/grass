@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* changes line  37 for Linux - Markus Neteler (Jan. 1998) */
 /*****************************************************************************/
 /***                                                                       ***/
@@ -16,7 +17,7 @@ DCELL feature(double *coeff)	/* Set of six quadratic coefficents. 	*/
 {
 
     /* Quadratic function in the form of
-	
+
 		z = ax^2 + by^2 + cxy + dx + ey +f			*/
 
     double	a=C_A*zscale,	/* Scale parameters if necessary.	*/
@@ -31,7 +32,7 @@ DCELL feature(double *coeff)	/* Set of six quadratic coefficents. 	*/
 
     minic = (-a-b-sqrt((a-b)*(a-b) + c*c));
     maxic = (-a-b+sqrt((a-b)*(a-b) + c*c));
-    slope = RAD2DEG*atan(sqrt((d*d) + (e*e)));     
+    slope = RAD2DEG*atan(sqrt((d*d) + (e*e)));
     crosc = -2.0*(b*d*d + a*e*e - c*d*e)/(d*d + e*e);
 
 

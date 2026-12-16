@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <stdio.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -16,13 +17,13 @@ long lminarg1,lminarg2;
 int imaxarg1,imaxarg2;
 int iminarg1,iminarg2;
 
-void nrwarn(char warn_text[])
+void nrwarn(const char *warn_text)
 /* standard warning handler */
 {
 	fprintf(stderr,"%s\n",warn_text);
 }
 
-void nrerror(char error_text[])
+void nrerror(const char *error_text)
 /* standard error handler */
 {
 	fprintf(stderr,"run-time error...\n");

@@ -1,7 +1,8 @@
+#include <cstdlib>
 /*
- * - Stefano Menegon/Lorenzo Potrich: curvatures fixed Jan 2002 
+ * - Stefano Menegon/Lorenzo Potrich: curvatures fixed Jan 2002
  * - FP update Lorenzo Potrich/Markus Neteler Jan 2002
- * - Changes line 59 for Linux - Markus Neteler Jan 1998 
+ * - Changes line 59 for Linux - Markus Neteler Jan 1998
  */
 /*****************************************************************************/
 /***                                                                       ***/
@@ -21,7 +22,7 @@ DCELL param(int ptype,		/* Type of terrain parameter to calculate */
 {
 
     /* Quadratic function in the form of
-	
+
 		z = ax^2 + by^2 + cxy + dx + ey +f			  */
 
     double	a=C_A*zscale,		/* Rescale coefficients if a 	  */
@@ -50,8 +51,8 @@ DCELL param(int ptype,		/* Type of terrain parameter to calculate */
 		if ((d == 0) && (e == 0))
 		    return(0.0);
 		else
-  		    return(-2.0*(a*d*d + b*e*e + c*e*d) / 
-  			   	      ((e*e + d*d) * pow(1.0 + d*d + e*e,1.5))); 
+                    return(-2.0*(a*d*d + b*e*e + c*e*d) /
+                                      ((e*e + d*d) * pow(1.0 + d*d + e*e,1.5)));
 		break;
 
 	case PLANC:
@@ -59,18 +60,18 @@ DCELL param(int ptype,		/* Type of terrain parameter to calculate */
 		    return(0.0);
 		else
 		    return(2.0*(b*d*d + a*e*e - c*d*e) /
-		 		        pow(e*e + d*d,1.5));
+                                        pow(e*e + d*d,1.5));
 		break;
 
 	case LONGC:
 		if ((d == 0) && (e ==0))
 		    return(0.0);
-		else	
+		else
 		    return(-2.0*(a*d*d + b*e*e + c*d*e)/(d*d + e*e));
 	case CROSC:
 		if ((d == 0) && (e ==0))
 		    return(0.0);
-		else	
+		else
 		    return(-2.0*(b*d*d + a*e*e - c*d*e)/(d*d + e*e));
 
 	case MINIC:

@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*****************************************************************************/
 /***                                                                       ***/
 /***                             process()                                 ***/
@@ -7,6 +8,7 @@
 /*****************************************************************************/
 
 #include <stdlib.h>
+#include "gmath.h"
 #include "param.h"
 #include "nrutil.h"
 
@@ -18,7 +20,7 @@ void process(void)
 
     /*--------------------------------------------------------------------------*/
     /*                              INITIALISE					*/
-    /*--------------------------------------------------------------------------*/ 
+    /*--------------------------------------------------------------------------*/
 
 
     DCELL		*row_in,	/* Buffer large enough to hold `wsize' 	*/
@@ -52,11 +54,11 @@ void process(void)
 
     /*--------------------------------------------------------------------------*/
     /*               	   GET RASTER AND WINDOW DETAILS			*/
-    /*--------------------------------------------------------------------------*/ 
+    /*--------------------------------------------------------------------------*/
 
     G_get_window(&region);		/* Fill out the region structure (the	*/
 					/* geographical limits etc.)		*/
-					
+
     nrows = G_window_rows();		/* Find out the number of rows and 	*/
     ncols = G_window_cols();		/* columns of the raster.		*/
 
@@ -74,21 +76,21 @@ void process(void)
 
     /*--------------------------------------------------------------------------*/
     /*              RESERVE MEMORY TO HOLD Z VALUES AND MATRICES		*/
-    /*--------------------------------------------------------------------------*/ 
+    /*--------------------------------------------------------------------------*/
 
 
     row_in = (DCELL *) G_malloc(ncols*sizeof(DCELL)*wsize);
 					/* Reserve `wsize' rows of memory.	*/
 
     if(mparam != FEATURE)
-      row_out = G_allocate_raster_buf(DCELL_TYPE); /* Initialise output row buffer. 	*/
+      row_out = static_cast<DCELL *>(G_allocate_raster_buf(DCELL_TYPE)); /* Initialise output row buffer. 	*/
     else
-      featrow_out = G_allocate_raster_buf(CELL_TYPE); /* Initialise output row buffer. 	*/
+      featrow_out = static_cast<CELL *>(G_allocate_raster_buf(CELL_TYPE)); /* Initialise output row buffer. 	*/
 
-    window_ptr = (DCELL *) G_malloc(wsize*wsize*sizeof(DCELL));	
+    window_ptr = (DCELL *) G_malloc(wsize*wsize*sizeof(DCELL));
 					/* Reserve enough memory for local wind.*/
 
-    weight_ptr = (double *) G_malloc(wsize*wsize*sizeof(double));	
+    weight_ptr = (double *) G_malloc(wsize*wsize*sizeof(double));
 					/* Reserve enough memory weights matrix.*/
 
     normal_ptr = dmatrix(0,5,0,5);	/* Allocate memory for 6*6 matrix	*/
@@ -99,13 +101,13 @@ void process(void)
     /* ---------------------------------------------------------------- */
     /* -            CALCULATE LEAST SQUARES COEFFICIENTS              - */
     /* ---------------------------------------------------------------- */
-    
+
     /*--- Calculate weighting matrix. ---*/
 
     find_weight(weight_ptr);
 
-    /* Initial coefficients need only be found once since they are 
-       constant for any given window size. The only element that 
+    /* Initial coefficients need only be found once since they are
+       constant for any given window size. The only element that
        changes is the observed vector (RHS of normal equations). */
 
     /*--- Find normal equations in matrix form. ---*/
@@ -117,18 +119,18 @@ void process(void)
 
     if (constrained){
 	G_ludcmp(normal_ptr,5,index_ptr,&temp);
-					   /* To constrain the quadtratic 
-					      through the central cell, ignore 
+					   /* To constrain the quadtratic
+					      through the central cell, ignore
 					      the calculations involving the
-					      coefficient f. Since these are 
+					      coefficient f. Since these are
 					      all in the last row and column of
 					      the matrix, simply redimension.	*/
 	/* disp_matrix(normal_ptr,obs_ptr,obs_ptr,5);
 	*/
     }
-	
+
     else{
-    	G_ludcmp(normal_ptr,6,index_ptr,&temp);
+        G_ludcmp(normal_ptr,6,index_ptr,&temp);
 	/* disp_matrix(normal_ptr,obs_ptr,obs_ptr,6);
 	*/
     }
@@ -136,7 +138,7 @@ void process(void)
 
     /*--------------------------------------------------------------------------*/
     /*          PROCESS INPUT RASTER AND WRITE OUT RASTER LINE BY LINE		*/
-    /*--------------------------------------------------------------------------*/ 
+    /*--------------------------------------------------------------------------*/
 
     if(mparam != FEATURE)
       for (wind_row=0; wind_row<EDGE; wind_row++)
@@ -144,14 +146,14 @@ void process(void)
     else
       for (wind_row=0; wind_row<EDGE; wind_row++)
 	G_put_raster_row(fd_out,featrow_out,CELL_TYPE);	/* Write out the edge cells as NULL.	*/
-    
+
     for (wind_row=0; wind_row<wsize-1; wind_row++)
-    	G_get_raster_row(fd_in,row_in+(wind_row*ncols),wind_row,DCELL_TYPE);
+        G_get_raster_row(fd_in,row_in+(wind_row*ncols),wind_row,DCELL_TYPE);
 					/* Read in enough of the first rows to	*/
 					/* allow window to be examined.		*/
 
     for (row=EDGE; row<(nrows-EDGE); row++)
-    { 
+    {
 	G_percent(row+1,nrows-EDGE,2);
 
 	G_get_raster_row(fd_in,row_in+((wsize-1)*ncols),row+EDGE,DCELL_TYPE);
@@ -167,35 +169,35 @@ void process(void)
 					/* Express all window values relative	*/
 					/* to the central elevation.		*/
 
-		    *(window_ptr+(wind_row*wsize)+wind_col) = 
+		    *(window_ptr+(wind_row*wsize)+wind_col) =
 			*(row_in+(wind_row*ncols)+col+wind_col-EDGE) - centre;
 
 
 
-    	    /*--- Use LU back substitution to solve normal equations. ---*/
+            /*--- Use LU back substitution to solve normal equations. ---*/
 
 	    find_obs(window_ptr,obs_ptr,weight_ptr);
 
-    	    			/*	disp_wind(window_ptr); 
+                                /*	disp_wind(window_ptr);
 					disp_matrix(normal_ptr,obs_ptr,obs_ptr,6);
 				*/
-	
-	    if (constrained) 
+
+	    if (constrained)
 	    {
-	    	G_lubksb(normal_ptr,5,index_ptr,obs_ptr);
+                G_lubksb(normal_ptr,5,index_ptr,obs_ptr);
 		/*
-	 	   disp_matrix(normal_ptr,obs_ptr,obs_ptr,5);
+                   disp_matrix(normal_ptr,obs_ptr,obs_ptr,5);
 		*/
 	    }
 
 	    else
 	    {
-	    	G_lubksb(normal_ptr,6,index_ptr,obs_ptr);
-	/*	
-	 	  disp_matrix(normal_ptr,obs_ptr,obs_ptr,6);
+                G_lubksb(normal_ptr,6,index_ptr,obs_ptr);
+	/*
+                  disp_matrix(normal_ptr,obs_ptr,obs_ptr,6);
 	*/
-		
-	    }			
+
+	    }
 
 	    /*--- Calculate terrain parameter based on quad. coefficients. ---*/
 
@@ -208,14 +210,14 @@ void process(void)
 		*(row_out+col) += centre;	/* Add central elevation back */
 #ifdef DEBUG
  fprintf(stderr,"FEATURE: %i",featrow_out[9]);
-#endif	
+#endif
 	}
 	if (mparam != FEATURE)
 	   G_put_raster_row(fd_out,row_out,DCELL_TYPE); /* Write the row buffer to the output	*/
 					/* raster.				*/
 	else /* write FEATURE to CELL */
 	   G_put_raster_row(fd_out, featrow_out,CELL_TYPE); /* Write the row buffer to the output	*/
-					/* raster.				*/         
+					/* raster.				*/
 
 					/* 'Shuffle' rows down one, and read in	*/
 					/*  one new row.			*/
@@ -227,14 +229,14 @@ void process(void)
     for (wind_row=0; wind_row<EDGE; wind_row++)
     {
        if (mparam != FEATURE)
- 	G_put_raster_row(fd_out,row_out,DCELL_TYPE); /* Write out the edge cells as NULL.*/
+        G_put_raster_row(fd_out,row_out,DCELL_TYPE); /* Write out the edge cells as NULL.*/
        else
         G_put_raster_row(fd_out, featrow_out,CELL_TYPE); /* Write out the edge cells as NULL.*/
     }
 
     /*--------------------------------------------------------------------------*/
     /*     FREE MEMORY USED TO STORE RASTER ROWS, LOCAL WINDOW AND MATRICES	*/
-    /*--------------------------------------------------------------------------*/ 
+    /*--------------------------------------------------------------------------*/
 
     G_free(row_in);
     if(mparam != FEATURE)

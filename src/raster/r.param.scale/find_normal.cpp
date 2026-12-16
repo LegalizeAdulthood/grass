@@ -1,3 +1,4 @@
+#include <cstdlib>
 /****************************************************************/
 /* find_normal() - Function to find the set of normal equations	*/
 /*		   that allow a quadratic trend surface to be	*/
@@ -11,7 +12,7 @@ void find_normal(double **normal,	/* Matrix of cross-products.	*/
 		 double *w)		/* Weights matrix.		*/
 {
     int edge=EDGE;		/* Store (wsize-1)/2 to save	*/
-				/* on computation 		*/	 
+				/* on computation 		*/
 
     float  x,y,			/* Local coordinates of window.	*/
 	   x1=0,y1=0,		/* coefficients of X-products.	*/
@@ -20,9 +21,9 @@ void find_normal(double **normal,	/* Matrix of cross-products.	*/
 	   x4=0,y4=0,
 	   xy2=0, x2y=0,
 	   xy3=0, x3y=0,
- 	   x2y2=0,xy=0,
-  	   N=0;
-	   
+           x2y2=0,xy=0,
+           N=0;
+
     int   row,col;		/* Pass through local window.	*/
 
 
@@ -38,18 +39,18 @@ void find_normal(double **normal,	/* Matrix of cross-products.	*/
     for (row=0; row<wsize; row++)
 	for (col=0; col<wsize; col++)
 	{
-	   x = resoln*(col-edge); 
+	   x = resoln*(col-edge);
 	   y = resoln*(row-edge);
 
 	   x4   += x*x*x*x* *(w + row*wsize + col);
- 	   x2y2 += x*x*y*y* *(w + row*wsize + col);
+           x2y2 += x*x*y*y* *(w + row*wsize + col);
 	   x3y  += x*x*x*y* *(w + row*wsize + col);
-     	   x3   += x*x*x*   *(w + row*wsize + col);
+           x3   += x*x*x*   *(w + row*wsize + col);
 	   x2y  += x*x*y*   *(w + row*wsize + col);
 	   x2   += x*x*     *(w + row*wsize + col);
 
 	   y4   += y*y*y*y* *(w + row*wsize + col);
-   	   xy3  += x*y*y*y* *(w + row*wsize + col);
+           xy3  += x*y*y*y* *(w + row*wsize + col);
 	   xy2  += x*y*y*   *(w + row*wsize + col);
 	   y3   += y*y*y*   *(w + row*wsize + col);
 	   y2   += y*y*     *(w + row*wsize + col);
@@ -87,7 +88,7 @@ void find_normal(double **normal,	/* Matrix of cross-products.	*/
     normal[3][3] = x2;
     normal[3][4] = normal[4][3] = xy;
     normal[3][5] = normal[5][3] = x1;
-    
+
     normal[4][4] = y2;
     normal[4][5] = normal[5][4] = y1;
 
@@ -119,9 +120,9 @@ void find_obs(DCELL  *z,		/* Local window of elevs.	*/
     for (row=0;row<wsize; row++)
 	for (col=0; col<wsize; col++)
 	{
-	    x = resoln*(col-edge); 
+	    x = resoln*(col-edge);
 	    y = resoln*(row-edge);
- 	    offset = row*wsize + col;
+            offset = row*wsize + col;
 
 	    obs[0] += *(w + offset) * *(z + offset) * x*x ;
 	    obs[1] += *(w + offset) * *(z + offset) * y*y ;
@@ -130,7 +131,7 @@ void find_obs(DCELL  *z,		/* Local window of elevs.	*/
 	    obs[4] += *(w + offset) * *(z + offset) * y ;
 
 	    if (!constrained)	/* If constrained, should remain 0.0 */
-	 	obs[5] += *(w + offset) * *(z + offset) ;
+                obs[5] += *(w + offset) * *(z + offset) ;
 	}
 }
 
@@ -163,4 +164,3 @@ void find_weight(double *weight_ptr)
 	    *(weight_ptr + row*wsize + col) = dist;
 	}
 }
-
