@@ -16,6 +16,7 @@ int closefiles(CELL *rowbuf[NBANDS])
 	/* make a real component color table */
 	for (band=0; band<NBANDS; band++)
 	{
+		G_close_cell(fd_input[band]);
 		G_close_cell(fd_output[band]);
 		free(rowbuf[band]);
 		G_read_range(outputfiles[band], G_mapset(), &range) ;

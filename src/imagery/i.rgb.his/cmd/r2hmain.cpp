@@ -1,11 +1,12 @@
 #define MAIN
 
 #include <string.h>
+#include <cstdlib>
 #include "gis.h"
 #include "globals.h"
 
 /****************************************************************************/
- 
+
 int main( int argc, char **argv)
 {
   long i;
@@ -17,14 +18,14 @@ int main( int argc, char **argv)
   struct GModule *module;
 
   G_gisinit(argv[0]);
-  
+
   /* Set description */
   module              = G_define_module();
   module->description = ""\
   "Red-green-blue (rgb) to hue-intensity-saturation (his) raster map color transformation function.";
 
   /* Define the different options */
-  opt4 = G_define_option() ; 
+  opt4 = G_define_option() ;
   opt4->key        = "red_input";
   opt4->type       = TYPE_STRING;
   opt4->required   = YES;
@@ -69,12 +70,12 @@ int main( int argc, char **argv)
   if (G_parser(argc, argv) < 0)
 	  exit(-1);
 
-  strcpy(inputfiles[0], opt4->answer);
-  strcpy(inputfiles[1], opt5->answer);
-  strcpy(inputfiles[2], opt6->answer);
-  strcpy(outputfiles[0], opt1->answer);
-  strcpy(outputfiles[1], opt2->answer);
-  strcpy(outputfiles[2], opt3->answer);
+  copy_raster_name(inputfiles[0], opt4->answer);
+  copy_raster_name(inputfiles[1], opt5->answer);
+  copy_raster_name(inputfiles[2], opt6->answer);
+  copy_raster_name(outputfiles[0], opt1->answer);
+  copy_raster_name(outputfiles[1], opt2->answer);
+  copy_raster_name(outputfiles[2], opt3->answer);
 
 
 

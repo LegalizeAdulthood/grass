@@ -1,6 +1,7 @@
 #define MAIN
 
 #include <string.h>
+#include <cstdlib>
 #include "gis.h"
 #include "globals.h"
 
@@ -21,7 +22,7 @@ int main( int argc, char **argv)
 	module              = G_define_module();
 	module->description = ""\
 	"Hue-intensity-saturation (his) to red-green-blue (rgb) raster map color transformation function.";
-	
+
 	/* Define the different options */
 
 	opt1 = G_define_option() ;
@@ -72,12 +73,12 @@ int main( int argc, char **argv)
 	if (G_parser(argc, argv) < 0)
 		exit(-1);
 
-	strcpy(inputfiles[0], opt1->answer);
-	strcpy(inputfiles[1], opt2->answer);
-	strcpy(inputfiles[2], opt3->answer);
-	strcpy(outputfiles[0], opt4->answer);
-	strcpy(outputfiles[1], opt5->answer);
-	strcpy(outputfiles[2], opt6->answer);
+	copy_raster_name(inputfiles[0], opt1->answer);
+	copy_raster_name(inputfiles[1], opt2->answer);
+	copy_raster_name(inputfiles[2], opt3->answer);
+	copy_raster_name(outputfiles[0], opt4->answer);
+	copy_raster_name(outputfiles[1], opt5->answer);
+	copy_raster_name(outputfiles[2], opt6->answer);
 
 
 	/* get dimension of the image */

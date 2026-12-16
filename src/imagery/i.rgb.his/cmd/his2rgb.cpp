@@ -1,24 +1,24 @@
 /******************************************************************************
 NAME:                         HIS2RGB
- 
+
 PURPOSE    To proces hue,intensity,saturation bands to red,green,blue.
- 
+
 ALGORITHM:
    Get hue, intensity, saturation from input buffer
    Create the RGB bands
    Write to output buffer
- 
+
 ASSUMPTION:
    The input images are read to the input buffer.
- 
+
 ******************************************************************************/
 /* For GRASS one row from each cell map is passed in and each cell in
    each band is processed and written out.   CWU GIS Lab: DBS 8/90*/
 
 #include "gis.h"
 #include "globals.h"
- 
-void 
+
+void
 his2rgb (CELL *rowbuffer[NBANDS], int columns)
 {
 long    sample;                 /* sample indicator                          */
@@ -35,7 +35,7 @@ double   scales;                /* saturation value                          */
 double   hue;                   /* hue                                       */
 double   savehue;               /* save the hue for future processing        */
 
- 
+
  for (sample = 0; sample < columns; sample++)
     {
     red = green = blue = 0.0;
@@ -49,9 +49,9 @@ double   savehue;               /* save the hue for future processing        */
     else if (scalei > 0.50)
        m2 = scalei+scales-(scalei*scales);
     m1 = 2.0 * scalei - m2;
- 
+
     hue = (double) 360.0 * rowbuffer[0][sample] / 255.0;
- 
+
     if (scales == 0.0)
     {
        if (hue == -1.0)
@@ -77,7 +77,7 @@ double   savehue;               /* save the hue for future processing        */
           red = m1 + (m2-m1) * (240.0-savehue)/60.0;
        else
           red = m1;
- 
+
        /* calculate the green band */
        savehue = hue;
        if (savehue > 360.0)
@@ -92,7 +92,7 @@ double   savehue;               /* save the hue for future processing        */
           green = m1 + (m2-m1) * (240.0-savehue)/60.0;
        else
           green = m1;
- 
+
        /* calculate the blue band */
        savehue = hue - 120.0;
        if (savehue > 360.0)
@@ -108,7 +108,7 @@ double   savehue;               /* save the hue for future processing        */
        else
           blue = m1;
    }
- 
+
    red255 = red*255.0;
    green255=green*255.0;
    blue255 = blue*255.0;
@@ -124,14 +124,14 @@ double   savehue;               /* save the hue for future processing        */
       blue = 255.0;
    else
       blue = blue255;
- 
+
    if (red   > 254.5) red   = 254.5;
    if (red   <   0.0) red   =   0.0;
    if (green > 254.5) green = 254.5;
    if (green <   0.0) green =   0.0;
    if (blue  > 254.5) blue  = 254.5;
    if (blue  <   0.0) blue  =   0.0;
- 
+
    rowbuffer[0][sample] = (unsigned char) (red + 0.5);
    rowbuffer[1][sample] = (unsigned char) (green +0.5);
    rowbuffer[2][sample] = (unsigned char) (blue + 0.5);

@@ -1,16 +1,16 @@
 /******************************************************************************
 NAME:                         RGB2HIS
- 
+
 PURPOSE    To process red,green,blue bands to hue,intensity,saturation.
- 
+
 ALGORITHM:
    Get red, green, blue from input buffer
    Create the HIS bands
    Write to output buffer
- 
+
 ASSUMPTION:
    The input images are read to the input buffer.
- 
+
 ******************************************************************************/
 /* For GRASS one row from each cell map is passed in and each cell in
    each band is processed and written out.   CWU GIS Lab: DBS 8/90*/
@@ -18,7 +18,7 @@ ASSUMPTION:
 #include "gis.h"
 #include "globals.h"
 
-void 
+void
 rgb2his (CELL *rowbuffer[NBANDS], int columns)
 {
   int    sample;		/* sample indicator                      */
@@ -33,7 +33,7 @@ rgb2his (CELL *rowbuffer[NBANDS], int columns)
   double   intens;		/* intensity                             */
   double   sat;			/* saturation                            */
   double   hue=0.0L;		/* hue                                   */
- 
+
   for (sample= 0;sample < columns; sample++)
     {
       scaler = (double) rowbuffer[0][sample];
@@ -42,7 +42,7 @@ rgb2his (CELL *rowbuffer[NBANDS], int columns)
       scaleg /= 255.0;
       scaleb = (double) rowbuffer[2][sample];
       scaleb /= 255.0;
- 
+
       high = scaler;
       if (scaleg > high)
 	high = scaleg;
