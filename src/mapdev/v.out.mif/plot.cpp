@@ -52,7 +52,7 @@ static void write_brush(FILE *mif, struct Colors &colors, CELL category)
     fprintf(mif, "Brush(2, %d , %d)\n", color, color);
 }
 
-static void write_ring(FILE *mif, const struct line_pnts &points)
+static void write_vertices(FILE *mif, const struct line_pnts &points)
 {
     fprintf(mif, "%d\n", points.n_points);
     for (int i = 0; i < points.n_points; ++i)
@@ -80,16 +80,36 @@ static void write_areas(FILE *mif, FILE *mid, struct Map_info &map,
         for (const int index : entry.second) {
             if (Vect_get_area_points(&map, index, points) < 0)
                 G_fatal_error("Cannot read vector area %d", index);
-            write_ring(mif, *points);
+            write_vertices(mif, *points);
             for (int i = 0; i < map.Area[index].n_isles; ++i) {
                 const int isle = map.Area[index].isles[i];
                 if (Vect_get_isle_points(&map, isle, points) < 0)
                     G_fatal_error("Cannot read vector island %d", isle);
-                write_ring(mif, *points);
+                write_vertices(mif, *points);
             }
         }
         if (colors)
             write_brush(mif, *colors, entry.first);
+    }
+}
+
+static void write_points_and_lines(FILE *mif, FILE *mid, struct Map_info &map,
+                                  struct line_pnts *points, struct Categories *labels)
+{
+    for (int index = 1; index <= V2_num_lines(&map); ++index) {
+        const int kind = V2_read_line(&map, points, index);
+        if (kind == DOT && points->n_points > 0) {
+            fprintf(mif, "Point %10.1f %10.1f\n", points->x[0], points->y[0]);
+        }
+        else if (kind == LINE && points->n_points >= 2) {
+            fputs("Pline ", mif);
+            write_vertices(mif, *points);
+        }
+        else {
+            continue;
+        }
+
+        write_category(mid, V2_line_att(&map, index), labels);
     }
 }
 
@@ -113,6 +133,7 @@ void export_mapinfo(char *name, char *mapset, const char *prefix,
     struct line_pnts *points = Vect_new_line_struct();
     write_header(mif);
     write_areas(mif, mid, map, points, colors, labels);
+    write_points_and_lines(mif, mid, map, points, labels);
 
     const bool geometry_ok = fclose(mif) == 0;
     const bool attributes_ok = fclose(mid) == 0;
