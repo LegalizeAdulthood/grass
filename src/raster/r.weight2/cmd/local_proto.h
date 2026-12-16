@@ -1,8 +1,11 @@
-/* input.c */
-int input(char *, char *);
-/* main_loop.c */
-int main_loop(char *, FILE *, int, char *);
-int numeric(char *);
-char *strip_quotes(char *);
-/* parse.c */
-int parse(char *);
+#pragma once
+
+#include <string>
+
+/* input.cpp */
+bool stdin_is_terminal();
+int input(char *buf, const char *prompt);
+/* main_loop.cpp */
+int main_loop(const char *result, int action, std::string &title);
+/* parse.cpp */
+int parse_weight(char *line);

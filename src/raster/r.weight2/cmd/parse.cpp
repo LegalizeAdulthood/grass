@@ -3,9 +3,9 @@
 static char *cur;
 static int state;
 
-static int scan_value (CELL *);
+static int scan_value (CELL *value);
 
-int parse (char *line)
+int parse_weight (char *line)
 {
     char *save;
     CELL v;
@@ -21,7 +21,7 @@ int parse (char *line)
     {
 	while (*cur == ' ' || *cur == '\t' || *cur == '\n')
 	    cur++;
- 
+
 	switch (state)
 	{
 	case 0:
@@ -63,12 +63,12 @@ int parse (char *line)
 	    state = 5;
 	    continue;
 	case 5:
-	    cur = "";	/* force break from while */
+	    cur += strlen(cur);	/* force break from while */
 	}
     }
     if (state > 0 && state < 5)
 	return -1;
-    
+
     return count;
 }
 

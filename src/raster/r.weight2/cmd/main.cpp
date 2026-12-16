@@ -1,18 +1,13 @@
-/*  r.weight2 	reclassify and  add or multiply  2 or more layer files 
+/*  r.weight2 	reclassify and  add or multiply  2 or more layer files
 */
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include "gis.h"
 #include "local_proto.h"
+#include <string>
 
-#define NULL_DEV	"/dev/null"
-#define MAXFILS 6
-
-extern char tmp_names[MAXFILS+1][50];
-
-int 
+int
 main (int argc, char *argv[])
 {
 	struct
@@ -23,14 +18,9 @@ main (int argc, char *argv[])
 	    struct Option *color ;
 	} parm;
 	struct GModule *module;
-	
-	int sub();
+
 	int action = 0;
-	char *tmpfile;
-	FILE *tmpfp;
-	int num, i, stat;
-	char command[256];
-	char title[1024];
+	std::string title;
 
 	struct Range range;
 	struct Colors colr;
@@ -38,7 +28,7 @@ main (int argc, char *argv[])
 	CELL min, max;
 
 	G_gisinit (argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -58,7 +48,8 @@ main (int argc, char *argv[])
 	parm.action->key        = "action";
 	parm.action->type       = TYPE_STRING;
 	parm.action->required   = NO;
-	parm.action->answer     = "add";
+	static char add[] = "add";
+	parm.action->answer     = add;
 	parm.action->options    = "add,mult";
 	parm.action->multiple    = NO;
 	parm.action->description= "Mathematical operation to calculate weights" ;
@@ -67,7 +58,8 @@ main (int argc, char *argv[])
 	parm.color->key        = "color";
 	parm.color->type       = TYPE_STRING;
 	parm.color->required   = NO;
-	parm.color->answer     = "grey";
+	static char grey[] = "grey";
+	parm.color->answer     = grey;
 	parm.color->options    = "grey,wave,ramp";
 	parm.color->multiple    = NO;
 	parm.color->description= "Color table for the new layer";
@@ -80,7 +72,7 @@ main (int argc, char *argv[])
 	parm.title->description= "Title for the new layer";
 
 
-	if (0 > G_parser(argc, argv))
+	if (G_parser(argc, argv))
 		exit(-1);
 
 
@@ -88,7 +80,7 @@ main (int argc, char *argv[])
 	{
 		char tmpbuf[100];
 		sprintf (tmpbuf, "'%s' is not a legal file name", parm.output->answer);
-		G_fatal_error(tmpbuf);
+		G_fatal_error("%s", tmpbuf);
 		exit(-1);
 	}
 	action = 0;
@@ -100,34 +92,9 @@ main (int argc, char *argv[])
 			action = 2;
 	}
 
-	tmpfile = G_tempfile();
-	if ((tmpfp = fopen (tmpfile, "w")) == NULL)
-		G_fatal_error ("Can't create temp file");
-
-	main_loop (parm.output->answer, tmpfp, action, title);
-
-	fprintf (tmpfp, "exit $?\n");
-	fclose (tmpfp);
-
-
-/* if we do sh -x, we can watch it run
- * except that the output is missing all the quotes,
- * which could mislead the user
- */
-	sprintf (command, "sh %s", tmpfile);
-	stat = G_system (command);
-	unlink (tmpfile);
-
-/* remove temp file, but DONT remove all tmp_names[i] as some could be user cellfiles */
-	for (i = 1 ; (i <= MAXFILS) && (tmp_names[i] != NULL) ; i++)
-	{
-		if ((sscanf (tmp_names[i], "WEIGHT.%d", &num)) == 1 && num==i)
-		{
-			sprintf (command, "g.remove rast='%s' > /dev/null\n", tmp_names[i]);
-			system(command);
-		}
-	}
-	if (stat) exit(stat);
+	const int status = main_loop(parm.output->answer, action, title);
+	if (status != 0)
+	    return status;
 
 	G_read_range (parm.output->answer, G_mapset (), &range);
 	G_get_range_min_max (&range, &min, &max);
@@ -136,7 +103,7 @@ main (int argc, char *argv[])
 		G_make_ramp_colors (&colr, min, max);
 	else if (!strcmp (parm.color->answer, "wave"))
 		G_make_wave_colors (&colr, min, max);
-	else 
+	else
 		G_make_grey_scale_colors (&colr, min, max);
 
 	G_write_colors(parm.output->answer, G_mapset (), &colr) ;
@@ -144,7 +111,7 @@ main (int argc, char *argv[])
 	G_short_history (parm.output->answer, "raster", &hist);
 	G_write_history (parm.output->answer, &hist);
 	if (!parm.title->answer)
-	    parm.title->answer = title;
+	    parm.title->answer = title.data();
 	G_put_cell_title (parm.output->answer, parm.title->answer);
 
 	return (0);
