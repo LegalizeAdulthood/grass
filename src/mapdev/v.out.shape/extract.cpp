@@ -26,7 +26,7 @@
 #include <math.h>
 #include "gis.h"
 #include "Vect.h"
-#include "shapefil.h"
+#include <shapefil.h>
 #include "local_structs.h"
 #include "local_proto.h"
 
@@ -60,7 +60,11 @@ int extract_lines( SHPObject **hObj, struct Map_info *Map, int *indx_list, int *
   /* Read the line */
 
   /* the test below will accept a DOT if one appears */
-  if (V2_read_line(Map, line1, cindx ) != ltype && ltype != 3) return 1;
+  const int type = V2_read_line(Map, line1, cindx);
+  if (type < 0 || (type != ltype && ltype != 3)) {
+    Vect_destroy_line_struct(line1);
+    return -1;
+  }
 
   tvertices = line1->n_points;
 
@@ -107,7 +111,10 @@ int extract_points( SHPObject **hObj, struct Map_info *Map, int *indx_list, int 
   line1 = Vect_new_line_struct();
 
   /* Read the line */
-  if( V2_read_line(Map, line1, cindx ) != DOT ) return -1;
+  if (V2_read_line(Map, line1, cindx) != DOT) {
+    Vect_destroy_line_struct(line1);
+    return -1;
+  }
 
   if( (obj1 = SHPCreateSimpleObject( SHPT_POINT, 1, line1->x, line1->y, NULL )) == NULL ) {
     sprintf(buf, "Could not build shape object for point %d\n", cindx );
@@ -135,7 +142,6 @@ int extract_ring( SHPObject **sh1, struct Map_info *Map,
   P_AREA *Area;
   struct line_pnts *Points;
 
-  char *logfile_name;
   FILE *lfp;
   char buf[512];
 
@@ -154,22 +160,21 @@ int extract_ring( SHPObject **sh1, struct Map_info *Map,
   cindx = curr_indx + 1;
   if( curr_indx >= Map->n_areas ) return 0;
  
-  logfile_name = G_malloc(128);
-
-  proc_logfile( GET_VAL, logfile_name );
-
-  if( (lfp = fopen( logfile_name, "a" )) == NULL ) {
+  lfp = fopen(get_logfile(), "a");
+  if (!lfp)
     lfp = stdout;
-  }
-  free (logfile_name);
 
   if (!all && !V2_area_att(Map, cindx)) {
-    fprintf ( lfp, "Skipping unlabeled area (hole?) #%d\n", cindx);
+    fprintf(lfp, "Skipping unlabeled area (hole?) #%d\n", cindx);
+    if (lfp != stdout)
+      fclose(lfp);
     return -1;
   }
 
   if( V2_get_area( Map, cindx, &Area ) != 0 ) {
-    fprintf( lfp, "Area %d unassigned\n", cindx );
+    fprintf(lfp, "Area %d unassigned\n", cindx);
+    if (lfp != stdout)
+      fclose(lfp);
     return -1;
   }
 
@@ -183,11 +188,10 @@ int extract_ring( SHPObject **sh1, struct Map_info *Map,
   numparts = Area->n_isles + 1;
 
   if( (numvertices = Vect_get_area_points( Map, cindx, Points )) < 0 ) {
-    fprintf( lfp, "Could not build area %d\n", cindx );
-    return 1;
+    G_fatal_error("Could not build area %d", cindx);
   }
 
-  partoffsets = G_malloc( numparts * sizeof *partoffsets );
+  partoffsets = static_cast<int *>(G_malloc(numparts * sizeof *partoffsets));
 
   /* Set first offset (of main ring) */
   partoffsets[0] = 0;
@@ -196,8 +200,8 @@ int extract_ring( SHPObject **sh1, struct Map_info *Map,
 
   /* Loop through the main ring and assign X and Y points */
 
-  listX = G_malloc( numvertices * sizeof listX[0] );
-  listY = G_malloc( numvertices * sizeof listY[0] );
+  listX = static_cast<double *>(G_malloc(numvertices * sizeof listX[0]));
+  listY = static_cast<double *>(G_malloc(numvertices * sizeof listY[0]));
 
   
   for( i = 0; i < numvertices; ++i ) {
@@ -226,8 +230,8 @@ int extract_ring( SHPObject **sh1, struct Map_info *Map,
     /* Loop through this ring and add points to the shape */
     
     totalvertices += numvertices;
-    listX = G_realloc( listX, totalvertices * sizeof listX[0] );
-    listY = G_realloc( listY, totalvertices * sizeof listY[0] );
+    listX = static_cast<double *>(G_realloc(listX, totalvertices * sizeof listX[0]));
+    listY = static_cast<double *>(G_realloc(listY, totalvertices * sizeof listY[0]));
     
     for( k = startOffset, k1 = 0; k <= endOffset && k1 < numvertices; ++k, ++k1 ) {
       listX[k] = Points->x[k1];
@@ -240,7 +244,8 @@ int extract_ring( SHPObject **sh1, struct Map_info *Map,
   /* Log vertex lists */
   k = 0;
   for(i = 0; i < totalvertices; i++ ) {
-    if( i == partoffsets[k++] ) {
+    if (k < numparts && i == partoffsets[k]) {
+      ++k;
       if( i != 0 ) fprintf( lfp, "  END\n" );
       fprintf(lfp, "  Ring %d\n", k );
       }

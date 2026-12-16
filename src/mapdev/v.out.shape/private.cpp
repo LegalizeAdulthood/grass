@@ -21,32 +21,23 @@
  ******************************************************************************/
 
 #include <stdlib.h>
+#include <string>
 #include "gis.h"
 #include "Vect.h"
-#include "shapefil.h"
+#include <shapefil.h>
 #include "local_structs.h"
 #include "local_proto.h"
 
-int proc_logfile( int sflag, char *filename ) {
+/* Set or get the value of a filename */
+static std::string logfile;
 
-  /* Set or get the value of a filename */
+void set_logfile(const char *filename)
+{
+    /* Set the filename used by the polygon exporter. */
+    logfile = filename;
+}
 
-  static char local_file[128] = "";
-
-  if( sflag == SET_VAL)
-    if(strcpy( local_file, filename ) != 0) {
-      return -1;
-    }
-    else {
-      return 0;
-    }
-  else if( sflag == GET_VAL )
-    if(strcpy( filename, local_file ) != 0) {
-      return -1;
-    }
-    else {
-      return 0;
-    }
-  else return -1;
-
+const char *get_logfile()
+{
+    return logfile.c_str();
 }

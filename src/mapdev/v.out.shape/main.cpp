@@ -22,11 +22,13 @@
  ******************************************************************************/
 
 #include <stdlib.h>
-#include <unistd.h>
+#include <string.h>
+#include <string>
 #include <ctype.h>
-#include "shapefil.h"
+#include <shapefil.h>
 #include "gis.h"
 #include "Vect.h"
+#include "dig_atts.h"
 #include "local_structs.h"
 #include "local_proto.h"
 
@@ -52,9 +54,9 @@ int main( int argc, char *argv[] ) {
   struct Categories *Cat1;
   fieldDescriptor *fd[3];
   DBFHandle db0, db1, db2;
-  char vecname[128], setname[128], shapename[128];
-  char shapename_area[128], shapename_line[128], shapename_point[128], delfile[128];
-  char errbuf[512];
+  char *vecname;
+  std::string setname;
+  std::string shapename_area, shapename_line, shapename_point;
   int docats, cat_type = 0;
   int dotable = 0;
   int shptype,linetype;
@@ -159,24 +161,18 @@ int main( int argc, char *argv[] ) {
   
   /* Parse and process options */
   if( G_parser( argc, argv ) )
-    exit(-1);
+    return EXIT_FAILURE;
 
-  strcpy( vecname, out->answer );
-  strcpy( setname, set->answer );
+  vecname = out->answer;
+  setname = set->answer[0] ? set->answer : G_mapset();
 
-  if( strcmp( setname, "" ) == 0 )
-    strcpy( setname, G_mapset() );
-
-  if( G_find_vector2( vecname, setname ) == NULL ) {
-    sprintf(errbuf, "Unable to find map `%s' in mapset `%s'.\n", vecname, setname );
-    G_fatal_error(errbuf);
+  if( G_find_vector2( vecname, setname.data() ) == NULL ) {
+    G_fatal_error("Unable to find map `%s' in mapset `%s'.\n", vecname, setname.data());
   }
 
-  if( proc_logfile( SET_VAL, logfile->answer ) == 0 )
-    G_warning( "Cannot set specified file as log file. Using standard output.\n" );
+  set_logfile(logfile->answer);
 
-  if( strcmp( altname->answer, "" ) == 0 ) strcpy( shapename, vecname );
-  else strcpy( shapename, altname->answer );
+  const std::string shapename = altname->answer[0] ? altname->answer : vecname;
 
   ia = 0;
   shptype = 0; 
@@ -187,14 +183,14 @@ int main( int argc, char *argv[] ) {
       ia++;
   }
 
-  strcpy( shapename_area, shapename );
-  strcpy( shapename_line, shapename );
-  strcpy( shapename_point, shapename );
+  shapename_area = shapename;
+  shapename_line = shapename;
+  shapename_point = shapename;
 
   if( ia > 1 ) {
-    strcat( shapename_area, "_area" );
-    strcat( shapename_line, "_line" );
-    strcat( shapename_point, "_point" );
+    shapename_area += "_area";
+    shapename_line += "_line";
+    shapename_point += "_point";
   }
 
   if( strcmp(category->answer, "string" ) == 0 ) {
@@ -218,7 +214,11 @@ int main( int argc, char *argv[] ) {
 	if(Areatype->answer)linetype=AREA;
   }
 
-  if( strcmp( table->answer, "" ) != 0 ) dotable = 1;
+  if( table->answer[0] ) {
+    if (!key->answer[0])
+      G_fatal_error("A key column is required with table");
+    dotable = 1;
+  }
 
   /* Initialise data structures */
 
@@ -227,58 +227,34 @@ int main( int argc, char *argv[] ) {
   line_chklist = (int *)malloc( lcl_size * sizeof(int) );
   point_chklist = (int *)malloc( dcl_size * sizeof(int) );
 
+  res = Vect_open_old(&vmap, vecname, setname.data());
+  if (res == 1)
+    G_fatal_error("Vector map %s needs topology. Please run v.support.", vecname);
+  if (res < 2)
+    G_fatal_error("Could not open vector map %s", vecname);
+  /* Try to continue with higher topology levels. */
+
   /* Open shapefiles for writing */
   if( shptype & AREA ) {
-    if( (hSA = SHPCreate( shapename_area, SHPT_POLYGON )) == NULL ) {
-      sprintf( errbuf, "Could not create shapefile '%s' to hold area coverage of map `%s'.\n",
-	      shapename_area, vecname );
-      G_fatal_error(errbuf);
+    if( (hSA = SHPCreate( shapename_area.c_str(), SHPT_POLYGON )) == NULL ) {
+      G_fatal_error("Could not create shapefile '%s' to hold area coverage of map `%s'.\n",
+	      shapename_area, vecname);
     }
   }
 
   if( shptype & LINE ) {
-    if( (hSL = SHPCreate( shapename_line, SHPT_ARC )) == NULL ) {
-      sprintf( errbuf, "Could not create shapefile '%s' to hold line coverage of map `%s'.\n",
-	       shapename_line, vecname );
-      G_fatal_error(errbuf);
+    if( (hSL = SHPCreate( shapename_line.c_str(), SHPT_ARC )) == NULL ) {
+      G_fatal_error("Could not create shapefile '%s' to hold line coverage of map `%s'.\n",
+	       shapename_line, vecname);
     }
   }
   
   if( shptype & DOT ) {
-    if( (hSP = SHPCreate( shapename_point, SHPT_POINT )) == NULL ) {
-      sprintf( errbuf, "Could not create shapefile '%s' to hold point coverage of map `%s'.\n",
-	       shapename_point, vecname );
-      G_fatal_error(errbuf);
+    if( (hSP = SHPCreate( shapename_point.c_str(), SHPT_POINT )) == NULL ) {
+      G_fatal_error("Could not create shapefile '%s' to hold point coverage of map `%s'.\n",
+	       shapename_point, vecname);
     }
   }
-
-  res = Vect_open_old( &vmap, vecname, setname );
-
-  switch(res) {
-
-  case 1:
-    {
-      sprintf( errbuf, "Vector map `%s' does not have topology. Please run v.support.\n",
-	       vecname );
-      G_fatal_error(errbuf);
-      break;
-    }
-  case 2:
-    break;
-  default:
-    {
-      if(res < 0) {
-	sprintf( errbuf, "Could not open vector map `%s' for processing.\n", vecname );
-	G_fatal_error(errbuf);
-	break;
-      }
-      else {
-	/* Try to continue. ??? */
-	break;
-      }
-    }
-  }
-
 
   /* Extract rings */
 
@@ -300,7 +276,8 @@ int main( int argc, char *argv[] ) {
       /* Write out the shape object */
 
       if(found) {
-	SHPWriteObject( hSA, -1, hShape );
+	if (SHPWriteObject(hSA, -1, hShape) < 0)
+	  G_fatal_error("Could not write shape for vector map %s", vecname);
 	SHPDestroyObject(hShape);
       } 
 
@@ -325,7 +302,8 @@ int main( int argc, char *argv[] ) {
       /* Write out the shape object */
 
       if(found > 0) {
-	SHPWriteObject( hSL, -1, hShape );
+	if (SHPWriteObject(hSL, -1, hShape) < 0)
+	  G_fatal_error("Could not write shape for vector map %s", vecname);
 	SHPDestroyObject(hShape);
       }
     }
@@ -347,7 +325,8 @@ int main( int argc, char *argv[] ) {
 
       /* Write out the shape object */
       if(found > 0) {
-	SHPWriteObject( hSP, -1, hShape );
+	if (SHPWriteObject(hSP, -1, hShape) < 0)
+	  G_fatal_error("Could not write shape for vector map %s", vecname);
 	SHPDestroyObject(hShape);
       }
     }
@@ -378,7 +357,7 @@ int main( int argc, char *argv[] ) {
     /* Initialize the category structure for the vector map */
     if(docats) {
       Cat1 = (struct Categories *)malloc( sizeof(struct Categories) );
-      if(G_read_vector_cats( vecname, setname, Cat1 ) != 0 ) {
+      if(G_read_vector_cats( vecname, setname.data(), Cat1 ) != 0 ) {
 	docats = 0;
       }
     }
@@ -459,7 +438,7 @@ int main( int argc, char *argv[] ) {
             continue;;
       
       if (ia == 2)
-          if( (fd[ia][1].fldRecs[ib].intField = vmap.Att[vmap.Line[point_chklist[ib]].att].cat ) == 0 )
+          if( (fd[ia][1].fldRecs[ib].intField = V2_line_att(&vmap, point_chklist[ib]) ) == 0 )
             continue;;
 
       
@@ -498,19 +477,16 @@ int main( int argc, char *argv[] ) {
   /* Add field descriptor contents to DBF Files */
 
   if( (shptype & AREA) && nP > 0 ) {
-    if( (db0 = DBFCreate( shapename_area )) == NULL ) {
-      sprintf( errbuf, "Could not create database file to hold area attributes of map `%s'.\n",
-	       vecname );
-      G_fatal_error(errbuf);
+    if( (db0 = DBFCreate( shapename_area.c_str() )) == NULL ) {
+      G_fatal_error("Could not create database file to hold area attributes of map `%s'.\n",
+	       vecname);
     }
     if (!dotable) {
         if( DBFAddField(db0, "ID", FTInteger, 10, 0) < 0 ) {
-          sprintf( errbuf, "Unable to create DBF field `ID'\n" );
-          G_fatal_error(errbuf);
+          G_fatal_error("Unable to create DBF field `ID'\n");
         }
         if( DBFAddField(db0, "CAT_ID", FTInteger, 10, 0) < 0 ) {
-          sprintf( errbuf, "Unable to create DBF field `CAT_ID'\n" );
-          G_fatal_error(errbuf);
+          G_fatal_error("Unable to create DBF field `CAT_ID'\n");
         }
     }
 	
@@ -520,24 +496,21 @@ int main( int argc, char *argv[] ) {
       case STR_CAT:
 	{
 	  if( DBFAddField(db0, "CAT_DESC", FTString, 64, 0) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
       case INT_CAT:
 	{
 	  if( DBFAddField(db0, "CAT_DESC", FTInteger, 10, 0) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
       case FLT_CAT:
 	{
 	  if( DBFAddField(db0, "CAT_DESC", FTDouble, 16, 6) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
@@ -547,19 +520,16 @@ int main( int argc, char *argv[] ) {
   }
 
   if( (shptype & LINE) && nL > 0 ) {
-    if( (db1 = DBFCreate( shapename_line )) == NULL ) {
-      sprintf( errbuf, "Could not create database to hold line attributes of map `%s'.\n",
-	       vecname );
-      G_fatal_error(errbuf);
+    if( (db1 = DBFCreate( shapename_line.c_str() )) == NULL ) {
+      G_fatal_error("Could not create database to hold line attributes of map `%s'.\n",
+	       vecname);
     }
     if (!dotable) { 
         if( DBFAddField(db1, "ID", FTInteger, 10, 0) < 0 ) {
-          sprintf( errbuf, "Unable to create DBF field `ID'\n" );
-          G_fatal_error(errbuf);
+          G_fatal_error("Unable to create DBF field `ID'\n");
         }
         if( DBFAddField(db1, "CAT_ID", FTInteger, 10, 0) < 0 ) {
-          sprintf( errbuf, "Unable to create DBF field `CAT_ID'\n" );
-          G_fatal_error(errbuf);
+          G_fatal_error("Unable to create DBF field `CAT_ID'\n");
         }
     }
 
@@ -569,24 +539,21 @@ int main( int argc, char *argv[] ) {
       case STR_CAT:
 	{
 	  if( DBFAddField(db1, "CAT_DESC", FTString, 64, 0) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
       case INT_CAT:
 	{
 	  if( DBFAddField(db1, "CAT_DESC", FTInteger, 10, 0) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
       case FLT_CAT:
 	{
 	  if( DBFAddField(db1, "CAT_DESC", FTDouble, 16, 6) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
@@ -595,19 +562,16 @@ int main( int argc, char *argv[] ) {
   }
   
   if( (shptype & DOT) && nD > 0 ) {
-    if( (db2 = DBFCreate( shapename_point )) == NULL ) {
-      sprintf( errbuf, "Could not create database to hold point attributes of map `%s'.\n",
-	       vecname );
-      G_fatal_error(errbuf);
+    if( (db2 = DBFCreate( shapename_point.c_str() )) == NULL ) {
+      G_fatal_error("Could not create database to hold point attributes of map `%s'.\n",
+	       vecname);
     }
     if (!dotable) { 
         if( DBFAddField(db2, "ID", FTInteger, 10, 0) < 0 ) {
-          sprintf( errbuf, "Unable to create DBF field `ID'\n" );
-          G_fatal_error(errbuf);
+          G_fatal_error("Unable to create DBF field `ID'\n");
         }
         if( DBFAddField(db2, "CAT_ID", FTInteger, 10, 0) < 0 ) {
-          sprintf( errbuf, "Unable to create DBF field `CAT_ID'\n" );
-          G_fatal_error(errbuf);
+          G_fatal_error("Unable to create DBF field `CAT_ID'\n");
         }
     }
 
@@ -617,24 +581,21 @@ int main( int argc, char *argv[] ) {
       case STR_CAT:
 	{
 	  if( DBFAddField(db2, "CAT_DESC", FTString, 64, 0) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
       case INT_CAT:
 	{
 	  if( DBFAddField(db2, "CAT_DESC", FTInteger, 10, 0) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
       case FLT_CAT:
 	{
 	  if( DBFAddField(db2, "CAT_DESC", FTDouble, 16, 6) < 0 ) {
-	    sprintf( errbuf, "Unable to create DBF field `CAT_DESC'\n" );
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to create DBF field `CAT_DESC'\n");
 	  }
 	  break;
 	}
@@ -652,8 +613,7 @@ int main( int argc, char *argv[] ) {
         res =  load_dbf_from_table( db0, fd[0], table->answer, key->answer );
 		
     if( res  != 0 ) {
-      sprintf( errbuf, "Could not create dbf file for areas file `%s'.\n", vecname );
-      G_fatal_error(errbuf);
+      G_fatal_error("Could not create dbf file for areas file `%s'.\n", vecname);
     }
     DBFClose(db0);
   }
@@ -665,8 +625,7 @@ int main( int argc, char *argv[] ) {
         res =  load_dbf_from_table( db1, fd[1], table->answer, key->answer );
 		
     if( res  != 0 ) {
-      sprintf( errbuf, "Could not create dbf file for lines file `%s'.\n", vecname );
-      G_fatal_error(errbuf);
+      G_fatal_error("Could not create dbf file for lines file `%s'.\n", vecname);
     }
     DBFClose(db1);
   }
@@ -678,8 +637,7 @@ int main( int argc, char *argv[] ) {
         res =  load_dbf_from_table( db2, fd[2], table->answer, key->answer );
 		
     if( res  != 0 ) {
-      sprintf( errbuf, "Could not create dbf file for points file `%s'.\n", vecname );
-      G_fatal_error(errbuf);
+      G_fatal_error("Could not create dbf file for points file `%s'.\n", vecname);
     }
     DBFClose(db2);
   }
@@ -687,30 +645,24 @@ int main( int argc, char *argv[] ) {
   Vect_close(&vmap);
 
   if( shptype & LINE && nL == 0 ) {
-    strcat( strcpy(delfile, shapename_line), ".shp" );
-    if(unlink(delfile) < 0 )
-      G_warning( "Could not delete file %s\n", delfile );
-    strcat( strcpy(delfile, shapename_line), ".shx" );
-    if(unlink(delfile) < 0 )
-      G_warning( "Could not delete file %s\n", delfile );
+    if (remove((shapename_line + ".shp").c_str()) != 0)
+      G_warning("Could not delete file %s.shp", shapename_line.c_str());
+    if (remove((shapename_line + ".shx").c_str()) != 0)
+      G_warning("Could not delete file %s.shx", shapename_line.c_str());
   };
 
   if( shptype & AREA && nP == 0 ) {
-    strcat( strcpy(delfile, shapename_area), ".shp" );
-    if(unlink(delfile) < 0 )
-      G_warning( "Could not delete file %s\n", delfile );
-    strcat( strcpy(delfile, shapename_area), ".shx" );
-    if(unlink(delfile) < 0 )
-      G_warning( "Could not delete file %s\n", delfile );
+    if (remove((shapename_area + ".shp").c_str()) != 0)
+      G_warning("Could not delete file %s.shp", shapename_area.c_str());
+    if (remove((shapename_area + ".shx").c_str()) != 0)
+      G_warning("Could not delete file %s.shx", shapename_area.c_str());
   };
   
   if( shptype & DOT && nD == 0 ) {
-    strcat( strcpy(delfile, shapename_point), ".shp" );
-    if(unlink(delfile) < 0 )
-      G_warning( "Could not delete file %s\n", delfile );
-    strcat( strcpy(delfile, shapename_point), ".shx" );
-    if(unlink(delfile) < 0 )
-      G_warning( "Could not delete file %s\n", delfile );
+    if (remove((shapename_point + ".shp").c_str()) != 0)
+      G_warning("Could not delete file %s.shp", shapename_point.c_str());
+    if (remove((shapename_point + ".shx").c_str()) != 0)
+      G_warning("Could not delete file %s.shx", shapename_point.c_str());
   };
 
   

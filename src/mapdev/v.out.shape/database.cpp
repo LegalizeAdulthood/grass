@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gis.h"
-#include "shapefil.h"
+#include <shapefil.h>
 #include "local_structs.h"
 
 int load_dbf_from_fieldD( DBFHandle hDBF, fieldDescriptor *hFD, const int nf ) {

@@ -1,6 +1,3 @@
-#define GET_VAL 0
-#define SET_VAL 1
-
 typedef union  {
   char *stringField;
   int intField;
