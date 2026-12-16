@@ -15,15 +15,9 @@
  *
  */
 
-#define	MAIN
 #include "local_proto.h"
-#undef	MAIN
 
-
-int
-main(argc,argv)
-	int	argc;
-	char	**argv;
+int main(int argc, char *argv[])
 {
 	struct
 	{
@@ -36,9 +30,9 @@ main(argc,argv)
 		struct	Flag	*overwr;
 	} flags;
 	struct GModule *module;
-	
+
 	G_gisinit(argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -62,21 +56,8 @@ main(argc,argv)
 	flags.overwr->description	= "Overwrite output map file";
 
 	if(G_parser(argc, argv)){
-	        exit(-1);
+	        return 1;
 	}
 
-	iname  = params.input->answer;
-	file   = params.output->answer;
-	overwr = flags.overwr->answer;
-
-	mapset = G_mapset();
-
-	if(check_ready()){
-		exit(-1);
-	}
-
-	rdwr_gridatb();
-
-	exit(0);
+    return gridatb(params.input->answer, params.output->answer, flags.overwr->answer);
 }
-
