@@ -10,9 +10,9 @@ struct line_coords {
 };
 
 
-struct line_coords* init_line_coords ();
-int reset_line_coords (struct line_coords*);
-int resize_line_coords (struct line_coords*, int);
-int free_line_coords (struct line_coords*);
+struct line_coords* init_line_coords(void);
+int reset_line_coords(struct line_coords *coords);
+int resize_line_coords(struct line_coords *coords, int minimum);
+int free_line_coords(struct line_coords *coords);
 
 #endif
