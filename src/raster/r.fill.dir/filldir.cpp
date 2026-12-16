@@ -1,3 +1,5 @@
+#include <cstring>
+
 #include "gis/gis_fd.h"
 #include <stdlib.h>
 #include <math.h>

@@ -1,6 +1,8 @@
 /*  r.weight2 	reclassify and  add or multiply  2 or more layer files
 */
 
+#include <cstring>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include "gis.h"
