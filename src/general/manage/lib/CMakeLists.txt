@@ -1,5 +1,6 @@
 add_library(grass-manage STATIC
     add_elem.cpp
+    ask.cpp
     do_copy.cpp
     do_list.cpp
     do_remove.cpp
@@ -8,6 +9,7 @@ add_library(grass-manage STATIC
     file_transfer.cpp
     find.cpp
     get_len.cpp
+    menu.cpp
     read_list.cpp
     show_elem.cpp
     sighold.cpp)

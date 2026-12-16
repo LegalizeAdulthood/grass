@@ -6,6 +6,11 @@ if(HAVE_TCGETATTR)
     set_source_files_properties(intr_char.cpp PROPERTIES COMPILE_DEFINITIONS HAVE_TCGETATTR)
 endif()
 
+check_cxx_symbol_exists(GetConsoleScreenBufferInfo windows.h HAVE_CONSOLE_SCREEN_BUFFER)
+if(HAVE_CONSOLE_SCREEN_BUFFER)
+    set_source_files_properties(clear_scrn.cpp PROPERTIES COMPILE_DEFINITIONS HAVE_CONSOLE_SCREEN_BUFFER)
+endif()
+
 add_library(grass-gis STATIC
     alloc.cpp
     env.cpp
@@ -30,6 +35,7 @@ add_library(grass-gis STATIC
     mapset_nme.cpp
     nme_in_mps.cpp
     ask.cpp
+    clear_scrn.cpp
     copy.cpp
     gets.cpp
     index.cpp

@@ -24,10 +24,10 @@ struct list
 
 /* add_elem.c */
 int add_element(char *element, char *description);
-/* ask.c */
-char *ask_old(int index, char *prompt, char *name);
-char *ask_new(int index, char *prompt, char *name);
-char *ask_in_mapset(int index, char *prompt, char *name);
+/* ask.cpp */
+char *ask_old(int index, const char *prompt, char *name);
+char *ask_new(int index, const char *prompt, char *name);
+char *ask_in_mapset(int index, const char *prompt, char *name);
 /* copyfile.c */
 int copyfile(char *element, char *source, char *mapset, char *target);
 /* do_copy.c */
@@ -44,7 +44,7 @@ int empty(char *element);
 char *find(int index, char *name, char *mapset);
 /* get_len.c */
 int get_description_len(int index);
-/* menu.c */
+/* menu.cpp */
 int menu(int operation);
 int build_menu(void);
 int free_menu(void);

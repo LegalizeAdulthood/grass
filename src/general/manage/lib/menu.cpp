@@ -1,11 +1,12 @@
 #include <stdlib.h>
+#include <string.h>
 #include "list.h"
 
 static int count;
 static char **text;
 static int first, last;
 
-int 
+int
 menu (int type)
 {
     int i;
@@ -98,7 +99,7 @@ menu (int type)
     }
 }
 
-int 
+int
 build_menu (void)
 {
     char buf[100];
@@ -110,22 +111,23 @@ build_menu (void)
 	if (list[n].status)
 	{
 	    sprintf (buf, "%3d %-.30s", ++count, list[n].text);
-	    text = (char **) G_realloc (text, count * sizeof(char *));
+	    text = static_cast<char **>(G_realloc(text, count * sizeof(char *)));
 	    text[count-1] = G_store (buf);
 	}
 
     return 0;
 }
 
-int 
+int
 free_menu (void)
 {
     while (count-- > 0)
-	free (text[count]);
+	G_free(text[count]);
+    G_free(text);
 
     return 0;
 }
-int 
+int
 display_menu (void)
 {
     int left, right;
