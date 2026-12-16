@@ -174,7 +174,8 @@ int main(int argc, char *argv[])
     /* Get coords */
 #ifdef GRASS_PROFILE_MONITOR
     if (parm.i->answer) {
-	R_open_driver();
+	if (R_open_driver() != 0)
+	    G_fatal_error("Unable to open the graphics monitor");
 	D_setup(0);
 
 	G_setup_plot(D_get_d_north(),
