@@ -6,83 +6,32 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <sys/types.h>
-#include <dirent.h>
+#include <algorithm>
+#include <filesystem>
+#include <string>
+#include <vector>
 #include "gis.h"
 #include "local_proto.h"
 
 
-static char *rules_files(void)
+static std::vector<std::string> rule_names(const std::filesystem::path &directory)
 {
-	char path[4096];
-	char *list = NULL;
-	int size = 0;
-	int len = 0;
-	DIR *dir;
-
-	sprintf(path, "%s/etc/colors", G_gisbase());
-
-	dir = opendir(path);
-	if (!dir)
-		return NULL;
-
-	for (;;)
-	{
-		struct dirent *d = readdir(dir);
-		int n;
-
-		if (!d)
-			break;
-
-		if (d->d_name[0] == '.')
-			continue;
-
-		n = strlen(d->d_name);
-
-		if (size < len + n + 2)
-		{
-			size = len + n + 200;
-			list = G_realloc(list, size);
-		}
-
-		if (len > 0)
-			list[len++] = ',';
-
-		memcpy(&list[len], d->d_name, n + 1);
-		len += n;
-	}
-
-	closedir(dir);
-
-	return list;
-}
-
-static void list_rules_files(void)
-{
-	char path[4096];
-	DIR *dir;
-
-	sprintf(path, "%s/etc/colors", G_gisbase());
-
-	dir = opendir(path);
-	if (!dir)
-		G_fatal_error("Rules directory doesn't exist");
-
-	for (;;)
-	{
-		struct dirent *d = readdir(dir);
-		int n;
-
-		if (!d)
-			break;
-
-		if (d->d_name[0] == '.')
-			continue;
-
-		printf("%s\n", d->d_name);
-	}
-
-	closedir(dir);
+    std::error_code error;
+    std::vector<std::string> names;
+    std::filesystem::directory_iterator entry(directory, error);
+    const std::filesystem::directory_iterator end;
+    while (!error && entry != end) {
+        const std::string name = entry->path().filename().string();
+        if (name.front() != '.' && entry->is_regular_file(error))
+            names.push_back(name);
+        if (!error)
+            entry.increment(error);
+    }
+    if (error)
+        G_fatal_error("Cannot read color tables in <%s>: %s",
+                      directory.string().c_str(), error.message().c_str());
+    std::sort(names.begin(), names.end());
+    return names;
 }
 
 int main (int argc, char *argv[])
@@ -95,13 +44,21 @@ int main (int argc, char *argv[])
     char *name, *mapset;
     char *type, *cmap, *cmapset;
     char *rules;
-    char errbuf[256];
     int fp;
     struct GModule *module;
     struct Flag *flag1, *flag2, *flag3;
     struct Option *opt1, *opt2, *opt3, *opt4;
 
     G_gisinit (argv[0]);
+    const std::filesystem::path rule_directory =
+        std::filesystem::path(G_gisbase()) / "etc" / "colors";
+    const std::vector<std::string> names = rule_names(rule_directory);
+    std::string rule_options;
+    for (const std::string &name : names) {
+        if (!rule_options.empty())
+            rule_options += ',';
+        rule_options += name;
+    }
 
 	module = G_define_module();
 	module->description =
@@ -135,7 +92,7 @@ int main (int argc, char *argv[])
     opt4->type        = TYPE_STRING;
     opt4->required    = NO;
     opt4->description = "name of predefined rules file";
-    opt4->options     = rules_files();
+    opt4->options     = rule_options.c_str();
 
     flag1 = G_define_flag();
     flag1->key = 'w';
@@ -157,7 +114,8 @@ int main (int argc, char *argv[])
 
     if (flag3->answer)
     {
-	    list_rules_files();
+	    for (const std::string &name : names)
+		puts(name.c_str());
 	    return 0;
     }
 
@@ -190,14 +148,15 @@ int main (int argc, char *argv[])
     if(rules && cmap)
 	G_warning("Both options \"rast\" AND \"rules\" specified - ignoring rast");
 
-    mapset = G_find_cell2 (name, "");
+    char any_mapset[] = "";
+    mapset = G_find_cell2(name, any_mapset);
     if (mapset == NULL)
     {
 	fprintf (stderr, "ERROR: %s - map not found\n", name);
 	exit(1);
     }
 
-    
+
     G_suppress_warnings (1);
     have_colors = G_read_colors (name, mapset, &colors);
     /*if (have_colors >= 0)
@@ -215,9 +174,9 @@ int main (int argc, char *argv[])
 
     if (type)
     {
-	/* 
+	/*
 	 * here the predefined color-table color-types random, ramp, wave,
-	 * grey, aspect, rainbow, and ryb are created by GRASS library calls. 
+	 * grey, aspect, rainbow, and ryb are created by GRASS library calls.
 	 */
 	if (strcmp (type, "random") == 0)
 	{
@@ -261,7 +220,7 @@ int main (int argc, char *argv[])
 	else if (strcmp (type, "rules") == 0)
 	{
 	    if (!read_color_rules(stdin, &colors, flag2->answer, min, max, fp))
-	      exit(1); 
+	      exit(1);
 	}
 	else
 	{
@@ -277,15 +236,12 @@ int main (int argc, char *argv[])
     }
     else if (rules)
     {
-	char path[4096];
-	FILE *rules_fp;
-
-	sprintf(path, "%s/etc/colors/%s", G_gisbase(), rules);
-	rules_fp = fopen(path, "r");
+	const std::string path = (rule_directory / rules).string();
+	FILE *rules_fp = fopen(path.c_str(), "r");
 	if (!rules_fp)
-	    G_fatal_error("Unable to open rules file %s in %s", rules, path);
+	    G_fatal_error("Unable to open rules file %s in %s", rules, path.c_str());
 	if (!read_color_rules(rules_fp, &colors, flag2->answer, min, max, fp))
-	    exit(1); 
+	    exit(1);
 	fclose(rules_fp);
 	if(fp) G_mark_colors_as_fp(&colors);
 
@@ -294,14 +250,13 @@ int main (int argc, char *argv[])
     }
     else
     {  /* use color from another map (cmap) */
-	cmapset = G_find_cell2 (cmap, "");
+	cmapset = G_find_cell2(cmap, any_mapset);
 	if (cmapset == NULL) {
 	    fprintf (stderr, "ERROR: %s - map not found\n", cmap);
 	    exit(1);
 	}
 	if(0 > G_read_colors (cmap, cmapset, &colors)){
-	    sprintf(errbuf,"Unable to read color table for %s", cmap);
-	    G_fatal_error(errbuf);
+	    G_fatal_error("Unable to read color table for %s", cmap);
 	}
 
 	if(fp) G_mark_colors_as_fp(&colors);
@@ -330,6 +285,6 @@ int more_usage (void)
     fprintf (stderr, "  wave      (color wave)\n");
     fprintf (stderr, "  rules     (create new color table by rules)\n");
     fprintf (stderr, "\n");
-    
+
     return 0;
 }

@@ -2,9 +2,7 @@
 #include "gis.h"
 #include "local_proto.h"
 
-/* generate log transformed color table for skewed datasets MN 8/2001 */
-
-int log_grey_colors (char *name, char *mapset, struct Colors *colors, int quiet, int min, int max)
+int eq_grey_colors (char *name, char *mapset, struct Colors *colors, int quiet)
 {
     struct Cell_stats statf;
     CELL *cell;
@@ -32,8 +30,8 @@ int log_grey_colors (char *name, char *mapset, struct Colors *colors, int quiet,
 	G_percent (row, nrows, 2);
     G_close_cell (fd);
     G_free (cell);
-    G_make_histogram_log_colors (colors, &statf, min, max);
+    G_make_histogram_eq_colors (colors, &statf);
     G_free_cell_stats (&statf);
-    
+
     return 0;
 }

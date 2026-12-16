@@ -1,10 +1,19 @@
 #include <stdlib.h>
 #include <stdio.h>
-#include <unistd.h>
+#include <gis/gis_terminal.h>
 #include <string.h>
 #include "gis.h"
 #include "local_proto.h"
 #include "glocale.h"
+
+static int gis_fileno(FILE *stream)
+{
+#ifdef HAVE_IO_H
+    return _fileno(stream);
+#else
+    return fileno(stream);
+#endif
+}
 
 struct rule
 {
@@ -19,10 +28,12 @@ struct colr {
     int set;
 };
 
-static int read_rule(FILE *, double *, int *, int *, int *, int *, int *, int *, DCELL, DCELL);
-static int badrule(int, char *, int);
-static int lookup_color(int, char *, int *, int *, int *);
-static int show_colors(FILE *);
+static int read_rule(FILE *stream, double *value, int *red, int *green,
+                     int *blue, int *set, int *null, int *other, DCELL min,
+                     DCELL max);
+static int badrule(int tty, char *text, int line);
+static int lookup_color(int tty, char *color, int *red, int *green, int *blue);
+static int show_colors(FILE *stream);
 
 int read_color_rules(
 	FILE *fp,
@@ -40,7 +51,7 @@ int read_color_rules(
     null.r = null.g = null.b = null.set = 0;
 
     G_init_colors (colors);
-    if (isatty(fileno(fp)))
+    if (gis_isatty(gis_fileno(fp)))
     {
 	fprintf (stdout, _("Enter rules, \"end\" when done, \"help\" if you need it.\n"));
 	if (is_fp)
@@ -128,7 +139,7 @@ int read_color_rules(
 		break;
 	high = n;
 	for (n=low+1; n < high; n++)
-	    rule[n].val = rule[low].val 
+	    rule[n].val = rule[low].val
 	     + ((rule[high].val - rule[low].val) * (n-low)) / (high-low);
 	low = high;
     }
@@ -151,7 +162,7 @@ int read_color_rules(
 	G_set_null_value_color(null.r, null.g, null.b, colors);
     }
     if (df.set) {
-    	G_set_default_color(df.r, df.g, df.b, colors);
+        G_set_default_color(df.r, df.g, df.b, colors);
     }
     return 1;
 }
@@ -167,7 +178,7 @@ static int read_rule(
     double n;
     int line;
     char tmpstr[16];
-    int tty = isatty(fileno(fp));
+    int tty = gis_isatty(gis_fileno(fp));
 
     *set = *nvalue = *others = 0;
     for (line=1;;line++)
@@ -229,7 +240,7 @@ static int read_rule(
 	if (sscanf (buf, "%lf %d:%d:%d", val, r, g, b) == 4)
 	{
             if (
-               /*(*val < (double) min) || (*val > (double) max) || 
+               /*(*val < (double) min) || (*val > (double) max) ||
 		commented out by Olga */
 		*r<0 || *r>255
 		|| *g<0 || *g>255 || *b<0 || *b>255)
@@ -245,7 +256,7 @@ static int read_rule(
 	if (sscanf (buf, "%lf %d %d %d", val, r, g, b) == 4)
 	{
             if (
-               /*(*val < (double) min) || (*val > (double) max) || 
+               /*(*val < (double) min) || (*val > (double) max) ||
 		commented out by Olga */
 		*r<0 || *r>255
 		|| *g<0 || *g>255 || *b<0 || *b>255)
@@ -269,7 +280,7 @@ static int read_rule(
             }
 	    if (!strcmp("nv", tmpstr)) {
 	        *nvalue = 1;
-            	return 1;
+                return 1;
 	    }
 	    else if (!strcmp("default", tmpstr)) {
 		*others = 1;
@@ -291,7 +302,7 @@ static int read_rule(
             }
 	    if (!strcmp("nv", tmpstr)) {
 	        *nvalue = 1;
-            	return 1;
+                return 1;
 	    }
 	    else if (!strcmp("default", tmpstr)) {
 		*others = 1;
@@ -346,7 +357,7 @@ static int read_rule(
 		badrule(tty,buf,line);
 		continue;
 	    }
-	    /* commented by olga because canb't cover whole fp range 
+	    /* commented by olga because canb't cover whole fp range
 	    if ((*val < (double) min) || (*val > (double) max))
 	    {
 		fprintf(stderr, "** warning: no such value **\n");
@@ -366,7 +377,7 @@ static int read_rule(
             }
 	    if (!strcmp("nv", tmpstr)) {
 	    	*nvalue = 1;
-            	return 1;
+                return 1;
 	    }
 	    else if (!strcmp("default", tmpstr)) {
 		*others= 1;
@@ -447,6 +458,6 @@ static int show_colors (FILE *fp)
 	len += n;
     }
     fprintf (fp, "\n");
-    
+
     return 0;
 }
