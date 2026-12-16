@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <unistd.h>
+#include <gis/gis_terminal.h>
 #include <string.h>
 #include "global.h"
 
@@ -11,23 +11,19 @@ int read_range (void)
   struct Range range;
   CELL tmp_min, tmp_max;
   DCELL tmp_dmin, tmp_dmax;
-  char buff[1024];
-  int i;
 
   /* read the fpranges and ranges of all input maps */
-  for(i=0; i<noi; i++)
+  for (size_t i = 0; i < name.size(); ++i)
   {
-     if(G_read_fp_range(name[i], mapset[i], &drange)<=0)
+     if(G_read_fp_range(name[i].data(), mapset[i].data(), &drange)<=0)
      {
-        sprintf(buff, "Can't read f_range for map %s", name[i]);
-        G_fatal_error(buff);
+        G_fatal_error("Can't read f_range for map %s", name[i].c_str());
      }
      G_get_fp_range_min_max(&drange, &tmp_dmin, &tmp_dmax);
 
-     if(G_read_range(name[i], mapset[i], &range)<=0)
+     if(G_read_range(name[i].data(), mapset[i].data(), &range)<=0)
      {
-        sprintf(buff, "Can't read range for map %s", name[i]);
-        G_fatal_error(buff);
+        G_fatal_error("Can't read range for map %s", name[i].c_str());
      }
      G_get_range_min_max(&range, &tmp_min, &tmp_max);
      if(!i || tmp_max > old_max || G_is_c_null_value(&old_max))
@@ -41,9 +37,9 @@ int read_range (void)
   } /* for loop */
 
   return 0;
-}  
+}
 
-int 
+int
 report_range (void)
 {
   char buff[1024], buff2[300];
@@ -61,33 +57,32 @@ report_range (void)
   if(G_is_c_null_value(&old_min) || G_is_c_null_value(&old_max))
       fprintf (stdout, "Old integer data range is empty\n");
   else
-      fprintf (stdout, "Old integer data range is %d to %d\n", 
+      fprintf (stdout, "Old integer data range is %d to %d\n",
 		       (int)old_min, (int)old_max);
 
   return 0;
 }
 
-int 
+int
 read_rules (void)
 {
    char buf[256];
    DCELL dLow, dHigh;
    CELL iLow, iHigh;
-   int line, n, nrules=0;
+   int n, nrules=0;
    int first=1;
    DCELL dmin, dmax;
    CELL cmin, cmax;
-   char *prompt = "Add more quant rules?";
+   const bool terminal = gis_isatty(0);
 
    read_range();
    report_range();
    fprintf(stdout,
     "\nEnter the rule or 'help' for the format description or 'end' to exit:\n");
-   G_quant_init(&quant_struct);
-   for (line=1;;line++)
+   for (;;)
    {
-      if (isatty(0)) fprintf (stdout, "> ");
-      if (!fgets(buf,1024,stdin)) return 0;
+      if (terminal) fprintf(stdout, "> ");
+      if (!fgets(buf, sizeof(buf), stdin)) break;
       for (n=0;buf[n];n++)
 	   if(buf[n] == ',')
 	      buf[n] = ' ';
@@ -102,7 +97,7 @@ read_rules (void)
 	if ((dmin > old_dmin || dmax < old_dmax) && !first) {
 	  fprintf (stdout,
 		"Warning: quant rules do not cover the whole range map\n");
-	  if (G_yes(prompt, 1))
+	  if (terminal && G_yes("Add more quant rules?", 1))
 	    continue;
 	}
 	break;
@@ -115,21 +110,21 @@ read_rules (void)
 	  fprintf(stdout, "float_low:float_high:int_val  (i.e. int_high == int_low)\n");
 	  fprintf(stdout, "*:float_val:int_val           (interval [inf, float_val])\n");
 	  fprintf(stdout, "float_val:*:int_val           (interval [float_val, inf])\n");
-      }	       
+      }
 
       /* we read and record into quant table all values, even int as doubles
-	 we convert the range and domain values to the right format when we 
+	 we convert the range and domain values to the right format when we
 	 lookup the values in the quant table */
       switch (sscanf (buf, "%lf:%lf:%d:%d", &dLow, &dHigh, &iLow, &iHigh))
       {
         case 3:  G_quant_add_rule(&quant_struct, dLow, dHigh, iLow, iLow);
 		 nrules++;
-      	         first = 0;
+                 first = 0;
 		 break;
 
         case 4:  G_quant_add_rule(&quant_struct, dLow, dHigh, iLow, iHigh);
 		 nrules++;
-      	         first = 0;
+                 first = 0;
 		 break;
 
         default:
@@ -137,14 +132,14 @@ read_rules (void)
 	    {
 	       G_quant_set_pos_infinite_rule(&quant_struct, dLow, iLow);
 	       nrules++;
-      	       first = 0;
-            }	
+               first = 0;
+            }
 
-	    else if(sscanf (buf, "*:%lf:%d", &dHigh, &iLow)==2) 
+	    else if(sscanf (buf, "*:%lf:%d", &dHigh, &iLow)==2)
 	    {
 	       G_quant_set_neg_infinite_rule(&quant_struct, dHigh, iLow);
 	       nrules++;
-      	       first = 0;
+               first = 0;
             }
 
 	    else if (strcmp(buf, "help") == 0)
@@ -158,4 +153,3 @@ read_rules (void)
 
   return nrules;
 }
-

@@ -1,18 +1,18 @@
+#include <string>
+#include <vector>
 #include "gis.h"
 #ifdef MAIN
   struct Quant quant_struct;
   CELL old_min, old_max;
   DCELL old_dmin, old_dmax;
-  char *name[100];  /* input map names */
-  char *mapset[100];  /* input mapsets */
-  int noi;
+  std::vector<std::string> name;  /* input map names */
+  std::vector<std::string> mapset;  /* input mapsets */
 #else
   extern struct Quant quant_struct;
   extern CELL old_min, old_max;
   extern DCELL old_dmin, old_dmax;
-  extern char *name[100];  /* input map names */
-  extern char *mapset[100];  /* input mapsets */
-  extern int noi;
+  extern std::vector<std::string> name;  /* input map names */
+  extern std::vector<std::string> mapset;  /* input mapsets */
 #endif
 /* read_rules.c */
 int read_range(void);

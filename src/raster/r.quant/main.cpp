@@ -1,19 +1,18 @@
 #define MAIN
 #include <stdio.h>
-#include <unistd.h>
+#include <stdlib.h>
+#include <gis/gis_terminal.h>
 #include <string.h>
 #include "global.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
-    char buf[1024];
 	struct GModule *module;
     struct Option *input, *basemap, *fprange, *range;
     struct Flag *trunc, *rnd;
     int truncate;
     int round;
-    int i;
     CELL new_min, new_max;
     DCELL new_dmin, new_dmax;
     char *basename, *basemapset;
@@ -28,7 +27,8 @@ main (int argc, char *argv[])
     basemap->key = "basemap";
     basemap->required = NO;
     basemap->type = TYPE_STRING;
-    basemap->answer = "NONE";
+    char no_basemap[] = "NONE";
+    basemap->answer = no_basemap;
     basemap->gisprompt  = "old,cell,raster" ;
     basemap->description = "Base map to take quant rules from";
 
@@ -45,15 +45,15 @@ main (int argc, char *argv[])
     fprange->key_desc = "dmin,dmax";
     fprange->description = "Floating point range: dmin,dmax";
     fprange->type = TYPE_STRING;
-    fprange->answer = "";
-    fprange->required = YES;
+    fprange->required = NO;
 
     range = G_define_option();
     range->key = "range";
     range->key_desc = "min,max";
     range->description = "Integer range: min,max";
     range->type = TYPE_STRING;
-    range->answer = "1,255";
+    char default_range[] = "1,255";
+    range->answer = default_range;
     range->required = YES;
 
     trunc = G_define_flag();
@@ -70,24 +70,17 @@ main (int argc, char *argv[])
     round = rnd->answer;
     G_quant_init(&quant_struct);
 
-    /* read and check inputs */
-    for (noi = 0; input->answers[noi]; noi++)
-    {
-       name[noi] = G_store(input->answers[noi]);
-       mapset[noi] = G_find_cell2 (name[noi], "");
-       if (mapset[noi] == NULL)
-       {
- 	 sprintf (buf, "%s - not found", name[noi]);
-	 G_fatal_error (buf);
-	 exit(1);
-       }
-
-       if(G_raster_map_type(name[noi], mapset[noi]) == CELL_TYPE)
-       {
-	 sprintf (buf, "%s is integer map, it can't be quantized", name[noi]);
-	 G_fatal_error (buf);
-	 exit(1);
-       }
+    /* Read and check inputs. */
+    char any_mapset[] = "";
+    for (char **answer = input->answers; *answer; ++answer) {
+        name.emplace_back(*answer);
+        char *raster = name.back().data();
+        char *owner = G_find_cell2(raster, any_mapset);
+        if (!owner)
+            G_fatal_error("Raster <%s> not found", raster);
+        if (G_raster_map_type(raster, owner) == CELL_TYPE)
+            G_fatal_error("<%s> is an integer map and cannot be quantized", raster);
+        mapset.emplace_back(owner);
     }
 
     basename = basemap->answer;
@@ -105,33 +98,19 @@ main (int argc, char *argv[])
 	G_quant_round (&quant_struct);
     }
 
-    else if(strncmp(basename, "NONE",4) != 0) 
+    else if(strcmp(basename, no_basemap) != 0)
     /* set the quant to that of basemap */
     {
-        basemapset = G_find_cell2 (basename, "");
-        if (basemapset == NULL)
-        {
- 	    sprintf (buf, "%s - not found", basename);
-	    G_fatal_error (buf);
-	    exit(1);
-        }
-
-        if(G_raster_map_type(basename, basemapset) == CELL_TYPE)
-        {
-	    sprintf (buf, "%s is integer map, it can't be used as basemap", basename);
-	    G_fatal_error (buf);
-	    exit(1);
-        }
-
-	if(G_read_quant(basename, basemapset, &quant_struct)<=0)
-        {
-	    sprintf (buf, "Can't read quant rules for basemap %s! Exiting.", basename);
-	    G_fatal_error (buf);
-	    exit(1);
-        }
+        basemapset = G_find_cell2(basename, any_mapset);
+        if (!basemapset)
+            G_fatal_error("Raster <%s> not found", basename);
+        if (G_raster_map_type(basename, basemapset) == CELL_TYPE)
+            G_fatal_error("<%s> is an integer map and cannot be used as a basemap", basename);
+        if (G_read_quant(basename, basemapset, &quant_struct) <= 0)
+            G_fatal_error("Cannot read quantization rules for <%s>", basename);
      }
 
-     else if((sscanf(fprange->answer, "%lf,%lf", &new_dmin, &new_dmax)==2)
+     else if(fprange->answer && (sscanf(fprange->answer, "%lf,%lf", &new_dmin, &new_dmax)==2)
           && (sscanf(range->answer, "%d,%d", &new_min, &new_max)==2))
      {
        fprintf (stdout,"Setting quant rules for input map[s] to (%f %f) -> (%d,%d)\n",
@@ -144,7 +123,7 @@ main (int argc, char *argv[])
 
         if (!read_rules())
         {
-	    if (isatty(0))
+	    if (gis_isatty(0))
 	        fprintf (stderr, "No rules specified. Quant table[s] not changed.\n");
 	    else
 	        G_fatal_error ("no rules specified");
@@ -154,13 +133,15 @@ main (int argc, char *argv[])
     } /* use rules */
 
 
-    for(i=0; i < noi; i++)
-    {
-       if( G_write_quant(name[i], mapset[i], &quant_struct) < 0)
-   	   fprintf (stdout,"Quant table not changed for %s\n", name[i]);
-       else 
-	   fprintf (stdout,"New quant table created for %s\n", name[i]);
+    int status = 0;
+    for (size_t i = 0; i < name.size(); ++i) {
+        if (G_write_quant(name[i].data(), mapset[i].data(), &quant_struct) < 0) {
+            fprintf(stdout, "Quant table not changed for %s\n", name[i].c_str());
+            status = 1;
+        }
+        else
+            fprintf(stdout, "New quant table created for %s\n", name[i].c_str());
     }
-
-    exit(0);
+    G_quant_free(&quant_struct);
+    return status;
 }
