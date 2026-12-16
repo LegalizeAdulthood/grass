@@ -1,6 +1,7 @@
+#include <cstdlib>
 #include "display.h"
 #include "raster.h"
-int 
+int
 black_and_white_line (int screen_x, int screen_y, int cur_screen_x, int cur_screen_y)
 {
     R_standard_color(D_translate_color("white")) ;

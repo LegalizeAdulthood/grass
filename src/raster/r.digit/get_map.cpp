@@ -1,5 +1,5 @@
 #include "gis.h"
-int 
+int
 get_map_name (char *name)
 {
     while(G_ask_cell_any ("Enter name of map to be created", name) == NULL)

@@ -14,7 +14,7 @@ int get_type (void)
         fprintf (stdout,"   L define a line\n") ;
         fprintf (stdout,"   Q quit (and create map)\n");
         fprintf (stdout,"> ") ;
-        if (!G_gets(buffer)) continue ;
+        if (!G_gets(buffer)) return 'Q';
         switch (buffer[0] & 0177)
         {
             case 'l': case 'L': return ('L') ;

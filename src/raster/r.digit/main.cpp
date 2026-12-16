@@ -2,7 +2,8 @@
  *   Digitize a raster map on the screen image
  */
 
-#include <unistd.h>
+#include <cstdio>
+#include <cstdlib>
 #include "gis.h"
 #include "raster.h"
 #include "local_proto.h"
@@ -25,7 +26,8 @@ int main (int argc, char **argv)
 		"device (mouse).";
 
 #ifdef DEBUG
-    polyfile = "/tmp/r.digit.out";
+    char debug_polyfile[] = "/tmp/r.digit.out";
+    polyfile = debug_polyfile;
 #else
     polyfile = G_tempfile();
 #endif
@@ -37,7 +39,8 @@ int main (int argc, char **argv)
     }
 
 /* open the graphics and get it setup */
-    R_open_driver();
+    if (R_open_driver() != 0)
+        G_fatal_error("Unable to open the graphics monitor");
     setup_graphics();
 
 /* Do the digitizing and record the output into the polyfile */
@@ -54,10 +57,12 @@ int main (int argc, char **argv)
 #endif
 
 /* ask for a map name */
+    int status = 0;
     if (any && get_map_name(name))
-	create_map (name, polyfile);
+	status = create_map(name, polyfile);
     else
 	fprintf (stdout,"No map created\n");
-    unlink (polyfile);
-    return(0) ;
+    std::remove(polyfile);
+    G_free(polyfile);
+    return status;
 }

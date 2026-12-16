@@ -53,7 +53,7 @@ int get_circle (FILE *fd, struct Categories *labels)
 
     r2 = (double) radius * radius;
 
-    points = (struct point *) G_realloc (points, sizeof(*points) * radius + 1);
+    points = (struct point *) G_realloc (points, sizeof(*points) * (radius + 1));
 
     count = 0;
     for (atx=(double)radius, aty = 0.0; atx >= aty; /*empty*/)
@@ -104,7 +104,7 @@ int get_circle (FILE *fd, struct Categories *labels)
     return 1;
 }
 
-int 
+int
 draw_and_record (FILE *fd, int x, int y, int cx, int cy)
 {
     char east[128], north[128];

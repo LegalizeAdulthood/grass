@@ -29,8 +29,9 @@ int get_area (FILE *fd, struct Categories *labels)
 	py = y;
 	fprintf (fd, " %s %s\n", east, north);
     }
+    if (!any)
+        return 0;
     black_and_white_line (x0, y0, x, y);
     get_category (fd, "area", labels);
     return any;
 }
-

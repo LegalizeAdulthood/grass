@@ -14,40 +14,40 @@
 #endif
 
 /* bnw_line.c */
-int black_and_white_line(int, int, int, int);
+int black_and_white_line(int screen_x, int screen_y, int cur_screen_x, int cur_screen_y);
 /* create_map.c */
-int create_map(char *, char *);
+int create_map(char *name, char *polyfile);
 /* digitize.c */
-int digitize(FILE *);
+int digitize(FILE *file);
 /* get_en.c */
-int get_east_north(int, int, char *, char *);
+int get_east_north(int x, int y, char *east, char *north);
 /* get_map.c */
-int get_map_name(char *);
+int get_map_name(char *name);
 /* get_point.c */
-int get_point(int *, int *, char *, char *);
+int get_point(int *x, int *y, char *east, char *north);
 /* get_type.c */
 int get_type(void);
 /* instruct.c */
-int instructions(int);
+int instructions(int limit);
 int reset_instructions(void);
-int left_button(char *);
-int middle_button(char *);
-int right_button(char *);
+int left_button(char *text);
+int middle_button(char *text);
+int right_button(char *text);
 /* setup_graph.c */
-int move(int, int);
-int cont(int, int);
+int move(int x, int y);
+int cont(int x, int y);
 int setup_graphics(void);
 
 #ifdef GRASS_GIS_H
 /* get_area.c */
-int get_area(FILE *, struct Categories *);
+int get_area(FILE *file, struct Categories *labels);
 /* get_circle.c */
-int get_circle(FILE *, struct Categories *);
-int draw_and_record(FILE *, int, int, int, int);
+int get_circle(FILE *file, struct Categories *labels);
+int draw_and_record(FILE *file, int x, int y, int center_x, int center_y);
 /* get_label.c */
-long get_cat(char *);
-char *get_label(long, struct Categories *);
-int get_category(FILE *, char *, struct Categories *);
+long get_cat(const char *type);
+char *get_label(long category, struct Categories *labels);
+int get_category(FILE *file, const char *type, struct Categories *labels);
 /* get_line.c */
-int get_line(FILE *, struct Categories *);
+int get_line(FILE *file, struct Categories *labels);
 #endif

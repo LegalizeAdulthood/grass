@@ -26,6 +26,7 @@ int get_line (FILE *fd, struct Categories *labels)
 	py = y;
 	fprintf (fd, " %s %s\n", east, north);
     }
-    get_category (fd, "line", labels);
+    if (any)
+        get_category (fd, "line", labels);
     return any;
 }

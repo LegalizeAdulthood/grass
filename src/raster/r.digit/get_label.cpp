@@ -1,8 +1,8 @@
 #include "gis.h"
 #include "raster.h"
 
-long 
-get_cat (char *type)
+long
+get_cat (const char *type)
 {
     char buffer[256] ;
     long cat ;
@@ -33,8 +33,8 @@ get_label (long cat, struct Categories *labels)
     return buffer;
 }
 
-int 
-get_category (FILE *fd, char *type, struct Categories *labels)
+int
+get_category (FILE *fd, const char *type, struct Categories *labels)
 {
     long cat;
     char *lbl;
