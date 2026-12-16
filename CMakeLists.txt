@@ -24,6 +24,11 @@ if(GRASS_BUILD_LINALG)
     list(APPEND VCPKG_MANIFEST_FEATURES linalg)
 endif()
 
+option(GRASS_BUILD_RASTER_PNG "Build PNG raster import and export" OFF)
+if(GRASS_BUILD_RASTER_PNG)
+    list(APPEND VCPKG_MANIFEST_FEATURES raster-png)
+endif()
+
 option(GRASS_BUILD_PNG_DRIVER "Build the legacy PNG workstation driver" OFF)
 if(GRASS_BUILD_PNG_DRIVER)
     list(APPEND VCPKG_MANIFEST_FEATURES png-driver)

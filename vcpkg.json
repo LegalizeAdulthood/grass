@@ -26,6 +26,10 @@
       "description": "Build the legacy PNG workstation driver",
       "dependencies": [ "libpng" ]
     },
+    "raster-png": {
+      "description": "Build PNG raster import and export",
+      "dependencies": [ "libpng" ]
+    },
     "readline": {
       "description": "Enable line editing in the map calculator",
       "dependencies": [ "readline" ]

@@ -1,4 +1,6 @@
-#include "png.h"	/* includes zlib.h and setjmp.h */
+#include <png.h>
+#include <setjmp.h>
+#include <zlib.h>
 #include "version.h"	/* VERSION macro */
 
 
@@ -7,7 +9,7 @@ typedef struct _jmpbuf_wrapper {
 } jmpbuf_wrapper;
 
 /* GRR 19991205:  this is used as a test for pre-1999 versions of netpbm and
- *   pbmplus vs. 1999 or later (in which pm_close was split into two) 
+ *   pbmplus vs. 1999 or later (in which pm_close was split into two)
  */
 #ifdef PBMPLUS_RAWBITS
 #  define pm_closer pm_close
@@ -27,9 +29,7 @@ typedef struct _jmpbuf_wrapper {
 #define MAXCOMMENTS 256
 
 /* function prototypes */
-#ifdef __STDC__
-static void pnmtopng_error_handler (png_structp png_ptr, png_const_charp msg);
-#endif
+static void pnmtopng_error_handler(png_structp png_ptr, png_const_charp msg);
 
 static int filter = -1;
 static int compression = Z_DEFAULT_COMPRESSION;

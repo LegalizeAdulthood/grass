@@ -7,7 +7,7 @@
  * AUTHOR(S):    Michael Shapiro - CERL
  *               Alex Shevlakov - sixote@yahoo.com
  *               Glynn Clements - glynn.clements@virgin.net
- * PURPOSE:      Import non-georeferenced Images in PNG format. 
+ * PURPOSE:      Import non-georeferenced Images in PNG format.
  * COPYRIGHT:    (C) 2000-2002 by the GRASS Development Team
  *
  *               This program is free software under the GNU General Public
@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <limits>
 
 #include <png.h>
 
@@ -59,10 +60,11 @@ static int Float;
 static char *input, *output, *title;
 static double d_gamma, alpha, t_gamma;
 static int ialpha;
+static int width, bit_depth;
 
 static png_structp png_ptr;
 static png_infop info_ptr;
-  
+
 static double gamma_correct(double k)
 {
     return pow(k, 1.0 / t_gamma);
@@ -80,14 +82,15 @@ static int get_byte(png_bytep *pp)
 
 static int get_png_val(png_bytep *pp, int bit_depth)
 {
-    return (bit_depth == 16)
-	? (get_byte(pp) << 8) | get_byte(pp)
-	: get_byte(pp);
+    const int first = get_byte(pp);
+    return bit_depth == 16 ? (first << 8) | get_byte(pp) : first;
 }
 
 static void init_channel(channel *c)
 {
-    sprintf(c->name, "%s%s", output, c->suffix);
+    if (snprintf(c->name, sizeof(c->name), "%s%s", output, c->suffix) >=
+        static_cast<int>(sizeof(c->name)))
+        G_fatal_error("Output raster name is too long");
 
     if (Float)
     {
@@ -100,6 +103,8 @@ static void init_channel(channel *c)
 	c->buf = G_allocate_c_raster_buf();
     }
 
+    if (c->fd < 0)
+        G_fatal_error("Unable to open raster <%s>", c->name);
     c->active = 1;
 }
 
@@ -108,20 +113,20 @@ static void write_row_int(png_bytep p)
     int x, c;
     channel *ch;
 
-    for (x = 0; x < info_ptr->width; x++)
+    for (x = 0; x < width; x++)
 	for (c = 0; c < 6; c++)
 	{
 	    ch = &channels[c];
 	    if (ch->active)
-		ch->buf[x] = (CELL) get_png_val(&p, info_ptr->bit_depth);
+		ch->buf[x] = (CELL) get_png_val(&p, bit_depth);
 	}
 
-    if (channels[C_A].active && ialpha > 0)
+    if (channels[C_A].active && alpha >= 0)
 	for (c = 0; c < 6; c++)
 	{
 	    ch = &channels[c];
 	    if (c != C_A && ch->active)
-		for (x = 0; x < info_ptr->width; x++)
+		for (x = 0; x < width; x++)
 		    if (channels[C_A].buf[x] <= ialpha)
 			G_set_c_null_value(&ch->buf[x], 1);
 	}
@@ -129,8 +134,8 @@ static void write_row_int(png_bytep p)
     for (c = 0; c < 6; c++)
     {
 	ch = &channels[c];
-	if (ch->active)
-	    G_put_c_raster_row(ch->fd, ch->buf);
+	if (ch->active && G_put_c_raster_row(ch->fd, ch->buf) < 0)
+            png_error(png_ptr, "Unable to write raster row");
     }
 }
 
@@ -139,12 +144,12 @@ static void write_row_float(png_bytep p)
     int x, c;
     channel *ch;
 
-    for (x = 0; x < info_ptr->width; x++)
+    for (x = 0; x < width; x++)
 	for (c = 0; c < 6; c++)
 	{
 	    ch = &channels[c];
 	    if (ch->active)
-		ch->fbuf[x] = (FCELL) get_png_val(&p, info_ptr->bit_depth)
+		ch->fbuf[x] = (FCELL) get_png_val(&p, bit_depth)
 		    / ch->maxval;
 	}
 
@@ -153,16 +158,16 @@ static void write_row_float(png_bytep p)
 	{
 	    ch = &channels[c];
 	    if (c != C_A && ch->active)
-		for (x = 0; x < info_ptr->width; x++)
+		for (x = 0; x < width; x++)
 		    ch->fbuf[x] = gamma_correct(ch->fbuf[x]);
 	}
 
-    if (channels[C_A].active && ialpha > 0)
+    if (channels[C_A].active && alpha >= 0)
 	for (c = 0; c < 6; c++)
 	{
 	    ch = &channels[c];
 	    if (c != C_A && ch->active)
-		for (x = 0; x < info_ptr->width; x++)
+		for (x = 0; x < width; x++)
 		    if (channels[C_A].fbuf[x] <= alpha)
 			G_set_f_null_value(&ch->fbuf[x], 1);
 	}
@@ -170,8 +175,8 @@ static void write_row_float(png_bytep p)
     for (c = 0; c < 6; c++)
     {
 	ch = &channels[c];
-	if (ch->active)
-	    G_put_f_raster_row(ch->fd, ch->fbuf);
+	if (ch->active && G_put_f_raster_row(ch->fd, ch->fbuf) < 0)
+            png_error(png_ptr, "Unable to write raster row");
     }
 }
 
@@ -185,11 +190,15 @@ static void write_colors_int(int c)
 
     G_init_colors(&colors);
 
-    if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE)
+    if (png_get_color_type(png_ptr, info_ptr) == PNG_COLOR_TYPE_PALETTE)
     {
-	for (i = 0; i < info_ptr->num_palette; i++)
+        png_colorp palette;
+        int palette_size;
+        if (!png_get_PLTE(png_ptr, info_ptr, &palette, &palette_size))
+            png_error(png_ptr, "Missing PNG palette");
+	for (i = 0; i < palette_size; i++)
 	{
-	    png_colorp col = &info_ptr->palette[i];
+	    png_colorp col = &palette[i];
 	    G_set_color((CELL) i, col->red, col->green, col->blue, &colors);
 	}
     }
@@ -205,6 +214,7 @@ static void write_colors_int(int c)
 	}
 
     G_write_colors(ch->name, G_mapset(), &colors);
+    G_free_colors(&colors);
 }
 
 static void write_colors_float(int c)
@@ -221,6 +231,7 @@ static void write_colors_float(int c)
 			      &colors);
 
     G_write_colors(ch->name, G_mapset(), &colors);
+    G_free_colors(&colors);
 }
 
 static void print_header(void)
@@ -229,7 +240,7 @@ static void print_header(void)
     const char *type_string = "";
     const char *alpha_string = "";
 
-    switch (info_ptr->color_type)
+    switch (png_get_color_type(png_ptr, info_ptr))
     {
     case PNG_COLOR_TYPE_GRAY:
 	type_string = "gray";
@@ -257,26 +268,28 @@ static void print_header(void)
 	break;
     }
 
-    if (info_ptr->valid & PNG_INFO_tRNS)
+    if (png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS))
 	alpha_string = "+transparency";
 
-    if (info_ptr->valid & PNG_INFO_gAMA)
-	sprintf(gamma_string, ", image gamma = %4.2f", info_ptr->gamma);
+    double gamma;
+    if (png_get_gAMA(png_ptr, info_ptr, &gamma))
+	sprintf(gamma_string, ", image gamma = %4.2f", gamma);
 
-    fprintf(stderr, "%ld x %ld image, %d bit%s %s%s%s%s\n",
-	    info_ptr->width, info_ptr->height,
-	    info_ptr->bit_depth, info_ptr->bit_depth > 1 ? "s" : "",
-	    type_string, alpha_string,
-	    gamma_string,
-	    info_ptr->interlace_type ? ", Adam7 interlaced" : "");
+    const int depth = png_get_bit_depth(png_ptr, info_ptr);
+    fprintf(stderr, "%u x %u image, %d bit%s %s%s%s%s\n",
+            static_cast<unsigned>(png_get_image_width(png_ptr, info_ptr)),
+            static_cast<unsigned>(png_get_image_height(png_ptr, info_ptr)),
+            depth, depth > 1 ? "s" : "", type_string, alpha_string,
+            gamma_string, png_get_interlace_type(png_ptr, info_ptr) ?
+                ", Adam7 interlaced" : "");
 }
 
 static void read_png(void)
 {
-    char sig_buf[8];
+    png_byte sig_buf[8];
     png_bytep png_buffer;
-    png_bytep *png_rows;
-    int linesize;
+    png_bytep *png_rows = nullptr;
+    size_t linesize;
     struct Cell_head cellhd;
     int y, c;
     png_color_8p sig_bit;
@@ -304,8 +317,14 @@ static void read_png(void)
     if (!info_ptr)
 	G_fatal_error("cannot allocate PNG structures");
 
-    if (setjmp(png_jmpbuf(png_ptr)))
-	G_fatal_error("PNG error");
+    if (setjmp(png_jmpbuf(png_ptr))) {
+        for (const channel &ch : channels)
+            if (ch.active)
+                G_unopen_cell(ch.fd);
+        png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
+        fclose(ifp);
+        G_fatal_error("PNG error");
+    }
 
     png_init_io(png_ptr, ifp);
     png_set_sig_bytes(png_ptr, sizeof(sig_buf));
@@ -317,13 +336,19 @@ static void read_png(void)
 
     if (Header)
     {
-	fclose(ifp);    
+        png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
+	fclose(ifp);
 	exit(0);
     }
 
     /* read image parameters and set up data conversions */
 
-    if (png_get_bit_depth(png_ptr, info_ptr) < 8)
+    const int source_depth = png_get_bit_depth(png_ptr, info_ptr);
+    const bool transparency =
+        png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS) != 0;
+    const bool palette_to_rgb = Float &&
+        png_get_color_type(png_ptr, info_ptr) == PNG_COLOR_TYPE_PALETTE;
+    if (source_depth < 8)
 	png_set_packing(png_ptr);
 
     sbit = png_get_sBIT(png_ptr, info_ptr, &sig_bit);
@@ -333,17 +358,23 @@ static void read_png(void)
     if (!png_get_gAMA(png_ptr, info_ptr, &f_gamma))
 	f_gamma = 0.0;
 
-    if (png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS))
+    if (transparency)
 	png_set_tRNS_to_alpha(png_ptr);
 
-    if (Float && info_ptr->color_type == PNG_COLOR_TYPE_PALETTE)
+    if (palette_to_rgb)
         png_set_palette_to_rgb(png_ptr);
 
+    interlace = png_set_interlace_handling(png_ptr) > 1;
     png_read_update_info(png_ptr, info_ptr);
+    bit_depth = png_get_bit_depth(png_ptr, info_ptr);
 
-    interlace = (info_ptr->interlace_type != PNG_INTERLACE_NONE);
-
-    ialpha = (int) (alpha * channels[C_A].maxval);
+    const png_uint_32 png_width = png_get_image_width(png_ptr, info_ptr);
+    const png_uint_32 png_height = png_get_image_height(png_ptr, info_ptr);
+    if (png_width > std::numeric_limits<int>::max() ||
+        png_height > std::numeric_limits<int>::max())
+        G_fatal_error("PNG dimensions are too large");
+    width = static_cast<int>(png_width);
+    const int height = static_cast<int>(png_height);
 
     t_gamma = (f_gamma != 0.0 && d_gamma != 0.0)
 	? f_gamma * d_gamma
@@ -352,15 +383,16 @@ static void read_png(void)
     /* allocate input buffer */
 
     linesize = png_get_rowbytes(png_ptr, info_ptr);
-
-    png_buffer = G_malloc(interlace
-			  ? info_ptr->height * linesize
-			  : linesize);
+    if (interlace && (std::numeric_limits<size_t>::max() / height < linesize ||
+                     std::numeric_limits<size_t>::max() / height < sizeof(png_bytep)))
+        G_fatal_error("Interlaced PNG is too large");
+    png_buffer = static_cast<png_bytep>(G_malloc(interlace ?
+        height * linesize : linesize));
 
     if (interlace)
     {
-	png_rows = G_malloc(info_ptr->height * sizeof(png_bytep));
-	for (y = 0; y < info_ptr->height; y++)
+	png_rows = static_cast<png_bytep *>(G_malloc(height * sizeof(png_bytep)));
+	for (y = 0; y < height; y++)
 	    png_rows[y] = png_buffer + y * linesize;
     }
 
@@ -369,8 +401,8 @@ static void read_png(void)
     if(G_get_window(&cellhd) < 0)
 	G_fatal_error("Unable to get window");
 
-    cellhd.rows = info_ptr->height;
-    cellhd.cols = info_ptr->width;
+    cellhd.rows = height;
+    cellhd.cols = width;
     cellhd.north = cellhd.rows;
     cellhd.south = 0.0;
     cellhd.east = cellhd.cols;
@@ -383,7 +415,7 @@ static void read_png(void)
 
     /* initialize channel information */
 
-    switch (info_ptr->color_type)
+    switch (png_get_color_type(png_ptr, info_ptr))
     {
     case PNG_COLOR_TYPE_GRAY:
 	init_channel(&channels[C_Y]);
@@ -412,29 +444,26 @@ static void read_png(void)
 	break;
     }
 
+    const int sample_bits = transparency || palette_to_rgb ?
+        bit_depth : source_depth;
+    for (channel &ch : channels)
+        ch.maxval = (1 << sample_bits) - 1;
     if (sbit)
     {
-	channels[C_R].maxval = (1 << sig_bit->red  ) - 1;
-	channels[C_G].maxval = (1 << sig_bit->green) - 1;
-	channels[C_B].maxval = (1 << sig_bit->blue ) - 1;
-	channels[C_Y].maxval = (1 << sig_bit->gray ) - 1;
-	channels[C_A].maxval = (1 << sig_bit->alpha) - 1;
+        const int significant_bits[] = {sig_bit->gray, 0, sig_bit->red,
+            sig_bit->green, sig_bit->blue, sig_bit->alpha};
+        for (int index = 0; index < 6; ++index)
+            if (significant_bits[index] > 0)
+                channels[index].maxval = (1 << significant_bits[index]) - 1;
     }
-    else
-    {
-	channels[C_R].maxval = (1 << info_ptr->bit_depth) - 1;
-	channels[C_G].maxval = (1 << info_ptr->bit_depth) - 1;
-	channels[C_B].maxval = (1 << info_ptr->bit_depth) - 1;
-	channels[C_Y].maxval = (1 << info_ptr->bit_depth) - 1;
-	channels[C_A].maxval = (1 << info_ptr->bit_depth) - 1;
-    }
+    ialpha = static_cast<int>(alpha * channels[C_A].maxval);
 
     /* read image and write raster layers */
 
     if (interlace)
 	png_read_image(png_ptr, png_rows);
 
-    for (y = 0; y < info_ptr->height; y++)
+    for (y = 0; y < height; y++)
     {
 	png_bytep p;
 
@@ -506,7 +535,7 @@ int main(int argc, char *argv[])
     struct Option *inopt, *outopt, *titleopt, *gammaopt, *alphaopt;
     struct Flag *fflag, *vflag, *hflag;
     struct GModule *module;
-  
+
     G_gisinit(argv[0]);
 
     module = G_define_module();
@@ -563,6 +592,8 @@ int main(int argc, char *argv[])
     title   = titleopt->answer;
     d_gamma = gammaopt->answer ? atof(gammaopt->answer) : 0.0;
     alpha   = alphaopt->answer ? atof(alphaopt->answer) : -1.0;
+    if (alphaopt->answer && !(alpha >= 0 && alpha <= 1))
+        G_fatal_error("Alpha threshold must be between 0 and 1");
 
     Float   = fflag->answer;
     Verbose = vflag->answer;

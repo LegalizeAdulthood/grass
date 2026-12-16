@@ -15,17 +15,17 @@
  *
  *****************************************************************************/
 
-/* 
+/*
  * based on r.out.ppm by
  * Written by Bill Brown, USA-CERL March 21, 1994
- * 
+ *
  */
 
 /* Use to convert grass raster file to PNG
  * uses currently selected region
  */
 
-/*              Alex Shevlakov, sixote@yahoo.com, 03/2000 
+/*              Alex Shevlakov, sixote@yahoo.com, 03/2000
  */
 
 #include <string.h>
@@ -41,6 +41,13 @@
 #include "version.h"		/* VERSION macro */
 
 #include "gis.h"
+#include "config.h"
+#ifdef HAVE_IO_H
+#include <fcntl.h>
+#include <io.h>
+#endif
+#include <string>
+#include <zlib.h>
 
 #define DEF_RED 255
 #define DEF_GRN 255
@@ -52,15 +59,16 @@ int main(int argc, char *argv[])
 {
     struct GModule *module;
     struct Option *rast, *png_file;
-    struct Flag *bequiet, *gscale;
-    char *cellmap, *map, *p, errbuf[100], ofile[1000];
-    char rastermap[1024];
+    struct Flag *bequiet;
+    char *cellmap;
+    std::string ofile;
     unsigned char *set, *ored, *ogrn, *oblu;
     CELL *cell_buf;
     FCELL *fcell_buf;
     DCELL *dcell_buf;
     void *voidc;
-    int rtype, row, col, do_stdout = 0;
+    RASTER_MAP_TYPE rtype;
+    int row, col, do_stdout = 0;
     struct Cell_head w;
     FILEDESC cellfile = 0;
     FILE *fp;
@@ -99,16 +107,9 @@ int main(int argc, char *argv[])
      * about "variable XXX might be clobbered by `longjmp' or `vfork'"
      * (stack corruption observed on Solaris 2.6 with gcc 2.8.1, even
      * in the absence of any other error condition) */
-    static int pnm_type;
-    static xelval maxmaxval;
+    static const int depth = 8;  /* really??? */
 
-    static int depth;
-    static int compression;
-    static int filter;
-
-    /* these guys are initialized to quiet compiler warnings: */
-    maxmaxval = 255;
-    depth = 0;
+    /* Initialize output settings before the libpng error handler. */
 
 
 
@@ -147,23 +148,19 @@ int main(int argc, char *argv[])
     if (G_parser(argc, argv))
 	exit(-1);
 
-    strncpy(rastermap, rast->answer, 1024);
-
     if (strcmp(png_file->answer, "<rasterfilename>.png")) {
-	if (strcmp(png_file->answer, "-"))
-	    strncpy(ofile, png_file->answer, 1000);
-	else
-	    do_stdout = 1;
+        if (strcmp(png_file->answer, "-"))
+            ofile = png_file->answer;
+        else
+            do_stdout = 1;
     }
     else {
-	map = p = rast->answer;
-	/* knock off any GRASS location suffix */
-	if ((char *)NULL != (p = strrchr(map, '@'))) {
-	    if (p != map)
-		*p = '\0';
-	}
-	strncpy(ofile, map, 995);
-	strcat(ofile, ".png");
+        ofile = rast->answer;
+        /* knock off any GRASS location suffix */
+        const size_t suffix = ofile.rfind('@');
+        if (suffix != std::string::npos && suffix != 0)
+            ofile.resize(suffix);
+        ofile += ".png";
     }
 
 /*G_get_set_window (&w); *//* 10/99 MN: check for current region */
@@ -173,18 +170,12 @@ int main(int argc, char *argv[])
 	fprintf(stderr, "rows = %d, cols = %d\n", w.rows, w.cols);
 
     /* open cell file for reading */
-    {
-	cellmap = G_find_file2("cell", rastermap, "");
-	if (!cellmap) {
-	    sprintf(errbuf, "Couldn't find raster file %s", rastermap);
-	    G_fatal_error(errbuf);
-	}
-
-	if ((cellfile = G_open_cell_old(rast->answer, cellmap)) == -1) {
-	    sprintf(errbuf, "Not able to open cellfile for [%s]", rastermap);
-	    G_fatal_error(errbuf);
-	}
-    }
+    cellmap = G_find_file2("cell", rast->answer, "");
+    if (!cellmap)
+        G_fatal_error("Couldn't find raster file %s", rast->answer);
+    cellfile = G_open_cell_old(rast->answer, cellmap);
+    if (cellfile < 0)
+        G_fatal_error("Not able to open cellfile for [%s]", rast->answer);
 
     cell_buf = G_allocate_c_raster_buf();
     fcell_buf = G_allocate_f_raster_buf();
@@ -196,13 +187,17 @@ int main(int argc, char *argv[])
     set = (unsigned char *)G_malloc(w.cols * sizeof(unsigned char));
 
     /* open png file for writing */
-    {
-	if (do_stdout)
-	    fp = stdout;
-	else if (NULL == (fp = fopen(ofile, "w"))) {
-	    sprintf(errbuf, "Not able to open file for [%s]", ofile);
-	    G_fatal_error(errbuf);
-	}
+    if (do_stdout) {
+        fp = stdout;
+#ifdef HAVE_IO_H
+        if (_setmode(_fileno(fp), _O_BINARY) == -1)
+            G_fatal_error("Cannot switch standard output to binary mode");
+#endif
+    }
+    else {
+        fp = fopen(ofile.c_str(), "wb");
+        if (!fp)
+            G_fatal_error("Not able to open file for [%s]", ofile.c_str());
     }
 
     png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING,
@@ -229,16 +224,7 @@ int main(int argc, char *argv[])
 	exit(-1);
     }
 
-    depth = 8;			/*really??? */
-
-#ifdef OLDPNG
-    png_write_init(png_ptr);
-    png_info_init(info_ptr);
-#endif
     png_init_io(png_ptr, fp);
-    info_ptr->width = w.cols;
-    info_ptr->height = w.rows;
-    info_ptr->bit_depth = depth;
 
     /* explicit filter-type (or none) required */
     if ((filter >= 0) && (filter <= 4)) {
@@ -248,7 +234,7 @@ int main(int argc, char *argv[])
     /* zlib compression-level (or none) required */
     /* ((compression >= -1) && (compression <= 9)) */
     /* { */
-    png_set_compression_level(png_ptr, Z_DEFAULT_COMPRESSION);
+    png_set_compression_level(png_ptr, compression);
     /* } */
 
     if (!bequiet->answer)
@@ -273,7 +259,9 @@ int main(int argc, char *argv[])
 
 	if (1) {
 
-	    info_ptr->color_type = PNG_COLOR_TYPE_RGB;
+	    png_set_IHDR(png_ptr, info_ptr, w.cols, w.rows, depth,
+                         PNG_COLOR_TYPE_RGB, PNG_INTERLACE_NONE,
+                         PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
 
 	    /* write the png-info struct */
 	    png_write_info(png_ptr, info_ptr);
@@ -282,7 +270,7 @@ int main(int argc, char *argv[])
 	    png_set_packing(png_ptr);
 
 	    /* max: 3 color channels, one alpha channel, 16-bit */
-	    if ((line = (png_byte *) malloc(w.cols * 8)) == NULL) {
+	    if ((line = (png_byte *) malloc(static_cast<size_t>(w.cols) * 8)) == NULL) {
 		png_destroy_write_struct(&png_ptr, &info_ptr);
 		fclose(fp);
 		G_free_colors(&colors);
@@ -328,13 +316,14 @@ int main(int argc, char *argv[])
 		png_write_row(png_ptr, line);
 
 	    }
+            free(line);
 
 	}
 	else {			/* GREYSCALE IMAGE */
 
-	    /*    
+	    /*
 	     * info_ptr->color_type = PNG_COLOR_TYPE_GRAY;
-	     * 
+	     *
 	     */
 
 
@@ -366,7 +355,8 @@ int main(int argc, char *argv[])
     png_destroy_write_struct(&png_ptr, &info_ptr);	/* al 11/2000 */
 
 
-    fclose(fp);
+    if (fclose(fp) != 0)
+        G_fatal_error("Unable to finish writing the PNG");
 
     if (!bequiet->answer)
 	fprintf(stderr, "\nDone.\n");
@@ -374,13 +364,7 @@ int main(int argc, char *argv[])
     return (0);
 }
 
-#ifdef __STDC__
 static void pnmtopng_error_handler(png_structp png_ptr, png_const_charp msg)
-#else
-static void pnmtopng_error_handler(png_ptr, msg)
-    png_structp png_ptr;
-    png_const_charp msg;
-#endif
 {
     jmpbuf_wrapper *jmpbuf_ptr;
 
@@ -396,7 +380,7 @@ static void pnmtopng_error_handler(png_ptr, msg)
     fprintf(stderr, "pnmtopng:  fatal libpng error: %s\n", msg);
     fflush(stderr);
 
-    jmpbuf_ptr = png_get_error_ptr(png_ptr);
+    jmpbuf_ptr = static_cast<jmpbuf_wrapper *>(png_get_error_ptr(png_ptr));
     if (jmpbuf_ptr == NULL) {	/* we are completely hosed now */
 	fprintf(stderr,
 		"pnmtopng:  EXTREMELY fatal error: jmpbuf unrecoverable; terminating.\n");
