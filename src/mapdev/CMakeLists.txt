@@ -9,6 +9,7 @@ add_subdirectory(v.in.dlg2)
 add_subdirectory(v.in.arc)
 add_subdirectory(v.out.arc)
 add_subdirectory(v.in.arc.poly)
+add_subdirectory(v.in.atlas)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)

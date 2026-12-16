@@ -4,26 +4,26 @@
 /* Creates cats file and att file in GRASS format from an ASCII file
    that represents an ATLAS area, line or point file.  */
 
+#include "atlas.h"
+#include <stdlib.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "gis.h"
 
-char inbuf[2000],outbuf[1000];
-FILE *fp1, *fp2, *att, *jog;
+static char inbuf[2000];
+static FILE *fp1, *fp2, *att, *jog;
 
-Vimport1(inp,out)
-char *inp,*out;
+int Vimport1(const char *inp, char *out)
 {
-	int x, y, z, n_read, np, cat_num, att_num, i, sav[100], east, west;
+	int x, y, z, n_read, np, cat_num, att_num, i, sav[10000], east, west;
 	char buf[100],buf1[100], *buf1p;
-	char dig_name[100];
-	struct Categories cats;
-	double xpts[10000], ypts[10000], *xp, *yp, xi[100], dx, dy, ex, ey;
+	struct Categories cats = {};
+	double xpts[10000], ypts[10000], *xp, *yp, xi[10000], dx, dy, ex, ey;
 	double Cy, Cx, Nmax, Smax, Emax, Wmax, Eclose, Wclose, E2, W2;
 	int stzone, zone, vod=0;
 
-char b1[80],b2[80],*b;
+std::string b1;
 int b3,b4,bs,qa=0;
 
 
@@ -37,15 +37,13 @@ int b3,b4,bs,qa=0;
 		fprintf(jog,"******************************\n");
 		return(-1);
 	}*/
-	G_strcpy(buf,inp);
 	if((fp1=fopen(inp,"r")) == NULL){
 		printf("ERROR - see log\n");
 		fprintf(jog,"File not found: %s\n",inp);
 		fprintf(jog,"******************************\n");
 		return(-1);
 	}
-	G_strcpy(dig_name, out);
-	G_gisinit("Vimport.atlas1");
+	char *dig_name = out;
 	fprintf(jog,"%s START Vimport.atlas1\n",out);
 
 	if(G_read_vector_cats(dig_name, G_mapset(), &cats) == -1){
@@ -54,7 +52,6 @@ int b3,b4,bs,qa=0;
 		G_set_cat(0, "no data", &cats);
 		/*G_write_vector_cats(dig_name, &cats);*/
 	}
-	fp2 = G_fopen_append("dig_cats", dig_name);
 	np=0;
 	att_num = 1;
 	buf1p = buf1;
@@ -66,29 +63,13 @@ int b3,b4,bs,qa=0;
 	   if( inbuf[0] == 86) 
 		{
 			vod = 1;
-			fgets(inbuf,2000,fp1);
+			if (!fgets(inbuf, sizeof(inbuf), fp1)) return -1;
 		}
-		buf1p=strtok(inbuf+1, "\"\n");
-		G_strncpy(b1, buf1p, strlen(buf1p));
-		b=strtok(NULL, "\"\n");
-		buf1p=strtok(NULL, "\"\n");
-		if(buf1p[0]==44)
-		{
-			b2[0]='\0';
-			sscanf(buf1p+1, "%d", &bs);
-		}
-		else
-		{
-			G_strncpy(b2, buf1p, strlen(buf1p));
-			buf1p=strtok(NULL, ",\n");
-			sscanf(buf1p, "%d", &bs);
+		if (!atlas_header(inbuf, b1, bs)) {
+			G_warning("Invalid ATLAS record header in <%s>", inp);
+			return -1;
 		}
 		b3 = abs(bs);
-		if(strcmp(b1,b2)!=0 && strlen(b2)>0)
-		{
-			G_strcat(b1, ":");
-			G_strcat(b1, b2);
-		}
 		if (qa == 0)
 		{
 			if((att = G_fopen_new("dig_att", dig_name)) == NULL)
@@ -104,14 +85,14 @@ int b3,b4,bs,qa=0;
 		Nmax = Smax = Emax = Wmax = 0.0;
 		/* read coordinate pair data for the area, line or point*/
 		for (b4=1; b4 <= b3; b4++){
-			fgets(inbuf,2000,fp1); 
+			if (!fgets(inbuf, sizeof(inbuf), fp1)) return -1;
 			xp = xpts;
 			yp = ypts;
 			/* move up to ',' or 'CR'  */
-			buf1p=strtok(inbuf, ",\n");
-			sscanf(buf1p, "%lf", &xpts[np]);
-			buf1p=strtok(NULL, ",\n");
-			sscanf(buf1p, "%lf", &ypts[np]);
+			if (!atlas_coordinate(inbuf, xpts[np], ypts[np])) {
+				G_warning("Invalid ATLAS coordinate in <%s>", inp);
+				return -1;
+			}
 /*printf(" %d, :%lf: :%lf:\n", np, xpts[np], ypts[np]);*/
 			np++;
 		}
@@ -186,7 +167,7 @@ int b3,b4,bs,qa=0;
 			if((i!=(i/2)*2)||(i==0))
 			{
 				printf("ERROR - see log (np=%d, Nmax=%f, Smax=%f, Cy=%f)\n",np,Nmax,Smax,Cy);
-				fprintf(jog,"Open Area Error: %s,%d\n",b1,b3);
+				fprintf(jog,"Open Area Error: %s,%d\n",b1.c_str(),b3);
 				for(z=0; z<np-1; z++)
 					fprintf(jog,"%18.8f, %18.8f\n",xpts[z],ypts[z]);
 				continue;
@@ -299,14 +280,14 @@ int b3,b4,bs,qa=0;
 		for (x=0; x < cats.ncats; x++){
 		/*printf("x %d:\n", x);*/
 		/*printf("num %d: list :%s: label :%s:\n", cats->labels[i], cats.labels[i], b1);*/
-			if((y = strncmp(cats.labels[i], b1, 99)) == 0){
+			if (cats.labels[x] && b1 == cats.labels[x]) {
 				z=1;
 				break;
 			}
 		}
 		if (z != 1)
 		{
-			G_set_cat(cats.ncats, b1, &cats); /* was cats.count in 4.x*/
+			G_set_cat(cats.ncats, b1.data(), &cats); /* was cats.count in 4.x*/
 			/*fprintf(fp2,"%d:%s\n",cats.ncats -1,b1);*/
 		}
 		att_num = x;
@@ -322,12 +303,11 @@ int b3,b4,bs,qa=0;
 			fprintf( att, "P  %18.8f  %18.8f        %d\n", xpts[0], ypts[0], att_num);
 		}
 	}	
-	if (bs != 1)
+	if (qa)
 		fclose(att);
 	G_write_vector_cats(dig_name,&cats);
 	fprintf(jog,"%s END of Vimport.atlas1\n",out);
 	fclose(fp1);
-	fclose(fp2);
 	fclose(jog);
 	return(0);	
 }
