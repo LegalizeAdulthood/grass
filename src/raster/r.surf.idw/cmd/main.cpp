@@ -1,19 +1,20 @@
 /***************************************************************
- 
- 	This is the main program for generating a surface
- 	through a set of irregularly spaced data values
- 	using a two-dimensional interpolation technique which 
- 	uses inverse distance squared weighting.
- 
+
+        This is the main program for generating a surface
+        through a set of irregularly spaced data values
+        using a two-dimensional interpolation technique which
+        uses inverse distance squared weighting.
+
 910110  extended to latitude/longitude projection type
 910115  modified rowlist array to include only those rows with data
 910124  added -e flag option for output of error associated with
          interpolation of known cell values
 
- 	send any comments to koerper@cs.orst.edu
+        send any comments to koerper@cs.orst.edu
  ***************************************************************/
 
 #include <stdlib.h>
+#include <limits>
 #include <math.h>
 #include "gis.h"
 #define MAIN
@@ -68,7 +69,8 @@ int main (int argc, char **argv)
     parm.npoints->type = TYPE_INTEGER;
     parm.npoints->required = NO;
     parm.npoints->description = "number of interpolation points";
-    parm.npoints->answer = "12";
+    char default_points[] = "12";
+    parm.npoints->answer = default_points;
 
     flag.e = G_define_flag();
     flag.e->key = 'e';
@@ -97,7 +99,8 @@ int main (int argc, char **argv)
     }
 
 /* Make sure layer_map is available 					*/
-    layer_mapset = G_find_cell (input,"");
+    char any_mapset[] = "";
+    layer_mapset = G_find_cell(input, any_mapset);
     if (layer_mapset == NULL)
     {
         fprintf (stderr, "%s: %s - raster map not found\n", G_program_name(), input);
@@ -112,6 +115,9 @@ int main (int argc, char **argv)
     }
 
 /*  find number of rows and columns in window    		*/
+    if (G_window_rows() > std::numeric_limits<SHORT>::max() ||
+        G_window_cols() > std::numeric_limits<SHORT>::max())
+        G_fatal_error("Region is too large for the interpolation search");
     nrows = G_window_rows();
     ncols = G_window_cols();
 
@@ -122,8 +128,8 @@ int main (int argc, char **argv)
 /*  allocate buffers for row i/o				*/
     cell = G_allocate_cell_buf();
     if ((maskfd = G_maskfd()) >= 0 || error_flag) {  /* apply mask to output */
-    	if (error_flag) 	/* use input as mask when -e option chosen */
-    	    maskfd = G_open_cell_old (input, layer_mapset);
+        if (error_flag) 	/* use input as mask when -e option chosen */
+            maskfd = G_open_cell_old (input, layer_mapset);
         mask = G_allocate_cell_buf();
     }
     else
@@ -132,23 +138,27 @@ int main (int argc, char **argv)
 /*  Open input cell layer for reading  				*/
     fd = G_open_cell_old (input, layer_mapset);
     if (fd < 0) {
-        sprintf (buff, "%s in %s -can't open raster file", input, layer_mapset);
-        G_fatal_error (buff);
+        snprintf(buff, sizeof(buff), "%s in %s -can't open raster file", input, layer_mapset);
+        G_fatal_error("%s", buff);
         exit(1);
     }
 
 /* Store input data in array-indexed doubly-linked lists and close input file */
     rowlist = row_lists (nrows, ncols, &datarows, &n, fd, cell);
     G_close_cell(fd);
+    if (n == 0 || (error_flag && n == 1))
+        G_fatal_error("Too few raster samples to interpolate");
     if (npoints > n)
 	npoints = n;
+    if (npoints > std::numeric_limits<SHORT>::max())
+        G_fatal_error("Too many raster samples requested per cell");
 
- 
+
 /* open cell layer for writing output              */
     fd = G_open_cell_new(output);
     if (fd < 0) {
-        sprintf(buff, "%s - can't create cell file",output);
-        G_fatal_error (buff);
+        snprintf(buff, sizeof(buff), "%s - can't create cell file",output);
+        G_fatal_error("%s", buff);
         exit(1);
     }
 
@@ -159,17 +169,23 @@ int main (int argc, char **argv)
     free_row_lists (rowlist, nrows);
     free (rowlook);
     free (collook);
-    if (ll)
-	free_dist_params ();
-    G_close_cell(fd);
-
-    exit(0);
+    if (ll) {
+        G_free(lat_diff);
+	free_dist_params();
+    }
+    if (error_flag && maskfd >= 0)
+        G_close_cell(maskfd);
+    G_free(mask);
+    G_free(cell);
+    if (G_close_cell(fd) < 0)
+        G_fatal_error("Unable to close interpolated raster");
+    return 0;
 }
 
 /******************* END OF MAIN PROGRAM ************************/
 
 /****************************************************************/
-/*	The content of lookup tables created for distance       */	
+/*	The content of lookup tables created for distance       */
 /*	calculations depends on the projection type; function   */
 /*	pointers are set dependent on projection type		*/
 
@@ -181,7 +197,7 @@ int lookup_and_function_ptrs (SHORT nrows, SHORT ncols)
         /* equivalent to G_begin_distance_calculations () */
         G_get_ellipsoid_parameters (&a, &e2);
         G_begin_geodesic_distance_l (nrows,a, e2);
-    
+
         LL_lookup_tables (nrows, ncols);
         init_row_search = first_west_LL;
         comp_row_search = completed_row_LL;
@@ -189,7 +205,7 @@ int lookup_and_function_ptrs (SHORT nrows, SHORT ncols)
         check_offset = offset_distance_LL;
         exhaust_row = exhaust_search_LL;
         }
-    else {  
+    else {
         lookup_tables (nrows, ncols);
         init_row_search = first_west;
         comp_row_search = completed_row;
@@ -203,12 +219,12 @@ int lookup_and_function_ptrs (SHORT nrows, SHORT ncols)
 
 
 /****************************************************************/
-/*	This function fills in the values of all elements in 	*/	
+/*	This function fills in the values of all elements in 	*/
 /*	a matrix by interpolating from a given set of 		*/
 /*	irregularly spaced data points				*/
 
 
-int 
+int
 interpolate (MELEMENT rowlist[], SHORT nrows, SHORT ncols, SHORT datarows, int npoints, int out_fd, int maskfd)
 {
     extern CELL *cell;
@@ -242,19 +258,19 @@ interpolate (MELEMENT rowlist[], SHORT nrows, SHORT ncols, SHORT datarows, int n
 	/* prepare search array for next row of interpolations */
 	for (ewptr = search, Rptr = rowlist; ewptr <= lastrow; Rptr++, ewptr++)
 	    ewptr->start = Rptr->next;	/* start at first item in row */
- 
+
 	for(col=0; col<ncols; col++) {	/*  loop over columns	*/
 
 	    /* if (row != 279 && col != 209) continue; */
 
-    	    /* don't interpolate outside of the mask */
+            /* don't interpolate outside of the mask */
             if (mask && mask[col] == 0) {
                 cell[col] = 0;
                 continue;
-           	}
+                }
 
 	    /* make a list of npoints neighboring data pts */
-    	    nbr_head->next = NULL;
+            nbr_head->next = NULL;
 	    if (make_neighbors_list (search, lastrow, current_row, row, col,
 	     nbr_head, npoints)) {    /* otherwise, known data value assigned */
 
@@ -269,15 +285,16 @@ interpolate (MELEMENT rowlist[], SHORT nrows, SHORT ncols, SHORT datarows, int n
 		    Nptr = Nptr->next;
 		    } while (Nptr);		/* to end of list */
 
-		cell[col] = (CELL) (sum1 / sum2 + .5);	
+		cell[col] = (CELL) (sum1 / sum2 + .5);
 		/* fprintf (stdout,"%d,%d = %d\n", col, row, cell[col]); */
 
 		if (error_flag)	/* output interpolation error for this cell */
 		    cell[col] -= mask[col];
 		}
-       	    }	/* end of loop over columns */
+            }	/* end of loop over columns */
 
-	G_put_raster_row(out_fd, cell, CELL_TYPE);
+	if (G_put_raster_row(out_fd, cell, CELL_TYPE) < 0)
+            G_fatal_error("Unable to write interpolated raster row");
 
 	/* advance current row pointer if necessary */
 	if (current_row->start->y == row && current_row != lastrow)
@@ -286,6 +303,7 @@ interpolate (MELEMENT rowlist[], SHORT nrows, SHORT ncols, SHORT datarows, int n
 
     fprintf (stderr, "done          \n");
     G_free (search);
+    G_free(nbr_head);
 
 	return 0;
 }
@@ -300,7 +318,7 @@ interpolate (MELEMENT rowlist[], SHORT nrows, SHORT ncols, SHORT datarows, int n
 /*	inside the search radius around a cell whose value is 	*/
 /*	to be interpolated using data value of its neighbors	*/
 
-int 
+int
 make_neighbors_list (
     EW *firstrow,
     EW *lastrow,
@@ -323,7 +341,7 @@ make_neighbors_list (
     north->next = NULL;
 
     /* curtail interpolation if this cell has a value and not -e option */
-    if (north->east && north->east->x == col && north->east->y == row) 
+    if (north->east && north->east->x == col && north->east->y == row)
 	if (error_flag)	/* ignore value and interpolate */
 	    if (ll)
 		extend_east (north);
@@ -340,17 +358,17 @@ make_neighbors_list (
     else {
 	south = north + 1;
         (*init_row_search) (south, col);
-    	south->next = NULL;
+        south->next = NULL;
 	}
 
     /*  initialize search cycle pattern */
     (*locate_neighbors) (north, head, row, col, npoints, &neighbors);
     search (&north, head, row, col, npoints, &neighbors, firstrow, -1);
     if (south)
-    	(*locate_neighbors) (south, head, row, col, npoints, &neighbors);
+        (*locate_neighbors) (south, head, row, col, npoints, &neighbors);
 
 
-    /* expand row search north and south until all nearest neighbors must occur 
+    /* expand row search north and south until all nearest neighbors must occur
        within the current search boundaries, then exhaust search region */
     do {
 	if (north)
@@ -367,13 +385,13 @@ make_neighbors_list (
 		exhaust (&south, head, row, col);
 	} while (north || south);
 
-    return (1);	
+    return (1);
 }
 
 /******* END OF FUNCTION "MAKE_NEIGHBORS_LIST" ******************/
 
 
-int 
+int
 search (
     EW **ewptr,		/* double-indirection !! */
     NEIGHBOR *head,
@@ -385,12 +403,12 @@ search (
     SHORT south		/* search proceeds southward if == 1 */
 )
 {
-    SHORT	new = 0;	/* no prior search in first row in list */
+    SHORT	advanced = 0;	/* no prior search in first row in list */
     EW		*current, *prior;
 
     /* reset ewptr if row it points to has been thoroughly searched */
-    while (!new && (*comp_row_search) (*ewptr)) {
-	*ewptr = next_row (*ewptr, boundary, &new, south);
+    while (!advanced && (*comp_row_search) (*ewptr)) {
+	*ewptr = next_row (*ewptr, boundary, &advanced, south);
 	if (!*ewptr)
 	    return (0);		/* search in this direction is completed */
 	}
@@ -398,15 +416,15 @@ search (
     prior = NULL;
 
     /* process rows where search has already been initiated */
-    while (!new && current) {
-    	(*locate_neighbors) (current, head, row, col, npoints, neighbors);
+    while (!advanced && current) {
+        (*locate_neighbors) (current, head, row, col, npoints, neighbors);
 	prior = current;
-	current = next_row (current, boundary, &new, south);
+	current = next_row (current, boundary, &advanced, south);
 	prior->next = current;
 	}
 
     /* bound search path if no new rows available */
-    if (!new) {
+    if (!advanced) {
 	prior->next = prior;
         return (0);		/* exhaust search region in this direction */
 	}
@@ -430,7 +448,7 @@ search (
 }
 
 
-int 
+int
 exhaust (
     EW **ewptr,		/* double-indirection !! */
     NEIGHBOR *head,
@@ -472,7 +490,7 @@ double offset_distance (SHORT offset)
 /************************************************************************/
 /*	Return TRUE if search is exhausted both west and east in a row  */
 
-int 
+int
 completed_row (EW *ewptr)
 {
         return (!ewptr->west && !ewptr->east);
@@ -483,7 +501,7 @@ EW *
 next_row (
     EW *ewptr,
     EW *boundary,	/* row boundary of map in search direction */
-    SHORT *new,
+    SHORT *advanced,
     SHORT south			/* search proceeds southward if == 1 */
 )
 {
@@ -493,10 +511,10 @@ next_row (
 	else
 	    return (ewptr->next);
     else if (ewptr != boundary) {
-	    *new = 1;	/* call first_west before finding neighbors */
+	    *advanced = 1;	/* call first_west before finding neighbors */
 	    return (ewptr += south);
 	    }
-    else 
+    else
 	return (NULL);
 }
 
@@ -527,30 +545,30 @@ int first_west (EW *ewptr, SHORT col)
 /*	This function evaluates nearest neighbor status for a given	*/
 /*	datum and resets the row search pointer based on the result	*/
 
-int 
+int
 find_neighbors (EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col, int npoints, SHORT *neighbors)
 {
-    MELEMENT    **Mptr;		/* double indirection !! */ 
+    MELEMENT    **Mptr;		/* double indirection !! */
     int 	westward = 1;       /* 1 if west of interpolation point */
     double      distance;
 
     Mptr = &ewptr->west;	/* process search west first, then east */
     do {
-    	if (*Mptr) {                /* not NULL */
+        if (*Mptr) {                /* not NULL */
             distance = triangulate (*Mptr, row, col);
 
-            if (*neighbors < npoints) 
-            	add_neighbor (Mptr, nbr_head, distance, ++(*neighbors));
-            else if (!replace_neighbor (Mptr, nbr_head, distance)) 
-            	*Mptr = NULL;       /* curtail search in this direction */
-            
+            if (*neighbors < npoints)
+                add_neighbor (Mptr, nbr_head, distance, ++(*neighbors));
+            else if (!replace_neighbor (Mptr, nbr_head, distance))
+                *Mptr = NULL;       /* curtail search in this direction */
+
 	    if (*Mptr)
-        	if (westward)
-            	    *Mptr = (*Mptr)->prior;
-        	else
-            	    *Mptr = (*Mptr)->next;
+                if (westward)
+                    *Mptr = (*Mptr)->prior;
+                else
+                    *Mptr = (*Mptr)->next;
             }
-	
+
 	Mptr = &ewptr->east;
 	} while (westward--);	/* repeat loop for east and quit */
         return 0;
@@ -568,7 +586,7 @@ int exhaust_search (EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col)
     while (ewptr->west) {               /* not NULL */
         distance = triangulate (ewptr->west, row, col);
 
-        if (!replace_neighbor (&ewptr->west, nbr_head, distance)) 
+        if (!replace_neighbor (&ewptr->west, nbr_head, distance))
             break; /* curtail search in this direction */
         else
             ewptr->west = ewptr->west->prior;
@@ -577,7 +595,7 @@ int exhaust_search (EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col)
     while (ewptr->east) {               /* not NULL */
         distance = triangulate (ewptr->east, row, col);
 
-        if (!replace_neighbor (&ewptr->east, nbr_head, distance)) 
+        if (!replace_neighbor (&ewptr->east, nbr_head, distance))
             break; /* curtail search in this direction */
         else
             ewptr->east = ewptr->east->next;
@@ -590,7 +608,7 @@ int exhaust_search (EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col)
 /************************************************************************/
 /*	triangulate returns the square of the hypoteneuse     		*/
 
-double 
+double
 triangulate (MELEMENT *Mptr, SHORT row, SHORT col)
 {
     extern double	*rowlook, *collook;
@@ -600,9 +618,9 @@ triangulate (MELEMENT *Mptr, SHORT row, SHORT col)
     coloff = abs (col - Mptr->x);
     return (*(rowlook + rowoff) + *(collook + coloff));
 }
-    
 
-int 
+
+int
 add_neighbor (
     MELEMENT **Mptr,		/* double-indirection!! */
     NEIGHBOR *nptr,
@@ -610,22 +628,22 @@ add_neighbor (
     int neighbors
 )
 {
-    NEIGHBOR	*new;
+    NEIGHBOR	*candidate;
 
-    new = nptr + neighbors;	/* offset from base of neighbors array */
-    new->distance = distance;
-    new->Mptr = *Mptr;		/* points to row_list element */
-    new->searchptr = Mptr;	/* points to east or west field of an EW */
+    candidate = nptr + neighbors;	/* offset from base of neighbors array */
+    candidate->distance = distance;
+    candidate->Mptr = *Mptr;		/* points to row_list element */
+    candidate->searchptr = Mptr;	/* points to east or west field of an EW */
 
     while (nptr->next && nptr->next->distance > distance)
 	nptr = nptr->next;
-    new->next = nptr->next;
-    nptr->next = new;
+    candidate->next = nptr->next;
+    nptr->next = candidate;
         return 0;
 }
 
 
-int 
+int
 replace_neighbor (
     MELEMENT **Mptr,		/* double-indirection!! */
     NEIGHBOR *nbr_head,
@@ -638,41 +656,41 @@ replace_neighbor (
     if (distance < furthest->distance) { /* replace furthest neighbor */
 	/* this slight efficiency is not available to LL */
 	if (!ll)	/* all other data in this direction are more distant */
-	    *(furthest->searchptr) = NULL;	
+	    *(furthest->searchptr) = NULL;
 
 	furthest->distance = distance;
 	furthest->Mptr = *Mptr;		/* points to row_list element */
 	furthest->searchptr = Mptr;  /* points to east or west field of an EW */
-	
+
 	/* keep neighbors list in descending order of distance */
 	if (furthest->next && (furthest->distance < furthest->next->distance))
 	    sort_neighbors (nbr_head, distance);
 	return (1);
 	}
-    else 
+    else
 	return (0);
 }
-		
 
-int 
+
+int
 sort_neighbors (NEIGHBOR *nbr_head, double distance)
 {
-    NEIGHBOR	*nptr, *new;
+    NEIGHBOR	*nptr, *candidate;
 
-    new = nbr_head->next;
+    candidate = nbr_head->next;
     nptr = nbr_head->next->next;
 
     while (nptr->next && nptr->next->distance > distance)
 	nptr = nptr->next;
-    nbr_head->next = new->next;
-    new->next = nptr->next;
-    nptr->next = new;
+    nbr_head->next = candidate->next;
+    candidate->next = nptr->next;
+    nptr->next = candidate;
         return 0;
 }
 
- 
 
-int 
+
+int
 free_row_lists (		/* frees indexed row lists of data */
     MELEMENT *rowlist,
     SHORT nrows
@@ -716,7 +734,7 @@ row_lists (
        each dummy points to itself as last element entered in matrix */
     rowlist = (MELEMENT *) G_calloc (rows, sizeof (MELEMENT));
     for (row = 0, Rptr = rowlist; row < rows; row++, Rptr++)
-	Rptr->prior = Rptr;	
+	Rptr->prior = Rptr;
 
     /* enter data by allocation of individual matrix elements */
     *npts = 0;
@@ -754,18 +772,18 @@ row_lists (
             Rptr->prior->next = Rptr->next;
 	    }
 	else 	/* place NULL sentinel at each end of list */
-            Rptr->next->prior = Rptr->prior->next = NULL;     
+            Rptr->next->prior = Rptr->prior->next = NULL;
 
     *datarows = endlist - rowlist;	/* number of non-zero input data rows */
     return (rowlist);
-}    	
+}
 
 
 /************************************************************************/
 /*      Lookup tables containing distance squared (in units of ns.res)  */
 /*      are created for later use in selecting nearest neighbors        */
 
-int 
+int
 lookup_tables (SHORT nrows, SHORT ncols)
 {
     extern double		*rowlook, *collook, ew2;
@@ -777,11 +795,11 @@ lookup_tables (SHORT nrows, SHORT ncols)
     ew2 = window.ew_res / window.ns_res * window.ew_res / window.ns_res;
 
     nextrow = rowlook = (double *) G_calloc (nrows, sizeof (double));
-    for (i = 0; i < nrows; i++, nextrow++) 
+    for (i = 0; i < nrows; i++, nextrow++)
 	*nextrow = (double) i * i;
 
     nextcol = collook = (double *) G_calloc (ncols, sizeof (double));
-    for (i = 0; i < ncols; i++, nextcol++) 
+    for (i = 0; i < ncols; i++, nextcol++)
 	*nextcol = (double) i * i * ew2;
         return 0;
 }

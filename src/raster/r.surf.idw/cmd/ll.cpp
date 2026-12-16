@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* functions that support interpolation in latitude-longitude projections */
 
 #include "gis.h"
@@ -24,25 +25,25 @@ int first_west_LL (EW *ewptr, SHORT col)
         ewptr->east = ewptr->start;
         ewptr->west = ewptr->start->prior;
 	ewptr->walive = ewptr->ealive = TRUE;
-        }    
+        }
 
 	return 0;
 }
 
- 
-double 
+
+double
 offset_distance_LL (SHORT offset)
 {
     extern double	*lat_diff;
-       
+
     return (*(lat_diff + abs ((int) offset)));
 }
 
 
 /************************************************************************/
 /*      Return TRUE if search is exhausted both west and east in a row  */
- 
-int 
+
+int
 completed_row_LL (EW *ewptr)
 {
         return (!ewptr->walive && !ewptr->ealive);
@@ -53,7 +54,7 @@ int find_neighbors_LL (
     EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col,
     int npoints, SHORT *neighbors)
 {
-    MELEMENT    **Mptr;		/* double indirection !! */ 
+    MELEMENT    **Mptr;		/* double indirection !! */
     int 	westward = 1;       /* 1 if west of interpolation point */
     double      distance;
     short	*active;	/* TRUE if active search in this direction */
@@ -61,21 +62,21 @@ int find_neighbors_LL (
     active = &ewptr->walive;	/* TRUE if searching west in this row */
     Mptr = &ewptr->west;	/* process search west first, then east */
     do {
-    	if (*active) {
+        if (*active) {
 	    distance = distance_LL (row, col, *Mptr);
 
-            if (*neighbors < npoints) 
-            	add_neighbor (Mptr, nbr_head, distance, ++(*neighbors));
-            else if (!replace_neighbor (Mptr, nbr_head, distance)) 
-            	*active = FALSE;       /* curtail search in this direction */
-            
+            if (*neighbors < npoints)
+                add_neighbor (Mptr, nbr_head, distance, ++(*neighbors));
+            else if (!replace_neighbor (Mptr, nbr_head, distance))
+                *active = FALSE;       /* curtail search in this direction */
+
 	    if (*active)
-        	if (westward) 
+                if (westward)
 		    extend_west (ewptr);
-        	else
+                else
 		    extend_east (ewptr);
             }
-	
+
 	active = &ewptr->ealive;
 	Mptr = &ewptr->east;
 	} while (westward--);	/* repeat loop for east and quit */
@@ -88,7 +89,7 @@ int find_neighbors_LL (
 /*      This function exhausts all possible nearest neighhbors          */
 /*      within the row indexed by the ew search pointer                 */
 
-int 
+int
 exhaust_search_LL (EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col)
 {
     double      distance;
@@ -102,7 +103,7 @@ exhaust_search_LL (EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col)
 	    extend_west (ewptr);
         }
 
-    while (ewptr->ealive) {		/* search active */               
+    while (ewptr->ealive) {		/* search active */
 	distance = distance_LL (row, col, ewptr->east);
 
         if (!replace_neighbor (&ewptr->east, nbr_head, distance))
@@ -115,7 +116,7 @@ exhaust_search_LL (EW *ewptr, NEIGHBOR *nbr_head, SHORT row, SHORT col)
 }
 
 
-int 
+int
 extend_west (EW *ewptr)
 {
     if (ewptr->west->prior != ewptr->east)
@@ -127,7 +128,7 @@ extend_west (EW *ewptr)
 }
 
 
-int 
+int
 extend_east (EW *ewptr)
 {
     if (ewptr->east->next != ewptr->west)
@@ -139,7 +140,7 @@ extend_east (EW *ewptr)
 }
 
 
-double 
+double
 distance_LL (SHORT row, SHORT col, MELEMENT *Mptr)
 {
     extern double       *rowlook, *collook;
@@ -154,7 +155,7 @@ distance_LL (SHORT row, SHORT col, MELEMENT *Mptr)
 /*      Lookup tables storing pre-processed latitude and longitude data */
 /*      are created for later use in selecting nearest neighbors        */
 
-int 
+int
 LL_lookup_tables (SHORT nrows, SHORT ncols)
 {
     extern double               *rowlook, *collook, *lat_diff;

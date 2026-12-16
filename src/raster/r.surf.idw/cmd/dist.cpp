@@ -1,8 +1,9 @@
 #include <math.h>
 #include "gis.h"
 #include "pi.h"
+#include "main.h"
 
-/* distance from point to point along a geodesic 
+/* distance from point to point along a geodesic
  * code from
  *   Paul D. Thomas
  *   "Spheroidal Geodesics, Reference Systems, and Local Geometry"
@@ -48,14 +49,14 @@ int G_begin_geodesic_distance_l ( short nrows, double	a,double e2)
 }
 
 
-double 
+double
 LL_set_geodesic_distance_lat (double lat)
 {
     return (atan(boa*tan(Radians(lat))));
 }
 
 
-double 
+double
 set_sdlmr (double lon_diff)
 {
     return (sin(Radians(lon_diff)/2));
@@ -63,7 +64,7 @@ set_sdlmr (double lon_diff)
 
 
 /* must be called first */
-int 
+int
 LL_set_geodesic_distance (
     double *rowlook,	/* preprocessed latitude data by row */
     int unk,
@@ -73,26 +74,26 @@ LL_set_geodesic_distance (
     double stm,ctm,sdtm,cdtm;
     double tm, dtm;
     double temp;
- 
+
     t1r = *(rowlook + unk);
     t2r = *(rowlook + data);
 
     tm  = (t1r+t2r)/2;
     dtm = (t2r-t1r)/2;
- 
+
     stm = sin(tm);
     ctm = cos(tm);
     sdtm = sin(dtm);
     cdtm = cos(dtm);
- 
+
     nextcalc = lat_params + data;
     if (nextcalc->targetrow != unk) {	/* reset latitude offset parameters */
 	temp = stm*cdtm;
 	nextcalc->t1 = temp * temp * 2;
- 
+
 	temp = sdtm*ctm;
 	nextcalc->t2 = temp * temp * 2;
- 
+
 	nextcalc->t3 = sdtm*sdtm;
 	nextcalc->t4 = cdtm*cdtm-stm*stm;
 
@@ -106,12 +107,12 @@ LL_set_geodesic_distance (
 double LL_geodesic_distance (double sdlmr)
 {
     double a, cd, d, e,
-           q, sd, 
+           q, sd,
            t, u, v, x, y;
- 
+
     /* special case - shapiro */
     if (sdlmr == 0.0 && t1r == t2r) return 0.0;
- 
+
     q = nextcalc->t3 + sdlmr * sdlmr * nextcalc->t4;
     /* special case - shapiro */
     if (q==1.0) return PI *al;
@@ -126,7 +127,7 @@ double LL_geodesic_distance (double sdlmr)
     else
         t = acos(cd)/sd;          /* don't know how to fix acos(1-2*q) yet */
 /* mod ends here */
- 
+
     u = nextcalc->t1/(1-q);
     v = nextcalc->t2/q;
     d = 4*t*t;
@@ -134,7 +135,7 @@ double LL_geodesic_distance (double sdlmr)
     e = -2*cd;
     y = u-v;
     a = -d*e;
- 
+
     return ( al * sd *
                 ( t - f/4 * (t*x-y) +
                   ff64 *
@@ -144,11 +145,11 @@ double LL_geodesic_distance (double sdlmr)
                     + d*x*y
                   )
                 )
-            );     
+            );
 }
 
 
-int 
+int
 free_dist_params (void)
 {
     G_free (lat_params);
