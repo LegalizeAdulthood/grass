@@ -1,48 +1,35 @@
-#!/bin/sh
-program=`basename $0`
+#!/usr/bin/env perl
+use strict;
+use warnings;
 
-if [ ! "$GISBASE" ]
-then
-	echo 
-	echo "ERROR: must be in GRASS to use $program"
-	echo 
-	exit 1
-fi
+die "ERROR: must be in GRASS to use r.avgstats\n" unless $ENV{GISBASE};
 
-if [ $# -lt 1 -o "x$1" = "xhelp" ]
-then
-	echo
-	echo "Usage: $program map=name [nsteps=value]"
-	echo
-	exit 1
-fi
-
-nsteps=30
-
-for i
-do
-	case $i in
-		nsteps=*)
-			nsteps=`echo $i | sed 's/^nsteps=//'` ;;
-		*)
-			map=`echo $i | sed 's/^map=//'` ;;
-	esac
-done
-
-r.stats -nc input=$map nsteps=$nsteps | perl -e '
-@allLines = <STDIN>;
-$i=$#allLines;
-for(@allLines){
-	$line = $_;
-	$line =~ s/([0-9])-(-?[\.0-9])/\1 \2/;
-	@vals = split(/ /,$line);
-	$outLines[$i][0]=($vals[0]+$vals[1])/2;
-	$outLines[$i][1]=$vals[2];
-	$i--;
+my ($map, $nsteps) = (undef, 30);
+for my $arg (@ARGV) {
+    if ($arg =~ /^nsteps=(\d+)$/) {
+        $nsteps = $1;
+    } elsif ($arg =~ /^(?:map=)?([^=]+)$/ && $arg ne 'help' && !defined $map) {
+        $map = $1;
+    } else {
+        die "Usage: r.avgstats map=name [nsteps=value]\n";
+    }
 }
-for($i=0;$i<=$#outLines;$i++){
-	printf "%15f  %15d\n",$outLines[$i][0],$outLines[$i][1];
-}
-'
+die "Usage: r.avgstats map=name [nsteps=value]\n" unless defined $map && $nsteps > 0;
 
-exit 0
+open my $stats, '-|', 'r.stats', '-nc', "input=$map", "nsteps=$nsteps"
+    or die "Unable to run r.stats: $!\n";
+
+my $number = qr/[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
+my @classes;
+while (<$stats>) {
+    next if /^\s*$/;
+    die "Unexpected r.stats output: $_"
+        unless /^\s*($number)(?:-($number))?\s+(\d+)\s*$/;
+    my ($start, $end, $count) = ($1, $2, $3);
+    push @classes, [(defined $end ? ($start + $end) / 2 : $start), $count];
+}
+close $stats or die "r.stats failed with status " . ($? >> 8) . "\n";
+
+for my $class (reverse @classes) {
+    printf "%15f  %15d\n", @$class;
+}
