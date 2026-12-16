@@ -11,20 +11,20 @@
  * cell is based on the Fortran code by Pat Andrews (1983)
  * of the Northern Forest Fire Laboratory, USDA Forest
  * Service. These three raster map layers are expected to
- * be the inputs for a seperate GRASS raster module 
+ * be the inputs for a seperate GRASS raster module
  * 'r.spread'.
- * 
+ *
  * 'r.ros' can be run in two standard GRASS modes:
  * interactive and command line. For an interactive run,
- * type in 
- *	r.ros 
- * and follow the prompts; for a command line mode, 
- * type in 
- * 	r.ros [-v] model=name [moisture_1h=name] 
- *			[moisture_10h=name] 
- *			[moisture_100h=name] 
+ * type in
+ *	r.ros
+ * and follow the prompts; for a command line mode,
+ * type in
+ * 	r.ros [-v] model=name [moisture_1h=name]
+ *			[moisture_10h=name]
+ *			[moisture_100h=name]
  *			moisture_live=name [velocity=name]
- * 			[direction=name] [slope=name] 
+ * 			[direction=name] [slope=name]
  *			[aspect=name] output=name
  * where:
  *   Flag:
@@ -40,43 +40,48 @@
  *	direction   	degree;
  *	slope   	degree;
  * 	aspect   	degree starting from East, anti-clockwise;
- *	output 
+ *	output
  *	  for Base ROS	cm/min (technically not ft/min);
  *  	  for Max ROS	cm/min (technically not ft/min);
  *	  for Direction	degree.
  *
- * Note that the name given as output will be used as 
- * PREFIX for several actual raster maps. For example, if 
- * my_ros is given as the output name, 'r.ros' will 
- * actually produce three raster maps named my_ros.base, 
+ * Note that the name given as output will be used as
+ * PREFIX for several actual raster maps. For example, if
+ * my_ros is given as the output name, 'r.ros' will
+ * actually produce three raster maps named my_ros.base,
  * my_ros.max, and my_ros.maxdir, or even my_ros.spotdist
- * respectively. 
+ * respectively.
  *
  *****************************************************/
 
 #include "gis.h"
+#include <cstdlib>
+#include <cstring>
+
+int spot_dist(int fuel, float maxros, int speed, float angle, int row0, int col0);
+static char any_mapset[] = "";
 #include <math.h>
 #define DATA(map, r, c)         (map)[(r) * ncols + (c)]
 #define DEBUG
 
-/*measurements of the 13 fuel models, input of Rothermel equation (1972)*/	
-float WO[4][14] = {    0, 0.034, 0.092, 0.138, 0.230, 0.046, 0.069, 0.052, 			   0.069, 0.134, 0.138, 0.069, 0.184, 0.322,            
+/*measurements of the 13 fuel models, input of Rothermel equation (1972)*/
+float WO[4][14] = {    0, 0.034, 0.092, 0.138, 0.230, 0.046, 0.069, 0.052, 			   0.069, 0.134, 0.138, 0.069, 0.184, 0.322,
 		       0,     0, 0.046,     0, 0.184, 0.023, 0.115, 0.086,			   0.046, 0.019, 0.092, 0.207, 0.644, 1.058,
-           	       0,     0, 0.023,     0, 0.092, 0,     0.092, 0.069, 			   0.115, 0.007, 0.230, 0.253, 0.759, 1.288,           	
-		       0,     0, 0.023,     0, 0.230,  0.092,    0, 0.017,          		       0,     0,    0.092,     0,     0,     0}; 
- 					    /*ovendry fuel loading, lb./ft.^2*/
-float DELTA[] = {  0, 1.0, 1.0, 2.5, 6.0, 2.0, 2.5, 2.5, 
-	       	 0.2, 0.2, 1.0, 1.0, 2.3, 3.0};     /*fuel depth, ft.*/
-float SIGMA[4][14] = {   0, 3500, 3000, 1500, 2000, 2000, 1750, 1750, 
+                       0,     0, 0.023,     0, 0.092, 0,     0.092, 0.069, 			   0.115, 0.007, 0.230, 0.253, 0.759, 1.288,
+		       0,     0, 0.023,     0, 0.230,  0.092,    0, 0.017,          		       0,     0,    0.092,     0,     0,     0};
+                                            /*ovendry fuel loading, lb./ft.^2*/
+float DELTA[] = {  0, 1.0, 1.0, 2.5, 6.0, 2.0, 2.5, 2.5,
+                 0.2, 0.2, 1.0, 1.0, 2.3, 3.0};     /*fuel depth, ft.*/
+float SIGMA[4][14] = {   0, 3500, 3000, 1500, 2000, 2000, 1750, 1750,
 		      2000, 2500, 2000, 1500, 1500, 1500,
 		         0,    0,  109,    0,  109,  109,  109,  109,
-		       109,  109,  109,  109,  109,  109, 
+		       109,  109,  109,  109,  109,  109,
 		         0,    0,   30,    0,   30,    0,   30,   30,
 		        30,   30,   30,   30,   30,   30,
 		         0,    0, 1500,    0, 1500, 1500,    0, 1500,
 		         0,    0, 1500,    0,    0,    0};
 			 /*fuel particale surface-area-to-volume ratio, 1/ft.*/
-float MX[]  = {   0, 0.12, 0.15, 0.25, 0.20, 0.20, 0.25, 0.40, 
+float MX[]  = {   0, 0.12, 0.15, 0.25, 0.20, 0.20, 0.25, 0.40,
 	       0.30, 0.25, 0.25, 0.15, 0.20, 0.25};	 	         		     			     /*moisture content of extinction*/
 
 CELL	*map_elev; 	/*full array for elevation map layer (for spotting) */
@@ -91,9 +96,9 @@ main (int argc, char *argv[])
 	float h=8000.0,	/*heat of combustion, BTU/lb.*/
 	rhop = 32,	/*ovendry fuel density, lb./ft.^3*/
 	ST = 0.0555,	/*fuel total mineral content, lb. minerals/lb. ovendry*/
-	Se = 0.01;	/*fuel effective mineral content, 
+	Se = 0.01;	/*fuel effective mineral content,
 			  lb. silica-free minerals/ lb.	ovendry*/
-	
+
 	float wo,
 	delta,
 	sigma[14],
@@ -104,7 +109,7 @@ main (int argc, char *argv[])
 
 	/***derived parameters of Rothermel equation (1972)***/
 	float R,	/*rate of spread, ft./min.
-              		  R = IR*xi*(1+phiw+phis)/(rhob*epsilon*Qig)  */
+                          R = IR*xi*(1+phiw+phis)/(rhob*epsilon*Qig)  */
 	IR,	    	/*reaction intensity, BTU/ft.^2/min.
                             IR = gamma*wn*h*etaM*etas  */
 	gamma,	   	/*optimum reation velosity, 1/min.
@@ -112,14 +117,14 @@ main (int argc, char *argv[])
                                      exp(A(1-beta/betaop))  */
 	gammamax,    	/*maximum reation velosity, 1/min.
 			    gammamax = sigma^1.5/(495+0.0594*sigma^1.5)  */
-	betaop,	    	/*optimum packing ratio 
+	betaop,	    	/*optimum packing ratio
 			    betaop = 3.348/(sigma^0.8189)  */
 	A,	    	/*A = 1/(4.77*sigma^0.1-7.27)  */
 	etaM,	    	/*moisture damping coefficient
 			    etaM = 1-2.59*Mf/Mx+5.11(Mf/Mx)^2-3.52*(Mf/Mx)^3  */
 	etas = 0.174/pow(0.01,0.19), /*mineral damping coefficient*/
 	wn,	    	/*net fuel loading, lb./ft.^2,wn = wo*(1-ST) = 0.9445*wo*/
-	
+
 	xi,	    	/*propagating flux ratio,
 			    xi = exp((0.792+0.681*sigma^0.5)(beta+0.1))/
 				 (192+0.2595*sigma)  */
@@ -155,22 +160,22 @@ main (int argc, char *argv[])
 	wtfact, wmfd, fdmois,
 	fined, finel;
 
-	/*other local variables*/	
+	/*other local variables*/
 	int col, row, srows, scols,
 	verbose,
 	spotting,
-	model, class,
-	fuel_fd, 
-	mois_1h_fd, mois_10h_fd, mois_100h_fd, mois_live_fd, 
-	vel_fd, dir_fd, 
-	elev_fd, slope_fd, aspect_fd, 
-	base_fd, max_fd, maxdir_fd, 
+	model, fuel_size,
+	fuel_fd,
+	mois_1h_fd, mois_10h_fd, mois_100h_fd, mois_live_fd,
+	vel_fd, dir_fd,
+	elev_fd, slope_fd, aspect_fd,
+	base_fd, max_fd, maxdir_fd,
 	spotdist_fd;
 
 	char *value,
-	*out, 		/* prefix of output maps to show 
-			1) the base ROS values, 
-                        2) max ROS values, and 
+	*out, 		/* prefix of output maps to show
+			1) the base ROS values,
+                        2) max ROS values, and
 			3) directions of the 2), and probably
 			4) maxmium spotting distance. */
 	name_base[60],
@@ -180,7 +185,7 @@ main (int argc, char *argv[])
 	buf[400],
 	command[2048];
 
-	CELL *fuel,	/*cell buffer for fuel model map layer*/ 
+	CELL *fuel,	/*cell buffer for fuel model map layer*/
 	*mois_1h, 	/*cell buffer for 1-hour fuel moisture map layer*/
 	*mois_10h, 	/*cell buffer for 10-hour fuel moisture map layer*/
 	*mois_100h, 	/*cell buffer for 100-hour fuel moisture map layer*/
@@ -198,9 +203,9 @@ main (int argc, char *argv[])
 	extern struct Cell_head window;
 
 	struct {
-		struct Option 	*model, 
+		struct Option 	*model,
 				*mois_1h, *mois_10h, *mois_100h, *mois_live,
-				*vel, *dir, 
+				*vel, *dir,
 				*elev, *slope, *aspect,
 				*output;
 	} parm;
@@ -210,7 +215,7 @@ main (int argc, char *argv[])
 
 	/* initialize access to database and create temporary files */
 	G_gisinit (argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -222,69 +227,69 @@ main (int argc, char *argv[])
 
 	parm.model = G_define_option() ;
 	parm.model->key        = "model" ;
-    	parm.model->type       = TYPE_STRING ;
+        parm.model->type       = TYPE_STRING ;
 	parm.model->required   = YES ;
 	parm.model->gisprompt  = "old,cell,raster" ;
 	parm.model->description= "Name of raster map containing fuel MODELs\n";
 
 	parm.mois_1h = G_define_option() ;
 	parm.mois_1h->key        = "moisture_1h" ;
-    	parm.mois_1h->type       = TYPE_STRING ;
+        parm.mois_1h->type       = TYPE_STRING ;
 	parm.mois_1h->gisprompt  = "old,cell,raster" ;
 	parm.mois_1h->description= "Name of raster map containing the 1-HOUR fuel MOISTURE (%)";
 
 	parm.mois_10h = G_define_option() ;
 	parm.mois_10h->key        = "moisture_10h" ;
-    	parm.mois_10h->type       = TYPE_STRING ;
+        parm.mois_10h->type       = TYPE_STRING ;
 	parm.mois_10h->gisprompt  = "old,cell,raster" ;
 	parm.mois_10h->description= "Name of raster map containing the 10-HOUR fuel MOISTURE (%)";
 
 	parm.mois_100h = G_define_option() ;
 	parm.mois_100h->key        = "moisture_100h" ;
-    	parm.mois_100h->type       = TYPE_STRING ;
+        parm.mois_100h->type       = TYPE_STRING ;
 	parm.mois_100h->gisprompt  = "old,cell,raster" ;
 	parm.mois_100h->description= "Name of raster map containing the 100-HOUR fuel MOISTURE (%)";
 
 	parm.mois_live = G_define_option() ;
 	parm.mois_live->key        = "moisture_live" ;
-    	parm.mois_live->type       = TYPE_STRING ;
+        parm.mois_live->type       = TYPE_STRING ;
 	parm.mois_live->required   = YES ;
 	parm.mois_live->gisprompt  = "old,cell,raster" ;
 	parm.mois_live->description= "Name of raster map containing LIVE fuel MOISTURE (%)\n";
 
 	parm.vel = G_define_option() ;
 	parm.vel->key        = "velocity" ;
-    	parm.vel->type       = TYPE_STRING ;
+        parm.vel->type       = TYPE_STRING ;
 	parm.vel->gisprompt  = "old,cell,raster" ;
 	parm.vel->description= "Name of raster map containing midflame wind VELOCITYs (ft/min)";
 
 	parm.dir = G_define_option() ;
 	parm.dir->key        = "direction" ;
-    	parm.dir->type       = TYPE_STRING ;
+        parm.dir->type       = TYPE_STRING ;
 	parm.dir->gisprompt  = "old,cell,raster" ;
 	parm.dir->description= "Name of raster map containing wind DIRECTIONs (degree)\n" ;
 
 	parm.slope = G_define_option() ;
 	parm.slope->key        = "slope" ;
-    	parm.slope->type       = TYPE_STRING ;
+        parm.slope->type       = TYPE_STRING ;
 	parm.slope->gisprompt  = "old,cell,raster" ;
 	parm.slope->description= "Name of raster map containing SLOPE (degree)";
 
 	parm.aspect = G_define_option() ;
 	parm.aspect->key        = "aspect" ;
-    	parm.aspect->type       = TYPE_STRING ;
+        parm.aspect->type       = TYPE_STRING ;
 	parm.aspect->gisprompt  = "old,cell,raster" ;
 	parm.aspect->description= "Name of raster map containing ASPECT (degree, anti-clockwise from E)";
 
 	parm.elev = G_define_option() ;
 	parm.elev->key        = "elevation" ;
-    	parm.elev->type       = TYPE_STRING ;
+        parm.elev->type       = TYPE_STRING ;
 	parm.elev->gisprompt  = "old,cell,raster" ;
 	parm.elev->description= "Name of raster map containing ELEVATION (m) (required w/ -s)\n";
 
 	parm.output = G_define_option() ;
 	parm.output->key        = "output" ;
-    	parm.output->type       = TYPE_STRING ;
+        parm.output->type       = TYPE_STRING ;
 	parm.output->required   = YES ;
 	parm.output->gisprompt  = "new,cell,raster" ;
 	parm.output->description= "Name of raster map to contain results (several new layers)";
@@ -305,46 +310,46 @@ main (int argc, char *argv[])
 	verbose = flag1->answer;
 	spotting = flag2->answer;
 
-	/*  Check if input layers exists in data base  */   
-	if (G_find_cell2 (parm.model->answer, "")  == NULL) {
+	/*  Check if input layers exists in data base  */
+	if (G_find_cell2 (parm.model->answer, any_mapset)  == NULL) {
 		sprintf(buf, "%s - not found", parm.model->answer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
-	} 
-	
+	}
+
 	if (!(parm.mois_1h->answer || parm.mois_10h->answer || parm.mois_100h->answer)) {
 		fprintf(stderr, "ERROR: no dead fuel moisture is given. At least one of the 1-h, 10-h, 100-h moisture layers is required\n");
 		G_usage();
 		exit(1);
         }
 	if (parm.mois_1h->answer) {
-        	if (G_find_cell2 (parm.mois_1h->answer, "")  == NULL) {
+                if (G_find_cell2 (parm.mois_1h->answer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", parm.mois_1h->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-        	}
+                }
 	}
 	if (parm.mois_10h->answer) {
-        	if (G_find_cell2 (parm.mois_10h->answer, "")  == NULL) {
+                if (G_find_cell2 (parm.mois_10h->answer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", parm.mois_10h->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-       	 	}
+                }
 	}
 	if (parm.mois_100h->answer) {
-        	if (G_find_cell2 (parm.mois_100h->answer, "")  == NULL) {
+                if (G_find_cell2 (parm.mois_100h->answer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", parm.mois_100h->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-        	}
+                }
 	}
 
-        if (G_find_cell2 (parm.mois_live->answer, "")  == NULL) {
+        if (G_find_cell2 (parm.mois_live->answer, any_mapset)  == NULL) {
 		sprintf(buf, "%s - not found", parm.mois_live->answer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
         }
-	
+
 
 	if (parm.vel->answer && !(parm.dir->answer)) {
 		fprintf(stderr, "ERROR: a wind direction layer should be given if the wind velocity layer--%s-- has been given\n", parm.vel->answer);
@@ -357,18 +362,18 @@ main (int argc, char *argv[])
 		exit(1);
         }
         if (parm.vel->answer) {
-		if (G_find_cell2 (parm.vel->answer, "")  == NULL) {
+		if (G_find_cell2 (parm.vel->answer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", parm.vel->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-        	}
+                }
 	}
-	if (parm.dir->answer) {	
-        	if (G_find_cell2 (parm.dir->answer, "")  == NULL) {
+	if (parm.dir->answer) {
+                if (G_find_cell2 (parm.dir->answer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", parm.dir->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-        	}
+                }
 	}
 
 	if (parm.slope->answer && !(parm.aspect->answer)) {
@@ -382,18 +387,18 @@ main (int argc, char *argv[])
 		exit(1);
         }
         if (parm.slope->answer) {
-		if (G_find_cell2 (parm.slope->answer, "")  == NULL) {
+		if (G_find_cell2 (parm.slope->answer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", parm.slope->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-      	  	}	 
+                }
 	}
        if (parm.aspect->answer) {
-			if (G_find_cell2 (parm.aspect->answer, "")  == NULL) {
+			if (G_find_cell2 (parm.aspect->answer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", parm.aspect->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-        	}	
+                }
 	}
 
 	if (spotting) {
@@ -401,61 +406,61 @@ main (int argc, char *argv[])
 			fprintf(stderr, "ERROR: an elevation layer should be given if considering spotting\n");
 			G_usage();
 			exit(1);
-        	} else {
-			if (G_find_cell2 (parm.elev->answer, "")  == NULL) {
+                } else {
+			if (G_find_cell2 (parm.elev->answer, any_mapset)  == NULL) {
 				sprintf(buf, "%s - not found", parm.elev->answer);
-				G_fatal_error (buf);
+				G_fatal_error("%s", buf);
 				exit(1);
 			}
-        	}	
+                }
 	}
 
 
 	/*  Check if specified output layer name IS LEGAL  */
 	if (G_legal_filename (parm.output->answer) < 0) {
 		sprintf(buf, "%s - illegal name", parm.output->answer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 	/*assign names of the three output ROS layers*/
-	sprintf(name_base, "%s.base", parm.output->answer); 
-	sprintf(name_max, "%s.max", parm.output->answer); 
-	sprintf(name_maxdir, "%s.maxdir", parm.output->answer); 
+	sprintf(name_base, "%s.base", parm.output->answer);
+	sprintf(name_max, "%s.max", parm.output->answer);
+	sprintf(name_maxdir, "%s.maxdir", parm.output->answer);
         /*check if the output layer names EXIST*/
 	if (G_find_cell2 (name_base, G_mapset())) {
                 sprintf(buf, "%s - exits in Mapset <%s>, select another name",name_base, G_mapset());
-                G_fatal_error (buf);
+                G_fatal_error("%s", buf);
                 exit(1);
         }
 	if (G_find_cell2 (name_max, G_mapset())) {
                 sprintf(buf, "%s - exits in Mapset <%s>, select another name",name_max, G_mapset());
-                G_fatal_error (buf);
+                G_fatal_error("%s", buf);
                 exit(1);
         }
 	if (G_find_cell2 (name_maxdir, G_mapset())) {
                 sprintf(buf, "%s - exits in Mapset <%s>, select another name",name_maxdir, G_mapset());
-                G_fatal_error (buf);
+                G_fatal_error("%s", buf);
                 exit(1);
         }
 	/*assign a name to output SPOTTING distance layer*/
 	if (spotting) {
-		sprintf(name_spotdist, "%s.spotdist", parm.output->answer); 
+		sprintf(name_spotdist, "%s.spotdist", parm.output->answer);
 		if (G_find_cell2 (name_spotdist, G_mapset())) {
-                	sprintf(buf, "%s - exits in Mapset <%s>, select another name",name_spotdist, G_mapset());
-                	G_fatal_error (buf);
-                	exit(1);
-        	}
+                        sprintf(buf, "%s - exits in Mapset <%s>, select another name",name_spotdist, G_mapset());
+                        G_fatal_error("%s", buf);
+                        exit(1);
+                }
 	}
 
 
 	/*  Get database window parameters  */
 	if(G_get_window (&window) < 0) {
 		sprintf (buf,"can't read current window parameters");
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
-	} 
+	}
 
-	
+
 	/*  find number of rows and columns in window    */
 	nrows = G_window_rows();
 	ncols = G_window_cols();
@@ -472,7 +477,7 @@ main (int argc, char *argv[])
 	base = G_allocate_cell_buf();
 	max = G_allocate_cell_buf();
 	maxdir = G_allocate_cell_buf();
-	if (spotting) {	
+	if (spotting) {
 		spotdist = G_allocate_cell_buf();
 		elev = G_allocate_cell_buf();
 		map_elev = (CELL *) calloc (nrows*ncols, sizeof(CELL));
@@ -480,87 +485,87 @@ main (int argc, char *argv[])
 
 	/*  Open input cell layers for reading  */
 
-	fuel_fd = G_open_cell_old(parm.model->answer, G_find_cell2 (parm.model->answer,""));
+	fuel_fd = G_open_cell_old(parm.model->answer, G_find_cell2 (parm.model->answer,any_mapset));
 	if (fuel_fd < 0) {
 		sprintf (buf, "%s - can't open raster file", parm.model->answer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
 	if (parm.mois_1h->answer) {
-        	mois_1h_fd = G_open_cell_old(parm.mois_1h->answer, G_find_cell2 (parm.mois_1h->answer,""));
+                mois_1h_fd = G_open_cell_old(parm.mois_1h->answer, G_find_cell2 (parm.mois_1h->answer,any_mapset));
 		if (mois_1h_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.mois_1h->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
 	if (parm.mois_10h->answer) {
-        	mois_10h_fd = G_open_cell_old(parm.mois_10h->answer, G_find_cell2 (parm.mois_10h->answer,""));
+                mois_10h_fd = G_open_cell_old(parm.mois_10h->answer, G_find_cell2 (parm.mois_10h->answer,any_mapset));
 		if (mois_10h_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.mois_10h->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
 	if (parm.mois_100h->answer) {
-        	mois_100h_fd = G_open_cell_old(parm.mois_100h->answer, G_find_cell2 (parm.mois_100h->answer,""));
+                mois_100h_fd = G_open_cell_old(parm.mois_100h->answer, G_find_cell2 (parm.mois_100h->answer,any_mapset));
 		if (mois_100h_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.mois_100h->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
 
-        mois_live_fd = G_open_cell_old(parm.mois_live->answer, G_find_cell2 (parm.mois_live->answer,""));
+        mois_live_fd = G_open_cell_old(parm.mois_live->answer, G_find_cell2 (parm.mois_live->answer,any_mapset));
 	if (mois_live_fd < 0) {
 		sprintf (buf, "%s - can't open raster file", parm.mois_live->answer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
         if (parm.vel->answer) {
-		vel_fd = G_open_cell_old(parm.vel->answer, G_find_cell2 (parm.vel->answer,""));
+		vel_fd = G_open_cell_old(parm.vel->answer, G_find_cell2 (parm.vel->answer,any_mapset));
 		if (vel_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.vel->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
         if (parm.dir->answer) {
-		dir_fd = G_open_cell_old(parm.dir->answer, G_find_cell2 (parm.dir->answer,""));
+		dir_fd = G_open_cell_old(parm.dir->answer, G_find_cell2 (parm.dir->answer,any_mapset));
 		if (dir_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.dir->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
 
         if (parm.slope->answer) {
-		slope_fd = G_open_cell_old(parm.slope->answer, G_find_cell2 (parm.slope->answer,""));
+		slope_fd = G_open_cell_old(parm.slope->answer, G_find_cell2 (parm.slope->answer,any_mapset));
 		if (slope_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.slope->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
- 	}
+        }
        if (parm.aspect->answer) {
-		 aspect_fd = G_open_cell_old(parm.aspect->answer, G_find_cell2 (parm.aspect->answer,""));
+		 aspect_fd = G_open_cell_old(parm.aspect->answer, G_find_cell2 (parm.aspect->answer,any_mapset));
 		if (aspect_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.aspect->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
- 	}
+        }
 
        if (spotting) {
-		 elev_fd = G_open_cell_old(parm.elev->answer, G_find_cell2 (parm.elev->answer,""));
+		 elev_fd = G_open_cell_old(parm.elev->answer, G_find_cell2 (parm.elev->answer,any_mapset));
 		if (elev_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", parm.elev->answer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
- 	}
+        }
 
 	base_fd = G_open_cell_new(name_base);
 	max_fd = G_open_cell_new(name_max);
@@ -575,68 +580,68 @@ main (int argc, char *argv[])
 		class_sum = 0.0;
 		wo_dead[model] = 0.0;
 		sigma[model] = 0.0;
-		for (class = 0; class <= 3; class++) {
-			class_sum = class_sum + WO[class][model]*SIGMA[class][model];
-			if (SIGMA[class][model] > 0.0) {
-				epsilon[class][model] = exp(-138.0/SIGMA[class][model]);
+		for (fuel_size = 0; fuel_size <= 3; fuel_size++) {
+			class_sum = class_sum + WO[fuel_size][model]*SIGMA[fuel_size][model];
+			if (SIGMA[fuel_size][model] > 0.0) {
+				epsilon[fuel_size][model] = exp(-138.0/SIGMA[fuel_size][model]);
 			} else {
-				epsilon[class][model] = 0.0;
+				epsilon[fuel_size][model] = 0.0;
 			}
 		}
-		for (class = 0; class <= 3; class++) {
-			Ffactor_all[class][model] = WO[class][model]*SIGMA[class][model]/class_sum;
-			sigma[model] = sigma[model] + SIGMA[class][model]*Ffactor_all[class][model];
+		for (fuel_size = 0; fuel_size <= 3; fuel_size++) {
+			Ffactor_all[fuel_size][model] = WO[fuel_size][model]*SIGMA[fuel_size][model]/class_sum;
+			sigma[model] = sigma[model] + SIGMA[fuel_size][model]*Ffactor_all[fuel_size][model];
 		}
 		class_sum = 0.0;
-		for (class = 0; class <= 2; class++) {
-			wo_dead[model] = wo_dead[model] + WO[class][model];
-			class_sum = class_sum + WO[class][model]*SIGMA[class][model];
+		for (fuel_size = 0; fuel_size <= 2; fuel_size++) {
+			wo_dead[model] = wo_dead[model] + WO[fuel_size][model];
+			class_sum = class_sum + WO[fuel_size][model]*SIGMA[fuel_size][model];
 		}
-		for (class = 0; class <= 2; class++) {
-			Ffactor_in_dead[class][model] = WO[class][model]*SIGMA[class][model]/class_sum;
+		for (fuel_size = 0; fuel_size <= 2; fuel_size++) {
+			Ffactor_in_dead[fuel_size][model] = WO[fuel_size][model]*SIGMA[fuel_size][model]/class_sum;
 		}
-		
+
 		/* compute G factor for each of the 6 subclasses */
 		G1 = 0.0; G2 =  0.0; G3 = 0.0; G4 = 0.0; G5 = 0.0;
-		for (class = 0; class <= 2; class++) {
-			if (SIGMA[class][model] >= 1200)
-				G1 = G1 + Ffactor_in_dead[class][model];
-			if (SIGMA[class][model]<1200 && SIGMA[class][model]>=192)
-				G2 = G2 + Ffactor_in_dead[class][model];
-			if (SIGMA[class][model]<192 && SIGMA[class][model]>=96)
-				G3 = G3 + Ffactor_in_dead[class][model];
-			if (SIGMA[class][model]<96 && SIGMA[class][model]>=48)
-				G4 = G4 + Ffactor_in_dead[class][model];
-			if (SIGMA[class][model]<48 && SIGMA[class][model]>=16)
-				G5 = G5 + Ffactor_in_dead[class][model];
+		for (fuel_size = 0; fuel_size <= 2; fuel_size++) {
+			if (SIGMA[fuel_size][model] >= 1200)
+				G1 = G1 + Ffactor_in_dead[fuel_size][model];
+			if (SIGMA[fuel_size][model]<1200 && SIGMA[fuel_size][model]>=192)
+				G2 = G2 + Ffactor_in_dead[fuel_size][model];
+			if (SIGMA[fuel_size][model]<192 && SIGMA[fuel_size][model]>=96)
+				G3 = G3 + Ffactor_in_dead[fuel_size][model];
+			if (SIGMA[fuel_size][model]<96 && SIGMA[fuel_size][model]>=48)
+				G4 = G4 + Ffactor_in_dead[fuel_size][model];
+			if (SIGMA[fuel_size][model]<48 && SIGMA[fuel_size][model]>=16)
+				G5 = G5 + Ffactor_in_dead[fuel_size][model];
 		}
-		for (class = 0; class <= 2; class++) {
-			if (SIGMA[class][model] >= 1200)
-				Gfactor_in_dead[class][model] = G1;
-			if (SIGMA[class][model]<1200 && SIGMA[class][model]>=192)
-				Gfactor_in_dead[class][model] = G2;
-			if (SIGMA[class][model]<192 && SIGMA[class][model]>=96)
-				Gfactor_in_dead[class][model] = G3;
-			if (SIGMA[class][model]<96 && SIGMA[class][model]>=48)
-				Gfactor_in_dead[class][model] = G4;
-			if (SIGMA[class][model]<48 && SIGMA[class][model]>=16)
-				Gfactor_in_dead[class][model] = G5;
-			if (SIGMA[class][model] < 16)
-				Gfactor_in_dead[class][model] = 0.0;
+		for (fuel_size = 0; fuel_size <= 2; fuel_size++) {
+			if (SIGMA[fuel_size][model] >= 1200)
+				Gfactor_in_dead[fuel_size][model] = G1;
+			if (SIGMA[fuel_size][model]<1200 && SIGMA[fuel_size][model]>=192)
+				Gfactor_in_dead[fuel_size][model] = G2;
+			if (SIGMA[fuel_size][model]<192 && SIGMA[fuel_size][model]>=96)
+				Gfactor_in_dead[fuel_size][model] = G3;
+			if (SIGMA[fuel_size][model]<96 && SIGMA[fuel_size][model]>=48)
+				Gfactor_in_dead[fuel_size][model] = G4;
+			if (SIGMA[fuel_size][model]<48 && SIGMA[fuel_size][model]>=16)
+				Gfactor_in_dead[fuel_size][model] = G5;
+			if (SIGMA[fuel_size][model] < 16)
+				Gfactor_in_dead[fuel_size][model] = 0.0;
 		}
-			
+
 		Ffactor_dead[model] = class_sum/(class_sum + WO[3][model]*SIGMA[3][model]);
 		Ffactor_live[model] = 1 - Ffactor_dead[model];
 	}
 
 
 	/*if considering spotting, read elevation map into an array*/
-	if (spotting) 
+	if (spotting)
 		for (row=0; row<nrows; row++) {
 			if (G_get_map_row(elev_fd, elev, row)<0)
-                        	exit(1);
+                                exit(1);
 			for (col=0; col<ncols; col++)
-                        	DATA(map_elev, row, col) = elev[col];
+                                DATA(map_elev, row, col) = elev[col];
 		}
 
 	/*major computation: compute ROSs one cell a time*/
@@ -647,27 +652,27 @@ main (int argc, char *argv[])
 			G_percent (row, nrows, 2);
                 if (G_get_map_row(fuel_fd, fuel, row)<0)
                         exit(1);
-                if (parm.mois_1h->answer) 
+                if (parm.mois_1h->answer)
                         if (G_get_map_row(mois_1h_fd, mois_1h, row)<0)
                                 exit(1);
-               	if (parm.mois_10h->answer) 
+                if (parm.mois_10h->answer)
                         if (G_get_map_row(mois_10h_fd, mois_10h, row)<0)
                                 exit(1);
-                if (parm.mois_100h->answer) 
+                if (parm.mois_100h->answer)
                         if (G_get_map_row(mois_100h_fd, mois_100h, row)<0)
                                 exit(1);
                 if ( G_get_map_row(mois_live_fd, mois_live, row)<0)
                         exit(1);
-                if (parm.vel->answer) 
+                if (parm.vel->answer)
                         if (G_get_map_row(vel_fd, vel, row)<0)
                                 exit(1);
-                if (parm.dir->answer) 
+                if (parm.dir->answer)
                         if (G_get_map_row(dir_fd, dir, row)<0)
                                 exit(1);
-                if (parm.slope->answer) 
+                if (parm.slope->answer)
                         if (G_get_map_row(slope_fd, slope, row)<0)
                                 exit(1);
-                if (parm.aspect->answer) 
+                if (parm.aspect->answer)
                         if (G_get_map_row(aspect_fd, aspect, row)<0)
                                 exit(1);
 
@@ -682,17 +687,17 @@ main (int argc, char *argv[])
 			 *if not, no processing; useful when no data presents*/
 			if (fuel[col] < 1 || fuel[col] > 13)
 				continue;
-			if (parm.mois_1h->answer) 
+			if (parm.mois_1h->answer)
 				moisture[0] = 0.01*mois_1h[col];
-			if (parm.mois_10h->answer) 
+			if (parm.mois_10h->answer)
 				moisture[1] = 0.01*mois_10h[col];
-			if (parm.mois_100h->answer) 
+			if (parm.mois_100h->answer)
 				moisture[2] = 0.01*mois_100h[col];
 			moisture[3] = 0.01*mois_live[col];
-			if (parm.aspect->answer) 
+			if (parm.aspect->answer)
 				aspect[col] = (630 - aspect[col])%360;
 
-			/* assign some dead fuel moisture if not completely 
+			/* assign some dead fuel moisture if not completely
 			 *     given based on emperical relationship*/
 			if (!(parm.mois_10h->answer || parm.mois_100h->answer)) {
 				moisture[1] = moisture[0] + 0.01;
@@ -706,37 +711,37 @@ main (int argc, char *argv[])
 				moisture[0] = moisture[2] - 0.02;
 				moisture[1] = moisture[2] - 0.01;
 			}
-			if (!(parm.mois_1h->answer) && parm.mois_10h->answer && parm.mois_100h->answer) 
+			if (!(parm.mois_1h->answer) && parm.mois_10h->answer && parm.mois_100h->answer)
 				moisture[0] = moisture[1] - 0.01;
-			if (!(parm.mois_10h->answer) && parm.mois_1h->answer && parm.mois_100h->answer) 
+			if (!(parm.mois_10h->answer) && parm.mois_1h->answer && parm.mois_100h->answer)
 				moisture[1] = moisture[0] + 0.01;
-			if (!(parm.mois_100h->answer) && parm.mois_1h->answer && parm.mois_10h->answer) 
+			if (!(parm.mois_100h->answer) && parm.mois_1h->answer && parm.mois_10h->answer)
 				moisture[2] = moisture[1] + 0.01;
 
 			/*compute xmext, moisture of extinction of live fuels*/
- 			wmfd = 0.0; fined = 0.0; 
+                        wmfd = 0.0; fined = 0.0;
 			if (SIGMA[3][fuel[col]] > 0.0) {
-				for (class = 0; class <= 2; class++) {
-					if (SIGMA[class][fuel[col]] == 0.0)
+				for (fuel_size = 0; fuel_size <= 2; fuel_size++) {
+					if (SIGMA[fuel_size][fuel[col]] == 0.0)
 						continue;
-					fined = fined + WO[class][fuel[col]]*exp(-138.0/SIGMA[class][fuel[col]]);
-                                        wmfd = wmfd + WO[class][fuel[col]]*exp(-138.0/SIGMA[class][fuel[col]])*moisture[class];
+					fined = fined + WO[fuel_size][fuel[col]]*exp(-138.0/SIGMA[fuel_size][fuel[col]]);
+                                        wmfd = wmfd + WO[fuel_size][fuel[col]]*exp(-138.0/SIGMA[fuel_size][fuel[col]])*moisture[fuel_size];
 				}
 				fdmois = wmfd/fined;
 				finel = WO[3][fuel[col]]*exp(-500.0/SIGMA[3][fuel[col]]);
 				xmext = 2.9*(fined/finel)*(1 - fdmois/MX[fuel[col]]) - 0.226;
-                        } else 
+                        } else
 				xmext = MX[fuel[col]];
 			if (xmext < MX[fuel[col]])
 				xmext = MX[fuel[col]];
 
 			/*compute other intermediate values*/
 			Mf_dead = 0.0; wn_dead = 0.0; class_sum = 0.0;
-                        for (class = 0; class <= 2; class++) {
-				Mf_dead = Mf_dead + moisture[class]*Ffactor_in_dead[class][fuel[col]];
-				wn_dead = wn_dead + WO[class][fuel[col]]*Gfactor_in_dead[class][fuel[col]]*(1 - ST);
-				Qig[class] = 250 + 1116*moisture[class];
-				class_sum = class_sum + Ffactor_all[class][fuel[col]]*epsilon[class][fuel[col]]*Qig[class]; 
+                        for (fuel_size = 0; fuel_size <= 2; fuel_size++) {
+				Mf_dead = Mf_dead + moisture[fuel_size]*Ffactor_in_dead[fuel_size][fuel[col]];
+				wn_dead = wn_dead + WO[fuel_size][fuel[col]]*Gfactor_in_dead[fuel_size][fuel[col]]*(1 - ST);
+				Qig[fuel_size] = 250 + 1116*moisture[fuel_size];
+				class_sum = class_sum + Ffactor_all[fuel_size][fuel[col]]*epsilon[fuel_size][fuel[col]]*Qig[fuel_size];
 			}
 			etaM_dead = 1.0 - 2.59*(Mf_dead/MX[fuel[col]]) + 5.11*(Mf_dead/MX[fuel[col]])*(Mf_dead/MX[fuel[col]]) - 3.52*(Mf_dead/MX[fuel[col]])*(Mf_dead/MX[fuel[col]])*(Mf_dead/MX[fuel[col]]);
 			if (Mf_dead >= MX[fuel[col]])
@@ -771,7 +776,7 @@ main (int argc, char *argv[])
 				phis = 5.275*pow(beta, -0.3)*tan(0.01745*slope[col])*tan(0.01745*slope[col]);
 			} else phis = 0.0;
 
-			/*compute the maximum ROS R and its direction, 
+			/*compute the maximum ROS R and its direction,
 			 *vector adding for the effect of wind and slope*/
 			if (parm.dir->answer && parm.aspect->answer) {
 				sin_fac = phiw*sin(0.01745*dir[col]) + phis*sin(0.01745*aspect[col]);
@@ -786,7 +791,7 @@ main (int argc, char *argv[])
 				Rdir = (float)aspect[col];
 			} else {
 				phi_ws = 0.0;
-				Rdir = 0.0; 
+				Rdir = 0.0;
 			}
 			R = R0*(1 + phi_ws);
 			if (Rdir < 0.0) Rdir = Rdir + 360;
@@ -798,7 +803,7 @@ main (int argc, char *argv[])
 
 			/*to avoid 0 R, convert ft./min to cm/min*/
 			R0 = 30.5*R0; R = 30.5*R;
-/*4debugging		R0 = R0/30.5/1.1; R = R/30.5/1.1;*/	
+/*4debugging		R0 = R0/30.5/1.1; R = R/30.5/1.1;*/
 
 			base[col] = (int)R0;
 			max[col] = (int)R;
@@ -810,11 +815,11 @@ main (int argc, char *argv[])
 		G_put_raster_row(maxdir_fd,maxdir, CELL_TYPE);
 		if (spotting)
 			G_put_raster_row(spotdist_fd,spotdist, CELL_TYPE);
-	} 
+	}
 	if (verbose)
 	    G_percent (row, nrows, 2);
 
-	G_close_cell(fuel_fd);  	 
+	G_close_cell(fuel_fd);
 	if (parm.mois_1h->answer)	G_close_cell(mois_1h_fd);
 	if (parm.mois_10h->answer)	G_close_cell(mois_10h_fd);
 	if (parm.mois_100h->answer)	G_close_cell(mois_100h_fd);
@@ -831,7 +836,7 @@ main (int argc, char *argv[])
 				free (map_elev);
 	}
 
-/*	
+/*
 	for (model = 1; model <= 13; model++) {
 		if (model == 1)
 			printf("\n		Grass and Grass-dominated\n");
@@ -842,26 +847,26 @@ main (int argc, char *argv[])
 		else if (model == 11)
 			printf("		      Logging Slash\n");
 		printf("Model %2d   ", model);
-		for (class = 0; class <= 3; class++) 
+		for (class = 0; class <= 3; class++)
 			printf("%4.0f/%.3f ", SIGMA[class][model], WO[class][model]);
 		printf("  %.1f  %.2f\n", DELTA[model], MX[model]);
-	} 
+	}
 
 	printf("\nWeight in All Fuel Subclasses:\n");
 	for (model = 1; model <= 13; model++) {
 		printf("model %2d  ", model);
-		for (class = 0; class <= 3; class++) 
+		for (class = 0; class <= 3; class++)
 			printf("%.2f  ", Ffactor_all[class][model]);
 		printf("%4.0f/%.3f=%6.0f  model %2d\n", sigma[model], wo_dead[model]+WO[3][model], sigma[model]/(wo_dead[model]+WO[3][model]), model);
-	} 
+	}
 printf("\nWeight in Dead Fuel Subclasses, Dead Weight/Live Weight:\n");for (model = 1; model <= 13; model++) {
 		printf("model %2d  ", model);
-		for (class = 0; class <= 2; class++) 
+		for (class = 0; class <= 2; class++)
 			printf("%.2f  ", Ffactor_in_dead[class][model]);
 		printf("%.2f/%.2f  model %2d\n", Ffactor_dead[model], Ffactor_live[model], model);
-	} 
+	}
 */
 
 	exit(0);
 }
-			
+
