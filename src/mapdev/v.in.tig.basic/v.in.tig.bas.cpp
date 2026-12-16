@@ -17,12 +17,18 @@
 */
 
 #include <string.h>
-#include <unistd.h>
+#include <algorithm>
+#include <ctime>
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <string>
 #include <stdlib.h>
 #include "gis.h"
 #include "CC.h"
 #include "dig_atts.h"
 #include "Vect.h"
+#include "run_command.h"
 
 #define REC1_LEN 229
 #define RECNUM 6
@@ -46,8 +52,6 @@
 
 int zone,proj;
 char sphere[100];
-extern long strtol();
-extern double atof();
 
 struct r2 {
 	int tlid;
@@ -61,11 +65,11 @@ struct r2 {
 /* for qsort of type 2 records by tlid  and rtsq*/
 int cmp_type2 (const void *qq1, const void *qq2)
 {
-  const struct r2 *q1 = qq1, *q2 = qq2;
-  int diff;
-  if (diff = (q1->tlid - q2->tlid) )
-    return (diff) ;
-  return ( q1->rs - q2->rs );
+  const struct r2 *q1 = static_cast<const struct r2 *>(qq1);
+  const struct r2 *q2 = static_cast<const struct r2 *>(qq2);
+  if (q1->tlid != q2->tlid)
+    return q1->tlid < q2->tlid ? -1 : 1;
+  return q1->rs - q2->rs;
 }
 
 int usage (char *p)
@@ -84,7 +88,8 @@ switch(proj){
     "You are not in a UTM or Lat-Long location.  Don't use this program.");
     break;
   }
-  G_fatal_error(msg);
+  G_fatal_error("%s", msg);
+  return EXIT_FAILURE;
 }
 
 double mscale (double v)
@@ -96,27 +101,26 @@ int main (int argc, char *argv[])
 {
 struct Map_info new_map;
 struct line_pnts *lpts;
-struct dig_head head;
+struct dig_head head = {};
 
 FILE *tiger1;
 FILE *tiger2; 
 FILE *v_db;
 FILE *fp_att;
 FILE *tig2_tab_fp;
-FILE *fp1;
 FILE *fp_tlid;
 
-char *vdbrim_file,*tlid_file,*sp;
-char dig_name[30],sortfile[250],t1buf[250],t2buf[250];
+char *vdbrim_file = nullptr, *tlid_file;
+char t1buf[250], t2buf[250];
 int vdbrim_out,quiet,topology,dont_keep_pf; /* flags */
-int type1_count,type2_count,type2_data[2],block2;
+int type1_count, type2_count, type2_data[2] = {}, block2;
 int in_mem,found,record,now_done,rtsq;
 int i,ic,j,ip;
 int leftbg, rightbg;
 double max_x,max_y,min_x,min_y;
 double xtmp[12],ytmp[12];
-double rep_x,rep_y,d, xarray[ARRAY_MAX],yarray[ARRAY_MAX];
-long offset, Vect_write_line();
+double rep_x, rep_y, d, xarray[ARRAY_MAX] = {}, yarray[ARRAY_MAX] = {};
+long offset;
 
 struct Flag *flag1 ;
 struct Flag *flag2 ;
@@ -204,7 +208,7 @@ proj = G_projection();
     flag4->key        = 'p' ;
     flag4->description="Create Type 2 pointer file each time";
 
-    if (G_parser(argc, argv) < 0)
+    if (G_parser(argc, argv) != 0)
 	exit(-1);
 
     if (proj != PROJECTION_LL && proj != PROJECTION_UTM) usage(argv[0]);
@@ -218,10 +222,10 @@ proj = G_projection();
 
 if (proj == PROJECTION_UTM) {
   zone = (int) strtol(opt4->answer, (char **)NULL, 10);
-  strcpy(sphere,opt5->answer);
+  G_strncpy(sphere, opt5->answer, sizeof(sphere) - 1);
 }
 
-strcpy(dig_name,opt3->answer);
+char *dig_name = opt3->answer;
 
  /* open new map and files */
 if (1 != Vect_open_new(&new_map,dig_name))
@@ -230,10 +234,10 @@ if (1 != Vect_open_new(&new_map,dig_name))
 if ((fp_att = G_fopen_new("dig_att",dig_name)) == NULL)
 	G_fatal_error("Can't open dig_att file for Master binary map");
 
-if ((tiger1 = fopen(opt1->answer,"r")) == NULL)
+if ((tiger1 = fopen(opt1->answer,"rb")) == NULL)
 	G_fatal_error("Can't open Tiger Type 1 file.");
 
-if ((tiger2 = fopen(opt2->answer,"r")) == NULL)
+if ((tiger2 = fopen(opt2->answer,"rb")) == NULL)
 	G_fatal_error("Can't open Tiger Type 2 file.");
 
 fp_tlid = NULL;
@@ -250,17 +254,25 @@ in_mem = 0;
 type2_count = 0;
 
 /* make sortfile  -  name of pointer file in tmp dir */
-make_sort_name(sortfile,tiger2);
+const std::string sortfile = make_sort_name(opt2->answer);
+std::string active_sortfile = sortfile;
 
 /* see if old pointer file needed and present */
-if ( !dont_keep_pf && ((tig2_tab_fp=fopen(sortfile,"r")) != NULL) ) {
+if ( !dont_keep_pf && ((tig2_tab_fp=fopen(sortfile.c_str(),"rb")) != NULL) ) {
   /* if so, read first number */
-  fread((char *)type2_data,sizeof(type2_data),1,tig2_tab_fp);
+  if (fread(type2_data, sizeof(type2_data), 1, tig2_tab_fp) != 1 ||
+      type2_data[0] < 0 || type2_data[0] > type2_number(tiger2) ||
+      type2_data[1] < 1 || type2_data[1] > std::max(1, type2_number(tiger2))) {
+    fclose(tig2_tab_fp);
+    goto makenewone;
+  }
   type2_count = type2_data[0];
   block2      = type2_data[1];
-  rec2=(struct r2 *) calloc(block2+1,sizeof(struct r2));
+  rec2=(struct r2 *) calloc(static_cast<size_t>(block2)+1,sizeof(struct r2));
   if (rec2 == NULL){
     G_warning("Could not allocate space to use old pointer file, making new");
+    fclose(tig2_tab_fp);
+    type2_count = 0;
     goto makenewone;
   }
   if (type2_count <= block2) { /*  do in_mem stuff if small enough */
@@ -275,11 +287,17 @@ if ( !dont_keep_pf && ((tig2_tab_fp=fopen(sortfile,"r")) != NULL) ) {
 else { /* create a new pointer file */
 makenewone:
   /* allocate as much space as possible */
-  block2 = type2_number(tiger2);
-  while (NULL == (rec2=(struct r2 *) calloc (block2+1,sizeof(struct r2))) )
-      block2 /= 2;
+  block2 = std::max(1, type2_number(tiger2));
+  while ((rec2 = static_cast<struct r2 *>(calloc(static_cast<size_t>(block2) + 1,
+                                                sizeof(struct r2)))) == nullptr) {
+    if (block2 == 1)
+      G_fatal_error("Cannot allocate a TIGER shape pointer");
+    block2 = std::max(1, block2 / 2);
+  }
 
-  tig2_tab_fp = fopen(sortfile,"w");
+  const std::unique_ptr<char, decltype(&G_free)> temporary(G_tempfile(), G_free);
+  active_sortfile = temporary.get();
+  tig2_tab_fp = fopen(active_sortfile.c_str(), "wb");
   if (tig2_tab_fp == NULL)
     G_fatal_error("Can't open temp Tiger Type 2 pointer file.");
   /* reserve space */
@@ -308,18 +326,25 @@ makenewone:
   type2_data[0] = type2_count;
   type2_data[1] = block2;
   fwrite((char *)type2_data,sizeof(type2_data),1,tig2_tab_fp);
-  fflush(tig2_tab_fp);
-  fclose(tig2_tab_fp); tig2_tab_fp = NULL;
+  if (fclose(tig2_tab_fp) != 0)
+    G_fatal_error("Cannot finish TIGER Type 2 pointer file.");
+  tig2_tab_fp = nullptr;
+  if (!dont_keep_pf) {
+    std::error_code error;
+    std::filesystem::rename(active_sortfile, sortfile, error);
+    if (!error)
+      active_sortfile = sortfile;
+  }
 }
 
 if (!in_mem) {
-  tig2_tab_fp = fopen (sortfile,"r");
+  tig2_tab_fp = fopen(active_sortfile.c_str(), "rb");
   if (tig2_tab_fp == NULL)
     G_fatal_error("Can't reopen Type 2 temporary pointer file.");
 }
 
 if (!quiet){
-  fprintf(stderr,"Type 2 pointer file: %s\n\nUsing ",sortfile);
+  fprintf(stderr,"Type 2 pointer file: %s\n\nUsing ",active_sortfile.c_str());
   if (in_mem) fprintf(stderr,"memory copy of");
   else        fprintf(stderr,"disk (%d blocks)",(type2_count-1)/block2 +1);
 fprintf(stderr," pointer list for %d type 2 records\n",type2_count);
@@ -329,10 +354,9 @@ fprintf(stderr," pointer list for %d type 2 records\n",type2_count);
 max_x = max_y = -5.0E+9;
 min_x = min_y = 1.0E+10;
 
-/* zero xarray first time */
-for (i=1;i < ARRAY_MAX-1; i += 10) xarray[i] = 0.0;
+/* The coordinate arrays are zeroed before the first record. */
 
-pstop = rec2 + (type2_count-1);
+pstop = rec2 + std::max(0, std::min(type2_count, block2) - 1);
 pstart=rec2;
 type1_count = 0;
 lpts = Vect_new_line_struct();
@@ -344,6 +368,7 @@ while ((get_tiger_record(tiger1,'1',t1buf)) != EOF) /* get a type 1 record */
 	if (tlid_file != NULL && !check_wanted(record,fp_tlid)) continue;
 
 	type1_count++ ; /* count them */
+        int last_shape = 0;
 
 	 /* get starting node */
 	ll_from_str(t1buf+REC1_X-1,xarray,yarray);
@@ -392,8 +417,8 @@ while ((get_tiger_record(tiger1,'1',t1buf)) != EOF) /* get a type 1 record */
 	        }
 	        else p1->rs = 1;
 
-	        p2 = p1 - 1;
-	        if (p2>=pstart && p2->tlid == 0) {
+	        p2 = p1 > pstart ? p1 - 1 : nullptr;
+	        if (p2 && p2->tlid == 0) {
 	          p2 = p1 - (p2->rs);
 	          p2->rs = p1->rs + (p1-1)->rs;
 	          i = p1->rs - 1;
@@ -405,8 +430,12 @@ while ((get_tiger_record(tiger1,'1',t1buf)) != EOF) /* get a type 1 record */
 	    }
 	    for (i=1; i<=10; i++) { /* copy data to arrays */
 		  ic = (rtsq-1)*10 + i;
+                  if (ic >= ARRAY_MAX - 1)
+                    G_fatal_error("Too many TIGER shape coordinates for TLID %d", record);
 		  yarray[ic] = ytmp[i] ;
-		  if ((xarray[ic] = xtmp[i]) == 0.0) goto tailend;
+		  xarray[ic] = xtmp[i];
+                  if (xtmp[i] == 0.0 && ytmp[i] == 0.0) break;
+                  last_shape = std::max(last_shape, ic);
 	    }
 	   } /* end of for */
 	   if (in_mem) goto tailend;
@@ -414,7 +443,9 @@ while ((get_tiger_record(tiger1,'1',t1buf)) != EOF) /* get a type 1 record */
 
 	tailend:
  	    /* count coord pairs */
-	for (i=0; xarray[i] != 0.0; i++);
+	for (i=1; i < ARRAY_MAX && (xarray[i] != 0.0 || yarray[i] != 0.0); ++i) { }
+        if (i >= ARRAY_MAX)
+            G_fatal_error("Too many TIGER shape coordinates for TLID %d", record);
 
             /* stuff in the last point */
 	ll_from_str(t1buf+REC1_X+REC1_X_LEN+REC1_Y_LEN -1,xarray+i,yarray+i);
@@ -464,15 +495,18 @@ while ((get_tiger_record(tiger1,'1',t1buf)) != EOF) /* get a type 1 record */
 	fprintf(v_db,"vectoff %ld\n", offset);
 	fprintf(v_db,"map 1\nvt L\n.e\n");
      }
-     ip++;	/* zero last used part of xarray */
-     for (i = 1; i <= ip; i ++) xarray[i] = 0.0;
+     /* Zero the used part, including shape records beyond any sequence gap. */
+     for (i = 1; i <= std::max(ip - 1, last_shape); ++i) {
+         xarray[i] = 0.0;
+         yarray[i] = 0.0;
+     }
 } /* end of big loop */
 
 free (rec2); /* in case space needed for v.support */
 if (tig2_tab_fp != NULL) 
   fclose(tig2_tab_fp);
-if (dont_keep_pf)
-  unlink(sortfile);
+if (active_sortfile != sortfile)
+  remove(active_sortfile.c_str());
 
 if (v_db != NULL)
   fclose(v_db);
@@ -482,13 +516,14 @@ if (fp_tlid != NULL)
 
 /* fill the dig header */
   /* get the current date */
-fp1 = popen("date +%m/%d/%y", "r");
-fscanf(fp1, "%10s", head.date);
-pclose(fp1);
+const std::time_t now = std::time(nullptr);
+const std::tm *date = std::localtime(&now);
+if (date)
+    std::strftime(head.date, sizeof(head.date), "%m/%d/%y", date);
 
 strcpy(head.organization,"Family of TIGER users");
-strcpy(head.your_name,G_whoami());
-strcpy(head.map_name,dig_name);
+G_strncpy(head.your_name, G_whoami(), sizeof(head.your_name) - 1);
+G_strncpy(head.map_name, dig_name, sizeof(head.map_name) - 1);
 strcpy(head.source_date,"1990");
 strcpy(head.line_3,"Map of TIGER lines");
  /* really 100000, but this may fool topology building for v.in.landmark */
@@ -512,10 +547,13 @@ Vect_destroy_line_struct(lpts);
 Vect_copy_head_data(&head,&(new_map.head));
 Vect_close(&new_map);
 fclose(fp_att);
+fclose(tiger1);
+fclose(tiger2);
 
 if (topology) {
-  sprintf (t1buf,"%s/etc/v.build map=%s", G_gisbase(),dig_name);
-  if (system (t1buf))
+  const std::string program = (std::filesystem::path(G_gisbase()) /
+      "etc" / ("v.build" GRASS_EXECUTABLE_SUFFIX)).string();
+  if (run_command(program, {program, std::string("map=") + dig_name}) != 0)
       G_warning("Could not run v.support to build topology.");
 }
 if (!quiet) {
@@ -525,13 +563,16 @@ if (!quiet) {
      dig_name,G_mapset() );
 }
 if (vdbrim_out) {
-  strcpy(t1buf,vdbrim_file);
-  sp = t1buf+strlen(t1buf);
-  while (*sp != '/') sp--;
-  strcpy(++sp,dig_name);
-  rename(vdbrim_file,t1buf);
+  const std::filesystem::path source(vdbrim_file);
+  const std::filesystem::path update = source.parent_path() / dig_name;
+  std::error_code error;
+  std::filesystem::rename(source, update, error);
+  if (error)
+    G_fatal_error("Cannot stage TIGER database update: %s", error.message().c_str());
+  G_free(vdbrim_file);
   if (!quiet) {
-  fprintf(stderr,"\nFile to update v.db.rim database written to:\n%s",t1buf);
+  fprintf(stderr,"\nFile to update v.db.rim database written to:\n%s",
+          update.string().c_str());
   fprintf(stderr,"\nIt may be destroyed when you exit GRASS.");
   fprintf(stderr,"\nUse it, move it, or loose it.\n");
   }
@@ -540,26 +581,18 @@ if (vdbrim_out) {
 exit (0);
 } /* end of main() */
 
-/* make a known name for the sortfile using first TLID in
-     Type 2 file, or verify a sortfile name 
-   verify returns 0 for good.
-*/
-int 
-make_sort_name (char *s, FILE *t2)
+/* Make a reusable sortfile name for this edition of the Type 2 file. */
+std::string make_sort_name(const char *source)
 {
-char *p, buf[220];
-  strcpy(s, G_tempfile() );
-  p = s + strlen(s);
-  while (*p != '/') p-- ; /* find last divider */
-  p++;
-  rewind (t2);
-  get_tiger_record(t2,'2',buf+1);
-  *(buf+RECNUM+10) = '\0'; /* set NULL end of recnum */
-  G_squeeze(buf+RECNUM);   /* get rid of any leading spaces */
-  strcpy(p,buf+RECNUM);    /* tack onto full path */
-  rewind (t2);
-
-  return 0;
+    const std::unique_ptr<char, decltype(&G_free)> tmp(G_tempfile(), G_free);
+    const std::filesystem::path directory = std::filesystem::path(tmp.get()).parent_path();
+    std::error_code error;
+    const std::filesystem::path input = std::filesystem::absolute(source, error);
+    const auto timestamp = std::filesystem::last_write_time(source, error);
+    const std::string key = (error ? source : input.string()) + ":" +
+        std::to_string(timestamp.time_since_epoch().count());
+    const std::string name = "tig2-" + std::to_string(std::hash<std::string>{}(key));
+    return (directory / name).string();
 }
 
 int 
@@ -616,20 +649,20 @@ char *cp,buf[300];
 int shape_tlid,shape_rtsq,i;
 double dx, dy;
 
-  if (fseek(f2, q1->pos, 0) == -1  ||
+  if (fseek(f2, q1->pos, SEEK_SET) != 0  ||
       get_tiger_record(f2,'2',buf) == EOF) return (0);
   shape_tlid = my_atoi(buf+RECNUM-1,10);
   shape_rtsq = my_atoi(buf+RECNUM+10-1,3);
-  if ((shape_tlid != q1->tlid) || (shape_rtsq != q1->rs)) {
+  if ((shape_tlid != q1->tlid) || (shape_rtsq != q1->rs) || shape_rtsq < 1) {
     sprintf(buf,"\n TLID=%d %d or\n RTSQ=%d %d\n doesn't match for a Type 2 record!",
         shape_tlid,q1->tlid,shape_rtsq,q1->rs);
-    G_fatal_error(buf);
+    G_fatal_error("%s", buf);
   }
 	
   for (cp=buf+REC2_X1-1,i=1; i<=10; cp=cp+(REC2_X_LEN+REC2_Y_LEN), i++)
   {
   ll_from_str(cp,xtmp+i,ytmp+i);
-  if (xtmp[i] == 0.0) break;
+  if (xtmp[i] == 0.0 && ytmp[i] == 0.0) break;
   }
 
   return(shape_rtsq);
@@ -638,19 +671,9 @@ double dx, dy;
 int 
 ll_from_str (char *cp, double *lon, double *lat)
 {
-char s[20];
-	/* avoid sscanf for speed */
-	strncpy(s,cp,4);     /* get int part  of lon */
-	*(s+4) = '.' ;       /* add dec. pt. */
-        strncpy(s+5,cp+4,6); /* get 6 dec's  */
-        *(s+10) = '\0';      /* add null */
-	*lon = atof(s);      /* convert it */
-
-	strncpy(s,cp+10,3);  /* get int part  of lat */
-	*(s+3) = '.' ;       /* add dec. pt. */
-        strncpy(s+4,cp+13,6);/* get 6 dec's  */
-        *(s+10) = '\0';      /* add null */
-	*lat = atof(s);      /* convert it */
+	/* Fixed-width signed integer coordinates are in microdegrees. */
+    *lon = mscale(my_atoi(cp, REC1_X_LEN));
+    *lat = mscale(my_atoi(cp + REC1_X_LEN, REC1_Y_LEN));
 
   return 0;
 }
@@ -674,48 +697,27 @@ char s[20];
 int 
 get_tiger_record (FILE *fp, int type, char *buffer)
 {
-static int record_size[13]={0,228,208,111,58,52,76,74,36,98,52,44,46};
-static int found_size[13]= {0,0,0,0,0,0,0,0,0,0,0,0,0};
-static char record_type[13]={'\0','1','2','3','4','5','6','7','8','A','I','P','R'};
+    static const int record_size[] = {0,228,208,111,58,52,76,74,36,98,52,44,46};
+    static const char record_type[] = "\00012345678AIPR";
+    const char *kind = strchr(record_type + 1, type);
+    if (kind == nullptr || type == 0)
+        return 0;
+    const int size = record_size[kind - record_type];
 
-register int c,j;
-int i,rec_size;
-char msg[80];
-
-  for (i=1; i<13; i++)
-    if (type == record_type[i]) break;
-  if (i > 12) return (-1);
-
-  rec_size=record_size[i];
-
-  /* skip <LF> and possible <CR>  and get first char */
-  while (c=getc(fp)){
-    if (c == EOF) return (EOF); 
-    if (c == (int) type){
-      buffer[0] = c;
-      break;
-    }
-  }
-
-  for (j=1; j<rec_size; j++)  /* get rest */
-    buffer[j]=getc(fp);
-
-  buffer[rec_size] = '\0';    /* terminate with null */
-
-  if (found_size[i]==0) {     /* determine actual rec size first time */
-    found_size[i] = record_size[i];
-    while (c=getc(fp)){
-      if (c == EOF) break;
-      if (c == (int) type){ungetc(c,fp); break;}
-      ++ found_size[i];
-      if ((found_size[i] - record_size[i]) > 3) {
-        sprintf(msg,
-          "Extra chars found in Tiger Type %c File--Check it.\n", type);
-        G_warning(msg);
-      }
-    }
-  }
-  return (found_size[i]);
+    /* Skip optional line endings. The binary mode preserves record offsets. */
+    int first;
+    do {
+        first = getc(fp);
+    } while (first == '\r' || first == '\n');
+    if (first == EOF || first == 0x1a)
+        return EOF;
+    if (first != type)
+        G_fatal_error("Expected TIGER Type %c record", type);
+    buffer[0] = static_cast<char>(first);
+    if (fread(buffer + 1, 1, size - 1, fp) != static_cast<size_t>(size - 1))
+        G_fatal_error("Truncated TIGER Type %c record", type);
+    buffer[size] = '\0';
+    return size;
 } /* end of get_tiger_record() */
 
 int type2_number (FILE *t2)
