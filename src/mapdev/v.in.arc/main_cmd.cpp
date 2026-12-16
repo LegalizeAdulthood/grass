@@ -66,7 +66,7 @@ main (int argc, char **argv)
 	FILE  *atts_file;
 
 	struct Map_info VectMap;
-	char  *tmp_name, *G_tempfile();
+	char  *tmp_name = nullptr;
 	FILE  *tmp_file;
 
 
@@ -324,6 +324,12 @@ main (int argc, char **argv)
 	}
 
 	Vect_close (&VectMap);
+	if (tmp_name) {
+		if (txt_file)
+			fclose(txt_file);
+		remove(tmp_name);
+		G_free(tmp_name);
+	}
 	fprintf (stderr, "\nv.in.arc finished.\n");
 	fprintf(stderr, "\n\nBefore vector file <%s> can be used in the 'v.digit' program:\nRun the program v.support to build the needed support files.\n",
 	    dig_fname) ;
