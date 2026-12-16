@@ -7,7 +7,8 @@ static const char SCCSID[]="@(#)PJ_goode.c	4.1 94/02/15     GIE     REL";
 #define PJ_LIB__
 #include	"projects.h"
 PROJ_HEAD(goode, "Goode Homolosine") "\n\tPCyl, Sph.";
-	extern "C" PJ *pj_sinu(PJ *projection), *pj_moll(PJ *projection);
+	extern "C" PJ *PJ_FACTORY(sinu)(PJ *projection);
+extern "C" PJ *PJ_FACTORY(moll)(PJ *projection);
 #define Y_COR		0.05280
 #define PHI_LIM	.71093078197902358062
 FORWARD(s_forward); /* spheroid */
@@ -39,9 +40,9 @@ FREEUP;
 }
 ENTRY2(goode, sinu, moll)
 	P->es = 0.;
-	if (!(P->sinu = pj_sinu(0)) || !(P->moll = pj_moll(0)))
+	if (!(P->sinu = PJ_FACTORY(sinu)(0)) || !(P->moll = PJ_FACTORY(moll)(0)))
 		E_ERROR_0;
-	if (!(P->sinu = pj_sinu(P->sinu)) || !(P->moll = pj_moll(P->moll)))
+	if (!(P->sinu = PJ_FACTORY(sinu)(P->sinu)) || !(P->moll = PJ_FACTORY(moll)(P->moll)))
 		E_ERROR_0;
 	P->fwd = s_forward;
 	P->inv = s_inverse;

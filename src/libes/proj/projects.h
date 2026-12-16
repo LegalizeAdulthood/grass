@@ -222,12 +222,22 @@ PROJ_PARMS__
 /* public API */
 #include "gproj_api.h"
 
+/* Keep the private factories distinct from those in GDAL's modern PROJ. */
+#ifdef __cplusplus
+#define PJ_FACTORY(name) grass_pj_##name
+#define PJ_FACTORY_DESCRIPTION(name) grass_pj_s_##name
+#else
+#define PJ_FACTORY(name) pj_##name
+#define PJ_FACTORY_DESCRIPTION(name) pj_s_##name
+#endif
+
 /* Generate pj_list external or make list from include file */
 #ifndef PJ_LIST_H
 extern struct PJ_LIST pj_list[];
 #else
 #define PROJ_HEAD(id, name) \
-	extern PJ *pj_##id(PJ *projection); extern const char * const pj_s_##id;
+	extern PJ *PJ_FACTORY(id)(PJ *projection); \
+	extern const char * const PJ_FACTORY_DESCRIPTION(id);
 #ifndef lint
 #define DO_PJ_LIST_ID
 #endif
@@ -236,7 +246,7 @@ extern struct PJ_LIST pj_list[];
 #undef DO_PJ_LIST_ID
 #endif
 #undef PROJ_HEAD
-#define PROJ_HEAD(id, name) {#id, pj_##id, &pj_s_##id},
+#define PROJ_HEAD(id, name) {#id, PJ_FACTORY(id), &PJ_FACTORY_DESCRIPTION(id)},
 	struct PJ_LIST
 pj_list[] = {
 #include PJ_LIST_H
@@ -266,8 +276,8 @@ struct LocalProjection : PJ
 using LocalProjection = PJ;
 #endif
 
-#define ENTRYA(name) extern "C" const char * const pj_s_##name = des_##name; \
-	extern "C" PJ *pj_##name(PJ *projection) { \
+#define ENTRYA(name) extern "C" const char * const PJ_FACTORY_DESCRIPTION(name) = des_##name; \
+	extern "C" PJ *PJ_FACTORY(name)(PJ *projection) { \
 	LocalProjection *P = static_cast<LocalProjection *>(projection); \
 	if (!P) { \
 	if (void *storage = pj_malloc(sizeof(LocalProjection))) { \
@@ -291,8 +301,8 @@ using LocalProjection = PJ;
 	LocalProjection *P = static_cast<LocalProjection *>(projection);
 #define SPECIAL(name) static void name(LP lp, PJ *projection, struct FACTORS *fac)
 #else
-#define ENTRYA(name) const char * const pj_s_##name = des_##name; \
-	PJ *pj_##name(PJ *P) { if (!P) { \
+#define ENTRYA(name) const char * const PJ_FACTORY_DESCRIPTION(name) = des_##name; \
+	PJ *PJ_FACTORY(name)(PJ *P) { if (!P) { \
 	if( (P = pj_malloc(sizeof(PJ))) != NULL) { \
 	P->pfree = freeup; P->fwd = 0; P->inv = 0; \
 	P->spc = 0; P->descr = des_##name;
