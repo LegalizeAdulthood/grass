@@ -1,5 +1,6 @@
 #include "gis.h"
-int 
+#include "local_proto.h"
+int
 get_item (FILE *fd, int *type, long *cat, double **x, double **y, int *count, struct Categories *labels)
 {
     static double *X = NULL;
@@ -45,14 +46,14 @@ get_item (FILE *fd, int *type, long *cat, double **x, double **y, int *count, st
 	{
 	    if (sscanf (buf+1, "%ld", cat) != 1)
 		continue;
-	    if (sscanf (buf+1, "%ld%[^\n]", cat, lbl) == 2)
+	    if (sscanf (buf+1, "%ld%1023[^\n]", cat, lbl) == 2)
 	    {
 		G_strip(lbl);
 		G_set_cat ((CELL)*cat, lbl, labels);
 	    }
 	    continue;
 	}
-	if (sscanf (buf, "%s %s", east, north) != 2)
+	if (sscanf (buf, "%255s %255s", east, north) != 2)
 	    continue;
 	if (!G_scan_northing(north, &n, G_projection()))
 	    continue;

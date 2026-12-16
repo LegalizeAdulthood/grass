@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "gis.h"
 #include "format.h"
 #include "local_proto.h"
@@ -29,7 +30,9 @@ int poly_to_rast (char *input_file, char *raster_map, char *title, int nrows)
 	exit(1);
     }
 
-    if (title == NULL) title = "";
+    char empty_title[] = "";
+    if (!title)
+        title = empty_title;
     G_strip(title);
     G_init_cats ((CELL) 0, title, &labels);
     format = getformat(ifd);
@@ -51,7 +54,8 @@ int poly_to_rast (char *input_file, char *raster_map, char *title, int nrows)
 	    switch(type)
 	    {
 	    case 'A':
-		G_plot_polygon (x, y, count);
+		if (count >= 3)
+                    G_plot_polygon (x, y, count);
 		break;
 	    case 'L':
 		while (--count > 0)
@@ -79,8 +83,10 @@ int poly_to_rast (char *input_file, char *raster_map, char *title, int nrows)
     }
 
     fprintf (stdout,"Creating support files for raster map <%s>\n", raster_map);
-    G_close_cell(rfd);
-    G_write_cats (raster_map, &labels);
+    if (G_close_cell(rfd) < 0 || G_write_cats(raster_map, &labels) < 0)
+        G_fatal_error("Unable to write raster <%s>", raster_map);
+    G_free_cats(&labels);
+    fclose(ifd);
 
     fprintf (stdout,"Done\n");
     return 0;

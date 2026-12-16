@@ -1,14 +1,15 @@
 #include "gis.h"
+#include "local_proto.h"
 #include "format.h"
 
-int 
+int
 getformat (FILE *fd)
 {
     char buf[1024];
     long x;
     CELL max, min, cat;
     unsigned char Umin, Umax;
-    char Cmin, Cmax;
+    signed char Cmin, Cmax;
     short Smin, Smax;
     int first;
 
@@ -36,8 +37,8 @@ getformat (FILE *fd)
     }
 
 /* test char */
-    Cmax = (char) max;
-    Cmin = (char) min;
+    Cmax = static_cast<signed char>(max);
+    Cmin = static_cast<signed char>(min);
     if (Cmin == min && Cmax == max)
 	return (USE_CHAR);
 

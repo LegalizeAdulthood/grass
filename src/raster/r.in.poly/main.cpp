@@ -50,9 +50,9 @@ int main (int argc, char *argv[])
 	exit (1);
 
     sscanf (rows->answer, "%d", &n);
-    
+
     G_suppress_warnings(1);
     /* otherwise get complaints about window changes */
-    
+
     exit(poly_to_rast (input->answer, output->answer, title->answer, n));
 }

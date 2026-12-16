@@ -1,13 +1,14 @@
 #include "gis.h"
 #include "format.h"
 #include "local_proto.h"
+#include <limits>
 #define debug stderr
 
 struct Cell_head region, page;
 
 static union
 {
-    char **c;
+    signed char **c;
     unsigned char **u;
     short **s;
     CELL **cell;
@@ -19,17 +20,17 @@ static int cur_x, cur_y;
 static int format;
 static CELL *cell;
 
-static int (*dot)();
-static int cell_dot (int,int);
-static int uchar_dot (int,int);
-static int char_dot (int,int);
-static int short_dot (int,int);
-static int move (int,int);
-static int cont (int,int);
+static int (*dot)(int x, int y);
+static int cell_dot (int x, int y);
+static int uchar_dot (int x, int y);
+static int char_dot (int x, int y);
+static int short_dot (int x, int y);
+static int move (int x, int y);
+static int cont (int x, int y);
 
 int begin_rasterization (int nrows, int f)
 {
-    int i,size;
+    int i;
     int pages;
 
     format = f;
@@ -41,17 +42,22 @@ int begin_rasterization (int nrows, int f)
     G_get_set_window (&region);
     G_get_set_window (&page);
 
-    pages = (region.rows + max_rows - 1) / max_rows;
+    if (region.rows <= 0 || region.cols <= 0)
+        G_fatal_error("Invalid raster dimensions");
+    pages = (region.rows - 1) / max_rows + 1;
 
     if (max_rows > region.rows)
 	max_rows = region.rows;
 
-    size = max_rows * region.cols;
+    if (std::numeric_limits<size_t>::max() / max_rows / sizeof(CELL) <
+        static_cast<size_t>(region.cols))
+        G_fatal_error("Raster page is too large");
+    const size_t size = static_cast<size_t>(max_rows) * region.cols;
     switch (format)
     {
     case USE_CHAR:
-	raster.c = (char **) G_calloc (max_rows, sizeof (char *));
-	raster.c[0] = (char *) G_calloc (size, sizeof(char));
+	raster.c = static_cast<signed char **>(G_calloc(max_rows, sizeof(signed char *)));
+	raster.c[0] = static_cast<signed char *>(G_calloc(size, sizeof(signed char)));
 	for (i = 1; i < max_rows; i++)
 	    raster.c[i] = raster.c[i-1] + region.cols;
 	dot = char_dot;
@@ -106,7 +112,7 @@ int configure_plot (void)
 
     if (nrows > max_rows)
 	nrows = max_rows;
-    
+
     ncols = region.cols;
 
 /* zero the raster */
@@ -140,7 +146,8 @@ int configure_plot (void)
 /* change the region */
     page.north = region.north - at_row * region.ns_res;
     page.south = page.north - nrows * region.ns_res;
-    G_set_window (&page);
+    if (G_set_window(&page) < 0)
+        G_fatal_error("Unable to set raster page region");
 
 /* configure the plot routines */
     G_setup_plot (-0.5, page.rows-0.5, -0.5, page.cols-0.5, move, cont);
@@ -186,8 +193,9 @@ int output_raster (int fd)
 
 	case USE_CELL:
 	    cell = raster.cell[i];
-	    if (cell == 0)
-			G_set_null_value(&cell,1,CELL_TYPE);
+	    for (j = 0; j < page.cols; ++j)
+                if (cell[j] == 0)
+                    G_set_c_null_value(&cell[j], 1);
 	    break;
 	}
 
