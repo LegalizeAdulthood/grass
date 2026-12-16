@@ -9,7 +9,8 @@
 #include "gis.h"
 #include "run_command.h"
 
-inline int run_vector_interchange(const char *command, std::vector<std::string> args)
+inline int run_vector_interchange(const char *command, std::vector<std::string> args,
+                                  FILE *child_stdout = nullptr)
 {
     namespace fs = std::filesystem;
     const fs::path base(G_gisbase());
@@ -21,7 +22,7 @@ inline int run_vector_interchange(const char *command, std::vector<std::string> 
         if (fs::is_regular_file(path, error)) {
             const std::string program = path.string();
             args.insert(args.begin(), program);
-            return run_command(program, std::move(args));
+            return run_command(program, std::move(args), child_stdout);
         }
     }
     fprintf(stderr, "%s: could not locate staged command %s\n", G_program_name(), command);
