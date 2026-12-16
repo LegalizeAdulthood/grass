@@ -3,6 +3,6 @@ if(TARGET grass-paint-applib AND TARGET grass-vask)
     target_link_libraries(grass-p-colors PRIVATE grass-paint-applib grass-vask grass-gis)
     set_target_properties(grass-p-colors PROPERTIES
         OUTPUT_NAME p.colors
-        RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/inter")
+        RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
     target_folder(grass-p-colors "Paint")
 endif()
