@@ -1,39 +1,50 @@
+#pragma once
 
-#define	QUAD_SIZE	7.30  /*  7 degrees, 30 seconds  */
-#define	QUAD_SIZE_SEC	450.00  /*  all in seconds  */
+#include <string>
 
+#include "gis.h"
+#include "gprojects.h"
 
-struct quads_description
+inline constexpr double quad_seconds_per_degree = 3600;
+
+struct QuadPoint
 {
-    int    zone ;		/*  UTM zone */
-    int    north ;		/*  true if north hemisphere  */
-    int    east ;		/*  true if east hemisphere  */
-    int    spheroid_num ;	/*  index to spheroid array  */
-    char   spheroid_name[100] ;	/*  spheroid name            */
-    double origin_lat ;        /*  lower left point of grid  */
-    double origin_lon ;
-    double origin_x ;        /*  lower left point of grid  */
-    double origin_y ;		/*  in UTM's  */
-    double lat_shift ;		/* positive or negative quad size */
-    double lon_shift ;		/* which direction we go  */
-    int    num_rows ;
-    int    num_cols ;
-    int    num_vect_rows ;
-    int    num_vect_cols ;
+    double x;
+    double y;
 };
 
-
-
-/*  flags that get set from the command line  */
-struct command_flags
+struct QuadGrid
 {
-    int    vectors ;  	/* create the vector file of quads  */
-    int    sites ;	/*  site file of quad points  */
-    int    windows ;	/*  window files  from quad points  */
-    int    encompass ;	/*  encompass map */
-    int    reg ;	/*  registration file for `digit`  */
-    int    files ;
-    int    usage ;
+    double longitude;  /* Southwest point in arcseconds. */
+    double latitude;
+    int longitude_step;
+    int latitude_step;
+    int rows;
+    int columns;
+
+    QuadPoint point(int row, int column) const;
 };
 
+class QuadProjection
+{
+public:
+    explicit QuadProjection(const Cell_head &window);
+    ~QuadProjection();
 
+    QuadProjection(const QuadProjection &) = delete;
+    QuadProjection &operator=(const QuadProjection &) = delete;
+
+    QuadPoint to_geographic(QuadPoint point);
+    QuadPoint to_location(QuadPoint point);
+
+    const std::string &spheroid() const;
+    bool is_geographic() const;
+
+private:
+    pj_info location = {};
+    pj_info geographic = {};
+    std::string spheroid_name;
+};
+
+QuadGrid calculate_quads(const Cell_head &window, QuadProjection &projection,
+                         int longitude_step, int latitude_step, bool encompass);
