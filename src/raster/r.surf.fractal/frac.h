@@ -7,6 +7,7 @@
 #include "gis.h"                /* This MUST be included in all GRASS   */
                                 /* programs. It sets up the necessary   */
                                 /* prototypes for GRASS library calls.  */
+#include "gmath.h"
 #include "string.h"
 #include "stdio.h"
 
@@ -24,37 +25,29 @@
 
 char	*rast_out_name, 	/* Name of the raster output file.	*/
 	*mapset_out;
-                             
+
 #ifndef MAIN
     extern
-#endif                       
+#endif
 
 int	fd_out,			/* File descriptor of output raster     */
 	Steps;			/* Number of intermediate images.	*/
 
 #ifndef MAIN
     extern
-#endif                       
+#endif
 double	H;			/* Hausdorff-Besickovitch dimension.	*/
 
 /* close_down.c */
 int close_down(void);
-/* fft.c */
-int fft(int, double *[2], int, int, int);
-/* gauss.c */
-float gauss(int);
-/* interface.c */
-int interface(int, char *[]);
-/* max_pow.c */
-int max_pow2(int);
+/* interface.cpp */
+int interface(int argc, char *argv[]);
 /* open_files.c */
 int open_files(void);
-/* process.c */
+/* process.cpp */
 int process(void);
-int data_reset(double *[2], int);
-/* rand1.c */
-float rand1(int);
-/* spec_syn.c */
-int specsyn(double *[2], int);
-/* write_rast.c */
-int write_rast(double *[2], int, int);
+int data_reset(double *data[2], int size);
+/* spec_syn.cpp */
+int specsyn(double *data[2], int size);
+/* write_rast.cpp */
+int write_rast(double *data[2], int size, int step);

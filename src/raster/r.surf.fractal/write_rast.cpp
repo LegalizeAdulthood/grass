@@ -8,8 +8,9 @@
 /***************************************************************************/
 
 #include "frac.h"
+#include <string>
 
-int 
+int
 write_rast (
     double *data[2],		/* Array holding complex data.		*/
     int nn,			/* Size of side of array.		*/
@@ -19,11 +20,11 @@ write_rast (
 
     /*------------------------------------------------------------------*/
     /*                              INITIALISE                         	*/
-    /*------------------------------------------------------------------*/ 
+    /*------------------------------------------------------------------*/
 
     DCELL       *row_out;   	/* Buffers to hold raster rows.		*/
 
-    char	file_name[128];	/* Name of each file to be written	*/
+    std::string file_name;	/* Name of each file to be written	*/
 
     int         nrows,          /* Will store the current number of     */
                 ncols,          /* rows and columns in the raster.      */
@@ -41,29 +42,32 @@ write_rast (
     /*------------------------------------------------------------------*/
 
     if (Steps != step)
-	sprintf(file_name,"%s.%d",rast_out_name,step);
+	file_name = std::string(rast_out_name) + "." + std::to_string(step);
     else
-	strcpy(file_name,rast_out_name);
+	file_name = rast_out_name;
 
-    if ( (fd_out=G_open_raster_new(file_name, DCELL_TYPE)) <0)
+    if ( (fd_out=G_open_raster_new(file_name.data(), DCELL_TYPE)) <0)
     {
         char err[256];
         sprintf(err,"ERROR: Problem opening output file.");
-        G_fatal_error(err);
+        G_fatal_error("%s", err);
     }
 
     /*------------------------------------------------------------------*/
     /*  Extract real component of transform and save as a GRASS raster. */
-    /*------------------------------------------------------------------*/ 
+    /*------------------------------------------------------------------*/
 
     for(row=0; row<nrows; row++)
     {
         for(col = 0; col < ncols; col++)
             *(row_out + col) = (DCELL) (*(data[0] + row*nn + col) * 100000);
-        
-        G_put_raster_row(fd_out, (DCELL *)row_out, DCELL_TYPE); 
+
+        if (G_put_d_raster_row(fd_out, row_out) < 0)
+            G_fatal_error("Unable to write fractal raster row");
     }
 
-    G_close_cell(fd_out);
+    G_free(row_out);
+    if (G_close_cell(fd_out) < 0)
+        G_fatal_error("Unable to close fractal raster");
     return 0;
 }

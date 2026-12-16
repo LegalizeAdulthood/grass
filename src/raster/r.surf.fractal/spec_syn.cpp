@@ -10,9 +10,11 @@
 /***                                                                       ***/
 /*****************************************************************************/
 
-#include <unistd.h>
 #include <math.h>
 #include "frac.h"
+#include <cstdint>
+#include <limits>
+#include <random>
 
 
 int specsyn (
@@ -27,22 +29,19 @@ int specsyn (
 
     int	  row,col,		/* Counts through half the data array.	*/
 	  row0,col0,		/* 'other half' of the array.		*/
-	  coeff,		/* No. of Fourier coeffficents to calc.	*/
-  	  seed;			/* Random number seed.			*/
+	  coeff; /* No. of Fourier coeffficents to calc.	*/
 
-    float rand1(int),		/* Random number generators.		*/
-	  gauss(int);
-
-
+    /* Random number generators are provided by gmath. */
 
     double phase,rad,		/* polar coordinates of Fourier coeff.	*/
 	   *temp[2];
 
-    seed = -1*getpid();
+    std::random_device source;
+    const int seed = -1 - static_cast<int>(source() % std::numeric_limits<int>::max());
     rand1(seed);		/* Reset random number generator.	*/
 
-    temp[0] = (double *) G_malloc(nn*nn*sizeof(double));
-    temp[1] = (double *) G_malloc(nn*nn*sizeof(double));
+    temp[0] = (double *) G_malloc(static_cast<size_t>(nn) * nn * sizeof(double));
+    temp[1] = (double *) G_malloc(static_cast<size_t>(nn) * nn * sizeof(double));
 
     /* ---------------------------------------------------------------- */
     /* ---                   Create fractal surface                 --- */
@@ -61,11 +60,11 @@ int specsyn (
 	    /* Generate random Fourier coefficients. */
 
 	    phase = TWOPI*rand1(0);
-	
+
 	    if ((row != 0) || (col != 0))
 		rad = pow(row*row + col*col,-(H+1)/2.0)*gauss(0);
 	    else
-	 	rad = 0.0;
+                rad = 0.0;
 
 	    /* Fill half the array with coefficients. */
 
@@ -80,7 +79,7 @@ int specsyn (
 		row0 = nn-row;
 
 	    if (col == 0)
-	 	col0 = 0;
+                col0 = 0;
 	    else
 		col0 = nn-col;
 
@@ -112,40 +111,42 @@ int specsyn (
 
     for (coeff=0; coeff < Steps; coeff++)
     {
+        const int size = static_cast<std::int64_t>(coeff + 1) * nn / (Steps * 2);
         fprintf(stderr,"Calculating surface %d (of %d)\n",coeff+1,Steps);
         data_reset(temp,nn);
 
-        for (row=0; row <= (coeff+1)*nn/(Steps*2); row++)
-            for (col=0; col<= (coeff+1)*nn/(Steps*2); col++)
+        for (row=0; row <= size; row++)
+            for (col=0; col<= size; col++)
             {
-	    	if (row == 0)
+                if (row == 0)
 		    row0 = 0;
-	    	else
+                else
 		    row0 = nn-row;
 
-	    	if (col == 0)
+                if (col == 0)
 		    col0 = 0;
-	    	else
+                else
 		    col0 = nn-col;
 
 		*(temp[0] + row*nn + col) = *(data[0] + row*nn + col);
 		*(temp[1] + row*nn + col) = *(data[1] + row*nn + col);
 
-	    	*(temp[0] + row0*nn + col0) = *(data[0] + row0*nn + col0);
-	    	*(temp[1] + row0*nn + col0) = *(data[1] + row0*nn + col0);
+                *(temp[0] + row0*nn + col0) = *(data[0] + row0*nn + col0);
+                *(temp[1] + row0*nn + col0) = *(data[1] + row0*nn + col0);
 	    }
 
-         for (row=1; row < (coeff+1)*nn/(Steps*2); row++)
-            for (col=1; col< (coeff+1)*nn/(Steps*2); col++)
+         for (row=1; row < size; row++)
+            for (col=1; col< size; col++)
             {
-	    	*(temp[0] + row*nn + nn-col) = *(data[0] + row*nn + nn-col);
-	    	*(temp[1] + row*nn + nn-col) = *(data[1] + row*nn + nn-col);
+                *(temp[0] + row*nn + nn-col) = *(data[0] + row*nn + nn-col);
+                *(temp[1] + row*nn + nn-col) = *(data[1] + row*nn + nn-col);
 
-	    	*(temp[0] + (nn-row)*nn + col) = *(data[0]+(nn-row)*nn + col); 
-	    	*(temp[1] + (nn-row)*nn + col) = *(data[1]+(nn-row)*nn + col);
+                *(temp[0] + (nn-row)*nn + col) = *(data[0]+(nn-row)*nn + col);
+                *(temp[1] + (nn-row)*nn + col) = *(data[1]+(nn-row)*nn + col);
 	    }
 
-    	fft(1,temp,nn*nn,nn,nn);		/* Perform inverse FFT and */
+        if (fft(1, temp, nn * nn, nn, nn) < 0) /* Perform inverse FFT and */
+            G_fatal_error("Unable to transform fractal surface");
 	write_rast(temp,nn,coeff+1);		/* write out raster.	   */
     }
 

@@ -7,12 +7,12 @@
 /***                                                                       ***/
 /*****************************************************************************/
 
-#define MAIN                            
+#define MAIN
 
-#include "frac.h"            
-           
-int 
-main (int argc, char *argv[])       
+#include "frac.h"
+
+int
+main (int argc, char *argv[])
 {
     /*----------------------------------------------------------------------*/
     /*                     GET INPUT FROM USER                              */
@@ -26,6 +26,6 @@ main (int argc, char *argv[])
     /*----------------------------------------------------------------------*/
 
     process();
-       
+
     return 0;
 }
