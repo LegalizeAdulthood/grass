@@ -27,38 +27,18 @@
 #include "Vect.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <string>
 
-main(argc,argv)
-int argc;
-char *argv[];
+int main(int argc, char *argv[])
 
 {
-	int i;
-	int j;
-	int areas;
-	int lines;
-	int area_att;
-	int line_att;
+    int i, j;
 
-	double x[10000];
-	double y[10000];
+    char any_mapset[] = "";
+    const char *ref_units = "m";
 
-	char *mapset;
-	char *grass_map;
-	char *idrisi_map;
-	char *vec_file;
-	char *dvc_file;
-	char *units;
-	char ref_system[7];
-	char ref_units[3];
-	char err_msg[200];
-
-	FILE *idrisi_vec;
-	FILE *idrisi_dvc;
-
-	struct dig_head v_head;
-	struct Map_info map;
-	struct line_pnts points;
+    struct Map_info map;
 
 	struct GModule *module;
 	struct Flag *version_3;
@@ -103,43 +83,31 @@ char *argv[];
 	if (G_parser(argc,argv))
 		exit(1);
 
-	grass_map = in->answer;
-	idrisi_map = out->answer;
+    char *grass_map = in->answer;
+    const char *idrisi_map = out->answer;
+    char *mapset = G_find_vector2(grass_map, any_mapset);
+    if (!mapset)
+        G_fatal_error("Could not find vector file <%s>", grass_map);
 
-	mapset = G_find_file ("dig", grass_map, "");
-	if (mapset == NULL) {
-		sprintf (err_msg, "Could not find vector file [%s]", grass_map);
-		G_fatal_error (err_msg);
-	}
+    if (Vect_open_old(&map, grass_map, mapset) != 2)
+        G_fatal_error("Vector file <%s> needs topology. Run v.support first.", grass_map);
 
-	if (0 > Vect_open_old (&map, grass_map, mapset)) {
-		sprintf (err_msg, "Could not open vector file [%s]\n", grass_map);
-		G_fatal_error (err_msg);
-	}
+    std::string vec_file = std::string(idrisi_map) + ".vec";
+    FILE *idrisi_vec = G_fopen_new("idrisi", vec_file.data());
+    if (!idrisi_vec)
+        G_fatal_error("Could not create IDRISI vector file <%s>", vec_file.c_str());
 
-	strcpy (vec_file, idrisi_map);
-	strcat (vec_file, ".vec");
-	idrisi_vec = G_fopen_new ("idrisi", vec_file);
+    std::string dvc_file = std::string(idrisi_map) + ".dvc";
+    FILE *idrisi_dvc = G_fopen_new("idrisi", dvc_file.data());
+    if (!idrisi_dvc)
+        G_fatal_error("Could not create IDRISI metadata file <%s>", dvc_file.c_str());
 
-	if (idrisi_vec == NULL) {
-		sprintf (err_msg, "Could not create IDRISI export files!\n");
-		G_fatal_error (err_msg);
-	}
-
-	strcpy (dvc_file, idrisi_map);
-	strcat (dvc_file, ".dvc");
-	idrisi_dvc = G_fopen_new ("idrisi", dvc_file);
-
-	v_head = map.head;
-	units = G_database_unit_name(1);
-	if (strcmp (units, "meter") == 0)  
-		sprintf (ref_units, "m");
-	if (strcmp (units, "foot") == 0)
-		sprintf (ref_units, "ft");
-	if (strcmp (units, "degree") == 0)
-		sprintf (ref_units, "deg");
-	if (strcmp (units, "units") == 0)
- 		sprintf (ref_units, "m");	
+    const struct dig_head &v_head = map.head;
+    const char *units = G_database_unit_name(0);
+    if (strcmp(units, "foot") == 0)
+        ref_units = "ft";
+    else if (strcmp(units, "degree") == 0)
+        ref_units = "deg";
 
 /* in order to enter a valid IDRISI format for the reference units, it
    is assumed that GRASS only knows meters, feet and degrees; the information
@@ -180,19 +148,21 @@ char *argv[];
 	fprintf (idrisi_dvc, "file type   : ascii\n");
 	fprintf (idrisi_dvc, "object type : %s\n", type->answer);
 	
-	switch (G_projection()) {
-	case 2:
-		sprintf (ref_system, "plane");
-		break;
-	case 3:
-		sprintf (ref_system, "lat/long");
-		break;	
-	default:
-		sprintf (ref_system, "other");
+    const char *ref_system;
+    switch (G_projection()) {
+    case PROJECTION_SP:
+        ref_system = "plane";
+        break;
+    case PROJECTION_LL:
+        ref_system = "lat/long";
+        break;
+    default:
+        ref_system = "other";
+        break;
+    }
 
 /* these three are the only ones accepted by IDRISI */
 
-	}
 	fprintf (idrisi_dvc, "ref. system : %s\n", ref_system);
 	fprintf (idrisi_dvc, "ref. units  : %s\n", ref_units);
 	fprintf (idrisi_dvc, "unit dist.  : 1.000000000e+00\n");
@@ -207,46 +177,40 @@ char *argv[];
 	fprintf (idrisi_dvc, "resolution  : unknown\n");
 	}
 
-	if ( strcmp (type->answer, "line") == 0) {
-		lines = V2_num_lines (&map);
-		for ( i = 1; i <= lines; i++ ) {
-			V2_read_line (&map, &points, i);
-			line_att = V2_line_att (&map, i);
-			fprintf (idrisi_vec, "%d %d\n", line_att, points.n_points);
-			Vect_copy_pnts_to_xy (&points, x, y, &points.n_points);
-			for ( j = 0; j < points.n_points; j++) {
-				fprintf (idrisi_vec, " %.9e %.9e\n", x[j], y[j]);
-			} 
-		}
-	fprintf (idrisi_vec, "0 0\n");
-	}
+    struct line_pnts *points = Vect_new_line_struct();
+    if (strcmp(type->answer, "polygon") == 0) {
+        const int areas = V2_num_areas(&map);
+        for (i = 1; i <= areas; ++i) {
+            if (Vect_get_area_points(&map, i, points) < 0)
+                continue;
+            fprintf(idrisi_vec, "%d %d\n", V2_area_att(&map, i), points->n_points);
+            for (j = 0; j < points->n_points; ++j)
+                fprintf(idrisi_vec, " %.9e %.9e\n", points->x[j], points->y[j]);
+        }
+    }
+    else {
+        /* A separate routine might be written to directly convert site_lists
+           to IDRISI point files. */
+        const bool point = strcmp(type->answer, "point") == 0;
+        const int lines = V2_num_lines(&map);
+        for (i = 1; i <= lines; ++i) {
+            const int kind = V2_read_line(&map, points, i);
+            if (kind < 0 || !points->n_points || point != (kind == DOT))
+                continue;
+            const int count = point ? 1 : points->n_points;
+            fprintf(idrisi_vec, "%d %d\n", V2_line_att(&map, i), count);
+            for (j = 0; j < count; ++j)
+                fprintf(idrisi_vec, " %.9e %.9e\n", points->x[j], points->y[j]);
+        }
+    }
 
-	if ( strcmp (type->answer, "polygon") == 0) {
-		areas = V2_num_areas (&map);
-		for ( i = 1; i <= areas; i++ ) {
-			Vect_get_area_points (&map, i, &points);
-			area_att = V2_area_att (&map, i);
-			fprintf (idrisi_vec, "%d %d\n", area_att, points.n_points);
-			Vect_copy_pnts_to_xy (&points, x, y, &points.n_points);
-			for ( j = 0; j < points.n_points; j++) {
-				fprintf (idrisi_vec, " %.9e %.9e\n", x[j], y[j]);
-			} 
-		}
-	fprintf (idrisi_vec, "0 0\n");
-	}
+    fprintf(idrisi_vec, "0 0\n");
+    const bool vector_ok = fclose(idrisi_vec) == 0;
+    const bool metadata_ok = fclose(idrisi_dvc) == 0;
+    Vect_destroy_line_struct(points);
+    Vect_close(&map);
 
-/* a separate routine might be written to directly convert site_lists
-   to IDRISI point files */
-
-	if ( strcmp (type->answer, "point") == 0) {
-		lines = V2_num_lines (&map);
-		for ( i = 1; i <= lines; i++ ) {
-			V2_read_line (&map, &points, i);
-			line_att = V2_line_att (&map, i);
-			fprintf (idrisi_vec, "%d 1\n", line_att);
-			Vect_copy_pnts_to_xy (&points, x, y, &points.n_points);
-			fprintf (idrisi_vec, " %.9e %.9e\n", x[0], y[0]);
-		} 
-	fprintf (idrisi_vec, "0 0\n");
-	}
+    if (!vector_ok || !metadata_ok)
+        G_fatal_error("Could not finish IDRISI export <%s>", idrisi_map);
+    return EXIT_SUCCESS;
 }
