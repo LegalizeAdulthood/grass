@@ -51,8 +51,19 @@ int dig_fread_port_L (	/* LONG */
 
     if (0 >= (ret = fread (buf, sizeof (long),  cnt, fp)))
 	return (ret);
-    dig_long_convert (buf, buf, cnt, Cur_In_Head);
-    return (cnt);
+    dig_long_convert(buf, buf, ret, Cur_In_Head);
+    if constexpr (sizeof(long) > LNG_SIZ) {
+        if (Cur_In_Head->portable && !Cur_In_Head->lng_quick) {
+            /* Portable files use signed 32-bit longs even when the host
+             * word has padding bytes after the encoded value. */
+            constexpr unsigned long sign = 1UL << (8 * LNG_SIZ - 1);
+            for (int i = 0; i < ret; ++i) {
+                if (static_cast<unsigned long>(buf[i]) & sign)
+                    buf[i] -= static_cast<long>(sign << 1);
+            }
+        }
+    }
+    return ret;
 }
 
 #ifdef INCLUDE_SHORT

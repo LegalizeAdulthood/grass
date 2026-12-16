@@ -126,13 +126,13 @@ static int Checkout ()
 
 /* TODO   This code needs to affect flags in library */
     if (sizeof (double) != DBL_SIZ) 
-	fprintf (stderr, "Warning: Double is size %ld\n", sizeof (double)),ret=1;
+	fprintf (stderr, "Warning: Double is size %zu\n", sizeof (double)),ret=1;
     if (sizeof (float) != FLT_SIZ) 
-	fprintf (stderr, "Warning: Float  is size %ld\n", sizeof (float)),ret=1;
+	fprintf (stderr, "Warning: Float  is size %zu\n", sizeof (float)),ret=1;
     if (sizeof (long) != LNG_SIZ) 
-	fprintf (stderr, "Warning: Long   is size %ld\n", sizeof (long)),ret=1;
+	fprintf (stderr, "Warning: Long   is size %zu\n", sizeof (long)),ret=1;
     if (sizeof (short) != SHRT_SIZ) 
-	fprintf (stderr, "Warning: Short  is size %ld\n", sizeof (short)),ret=1;
+	fprintf (stderr, "Warning: Short  is size %zu\n", sizeof (short)),ret=1;
 
     /*
     init_def_head ();
@@ -398,6 +398,8 @@ long *dig_long_convert (
     for (i = 0 ; i < count ; i++)
     {
 	tmp = in[i];
+	/* Only the portable long bytes are filled below. */
+	u2.l = 0;
 	for (j = 1 ; j <= LNG_SIZ ; j++)
 	{
 	    u2.c[LNG_SIZ-j] = (unsigned char) (tmp & 0xff);
@@ -446,6 +448,7 @@ long *dig_int_convert (
     for (i = 0 ; i < count ; i++)
     {
 	tmp = in[i];
+	u2.l = 0;
 	for (j = 1 ; j <= LNG_SIZ ; j++)
 	{
 	    u2.c[LNG_SIZ-j] = (unsigned char) (tmp & 0xff);
@@ -494,6 +497,7 @@ long *dig_plus_t_convert (
     for (i = 0 ; i < count ; i++)
     {
 	tmp = in[i];
+	u2.l = 0;
 	for (j = 1 ; j <= LNG_SIZ ; j++)
 	{
 	    u2.c[LNG_SIZ-j] = (unsigned char) (tmp & 0xff);
@@ -542,6 +546,7 @@ int *dig_long_convert_to_int (
     for (i = 0 ; i < count ; i++)
     {
 	tmp = in[i];
+	u2.l = 0;
 	for (j = 1 ; j <= LNG_SIZ ; j++)
 	{
 	    u2.c[LNG_SIZ-j] = (unsigned char) (tmp & 0xff);
@@ -589,6 +594,7 @@ plus_t *dig_long_convert_to_plus_t (
     for (i = 0 ; i < count ; i++)
     {
 	tmp = in[i];
+	u2.l = 0;
 	for (j = 1 ; j <= LNG_SIZ ; j++)
 	{
 	    u2.c[LNG_SIZ-j] = (unsigned char) (tmp & 0xff);

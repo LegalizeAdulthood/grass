@@ -30,7 +30,8 @@ int Vect_x_Read_line (
     /* reads must set in_head, but writes use default */
     dig_set_cur_in_head (&(Map->head));
 
-    fseek (Map->dig_fp, offset, 0);
+    if (fseek(Map->dig_fp, offset, SEEK_SET) != 0)
+        return -2;
 
     if (0 >= dig_fread_port_L (&itype, 1, Map->dig_fp)) goto done;
     itype = dig_old_to_new_type ((char) itype);
