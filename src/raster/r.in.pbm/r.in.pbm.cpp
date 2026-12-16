@@ -1,21 +1,8 @@
-
-#include <stdio.h>
+#include <vector>
 #include "gis.h"
+#include "../pnm_header.h"
 
-static int
-read_line(char *buf, int size, FILE *fp)
-{
-	for (;;)
-	{
-		if (!fgets(buf, size, fp))
-			G_fatal_error("Error reading PBM file.");
-
-		if (buf[0] != '#')
-			return 0;
-	}
-}
-
-int 
+int
 main (int argc, char *argv[])
 {
 	struct GModule *module;
@@ -25,14 +12,9 @@ main (int argc, char *argv[])
 	char *outname;
 	struct Colors colors;
 	FILE *infp;
-	char buf[80];
-	unsigned char magic;
 	int nrows, ncols;
-	struct Cell_head cellhd;
+	struct Cell_head cellhd{};
 	int outfd;
-	int bytes;
-	unsigned char *line;
-	CELL *cell;
 	int row, col;
 
 	G_gisinit(argv[0]);
@@ -53,7 +35,7 @@ main (int argc, char *argv[])
 	outopt->required        = YES;
 	outopt->gisprompt	= "new,cell,raster";
 	outopt->description     = "Name of new raster map.";
-	
+
 	vflag = G_define_flag();
 	vflag->key              = 'v';
 	vflag->description      = "verbose.";
@@ -63,7 +45,7 @@ main (int argc, char *argv[])
 
 	verbose = vflag->answer;
 
-	infp = fopen(inopt->answer, "r");
+	infp = fopen(inopt->answer, "rb");
 	if (!infp)
 		G_fatal_error("Unable to open PBM file.");
 
@@ -73,25 +55,12 @@ main (int argc, char *argv[])
 	G_set_color(0,   0,   0,   0, &colors);
 	G_set_color(1, 255, 255, 255, &colors);
 
-	read_line(buf, sizeof(buf), infp);
-
-	if (sscanf(buf, "P%c", &magic) != 1)
-		G_fatal_error("Invalid PBM file.");
-
-	read_line(buf, sizeof(buf), infp);
-
-	if (sscanf(buf, "%d %d", &ncols, &nrows) != 2)
-		G_fatal_error("Invalid PBM file.");
-
-	switch (magic)
-	{
-	case '1':
-	case '4':
-		break;
-	default:
-		G_fatal_error("Invalid magic number: 'P%c'.", magic);
-		break;
-	}
+    const std::string format = pnm_token(infp);
+    if ((format != "P1" && format != "P4") ||
+        !pnm_integer(infp, ncols) || !pnm_integer(infp, nrows) ||
+        ncols <= 0 || nrows <= 0)
+        G_fatal_error("Invalid PBM header");
+    const bool packed = format == "P4";
 
 	cellhd.rows = nrows;
 	cellhd.cols = ncols;
@@ -104,55 +73,48 @@ main (int argc, char *argv[])
 	cellhd.west = 0.0;
 	cellhd.east = (double) ncols;
 
-	G_set_window(&cellhd);
+	if (G_set_window(&cellhd) < 0)
+		G_fatal_error("Cannot set raster dimensions");
 	G_set_cell_format(0);
 
 	outfd = G_open_cell_new(outname);
 	if(outfd < 0)
 		G_fatal_error("Unable to open output map.");
 
-	bytes = (ncols + 7) / 8;
-	line = G_malloc(bytes);
-	cell = G_allocate_cell_buf();
+    const size_t width = static_cast<size_t>(ncols);
+    const size_t row_bytes = packed ? (width + 7) / 8 : 0;
+    std::vector<unsigned char> line(row_bytes);
+    std::vector<CELL> cells(width);
 
-	for (row = 0; row < nrows; row++)
-	{
-		switch (magic)
-		{
-		case '1':
-			for (col = 0; col < ncols; col++)
-			{
-				switch (fgetc(infp))
-				{
-				case '0':	cell[col] = 0;	break;
-				case '1':	cell[col] = 1;	break;
-				case '\r':	col--;		break;
-				case '\n':	col--;		break;
-				case EOF:
-					G_fatal_error("Error reading PBM file.");
-					break;
-				default:
-					G_fatal_error("Invalid PBM file.");
-					break;
-				}
-			}
-			break;
-		case '4':
-			if (fread(line, 1, bytes , infp) != bytes)
-				G_fatal_error("Invalid PBM file.");
-			for (col = 0; col < ncols; col++)
-				cell[col] = (line[col/8] >> (7 - (col % 8))) & 1;
-			break;
-		}
+    for (row = 0; row < nrows; ++row) {
+        if (packed) {
+            if (fread(line.data(), 1, row_bytes, infp) != row_bytes) {
+                G_unopen_cell(outfd);
+                G_fatal_error("Truncated PBM row %d", row + 1);
+            }
+            for (col = 0; col < ncols; ++col)
+                cells[col] = (line[col / 8] >> (7 - col % 8)) & 1;
+        }
+        else {
+            for (col = 0; col < ncols; ++col) {
+                const int bit = pnm_skip_space(infp);
+                if (bit != '0' && bit != '1') {
+                    G_unopen_cell(outfd);
+                    G_fatal_error("Invalid PBM pixel on row %d", row + 1);
+                }
+                cells[col] = bit - '0';
+            }
+        }
+        if (G_put_c_raster_row(outfd, cells.data()) < 0) {
+            G_unopen_cell(outfd);
+            G_fatal_error("Error writing output map");
+        }
+        if (verbose)
+            G_percent(row, nrows, 2);
+    }
 
-		if (G_put_raster_row(outfd, cell, CELL_TYPE) < 0)
-			G_fatal_error("Error writing output map.");
-
-		if (verbose)
-			G_percent(row, nrows, 2);
-	}
-
-	G_close_cell(outfd);
+	if (G_close_cell(outfd) < 0)
+		return 1;
 
 	fclose(infp);
 
@@ -162,6 +124,6 @@ main (int argc, char *argv[])
 	if (G_write_colors(outname, G_mapset(), &colors) < 0)
 		G_fatal_error("Unable to write color table.");
 
+	G_free_colors(&colors);
 	return 0;
 }
-
