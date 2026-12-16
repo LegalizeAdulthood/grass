@@ -9,30 +9,24 @@
 *               - Update the stats (histogram,range)
 * COPYRIGHT:    (C) 2000 by the GRASS Development Team
 *
-*               This program is free software under the GNU General Public 
+*               This program is free software under the GNU General Public
 *               License (>=v2). Read the file COPYING that comes with GRASS
 *               for details.
 *
 *****************************************************************************/
 
-#include <unistd.h>
 #include <stdlib.h>
 #include "gis.h"
-#include "local_proto.h"
+#include "../histogram.h"
 
 int main (int argc, char *argv[])
 {
     char *name;
     char *inmapset;
-    char rname[256], rmapset[256];
-    struct Cell_head cellhd;
-    int cellhd_ok;
-    int is_reclass;
-    int error();
     struct GModule *module;
     struct Option *map;
     struct Flag *rangeflag;
-    
+
     G_gisinit (argv[0]);
 
     module = G_define_module();
@@ -41,7 +35,7 @@ int main (int argc, char *argv[])
 		"support files. Note: Interactive mode offers more functionality than "
 		"command line mode.";
 
-    map = G_define_option();            
+    map = G_define_option();
     map->key = "map";
     map->required = YES;
     map->type = TYPE_STRING;
@@ -60,28 +54,23 @@ int main (int argc, char *argv[])
     inmapset = G_find_cell (name, G_mapset());
     if (inmapset == NULL)
       G_fatal_error("%s: raster map not found in current mapset\n", name);
-                                
+
 
 /* cell header */
-    cellhd_ok = G_get_cellhd (name, G_mapset(), &cellhd) >= 0 ;
-    is_reclass = (G_is_reclass (name, G_mapset(), rname, rmapset) > 0);
-
 /* edit the header in ../inter/ */
 
 /* check the histogram and range */
-  check_stats (name, rangeflag->answer);
+  const int status = check_stats(name, rangeflag->answer);
 
 /* Edit the category file in ../inter/ */
-   
+
 /* color table in ../inter/ */
-  
+
 /* Edit the history file in ../inter/ */
-  
+
 /* null file in ../inter/ */
    /* This might be added here, too (12/2000) */
-  
-   
-  exit(0);
-}
 
-int G_clear_screen (void){return 0;}
+
+  return status < 0 ? 1 : 0;
+}
