@@ -1,1 +1,6 @@
 add_subdirectory(i.group)
+add_subdirectory(i.find)
+add_subdirectory(i.cluster)
+add_subdirectory(i.maxlik)
+add_subdirectory(i.pca)
+add_subdirectory(i.target)

@@ -1,3 +1,5 @@
+#include <ctime>
+
 #include "imagery.h"
 
 #ifndef GLOBAL
@@ -25,4 +27,4 @@ GLOBAL int *cellfd;
 GLOBAL FILE *report;
 GLOBAL int sample_rows, sample_cols;
 GLOBAL int verbose;
-GLOBAL long start_time;
+GLOBAL std::time_t start_time;

@@ -1,4 +1,5 @@
 add_library(grass-dlg STATIC
+    ascii.cpp
     dlg_init.cpp
     dlg_read.cpp
     dlg_w_area.cpp

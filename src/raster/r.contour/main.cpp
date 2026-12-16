@@ -200,15 +200,14 @@ int main ( int argc, char *argv[])
 	    G_fatal_error("Could not close contour vector data");
 
 	if (!quiet->answer) fprintf(stderr, "\nBuilding topology...");
-	const std::filesystem::path support = std::filesystem::path(G_gisbase()) /
-            "bin" / ("v.support" GRASS_EXECUTABLE_SUFFIX);
-        if (std::filesystem::exists(support)) {
-            const std::string program = support.string();
-            if (run_command(program, {program, std::string("map=") + vect->answer}) != 0)
-                G_fatal_error("Unable to build topology for <%s>", vect->answer);
-        }
-        else
-            G_warning("v.support is unavailable. The vector map has level 1 geometry.");
+	const std::filesystem::path gisbase = G_gisbase();
+        const char *program_name = "v.support" GRASS_EXECUTABLE_SUFFIX;
+        std::filesystem::path support = gisbase / "bin" / program_name;
+        if (!std::filesystem::exists(support))
+            support = gisbase / GRASS_COMMAND_DIRECTORY / program_name;
+        const std::string program = support.string();
+        if (run_command(program, {program, std::string("map=") + vect->answer}) != 0)
+            G_fatal_error("Unable to build topology for <%s>", vect->answer);
 
 	if (!quiet->answer)
 		fprintf(stderr, "\nFinished.\n");

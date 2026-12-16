@@ -1,2 +1,6 @@
 add_subdirectory(v.info)
 add_subdirectory(v.in.ascii)
+add_subdirectory(v.build)
+add_subdirectory(v.support)
+add_subdirectory(v.in.dlg)
+add_subdirectory(v.out.dlg)
