@@ -16,6 +16,7 @@ add_library(grass-vect32 STATIC
     Vlib/read1.cpp
     Vlib/read2.cpp
     Vlib/support.cpp
+    Vlib/upgrade.cpp
     Vlib/rewind.cpp
     Vlib/window.cpp
     Vlib/write.cpp

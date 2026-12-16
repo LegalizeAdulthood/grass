@@ -25,8 +25,8 @@ int dig_fread_port_D (	/* DOUBLE */
 
     if (0 >= (ret = fread (buf, sizeof (double),  cnt, fp)))
 	return (ret);
-    dig_double_convert (buf, buf, cnt, Cur_In_Head);
-    return (cnt);
+    dig_double_convert(buf, buf, ret, Cur_In_Head);
+    return ret;
 }
 
 int dig_fread_port_F (	/* FLOAT */

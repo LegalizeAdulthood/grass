@@ -11,6 +11,8 @@ struct dig_head *Vect_get_default_out_head (void);
 struct dig_head *Vect_get_default_in_head (void);
 struct dig_head *Vect_get_default_port_head (void);
 int Vect_close (struct Map_info *);
+/* Upgrade a native version 3 vector in the current mapset. */
+int Vect_upgrade_from_3(const char *name);
 int V1_close ( struct Map_info *);
 int V2_close (struct Map_info *);
 int V2_tmp_close (int);

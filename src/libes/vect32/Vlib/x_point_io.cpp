@@ -1,3 +1,5 @@
+#include <limits>
+
 #include <vect32/portable_io.h>
 #include "Vect.h"
 #include "gis.h"
@@ -7,7 +9,7 @@
 **
 **  Returns     (int)  type  or
 **	 -2  End of file
-**	-1 Out of memory
+**	-1 Invalid record or unable to allocate memory
 
 **  if Line_In_Memory is TRUE, then offset is taken off of Mem_Line_Ptr
 **  in memory.
@@ -31,11 +33,14 @@ int Vect_x_Read_line (
     dig_set_cur_in_head (&(Map->head));
 
     if (fseek(Map->dig_fp, offset, SEEK_SET) != 0)
-        return -2;
+        return -1;
 
-    if (0 >= dig_fread_port_L (&itype, 1, Map->dig_fp)) goto done;
-    itype = dig_old_to_new_type ((char) itype);
-    if (0 >= dig_fread_port_I (&n_points, 1, Map->dig_fp)) goto done;
+    if (dig_fread_port_L(&itype, 1, Map->dig_fp) != 1)
+        return feof(Map->dig_fp) && ftell(Map->dig_fp) == offset ? -2 : -1;
+    itype = dig_old_to_new_type(static_cast<char>(itype));
+    if (!itype || dig_fread_port_I(&n_points, 1, Map->dig_fp) != 1 ||
+        n_points <= 0 || n_points == std::numeric_limits<int>::max())
+        return -1;
 
 
     if (0 > dig_alloc_points (p, (int) n_points+1))
@@ -48,13 +53,12 @@ debugf ("Offset: %ld  Type: %d  Npoints: %d\n", offset, itype, n_points);
 	return (-1);
     }
 
-    p->n_points = n_points;
-    if (0 >= dig_fread_port_D (p->x, n_points, Map->dig_fp)) goto done;
-    if (0 >= dig_fread_port_D (p->y, n_points, Map->dig_fp)) goto done;
+    if (dig_fread_port_D(p->x, n_points, Map->dig_fp) != n_points ||
+        dig_fread_port_D(p->y, n_points, Map->dig_fp) != n_points)
+        return -1;
 
-    return ((int) itype);
-done:
-    return (-2);
+    p->n_points = n_points;
+    return static_cast<int>(itype);
 }
 
 
@@ -74,12 +78,14 @@ long Vect_x_Write_line(
 	return (-1);
     }
 #endif
-    fseek (Map->dig_fp, 0L, 2) ;		/*  end of file */
-    offset = ftell (Map->dig_fp);
+    /* Append at the end of the file. */
+    if (fseek(Map->dig_fp, 0L, SEEK_END) != 0)
+        return -1;
+    offset = ftell(Map->dig_fp);
+    if (offset < 0 || Vect_x_Rewrite_line(Map, offset, type, points) != 0)
+        return -1;
 
-    Vect_x_Rewrite_line (Map, offset, type, points);
-
-    return (offset);
+    return offset;
 }
 
 /* write line info to DIGIT file */
@@ -97,17 +103,16 @@ int Vect_x_Rewrite_line (
     FILE * dig_fp;
 
     dig_fp = Map->dig_fp;
-    fseek (dig_fp, offset, 0);
+    if (points->n_points <= 0 || fseek(dig_fp, offset, SEEK_SET) != 0)
+        return -1;
 
-    itype = (long) dig_new_to_old_type (type);
-    if (0 >= dig_fwrite_port_L (&itype, 1, dig_fp)) return -1;
-
-    dig_fwrite_port_I (&points->n_points, 1, dig_fp);
-
-    if (0 >= dig_fwrite_port_D (points->x, points->n_points, dig_fp)) return -1;
-    if (0 >= dig_fwrite_port_D (points->y, points->n_points, dig_fp)) return -1;
-
-    fflush (dig_fp);
+    itype = static_cast<long>(dig_new_to_old_type(type));
+    if (dig_fwrite_port_L(&itype, 1, dig_fp) != 1 ||
+        dig_fwrite_port_I(&points->n_points, 1, dig_fp) != 1 ||
+        dig_fwrite_port_D(points->x, points->n_points, dig_fp) != points->n_points ||
+        dig_fwrite_port_D(points->y, points->n_points, dig_fp) != points->n_points ||
+        fflush(dig_fp) != 0)
+        return -1;
 
     /* 
     ** if we have a memory file loaded, have to update it
