@@ -21,8 +21,8 @@ CELL def_basin (int row, int col, CELL basin_num,
 		    if (value < -1)
 			value = -value;
                     if (value  == drain[rr][cc]) {
-                        value = FLAG_GET(swale,r,c); 
-                        if (value) { 
+                        value = FLAG_GET(swale,r,c);
+                        if (value) {
 			    new_r[++ct] = r;
                             new_c[ct] = c;
                         }
@@ -39,7 +39,7 @@ CELL def_basin (int row, int col, CELL basin_num,
 			    basin_num, stream_length, old_elev);
             return (basin_num);
         }
-	oldupdir = drain[row-new_r[1]+1][col-new_c[1]+1]; 
+	oldupdir = drain[row-new_r[1]+1][col-new_c[1]+1];
 	downdir = asp[SEG_INDEX(asp_seg, row, col)];
 	if (downdir < 0)
 	    downdir = -downdir;
@@ -53,12 +53,12 @@ CELL def_basin (int row, int col, CELL basin_num,
 		    switch (haf_basin_side (oldupdir, (SHORT) downdir, thisdir))
 		    {
 			case LEFT:
-			    overland_cells (r,c, basin_num, basin_num-1, 
+			    overland_cells (r,c, basin_num, basin_num-1,
 						&new_elev);
 			    leftflag++;
 			    break;
 			case RITE:
-			    overland_cells (r,c, basin_num, basin_num, 
+			    overland_cells (r,c, basin_num, basin_num,
 						&new_elev);
 			    riteflag++;
 			    break;
@@ -76,7 +76,7 @@ CELL def_basin (int row, int col, CELL basin_num,
 	    		stream_length += diag;
 		else if (new_r[1] != row)
 	    		stream_length += window.ns_res;
-		else    
+		else
 	    		stream_length += window.ew_res;
 	} else /* sides == 4 */ {
 		if (asp_value == 2 || asp_value == 6) {

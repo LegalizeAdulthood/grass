@@ -1,7 +1,6 @@
 #include "Gwater.h"
-#include <unistd.h>
 
-int 
+int
 close_maps (void)
 {
     struct Colors colors;
@@ -52,7 +51,7 @@ close_maps (void)
 	if (fd < 0)	{
 		G_warning ("unable to open new accum map layer");
 	} else {
-	    if (bas_thres <= 0)	
+	    if (bas_thres <= 0)
 			bas_thres = 60;
 	    for (r=0; r<nrows; r++) {
 	        for (c=0; c<ncols; c++) {
@@ -114,7 +113,7 @@ close_maps (void)
 	}
     }
     if (sl_flag || ls_flag || sg_flag)
-        G_free (s_l);  
+        G_free (s_l);
     if (sg_flag) 	{
 	fd = G_open_cell_new (sg_name);
 	if (fd < 0)	{

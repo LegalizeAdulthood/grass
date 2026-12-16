@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <cstring>
+
 #include "Gwater.h"
 
 int init_vars (int argc, char *argv[])
@@ -6,6 +9,7 @@ int init_vars (int argc, char *argv[])
 	CELL		*buf, alt_value, wat_value, asp_value;
 	int		fd, index;
 	char		MASK_flag;
+	char mask_name[] = "MASK";
 
 G_gisinit (argv[0]);
 ele_flag = wat_flag = asp_flag = pit_flag = run_flag = ril_flag = 0;
@@ -18,40 +22,40 @@ ril_value = -1.0;
 /* dep_slope = 0.0; */
 sides = 8;
 for (r = 1; r < argc; r++) {
-    if      (sscanf (argv[r], "el=%[^\n]", ele_name) == 1) ele_flag++;
-    else if (sscanf (argv[r], "ac=%[^\n]", wat_name) == 1) wat_flag++;
-    else if (sscanf (argv[r], "dr=%[^\n]", asp_name) == 1) asp_flag++;
-    else if (sscanf (argv[r], "de=%[^\n]", pit_name) == 1) pit_flag++;
+    if      (sscanf (argv[r], "el=%39[^\n]", ele_name) == 1) ele_flag++;
+    else if (sscanf (argv[r], "ac=%39[^\n]", wat_name) == 1) wat_flag++;
+    else if (sscanf (argv[r], "dr=%39[^\n]", asp_name) == 1) asp_flag++;
+    else if (sscanf (argv[r], "de=%39[^\n]", pit_name) == 1) pit_flag++;
     else if (sscanf (argv[r], "t=%d",   &bas_thres) == 1) ;
     else if (sscanf (argv[r], "ms=%lf", &max_length) == 1) ;
-    else if (sscanf (argv[r], "ba=%[^\n]", bas_name) == 1) bas_flag++;
-    else if (sscanf (argv[r], "se=%[^\n]", seg_name) == 1) seg_flag++;
-    else if (sscanf (argv[r], "ha=%[^\n]", haf_name) == 1) haf_flag++;
-    else if (sscanf (argv[r], "ov=%[^\n]", run_name) == 1) run_flag++;
-    else if (sscanf (argv[r], "ar=%[^\n]", arm_name) == 1) arm_flag++;
-    else if (sscanf (argv[r], "di=%[^\n]", dis_name) == 1) dis_flag++;
-    else if (sscanf (argv[r], "sl=%[^\n]", sl_name) == 1) sl_flag++;
-    else if (sscanf (argv[r], "S=%[^\n]", sg_name) == 1) sg_flag++;
-    else if (sscanf (argv[r], "LS=%[^\n]", ls_name) == 1) ls_flag++;
-    else if (sscanf (argv[r], "ob=%[^\n]", ob_name) == 1) ob_flag++;
-    else if (sscanf (argv[r], "r=%[^\n]", ril_name) == 1) {
+    else if (sscanf (argv[r], "ba=%39[^\n]", bas_name) == 1) bas_flag++;
+    else if (sscanf (argv[r], "se=%39[^\n]", seg_name) == 1) seg_flag++;
+    else if (sscanf (argv[r], "ha=%39[^\n]", haf_name) == 1) haf_flag++;
+    else if (sscanf (argv[r], "ov=%39[^\n]", run_name) == 1) run_flag++;
+    else if (sscanf (argv[r], "ar=%39[^\n]", arm_name) == 1) arm_flag++;
+    else if (sscanf (argv[r], "di=%39[^\n]", dis_name) == 1) dis_flag++;
+    else if (sscanf (argv[r], "sl=%39[^\n]", sl_name) == 1) sl_flag++;
+    else if (sscanf (argv[r], "S=%39[^\n]", sg_name) == 1) sg_flag++;
+    else if (sscanf (argv[r], "LS=%39[^\n]", ls_name) == 1) ls_flag++;
+    else if (sscanf (argv[r], "ob=%39[^\n]", ob_name) == 1) ob_flag++;
+    else if (sscanf (argv[r], "r=%39[^\n]", ril_name) == 1) {
 	if (sscanf (ril_name, "%lf", &ril_value) == 0) {
 		ril_value = -1.0;
 		ril_flag++;
 	}
     }
-    /* else if (sscanf (argv[r], "sd=%[^\n]", dep_name) == 1) dep_flag++; */
+    /* else if (sscanf (argv[r], "sd=%39[^\n]", dep_name) == 1) dep_flag++; */
     else if (sscanf (argv[r], "-%d", &sides) == 1) {
        	if (sides != 4) usage (argv[0]);
     }
     else usage (argv[0]);
 }
-if ((ele_flag != 1) 
-    || 
-    ((arm_flag == 1) && 
-     ((bas_thres <= 0) || ((haf_flag != 1) && (bas_flag != 1)))) 
-    || 
-    ((bas_thres <= 0) && 
+if ((ele_flag != 1)
+    ||
+    ((arm_flag == 1) &&
+     ((bas_thres <= 0) || ((haf_flag != 1) && (bas_flag != 1))))
+    ||
+    ((bas_thres <= 0) &&
      ((bas_flag == 1) || (seg_flag == 1) || (haf_flag == 1) ||
       (sl_flag == 1) || (sg_flag == 1) || (ls_flag == 1)))
    )
@@ -68,7 +72,7 @@ if (haf_flag)	do_legal (haf_name);
 if (sl_flag)	do_legal (sl_name);
 if (sg_flag)	do_legal (sg_name);
 if (ls_flag)	do_legal (ls_name);
-if (sl_flag || sg_flag || ls_flag) 
+if (sl_flag || sg_flag || ls_flag)
 	er_flag = 1;
 ele_mapset = do_exist (ele_name);
 if (pit_flag) pit_mapset = do_exist (pit_name);
@@ -91,7 +95,7 @@ if (max_length <= dzero)
 		10 * ncols * window.ew_res;
 if (window.ew_res < window.ns_res) half_res = .5 * window.ew_res;
 else half_res = .5 * window.ns_res;
-diag = sqrt (window.ew_res * window.ew_res + 
+diag = sqrt (window.ew_res * window.ew_res +
 	     window.ns_res * window.ns_res);
 if (sides == 4)
 	diag *= 0.5;
@@ -196,7 +200,7 @@ MASK_flag = 0;
 do_points = nrows * ncols;
 if (NULL != G_find_file ("cell", "MASK", G_mapset())) {
 	MASK_flag = 1;
-	if ((fd = G_open_cell_old ("MASK", G_mapset())) < 0) {
+	if ((fd = G_open_cell_old (mask_name, G_mapset())) < 0) {
 		G_fatal_error ("unable to open MASK");
 		exit(1);
 	} else {
@@ -238,7 +242,7 @@ if (ls_flag)	{
 		exit(1);
 	}
 }
-fprintf (stdout,"\nSECTION 1b (of %1d): Determining Offmap Flow. Percent Complete: ", 
+fprintf (stdout,"\nSECTION 1b (of %1d): Determining Offmap Flow. Percent Complete: ",
 		tot_parts);
 first_astar = first_cum = -1;
 if (MASK_flag) {
@@ -250,7 +254,7 @@ if (MASK_flag) {
 			} else {
 			    s_l[SEG_INDEX(s_l_seg, r, c)] = half_res;
 			    asp_value = asp[SEG_INDEX(asp_seg, r, c)];
-			    if (r == 0 || c == 0 || r == nrows - 1 || 
+			    if (r == 0 || c == 0 || r == nrows - 1 ||
 				c == ncols - 1 || asp_value != 0)
 			    {
 				wat_value = wat[SEG_INDEX(wat_seg,r,c)];
@@ -330,7 +334,7 @@ if (MASK_flag) {
 		for (c = 0; c < ncols; c++) {
 			s_l[SEG_INDEX(s_l_seg, r, c)] = half_res;
 			asp_value = asp[SEG_INDEX(asp_seg, r, c)];
-			if (r == 0 || c == 0 || r == nrows - 1 || 
+			if (r == 0 || c == 0 || r == nrows - 1 ||
 				c == ncols - 1 || asp_value != 0)
 			{
 				wat_value = wat[SEG_INDEX(wat_seg,r,c)];
@@ -354,7 +358,7 @@ fprintf (stdout,"\n");
     return 0;
 }
 
-int 
+int
 do_legal (char *file_name)
 {
 	char buf[120];
@@ -362,7 +366,7 @@ do_legal (char *file_name)
 	if (G_legal_filename (file_name) == -1) {
 		sprintf (buf, "map layer [%s] not legal for GRASS\n",
 			file_name);
-		G_fatal_error (buf);
+		G_fatal_error ("%s", buf);
 		exit (1);
 	}
 
@@ -377,7 +381,7 @@ do_exist (char *file_name)
 	file_mapset = G_find_cell2 (file_name, "");
 	if (file_mapset == NULL)	{
 		sprintf (buf, "[%s] map not found\n", file_name);
-		G_fatal_error (buf);
+		G_fatal_error ("%s", buf);
 		exit (1);
 	}
 	return (file_mapset);

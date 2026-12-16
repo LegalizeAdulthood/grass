@@ -40,7 +40,7 @@ while (first_astar != -1) {
 	        if (in_val == 0) {
 		    asp_up = asp[SEG_INDEX(asp_seg, upr, upc)];
 		    if (asp_up < -1) {
-			asp[SEG_INDEX(asp_seg, upr, upc)] = 
+			asp[SEG_INDEX(asp_seg, upr, upc)] =
 				drain[upr - r + 1][upc - c + 1];
 			wat_val = wat[SEG_INDEX(wat_seg, r, c)];
 		        if (wat_val > 0)
@@ -117,7 +117,7 @@ int add_pt (SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe)
     return 0;
 }
 
-double 
+double
 get_slope (SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe)
 {
     double slope;
@@ -126,14 +126,14 @@ get_slope (SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe)
 	slope = (ele - downe) / window.ew_res;
     else if (c == downc)
 	slope = (ele - downe) / window.ns_res;
-    else 
+    else
 	slope = (ele - downe) / diag;
     if (slope < MIN_SLOPE)
 	return (MIN_SLOPE);
     return (slope);
 }
 
-int 
+int
 replace ( /* ele was in there */
     SHORT upr,
     SHORT upc,

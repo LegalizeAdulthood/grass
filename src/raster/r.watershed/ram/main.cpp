@@ -1,5 +1,5 @@
+#include <cstdlib>
 #define MAIN
-#include <unistd.h>
 #include "Gwater.h"
 #undef MAIN
 
@@ -17,7 +17,7 @@ int main (int argc, char *argv[])
     	fprintf (stdout,"\n\nSECTION %d: Closing Maps.\n", tot_parts);
         close_maps ();
     }
-    else    
+    else
     {
         if (arm_flag)
 	{

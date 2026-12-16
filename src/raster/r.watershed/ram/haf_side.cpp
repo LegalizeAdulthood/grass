@@ -1,6 +1,6 @@
 #include "Gwater.h"
 
-int 
+int
 haf_basin_side (SHORT updir, SHORT downdir, SHORT thisdir)
 {
 	SHORT newup, newthis;

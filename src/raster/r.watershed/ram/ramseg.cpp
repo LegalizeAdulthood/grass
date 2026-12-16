@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "ramseg.h"
 
-int 
+int
 size_array (int *ram_seg, int nrows, int ncols)
 {
 	int size, segs_in_col;

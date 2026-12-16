@@ -53,7 +53,7 @@ int len_slp_equ (double slope_length, double sin_theta, double S, int r, int c)
 		ril = ril_value;
 	} else	ril = 0.0;
 	/* rill_ratio equation from Steve Warren */
-	rill_ratio *= .5 + .005 * ril + .0001 * ril * ril; 
+	rill_ratio *= .5 + .005 * ril + .0001 * ril * ril;
 	s_l_exp = rill_ratio / (1 + rill_ratio);
 	L = 100 * pow ((slope_length / 72.6), s_l_exp);
 	l_s[SEG_INDEX(l_s_seg,r,c)] = L * S;

@@ -6,7 +6,7 @@ flag_create (int nrows, int ncols)
 {
 	unsigned char *temp;
 	FLAG *new_flag;
-	register int i;
+	int i;
 
 	new_flag  = (FLAG *) G_malloc (sizeof(FLAG));
 	if (!new_flag)

@@ -14,7 +14,7 @@ while (first_cum != -1) {
 	G_percent (count++, do_points, 1);
 	killer = first_cum;
 	first_cum = astar_pts[killer].nxt;
-        if ((dr = astar_pts[killer].downr) > -1) { 
+        if ((dr = astar_pts[killer].downr) > -1) {
 		r = astar_pts[killer].r;
                 c = astar_pts[killer].c;
                 dc = astar_pts[killer].downc;
