@@ -1,5 +1,7 @@
 #include "local_proto.h"
 
+#include <vector>
+
 int	natb;
 
 
@@ -29,6 +31,11 @@ atanb(void)
 	int	i,j,k,snatb;
 	int	iter,ncells,nroute,nslp;
 	double	sum,route[9],tanB[9],dx,dx1,dx2,sumtb,C;
+	const std::size_t width = cellhd.cols;
+	std::vector<unsigned char> processed(width * cellhd.rows);
+	const auto cell_index = [width](int row, int col) {
+		return row * width + col;
+	};
 	int	nsink;
 
 	dx     = cellhd.ew_res;
@@ -54,8 +61,7 @@ atanb(void)
 					continue;
 
 				/* skip squares already done */
-				if(ISatbvNULL(i,j) ||
-				   atbv(i,j)>=ZERO)
+				if(processed[cell_index(i,j)])
 					continue;
 
 				/* check the 8 possible flow directions for
@@ -63,57 +69,41 @@ atanb(void)
 				 */
 				if(i>0){
 					if(j>0 &&
-					   (IScvNULL(i-1,j-1)    ||
-					    cv(i-1,j-1)>cv(i,j)) &&
-					   !ISatbvNULL(i-1,j-1)  &&
-					   atbv(i-1,j-1)<ZERO)
+					   !IScvNULL(i-1,j-1) && cv(i-1,j-1)>cv(i,j) &&
+					   !processed[cell_index(i-1,j-1)])
 						continue;
 
-					if((IScvNULL(i-1,j)    ||
-					    cv(i-1,j)>cv(i,j)) &&
-					   !ISatbvNULL(i-1,j)  &&
-					   atbv(i-1,j)<ZERO)
+					if(!IScvNULL(i-1,j) && cv(i-1,j)>cv(i,j) &&
+					   !processed[cell_index(i-1,j)])
 						continue;
 
 					if(j+1<cellhd.cols &&
-					   (IScvNULL(i-1,j+1)    ||
-					    cv(i-1,j+1)>cv(i,j)) &&
-					   !ISatbvNULL(i-1,j+1)  &&
-					   atbv(i-1,j+1)<ZERO)
+					   !IScvNULL(i-1,j+1) && cv(i-1,j+1)>cv(i,j) &&
+					   !processed[cell_index(i-1,j+1)])
 						continue;
 				}
 				if(j>0 &&
-				   (IScvNULL(i,j-1)    ||
-				    cv(i,j-1)>cv(i,j)) &&
-				   !ISatbvNULL(i,j-1)  &&
-				   atbv(i,j-1)<ZERO)
+				   !IScvNULL(i,j-1) && cv(i,j-1)>cv(i,j) &&
+					   !processed[cell_index(i,j-1)])
 					continue;
 				if(j+1<cellhd.cols &&
-				   (IScvNULL(i,j+1)    ||
-				    cv(i,j+1)>cv(i,j)) &&
-				   !ISatbvNULL(i,j+1)  &&
-				   atbv(i,j+1)<ZERO)
+				   !IScvNULL(i,j+1) && cv(i,j+1)>cv(i,j) &&
+					   !processed[cell_index(i,j+1)])
 					continue;
 				if(i+1<cellhd.rows){
 					if(j>0 &&
-					   (IScvNULL(i+1,j-1)    ||
-					    cv(i+1,j-1)>cv(i,j)) &&
-					   !ISatbvNULL(i+1,j-1)  &&
-					   atbv(i+1,j-1)<ZERO)
+					   !IScvNULL(i+1,j-1) && cv(i+1,j-1)>cv(i,j) &&
+					   !processed[cell_index(i+1,j-1)])
 						continue;
-					if((IScvNULL(i+1,j)    ||
-					    cv(i+1,j)>cv(i,j)) &&
-					   !ISatbvNULL(i+1,j)  &&
-					   atbv(i+1,j)<ZERO)
+					if(!IScvNULL(i+1,j) && cv(i+1,j)>cv(i,j) &&
+					   !processed[cell_index(i+1,j)])
 						continue;
 					if(j+1<cellhd.cols &&
-					   (IScvNULL(i+1,j+1)    ||
-					    cv(i+1,j+1)>cv(i,j)) &&
-					   !ISatbvNULL(i+1,j+1)  &&
-					   atbv(i+1,j+1)<ZERO)
+					   !IScvNULL(i+1,j+1) && cv(i+1,j+1)>cv(i,j) &&
+					   !processed[cell_index(i+1,j+1)])
 						continue;
 				}
-				/* find the outflow directions and calculate 
+				/* find the outflow directions and calculate
 				 * the sum of weights
 				 */
 				sum=0.0;
@@ -138,7 +128,7 @@ atanb(void)
 						sum+=route[1];
 						nroute++;
 					}
-					if(j+1<=cellhd.cols &&
+					if(j+1<cellhd.cols &&
 					   !IScvNULL(i-1,j+1) &&
 					   cv(i,j)-cv(i-1,j+1)>ZERO){
 						tanB[2]=(cv(i,j)-cv(i-1,j+1))*
@@ -257,20 +247,21 @@ atanb(void)
 						}
 					}
 
-					sumtb/=nslp;
-					if(sumtb>ZERO){
+					if(nslp > 0 && sumtb/nslp>ZERO){
 						atbv(i,j)=log((av(i,j)/
-								(2*dx*sumtb)));
+								(2*dx*(sumtb/nslp))));
 					}else{
 						G_set_d_null_value(&atbv(i,j),
 									1);
 					}
+					processed[cell_index(i,j)] = 1;
 					natb++;
 					continue;
 				}
-				
+
 				C=av(i,j)/sum;
 				atbv(i,j)=log(C);
+				processed[cell_index(i,j)] = 1;
 				natb++;
 
 				if(i>0){

@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <cstring>
+
 /*
  * r.topidx: creates topographic index map from elevation map.
  * 	     Based on GRIDATB.FOR.
@@ -70,7 +73,8 @@ main(int argc, char **argv)
 	}
 
 	iname   = params.input->answer;
-	mapset  = G_find_cell2 (iname, "");
+	char any_mapset[] = "";
+	mapset  = G_find_cell2 (iname, any_mapset);
 	oname   = params.output->answer;
 	overwr  = flags.overwr->answer;
 	verbose = flags.verbose->answer;
