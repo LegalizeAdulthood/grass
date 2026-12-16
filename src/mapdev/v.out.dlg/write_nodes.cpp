@@ -5,7 +5,7 @@
 */
 #include "Vect.h"
 #include "export_dlg.h"
-#include "local_proto.h"
+#include "dlg_export_layout.h"
 
 
 #define NODE_FMT "N%5d%12.2f%12.2f%6d%6d%6d%6d%6d            \n"

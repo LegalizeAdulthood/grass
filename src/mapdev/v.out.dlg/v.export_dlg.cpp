@@ -83,25 +83,6 @@ int main (int argc, char **argv)
 }
 
 
-#ifdef DEBUG
-#include <stdarg.h>
-int debugf (const char *format, ...)
-{
-    va_list a;
-    va_start(format,a);
-    vfprintf (stderr, format, a);
-    va_end(a);
-
-    return 0;
-}
-#else
-int debugf(const char *format, ...)
-{
-    return 0;
-}
-#endif
-
-
 struct Map_info Map;
 
 int export_dlg (char *dig_name, char *mapset, char *dlg_name)

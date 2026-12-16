@@ -1,6 +1,6 @@
 #include <cstdlib>
 #include "Vect.h"
-#include "local_proto.h"
+#include "dlg_export_layout.h"
 
 static int line_fixup(struct Map_info *,int,int);
 

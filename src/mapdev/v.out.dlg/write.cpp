@@ -3,7 +3,7 @@
 **  Written by Dave Gerdes  6/89
 **  US Army Construction Engineering Research Lab
 */
-#include "Vect.h"
+#include "dlg_export_layout.h"
 #include "dlg_ascii.h"
 #include "export_dlg.h"
 
@@ -102,3 +102,21 @@ int end_coords ( FILE *fp)
 
     return 0;
 }
+
+#ifdef DEBUG
+#include <stdarg.h>
+int debugf (const char *format, ...)
+{
+    va_list a;
+    va_start(format,a);
+    vfprintf (stderr, format, a);
+    va_end(a);
+
+    return 0;
+}
+#else
+int debugf(const char *format, ...)
+{
+    return 0;
+}
+#endif

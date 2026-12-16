@@ -1,6 +1,6 @@
 #include <cstdlib>
 #include "Vect.h"
-#include "local_proto.h"
+#include "dlg_export_layout.h"
 
 static int next_dot(struct Map_info *,int);
 static int next_undot (struct Map_info *,int);

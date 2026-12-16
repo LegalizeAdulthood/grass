@@ -4,7 +4,7 @@
 **  US Army Construction Engineering Research Lab
 */
 #include <Vect.h>
-#include "local_proto.h"
+#include "dlg_export_layout.h"
 
 static int open_space(struct Map_info *map);
 
