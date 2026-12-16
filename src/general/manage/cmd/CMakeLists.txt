@@ -4,3 +4,19 @@ set_target_properties(grass-g-remove PROPERTIES
     OUTPUT_NAME g.remove
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-g-remove "General")
+
+include(CheckCXXSymbolExists)
+check_cxx_symbol_exists(execv "unistd.h" HAVE_EXECV)
+check_cxx_symbol_exists(_spawnv "process.h" HAVE_SPAWNV)
+
+add_executable(grass-g-list init.cpp list.cpp)
+target_link_libraries(grass-g-list PRIVATE grass-manage grass-gis)
+target_compile_definitions(grass-g-list PRIVATE
+    GRASS_EXECUTABLE_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}"
+    $<$<BOOL:${HAVE_EXECV}>:HAVE_EXECV>
+    $<$<BOOL:${HAVE_SPAWNV}>:HAVE_SPAWNV>)
+set_target_properties(grass-g-list PROPERTIES
+    OUTPUT_NAME g.list
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_folder(grass-g-list "General")
+add_dependencies(grass-g-list grass-lister-cell grass-lister-dig grass-lister-site-lists)
