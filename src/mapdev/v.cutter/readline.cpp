@@ -6,6 +6,7 @@
 */
 
 
+#include <cstdlib>
 #include "Vect.h"
 
 /*
@@ -33,8 +34,8 @@ int V2_read_line_poly_order (
     int line,
     plus_t poly)
 {
-    register int i, j;
-    register double tmp;
+    int i, j;
+    double tmp;
     int ret;
     int rev;
 
@@ -46,7 +47,7 @@ int V2_read_line_poly_order (
     ret = Vect_internal_Read_line (Map, Points, Map->Line[line].offset);
     if (ret < 0)
 	return 0;
-    
+
     ret = 1;
     /* if line is backwards, reverse line */
     /*

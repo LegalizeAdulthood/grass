@@ -6,17 +6,18 @@
 */
 
 
+#include <cstdlib>
 #include "cutter.h"
 
 /*
 ** struct poly_vert_info refers to line coming OUT from intersection or node
 **
 ** table entries on the other had refer to the line coming INTO the intersection
-**  
+**
 **  Thus  the use of bump_vert_to_next_line (P, Vert)
 */
 
-/* 
+/*
 ** Given a table entry, fill in a poly_vert_info struct
 **  to use in building new polygon
 **
@@ -28,7 +29,7 @@ int inter_to_poly_vert ( /* ==ISLE== */
     struct poly_vert_info *Vert
 )
 {
-  register int i;
+  int i;
   int pos;
   plus_t line;
   struct sub_poly *P;
@@ -64,7 +65,7 @@ int inter_to_poly_vert ( /* ==ISLE== */
 /*XDEBUG*/    else
 /*XDEBUG*/    if (abs(P->Area->lines[i]) == abs(line))
 /*XDEBUG*/        fprintf (stderr, "Sign error: l_index - Area->lines[%d]\n", i);
-    
+
     pos += (P->info[i].n_verts - 1);
   }
   Vert->ppos = pos;
@@ -90,7 +91,7 @@ int inter_to_poly_vert ( /* ==ISLE== */
 
 
 /*
-**  This routine creates a new struct poly_vert_info (Vert) given the 
+**  This routine creates a new struct poly_vert_info (Vert) given the
 **    previous intersection (Oldvert)
 **
 **  Note that inter == 0 for non-intersection Nodes.
@@ -102,7 +103,7 @@ int node_to_poly_vert (	/* ==ISLE== */
     struct poly_vert_info *Vert
 )
 {
-  register int i;
+  int i;
   struct sub_poly *P;
 
   P = &(Poly->spoly[Oldvert->subpoly]);
@@ -128,9 +129,9 @@ int add_point (	/* ==ISLE== */
   struct line_pnts *PPoints,
   int area_too)
 {
-  Vect_append_point (LPoints, P->x, P->y); 
+  Vect_append_point (LPoints, P->x, P->y);
   if (area_too)
-    Vect_append_point (PPoints, P->x, P->y); 
+    Vect_append_point (PPoints, P->x, P->y);
   return 0;
 }
 
@@ -141,22 +142,22 @@ int add_points_till_eol (	/* ==ISLE== */
     struct line_pnts *PPoints
 )
 {
-  register int i, j;
+  int i, j;
   struct sub_poly *P;
 
   P = &(Poly->spoly[Vert->subpoly]);
 
-/*DEBUG*/ 
-/*DEBUG*/ 
-/*DEBUG*/ 
-/*DEBUG*/ 
+/*DEBUG*/
+/*DEBUG*/
+/*DEBUG*/
+/*DEBUG*/
 /*
 {
     int i;
     for (i = 0 ; i < P->Points->n_points  ;  i++)
 	fprintf ( stderr, "(%lf,%lf) 1\n", P->Points->x[i], P->Points->y[i]);
     exit (0);
-    
+
 }
 */
 
@@ -182,7 +183,7 @@ int add_points_till_eol (	/* ==ISLE== */
 **  1st point has been added by calling routine.
 **  last point is added to line, but not to polygon
 */
-int 
+int
 add_points_till_inter (	/* ==ISLE== */
     struct poly_t *Poly,
     struct poly_vert_info *Vert,
@@ -191,7 +192,7 @@ add_points_till_inter (	/* ==ISLE== */
     struct line_pnts *PPoints
 )
 {
-  register int i;
+  int i;
   int stop;
   struct sub_poly *P;
 
@@ -237,7 +238,7 @@ int sub_poly_line_start_pos (	/*==ISLE==*/
   struct sub_poly *P,
   int line)
 {
-  register int i;
+  int i;
   int pos;
 
   pos = 0;
@@ -245,7 +246,7 @@ int sub_poly_line_start_pos (	/*==ISLE==*/
   {
     if (i == line)
       break;
-    
+
     pos += (P->info[i].n_verts - 1);
   }
 
@@ -273,20 +274,20 @@ int dump_vert (	/* ==ISLE== */
     struct poly_vert_info *Vert
 )
 {
-fprintf (stderr,  "A/B %d Poly: %2d SPoly: %2d Line: %2d  Pos: %2d  PPos: %2d  Mid %d Inter %d\n", 
-  Vert->poly_code, 
-  Vert->poly, 
-  Vert->subpoly, 
-  Vert->line, 
-  Vert->pos, 
-  Vert->ppos, 
-  Vert->midline, 
+fprintf (stderr,  "A/B %d Poly: %2d SPoly: %2d Line: %2d  Pos: %2d  PPos: %2d  Mid %d Inter %d\n",
+  Vert->poly_code,
+  Vert->poly,
+  Vert->subpoly,
+  Vert->line,
+  Vert->pos,
+  Vert->ppos,
+  Vert->midline,
   Vert->inter);
 
   return 0;
 }
 
-/* 
+/*
 ** Given a table entry, fill in a poly_vert_info struct
 **  to use in building new polygon
 **
@@ -297,7 +298,7 @@ int inter_to_line_vert ( 	/*==LINE==*/
     struct poly_vert_info *Vert
 )
 {
-  register int i;
+  int i;
   int pos;
   plus_t line;
 
@@ -340,7 +341,7 @@ int inter_to_line_vert ( 	/*==LINE==*/
 int add_line_points_till_eol (struct poly_vert_info *Vert,
     struct line_pnts *LPoints, struct line_pnts *Points, int dir)
 {
-  register int i;
+  int i;
 
 #ifdef DEBUG1
 /*DEBUG*/ debugf ("Add_to_EOL:\n");
@@ -375,7 +376,7 @@ int add_line_points_till_inter (struct poly_vert_info *Vert,
     struct poly_vert_info *Vert2, struct line_pnts *LPoints,
     struct line_pnts *Points, int dir)
 {
-  register int i;
+  int i;
   int stop, start;
 
 #ifdef DEBUG1

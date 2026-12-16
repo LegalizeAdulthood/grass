@@ -35,8 +35,8 @@ int vert2_after_vert1(struct poly_vert_info *, struct poly_vert_info *,
     struct poly_t *[2], int);
 int dump_line(struct line_pnts *);
 /* dump.c */
-int dump_table(struct t_data *);
-int dump_table_entry(struct t_data *);
+int dump_table(struct t_data *table);
+int dump_table_entry(struct t_data *p);
 /* init.c */
 struct table_base *table_init(void);
 struct t_data *table_new(struct table_base *);
@@ -50,10 +50,10 @@ int dump_nointersect(struct Map_info [2]);
 /* interline.c */
 int interior_lines(struct Map_info [2], struct Map_info *, struct t_data *);
 /* intersect.c */
-int intersect(struct line_t, struct line_t);
-int ccw(struct point_t, struct point_t, struct point_t);
-int point_right_of_line(struct point_t, struct point_t, struct point_t);
-int tribbles_intersect(struct tribble, struct tribble);
+int intersect(struct line_t l1, struct line_t l2);
+int ccw(struct point_t p0, struct point_t p1, struct point_t p2);
+int point_right_of_line(struct point_t p0, struct point_t p1, struct point_t p2);
+int tribbles_intersect(struct tribble A, struct tribble B);
 /* label.c */
 int write_out_new_poly_att(struct Map_info [2], struct Map_info *, struct poly_t *[2], struct line_pnts *);
 int poly_t_load_islands(struct poly_t *, struct poly_t *[2]);
@@ -69,15 +69,17 @@ int find_next_line_intersection(struct array_p *, struct poly_vert_info *, struc
 /* linecent.c */
 int get_line_center(double *, double *, struct line_pnts *);
 /* linecros.c */
-int test_for_intersection(double, double, double, double, double, double, double, double);
-int find_intersection(double, double, double, double, double, double, double, double, double *, double *);
+int test_for_intersection(double ax1, double ay1, double ax2, double ay2, double bx1, double
+    by1, double bx2, double by2);
+int find_intersection(double ax1, double ay1, double ax2, double ay2, double bx1, double by1,
+    double bx2, double by2, double *x, double *y);
 /* linepnts.c */
-struct point_t *next_vert (struct Map_info *, struct line_pnts *,
-    plus_t, int, plus_t, int);
-struct point_t *prev_vert ( struct Map_info *, struct line_pnts *,
-    plus_t , int    , plus_t , int);
-int seg_colinear (struct point_t *, struct point_t *,
-     struct point_t *, struct point_t *);
+struct point_t *next_vert(struct Map_info *Map, struct line_pnts *Points, plus_t lnum, int
+    pnum, plus_t anum, int dir);
+struct point_t *prev_vert(struct Map_info *Map, struct line_pnts *Points, plus_t lnum, int
+    pnum, plus_t anum, int dir);
+int seg_colinear(struct point_t *A1, struct point_t *A2, struct point_t *B1, struct point_t
+    *B2);
 /* lsort.c */
 int sort_intersections_on_line(struct array_p *, int);
 /* ltable.c */
@@ -86,26 +88,29 @@ int intersect_line_table (struct Map_info *, struct Map_info *,
     struct line_pnts *, struct line_pnts *, plus_t , plus_t ,
     struct table_base *);
 /* main.c */
-int debugf(char *, ...);
+int debugf(const char *format, ...);
 /* mod.c */
 int ring_mod(int index, int size);
 /* plane.c */
 int point_to_right_of_segment(struct line_t *, struct point_t *);
 /* point.c */
-int Cut_get_point_in_poly_t(struct poly_t *, double *, double *);
-int Cut__intersect_line_with_poly(struct line_pnts *, double, struct intersects *, int);
-int Cut_find_poly_centroid(struct line_pnts *, double *, double *);
-int Cut_point_in_islands(struct poly_t *, double, double);
-int intersect_append_point(struct intersects *, double, int);
+int Cut_get_point_in_poly_t(struct poly_t *Poly, double *X, double *Y);
+int Cut__intersect_line_with_poly(struct line_pnts *Points, double y, struct intersects *I,
+    int poly);
+int Cut_find_poly_centroid(struct line_pnts *points, double *cent_x, double *cent_y);
+int Cut_point_in_islands(struct poly_t *Poly, double cent_x, double cent_y);
+int intersect_append_point(struct intersects *I, double x, int poly);
 /* poly.c */
 struct poly_t *new_poly_t(void);
-int load_poly (struct Map_info *, plus_t , struct poly_t *);
-int bump_vert_to_next_line ( struct sub_poly *, struct poly_vert_info *);
-int poly_next_vert(struct poly_t *, struct poly_vert_info *, struct poly_vert_info *);
-int poly_prev_vert(struct poly_t *, struct poly_vert_info *, struct poly_vert_info *);
+int load_poly(struct Map_info *Map, plus_t poly, struct poly_t *P);
+int bump_vert_to_next_line(struct sub_poly *P, struct poly_vert_info *Vert);
+int poly_next_vert(struct poly_t *poly, struct poly_vert_info *old, struct poly_vert_info
+    *next);
+int poly_prev_vert(struct poly_t *poly, struct poly_vert_info *old, struct poly_vert_info
+    *prev);
 /* readline.c */
-int V2_read_line_poly_order (struct Map_info *,
-    struct line_pnts *, int, plus_t);
+int V2_read_line_poly_order(struct Map_info *Map, struct line_pnts *Points, int line, plus_t
+    poly);
 /* sort.c */
 int sort_intersections_on_poly(struct array_p *active, struct poly_t *polygon, int code);
 /* table.c */
@@ -122,24 +127,24 @@ double theta(struct point_t first, struct point_t second);
 int seg_bboxes_cross(struct line_t *first, struct line_t *second);
 int vertices_touch(struct line_t *first, struct line_t *second);
 /* vertex.c */
-int inter_to_poly_vert (struct t_data *, struct poly_t *, int,
-    struct poly_vert_info *);
-int node_to_poly_vert ( struct poly_t *, struct poly_vert_info *,
-    struct poly_vert_info *);
-int add_point ( struct poly_vert_info *, struct line_pnts *,
-    struct line_pnts *, int);
-int add_points_till_eol ( struct poly_t *, struct poly_vert_info *,
-    struct line_pnts *, struct line_pnts *);
-int add_points_till_inter ( struct poly_t *, struct poly_vert_info *,
-    struct poly_vert_info *, struct line_pnts *, struct line_pnts *);
-int sub_poly_line_start_pos ( struct sub_poly *, int line);
-int dump_poly ( struct poly_t *);
-int dump_vert ( struct poly_vert_info *);
-int inter_to_line_vert ( struct t_data *, int, struct poly_vert_info *);
-int add_line_points_till_eol (struct poly_vert_info *, struct line_pnts *,
-    struct line_pnts *, int);
-int add_line_points_till_inter (struct poly_vert_info *,
-    struct poly_vert_info *, struct line_pnts *, struct line_pnts *, int);
+int inter_to_poly_vert(struct t_data *T, struct poly_t *Poly, int poly_code, struct
+    poly_vert_info *Vert);
+int node_to_poly_vert(struct poly_t *Poly, struct poly_vert_info *Oldvert, struct
+    poly_vert_info *Vert);
+int add_point(struct poly_vert_info *P, struct line_pnts *LPoints, struct line_pnts *PPoints,
+    int area_too);
+int add_points_till_eol(struct poly_t *Poly, struct poly_vert_info *Vert, struct line_pnts
+    *LPoints, struct line_pnts *PPoints);
+int add_points_till_inter(struct poly_t *Poly, struct poly_vert_info *Vert, struct
+    poly_vert_info *Vert2, struct line_pnts *LPoints, struct line_pnts *PPoints);
+int sub_poly_line_start_pos(struct sub_poly *P, int line);
+int dump_poly(struct poly_t *P);
+int dump_vert(struct poly_vert_info *Vert);
+int inter_to_line_vert(struct t_data *T, int poly_code, struct poly_vert_info *Vert);
+int add_line_points_till_eol(struct poly_vert_info *Vert, struct line_pnts *LPoints, struct
+    line_pnts *Points, int dir);
+int add_line_points_till_inter(struct poly_vert_info *Vert, struct poly_vert_info *Vert2,
+    struct line_pnts *LPoints, struct line_pnts *Points, int dir);
 /* write.c */
 int write_cur_line (struct Map_info *, struct Map_info *,
     struct line_pnts *, int, plus_t);

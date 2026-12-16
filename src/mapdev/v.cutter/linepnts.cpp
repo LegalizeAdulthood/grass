@@ -7,7 +7,6 @@
 
 
 #include "cutter.h"
-#include <unistd.h>
 
 
 /* return the next vertex point after the specified 'pnum' for real line 'lnum',
@@ -19,7 +18,7 @@
 
 /*
 ** NOTE uses the TPoints structure which is global to this program
-*/  
+*/
 
 struct point_t *next_vert (      /* ==ISLE== */
     struct Map_info *Map,
@@ -62,8 +61,8 @@ struct point_t *next_vert (      /* ==ISLE== */
     dig_out_of_memory ();
   }
   /*
-  **  Note that point[0] is same as last point of prev line so 
-  **   give next point 
+  **  Note that point[0] is same as last point of prev line so
+  **   give next point
   */
   Point.x = TPoints->x[1];
   Point.y = TPoints->y[1];
@@ -116,8 +115,8 @@ struct point_t *prev_vert (
     dig_out_of_memory ();
   }
   /*
-  **  Note that point[END] is same as first point of next line so 
-  **   give prev point 
+  **  Note that point[END] is same as first point of next line so
+  **   give prev point
   */
   Point.x = TPoints->x[TPoints->n_points-2];
   Point.y = TPoints->y[TPoints->n_points-2];
@@ -133,7 +132,7 @@ struct point_t *prev_vert (
 int seg_colinear (struct point_t *A1, struct point_t *A2,
      struct point_t *B1, struct point_t *B2)
 {
-  return 
+  return
     (B1->x == A2->x && B2->x == A1->x) && (B1->y == A2->y && B2->y == A1->y)  ||
     (B1->x == A1->x && B2->x == A2->x) && (B1->y == A1->y && B2->y == A2->y) ;
 }

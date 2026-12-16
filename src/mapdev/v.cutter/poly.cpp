@@ -6,7 +6,6 @@
 */
 
 
-#include <unistd.h>
 #include "cutter.h"
 
 struct poly_t *new_poly_t (void)
@@ -30,14 +29,14 @@ struct poly_t *new_poly_t (void)
     return Poly;
 }
 
-/* Load poly_t structure with pertinent info */   
+/* Load poly_t structure with pertinent info */
 /* returns 0 or -1 on out of memory */
 int load_poly (
     struct Map_info *Map,
     plus_t poly,
     struct poly_t *P)
 {
-    register int i, j, k;
+    int i, j, k;
     P_AREA *Area;
     P_ISLE *Isle;
     plus_t isle;
@@ -52,7 +51,7 @@ int load_poly (
 
     if (0 > alloc_poly_t (P, n_polys, 1))	/* allocate for each subpoly */
 	return -1;
-    
+
     P->n_polys = n_polys;
 
     P->spoly[BASE_POLY].num = Area->n_lines;
@@ -60,7 +59,7 @@ int load_poly (
     P->spoly[BASE_POLY].Points->n_points = 0;	/* re-init Poly->Points data */
 
     /* allocate for each line */
-    if (0 > alloc_poly_t_lines (&(P->spoly[BASE_POLY]), Area->n_lines)) 
+    if (0 > alloc_poly_t_lines (&(P->spoly[BASE_POLY]), Area->n_lines))
 	return -1;
 
     /* MAIN polygon */
@@ -78,13 +77,13 @@ int load_poly (
 
 	/* skip last point on each line */
 	for (j = 0 ; j < TPoints->n_points - 1 ; j++)
-	    Vect_append_point (P->spoly[BASE_POLY].Points, 
+	    Vect_append_point (P->spoly[BASE_POLY].Points,
 				    TPoints->x[j], TPoints->y[j]);
 	P->spoly[BASE_POLY].info[i].n_verts = TPoints->n_points;
 	P->spoly[BASE_POLY].info[i].dir  = line > 0 ? FORWARD : REVERSE;
     }
 
-    /* TODO  TEST  this is test code.  I am hoping it doesn't break anything 
+    /* TODO  TEST  this is test code.  I am hoping it doesn't break anything
     **  the number of points in the polygon changes with this line
     **  and if anything was using that, this could break it.  Guess we'll
     **  find out...
@@ -93,7 +92,7 @@ int load_poly (
     /* last line  go ahead and write last point, which hopefully is 1st point */
 #define FULL_POLY
 #ifdef FULL_POLY
-    Vect_append_point (P->spoly[BASE_POLY].Points, 
+    Vect_append_point (P->spoly[BASE_POLY].Points,
 			    TPoints->x[j], TPoints->y[j]);
 #endif
 
@@ -128,21 +127,21 @@ int load_poly (
 
 	    /* skip last point on each line */
 
-		/* use j+1 cuz we want to bump islands up to 1->N 
+		/* use j+1 cuz we want to bump islands up to 1->N
 		** to make room for Area in slot 0
 		*/
 	    for (k = 0 ; k < TPoints->n_points - 1 ; k++)
-		Vect_append_point (P->spoly[j+1].Points, 
+		Vect_append_point (P->spoly[j+1].Points,
 		                      TPoints->x[k], TPoints->y[k]);
 
 	    P->spoly[j+1].info[i].n_verts = TPoints->n_points;
 	    P->spoly[j+1].info[i].dir  = line > 0 ? FORWARD : REVERSE;
 	}
 
-	/* TODO TEST last line  go ahead and write last point, which 
+	/* TODO TEST last line  go ahead and write last point, which
 	    hopefully is 1st point */
 #ifdef FULL_POLY
-	Vect_append_point (P->spoly[j+1].Points, 
+	Vect_append_point (P->spoly[j+1].Points,
 				TPoints->x[k], TPoints->y[k]);
 #endif
 
@@ -152,7 +151,7 @@ int load_poly (
 }
 
 
-/* 
+/*
 **  When building the poly_vert_info from an intersection,
 **  if that intersection is on a VERTEX of A, then we really need
 **  to start with the beginning of the next line segment.
@@ -199,7 +198,7 @@ int bump_vert_to_next_line (
 /* given poly_vert_info struct, return info for next point on poly.
 **  if point is non-unique, the returned line will be same as old
 **
-**  Returns verts 0 -> N-2.  
+**  Returns verts 0 -> N-2.
 **
 **   returns 1 if point is non-unique  0 if unique
 **
@@ -244,7 +243,7 @@ int poly_next_vert (struct poly_t *poly, struct poly_vert_info *old, struct poly
 **  if point is non-unique, the returned line will be same as old
 **
 **  returns points N-2 -> 1
-** 
+**
 **   returns 1 if point is non-unique  0 if unique
 */
 int poly_prev_vert (struct poly_t *poly, struct poly_vert_info *old, struct poly_vert_info *prev)

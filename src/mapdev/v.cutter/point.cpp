@@ -29,13 +29,12 @@
 **     Take a line and intersect it with the polygon and any islands.
 **     sort the list of X values from these intersections.  This will
 **     be a list of segments alternating  IN/OUT/IN/OUt of the polygon.
-**     Pick the largest IN segment and take the midpoint. 
-**   
+**     Pick the largest IN segment and take the midpoint.
+**
 */
 
-static int comp_ipoints ();
-static int V_within ();
-int Cut__intersect_line_with_poly ();
+static int comp_ipoints(const void *first, const void *second);
+static int V_within(double a, double x, double b);
 
 /*
 #define DEBUG2
@@ -43,14 +42,14 @@ int Cut__intersect_line_with_poly ();
 */
 
 /* returns 0 on success and -1 on failure */
-int 
+int
 Cut_get_point_in_poly_t (struct poly_t *Poly, double *X, double *Y)
 {
     static int first_time = 1;
     static struct intersects I;
 
     double cent_x, cent_y;
-    register int i;
+    int i;
     double max;
     int maxpos;
     int ret;
@@ -115,13 +114,13 @@ Cut_get_point_in_poly_t (struct poly_t *Poly, double *X, double *Y)
 
 
 #ifdef DEBUG3
-/*DEBUG*/ 
+/*DEBUG*/
 
 	fprintf (stdout," \n");
 	for (i = 0 ; i < I.n_points ; i++)
 	    fprintf (stdout, "%lf %lf  I\n", I.points[i].x, *Y);
 	fprintf (stdout," \n");
-/*DEBUG*/ 
+/*DEBUG*/
 #endif
 
     max = 0;
@@ -187,12 +186,11 @@ Cut_get_point_in_poly_t (struct poly_t *Poly, double *X, double *Y)
     return 0;
 }
 
-static int 
-comp_ipoints (	/* DONE */
-    struct ipoints *i,
-    struct ipoints *j
-)
+static int
+comp_ipoints(const void *first, const void *second) /* DONE */
 {
+    const struct ipoints *i = static_cast<const struct ipoints *>(first);
+    const struct ipoints *j = static_cast<const struct ipoints *>(second);
     if (i->x < j->x)
 	return  -1;
 
@@ -202,7 +200,7 @@ comp_ipoints (	/* DONE */
     return 0;
 }
 
-static int 
+static int
 V_within (double a, double x, double b)
 {
     double tmp;
@@ -214,20 +212,20 @@ V_within (double a, double x, double b)
 
 /*
 **
-**  For each intersection of a polygon w/ a line, stuff the 
+**  For each intersection of a polygon w/ a line, stuff the
 **   X value in the Inter  Points array.  I used line_pnts, just
 **   cuz the memory management was already there.  I am getting real
 **   tired of managing realloc stuff.
-**  Note that if Y equals the endpoint of a line segment, we will 
+**  Note that if Y equals the endpoint of a line segment, we will
 **   effectively bump the end of the line up a hair so that all such lines
 **   reaching Y from above will miss and all comming from below will cross.
 **
 **  Note that I don't really change any numbers, but just effect that by
 **  the logic.
 **
-** returns 0  or  -1 on error 
+** returns 0  or  -1 on error
 */
-int 
+int
 Cut__intersect_line_with_poly (	/* DONE */
     struct line_pnts *Points,	/* polygon points */
     double y,			/* Y of intersecting line */
@@ -257,7 +255,7 @@ Cut__intersect_line_with_poly (	/* DONE */
 
 		if ( (a == y && b > y) || (b == y && a > y) ) /* high, */
 		    continue;
-		
+
 		/* otherwise drop thru and count it */
 	    }
 
@@ -277,7 +275,7 @@ Cut__intersect_line_with_poly (	/* DONE */
 
 /* returns 0 or -1 on error */
 
-int 
+int
 Cut_find_poly_centroid (	  /* DONE */
     struct line_pnts *points,
     double *cent_x,
@@ -313,7 +311,7 @@ Cut_find_poly_centroid (	  /* DONE */
 
     *cent_x = cent_weight_x / tot_len;
     *cent_y = cent_weight_y / tot_len;
-    
+
     return 0;
 }
 
@@ -322,7 +320,7 @@ Cut_find_poly_centroid (	  /* DONE */
 ** returns 0 if not
 ** returns -1 on error
 */
-int 
+int
 Cut_point_in_islands (	/* DONE */
     struct poly_t *Poly,
     double cent_x,
@@ -343,14 +341,14 @@ Cut_point_in_islands (	/* DONE */
     return 0;
 }
 
-int 
+int
 intersect_append_point (	/* DONE */
     struct intersects *I,
     double x,
     int poly
 )
 {
-    
+
     if (0 > alloc_intersections (I, I->n_points+1))
     {
       return dig_out_of_memory();

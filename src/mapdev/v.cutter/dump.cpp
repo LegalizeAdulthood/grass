@@ -24,7 +24,7 @@ fprintf (stderr, "(A_POLY[LINE][SEG] L_ndx Isle Dir)(B_POLY[LINE][SEG] L_ndx Isl
     return 0;
 }
 
-int 
+int
 dump_table_entry (struct t_data *p)
 {
 
