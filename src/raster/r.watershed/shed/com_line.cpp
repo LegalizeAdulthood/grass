@@ -5,10 +5,10 @@
 int com_line_Gwater (INPUT *input, OUTPUT *output)
 {
   struct Cell_head *window;
-  char	map_layer[48], buf[100], *prog_name, *mapset;
+  char	map_layer[48], buf[100], *mapset;
   double d;
   int	i;
-  
+
   window = &(output->window);
   if (0 == G_yes ("Continue?", 1)) exit (0);
   input->haf_name = (char *) calloc (40, sizeof (char));
@@ -26,39 +26,35 @@ int com_line_Gwater (INPUT *input, OUTPUT *output)
   fprintf (stdout,"need to remove unnecessary files from that partition.  The slow mode\n");
   fprintf (stdout,"will allow other processes to run concurrently with %s.\n\n", NON_NAME);
   sprintf (buf, "Do you want to use the fast mode of %s?", NON_NAME);
-  input->com_line_ram = input->com_line_seg  = NULL;
+
   input->fast = 0;
   input->slow = 0;
   if (G_yes (buf,1))	{
 	input->fast = 1;
-  	input->com_line_ram = (char *) calloc (400, sizeof (char));
-	prog_name = G_store (RAM_NAME);
-  	sprintf(input->com_line_ram, 
-		"%s/etc/water/%s", G_getenv("GISBASE"), RAM_NAME);
-  	fprintf (stdout,"\nIf there is not enough ram for the fast mode (%s) to run,\n", RAM_NAME);
-  	sprintf (buf, "should the slow mode (%s) be run instead?", SEG_NAME);
-  	if (G_yes (buf,1)) {
+        input->com_line_ram.push_back(std::string(G_gisbase()) + "/" +
+		GRASS_WATERSHED_ENGINE_DIRECTORY + "/" + RAM_NAME + GRASS_EXECUTABLE_SUFFIX);
+        fprintf (stdout,"\nIf there is not enough ram for the fast mode (%s) to run,\n", RAM_NAME);
+        sprintf (buf, "should the slow mode (%s) be run instead?", SEG_NAME);
+        if (G_yes (buf,1)) {
 		input->slow = 1;
-  		input->com_line_seg = (char *) calloc (400, sizeof (char));
-  		sprintf(input->com_line_seg, 
-			"%s/etc/water/%s", G_getenv("GISBASE"), SEG_NAME);
+                input->com_line_seg.push_back(std::string(G_gisbase()) + "/" +
+		GRASS_WATERSHED_ENGINE_DIRECTORY + "/" + SEG_NAME + GRASS_EXECUTABLE_SUFFIX);
 	}
   } else	{
-  	input->slow = 1;
-	prog_name = G_store (SEG_NAME);
-  	input->com_line_seg = (char *) calloc (400, sizeof (char));
-  	sprintf(input->com_line_seg, 
-		"%s/etc/water/%s", G_getenv("GISBASE"), SEG_NAME);
+        input->slow = 1;
+        input->com_line_seg.push_back(std::string(G_gisbase()) + "/" +
+		GRASS_WATERSHED_ENGINE_DIRECTORY + "/" + SEG_NAME + GRASS_EXECUTABLE_SUFFIX);
   }
+  const char *prog_name = input->fast ? RAM_NAME : SEG_NAME;
   fprintf (stdout,"\nIf you hit <return> by itself for the next question, this \n");
   fprintf (stdout,"program will terminate.\n");
   mapset = G_ask_old ("What is the name of the elevation map layer?",
-  		map_layer, "cell", "cell");
+                map_layer, "cell", "cell");
   if (!mapset) exit (1);
   if (input->fast)
-  	com_line_add (&(input->com_line_ram), " el=", map_layer, mapset);
+        com_line_add (input->com_line_ram, "el=", map_layer, mapset);
   if (input->slow)
-  	com_line_add (&(input->com_line_seg), " el=", map_layer, mapset);
+        com_line_add (input->com_line_seg, "el=", map_layer, mapset);
   fprintf (stdout,"\nOne of the options for %s is a `depression map'.  A\n", prog_name);
   fprintf (stdout,"depression map indicates all the locations in the current map window where \n");
   fprintf (stdout,"water accumulates and does not leave by the edge of the map. Lakes without \n");
@@ -67,12 +63,12 @@ int com_line_Gwater (INPUT *input, OUTPUT *output)
   fprintf (stdout,"locations where depressions occur.\n\n");
   fprintf (stdout,"Hit <return> by itself for the next question if there is no depression map.\n");
   mapset = G_ask_old ("What is the name of the depression map layer?",
-  		map_layer, "cell", "cell");
+                map_layer, "cell", "cell");
   if (mapset) {
      if (input->fast)
-	com_line_add (&(input->com_line_ram), " de=", map_layer, mapset);
+	com_line_add (input->com_line_ram, "de=", map_layer, mapset);
      if (input->slow)
-	com_line_add (&(input->com_line_seg), " de=", map_layer, mapset);
+	com_line_add (input->com_line_seg, "de=", map_layer, mapset);
   }
   fprintf (stdout,"\nThe %s program will divide the elevation map into a number of\n", prog_name);
   fprintf (stdout,"watershed basins.  The number of watershed basins is indirectly determined \n");
@@ -91,60 +87,60 @@ int com_line_Gwater (INPUT *input, OUTPUT *output)
   do	{
 	fprintf (stdout," 1) acres,          2) meters sq., 3) miles sq., 4) hectares,\n");
 	fprintf (stdout," 5) kilometers sq., 6) map cells,  7) overland flow units\n");
-  	fprintf (stdout,"Choose 1-7 or 0 to exit this program: ");
-  	G_gets (map_layer);
-  	sscanf (map_layer, "%d", &i);
+        fprintf (stdout,"Choose 1-7 or 0 to exit this program: ");
+        G_gets (map_layer);
+        sscanf (map_layer, "%d", &i);
   } while (i > 7 || i < 0);
   if (!i) exit(0);
   output->type_area = (char) i;
-  fprintf (stdout,"\nHow large an area (or how many overland flow units) must a drainage basin \n"); 
+  fprintf (stdout,"\nHow large an area (or how many overland flow units) must a drainage basin \n");
   fprintf (stdout,"be for it to be an exterior drainage basin: ");
   G_gets (map_layer);
   sscanf (map_layer, "%lf", &d);
   switch (i)	{
 	case 1: if (input->fast)
-			basin_com_add (&(input->com_line_ram), d, ACRE_TO_METERSQ, window);
+			basin_com_add (input->com_line_ram, d, ACRE_TO_METERSQ, window);
 		if (input->slow)
-			basin_com_add (&(input->com_line_seg), d, ACRE_TO_METERSQ, window);
+			basin_com_add (input->com_line_seg, d, ACRE_TO_METERSQ, window);
 		break;
 	case 2: if (input->fast)
-			basin_com_add (&(input->com_line_ram), d, 1.0, window);
+			basin_com_add (input->com_line_ram, d, 1.0, window);
 		if (input->slow)
-			basin_com_add (&(input->com_line_seg), d, 1.0, window);
+			basin_com_add (input->com_line_seg, d, 1.0, window);
 		break;
-	case 3: if (input->fast) 
-			basin_com_add (&(input->com_line_ram), d, MILESQ_TO_METERSQ, window);
-		if (input->slow) 
-			basin_com_add (&(input->com_line_seg), d, MILESQ_TO_METERSQ, window);
-		break;
-	case 4: if (input->fast) 
-			basin_com_add (&(input->com_line_ram), d, HECTACRE_TO_METERSQ, window);
+	case 3: if (input->fast)
+			basin_com_add (input->com_line_ram, d, MILESQ_TO_METERSQ, window);
 		if (input->slow)
-			basin_com_add (&(input->com_line_seg), d, HECTACRE_TO_METERSQ, window);
+			basin_com_add (input->com_line_seg, d, MILESQ_TO_METERSQ, window);
 		break;
-	case 5: if (input->fast) 
-			basin_com_add (&(input->com_line_ram), d, KILOSQ_TO_METERSQ, window); 
-	 	if (input->slow) 
-			basin_com_add (&(input->com_line_seg), d, KILOSQ_TO_METERSQ, window); 
-		break; 
-	case 6: if (input->fast) 
-			basin_com_add (&(input->com_line_ram), d, (window->ns_res * window->ew_res), window);
+	case 4: if (input->fast)
+			basin_com_add (input->com_line_ram, d, HECTACRE_TO_METERSQ, window);
 		if (input->slow)
-			basin_com_add (&(input->com_line_seg), d, (window->ns_res * window->ew_res), window);
+			basin_com_add (input->com_line_seg, d, HECTACRE_TO_METERSQ, window);
+		break;
+	case 5: if (input->fast)
+			basin_com_add (input->com_line_ram, d, KILOSQ_TO_METERSQ, window);
+                if (input->slow)
+			basin_com_add (input->com_line_seg, d, KILOSQ_TO_METERSQ, window);
+		break;
+	case 6: if (input->fast)
+			basin_com_add (input->com_line_ram, d, (window->ns_res * window->ew_res), window);
+		if (input->slow)
+			basin_com_add (input->com_line_seg, d, (window->ns_res * window->ew_res), window);
 		break;
 	case 7: /* needs an overland flow map */
-  		fprintf (stdout,"\nIf you hit <return> by itself for the next question, this \n");
-  		fprintf (stdout,"program will terminate.\n");
-  		mapset = G_ask_old ("What is the name of the overland flow map layer?",
-  				map_layer, "cell", "cell");
-  		if (!mapset) exit (1);
-  		if (input->fast) {
-  			com_line_add (&(input->com_line_ram), " ov=", map_layer, mapset);
-			basin_com_add (&(input->com_line_ram), d, (window->ns_res * window->ew_res), window);
+                fprintf (stdout,"\nIf you hit <return> by itself for the next question, this \n");
+                fprintf (stdout,"program will terminate.\n");
+                mapset = G_ask_old ("What is the name of the overland flow map layer?",
+                                map_layer, "cell", "cell");
+                if (!mapset) exit (1);
+                if (input->fast) {
+                        com_line_add (input->com_line_ram, "ov=", map_layer, mapset);
+			basin_com_add (input->com_line_ram, d, (window->ns_res * window->ew_res), window);
 		}
-  		if (input->slow) {
-  			com_line_add (&(input->com_line_seg), " ov=", map_layer, mapset);
-			basin_com_add (&(input->com_line_seg), d, (window->ns_res * window->ew_res), window);
+                if (input->slow) {
+                        com_line_add (input->com_line_seg, "ov=", map_layer, mapset);
+			basin_com_add (input->com_line_seg, d, (window->ns_res * window->ew_res), window);
 		}
 		break;
   }
@@ -152,17 +148,17 @@ int com_line_Gwater (INPUT *input, OUTPUT *output)
   fprintf (stdout,"before %s can run properly.\n", G_program_name());
   strcpy (buf, "Please name the output watershed basin map:");
   do	{
-  	mapset = G_ask_new (buf, input->haf_name, "cell", "");
+        mapset = G_ask_new (buf, input->haf_name, "cell", "");
   } while (NULL == mapset);
   if (input->fast)
-	com_line_add (&(input->com_line_ram), " ba=", input->haf_name, NULL);
+	com_line_add (input->com_line_ram, "ba=", input->haf_name, NULL);
   if (input->slow)
-	com_line_add (&(input->com_line_seg), " ba=", input->haf_name, NULL);
+	com_line_add (input->com_line_seg, "ba=", input->haf_name, NULL);
 
-  /* 
+  /*
   This section queries the user about the armsed file input. If
   you want to make this an option,  the code below "COMMENT2" needs to be
-  modified. 
+  modified.
   */
 
 #ifdef ARMSED
@@ -170,16 +166,16 @@ int com_line_Gwater (INPUT *input, OUTPUT *output)
   fprintf (stdout,"before %s can run properly.\n", G_program_name());
   input->ar_file_name = NULL;
   while (input->ar_file_name == NULL)	{
-  	fprintf (stdout,"\nPlease name this file:");
-  	G_gets (char_input);
-  	if ( 1 != G_legal_filename (char_input))	{
+        fprintf (stdout,"\nPlease name this file:");
+        G_gets (char_input);
+        if ( 1 != G_legal_filename (char_input))	{
 		fprintf (stdout,"[%s] file name not legal\n", char_input);
 	} else	input->ar_file_name = G_store (char_input);
   }
   if (input->fast)
-	com_line_add (&(input->com_line_ram), " ar=", input->ar_file_name, NULL);
+	com_line_add (input->com_line_ram, "ar=", input->ar_file_name, NULL);
   if (input->slow)
-	com_line_add (&(input->com_line_seg), " ar=", input->ar_file_name, NULL);
+	com_line_add (input->com_line_seg, "ar=", input->ar_file_name, NULL);
 
 /*
 end of ARMSED comment code
@@ -198,14 +194,14 @@ make the armsed file query manditory if this option is invoked.
   fprintf (stdout,"name for %s to send the output to.\n", G_program_name());
   output->file_name = NULL;
   while (output->file_name == NULL)	{
-  	fprintf (stdout,"\nPlease name this file:");
-  	G_gets (char_input);
-  	if ( 1 != G_legal_filename (char_input))	{
+        fprintf (stdout,"\nPlease name this file:");
+        G_gets (char_input);
+        if ( 1 != G_legal_filename (char_input))	{
 		fprintf (stdout,"[%s] file name not legal\n\n", char_input);
 	} else	output->file_name = G_store (char_input);
   }
- 
- /* 
+
+ /*
  end of COMMENT2
  */
 #endif
@@ -214,12 +210,12 @@ make the armsed file query manditory if this option is invoked.
   fprintf (stdout,"%s to work properly.\n", G_program_name());
   strcpy (buf, "Please name the accumulation map:");
   do	{
-  	mapset = G_ask_new (buf, input->accum_name, "cell", "");
+        mapset = G_ask_new (buf, input->accum_name, "cell", "");
   } while (NULL == mapset);
   if (input->fast)
-	com_line_add (&(input->com_line_ram), " ac=", input->accum_name, NULL);
+	com_line_add (input->com_line_ram, "ac=", input->accum_name, NULL);
   if (input->slow)
-	com_line_add (&(input->com_line_seg), " ac=", input->accum_name, NULL);
+	com_line_add (input->com_line_seg, "ac=", input->accum_name, NULL);
   fprintf (stdout,"\n%s can produce several maps not necessary for\n", prog_name);
   fprintf (stdout,"%s to function (stream channels, overland flow aspect, and \n", G_program_name());
   fprintf (stdout,"a display version of the accumulation map).  %s also has the \n", prog_name);
@@ -230,61 +226,61 @@ make the armsed file query manditory if this option is invoked.
 	mapset = G_ask_new ("", map_layer, "cell", "stream channel");
 	if (mapset != NULL) {
 	    if(input->fast)
-		com_line_add (&(input->com_line_ram), " se=", map_layer, NULL);
+		com_line_add (input->com_line_ram, "se=", map_layer, NULL);
 	    if(input->slow)
-		com_line_add (&(input->com_line_seg), " se=", map_layer, NULL);
+		com_line_add (input->com_line_seg, "se=", map_layer, NULL);
 	}
 	mapset = G_ask_new ("", map_layer, "cell", "half basin");
 	if (mapset != NULL) {
 	    if(input->fast)
-		com_line_add (&(input->com_line_ram), " ha=", map_layer, NULL);
+		com_line_add (input->com_line_ram, "ha=", map_layer, NULL);
 	    if(input->slow)
-		com_line_add (&(input->com_line_seg), " ha=", map_layer, NULL);
+		com_line_add (input->com_line_seg, "ha=", map_layer, NULL);
 	}
 	mapset = G_ask_new ("", map_layer, "cell", "overland aspect");
 	if (mapset != NULL) {
 	    if(input->fast)
-		com_line_add (&(input->com_line_ram), " dr=", map_layer, NULL);
+		com_line_add (input->com_line_ram, "dr=", map_layer, NULL);
 	    if(input->slow)
-		com_line_add (&(input->com_line_seg), " dr=", map_layer, NULL);
+		com_line_add (input->com_line_seg, "dr=", map_layer, NULL);
 	}
 	mapset = G_ask_new ("", map_layer, "cell", "display");
 	if (mapset != NULL) {
 	    if(input->fast)
-		com_line_add (&(input->com_line_ram), " di=", map_layer, NULL);
+		com_line_add (input->com_line_ram, "di=", map_layer, NULL);
 	    if(input->slow)
-		com_line_add (&(input->com_line_seg), " di=", map_layer, NULL);
+		com_line_add (input->com_line_seg, "di=", map_layer, NULL);
 	}
 	i = 0;
 	mapset = G_ask_new ("", map_layer, "cell", "Slope Length");
 	if (mapset != NULL) {
 	    i = 1;
 	    if(input->fast)
-		com_line_add (&(input->com_line_ram), " LS=", map_layer, NULL);
+		com_line_add (input->com_line_ram, "LS=", map_layer, NULL);
 	    if(input->slow)
-		com_line_add (&(input->com_line_seg), " LS=", map_layer, NULL);
+		com_line_add (input->com_line_seg, "LS=", map_layer, NULL);
 	}
 	mapset = G_ask_new ("", map_layer, "cell", "Slope Steepness");
 	if (mapset != NULL) {
 	    i = 1;
 	    if(input->fast)
-		com_line_add (&(input->com_line_ram), " S=", map_layer, NULL);
+		com_line_add (input->com_line_ram, "S=", map_layer, NULL);
 	    if(input->slow)
-		com_line_add (&(input->com_line_seg), " S=", map_layer, NULL);
+		com_line_add (input->com_line_seg, "S=", map_layer, NULL);
 	}
 	if (i)	{
-	 	fprintf (stdout,"\nThe Slope Length factor (LS) and Slope Steepness (S) are influenced by \n");
-	 	fprintf (stdout,"disturbed land.  %s reflects this with an optional map layer or value\n", prog_name);
-	 	fprintf (stdout,"where the value indicates the percent of disturbed (barren) land in that cell.\n");
-	 	fprintf (stdout,"Type <return> if you do not have a disturbed land map layer.\n");
-	 	mapset = G_ask_old ("", map_layer, "cell", "disturbed land");
-	 	if (mapset != NULL) {
+                fprintf (stdout,"\nThe Slope Length factor (LS) and Slope Steepness (S) are influenced by \n");
+                fprintf (stdout,"disturbed land.  %s reflects this with an optional map layer or value\n", prog_name);
+                fprintf (stdout,"where the value indicates the percent of disturbed (barren) land in that cell.\n");
+                fprintf (stdout,"Type <return> if you do not have a disturbed land map layer.\n");
+                mapset = G_ask_old ("", map_layer, "cell", "disturbed land");
+                if (mapset != NULL) {
 		    if (input->fast)
-			com_line_add (&(input->com_line_ram), " r=", map_layer, NULL);
+			com_line_add (input->com_line_ram, "r=", map_layer, NULL);
 		    if (input->slow)
-			com_line_add (&(input->com_line_seg), " r=", map_layer, NULL);
-	 	}else {
-	 		fprintf (stdout,"\nType the value indicating the percent of disturbed land.  This value will\n");
+			com_line_add (input->com_line_seg, "r=", map_layer, NULL);
+                }else {
+                        fprintf (stdout,"\nType the value indicating the percent of disturbed land.  This value will\n");
 			fprintf (stdout,"be used for every cell in the current region.\n");
 			i = -6;
 			while (i < 0 || i > 100) {
@@ -292,77 +288,62 @@ make the armsed file query manditory if this option is invoked.
 				fgets (buf, 80, stdin);
 				sscanf (buf, "%d", &i);
 			}
-			if (input->fast) com_add (&(input->com_line_ram), " r=", i);
-			if (input->slow) com_add (&(input->com_line_seg), " r=", i);
-	 	}
-	 	/*       12345678901234567890123456789012345678901234567890123456789012345678901234567890 */
-	 	fprintf (stdout,"\nOverland surface flow only occurs for a set distance before swales form.\n");
-	 	fprintf (stdout,"Because of digital terrain model limitations, %s cannot pick up\n", prog_name);
-	 	fprintf (stdout,"these swales.  %s allows for an input (warning: kludge factor)\n", prog_name);
-	 	fprintf (stdout,"that prevents the surface flow distance from getting too long.  Normally,\n");
-	 	fprintf (stdout,"maximum slope length is around 600 feet (about 183 meters).\n");
-	 	i = -1;
-	 	while (i < 0) {
+			if (input->fast) com_add (input->com_line_ram, "r=", i);
+			if (input->slow) com_add (input->com_line_seg, "r=", i);
+                }
+                /*       12345678901234567890123456789012345678901234567890123456789012345678901234567890 */
+                fprintf (stdout,"\nOverland surface flow only occurs for a set distance before swales form.\n");
+                fprintf (stdout,"Because of digital terrain model limitations, %s cannot pick up\n", prog_name);
+                fprintf (stdout,"these swales.  %s allows for an input (warning: kludge factor)\n", prog_name);
+                fprintf (stdout,"that prevents the surface flow distance from getting too long.  Normally,\n");
+                fprintf (stdout,"maximum slope length is around 600 feet (about 183 meters).\n");
+                i = -1;
+                while (i < 0) {
 			fprintf (stdout,"\nInput maximum slope length here (in meters): ");
 			fgets (buf, 80, stdin);
 			sscanf (buf, "%d", &i);
-	 	}
-	 	if (input->fast) com_add (&(input->com_line_ram), " ms=", i);
-	 	if (input->slow) com_add (&(input->com_line_seg), " ms=", i);
-	 	/*       12345678901234567890123456789012345678901234567890123456789012345678901234567890 */
-  		fprintf (stdout,"\nRoads, ditches, changes in ground cover, and other factors will stop\n");
+                }
+                if (input->fast) com_add (input->com_line_ram, "ms=", i);
+                if (input->slow) com_add (input->com_line_seg, "ms=", i);
+                /*       12345678901234567890123456789012345678901234567890123456789012345678901234567890 */
+                fprintf (stdout,"\nRoads, ditches, changes in ground cover, and other factors will stop\n");
 		fprintf (stdout,"slope length.  You may input a raster map indicating the locations of these\n");
 		fprintf (stdout,"blocking factors.\n\n");
-  		fprintf (stdout,"Hit <return> by itself for the next question if there is no blocking map.\n");
-  		mapset = G_ask_old ("What is the name of the blocking map layer?",
-  				map_layer, "cell", "cell");
-  		if (mapset) {
-     			if (input->fast)
-				com_line_add (&(input->com_line_ram), " ob=", map_layer, mapset);
-     			if (input->slow)
-				com_line_add (&(input->com_line_seg), " ob=", map_layer, mapset);
-  		}
+                fprintf (stdout,"Hit <return> by itself for the next question if there is no blocking map.\n");
+                mapset = G_ask_old ("What is the name of the blocking map layer?",
+                                map_layer, "cell", "cell");
+                if (mapset) {
+                        if (input->fast)
+				com_line_add (input->com_line_ram, "ob=", map_layer, mapset);
+                        if (input->slow)
+				com_line_add (input->com_line_seg, "ob=", map_layer, mapset);
+                }
 	}
   }
 
   return 0;
 }
 
-int 
-com_line_add (char **com_line, char *prompt, char *map_layer, char *mapset)
+void com_line_add(std::vector<std::string> &arguments, const char *key,
+                  const char *map_layer, const char *mapset)
 {
-	G_strcat (*com_line, prompt);
-	G_strcat (*com_line, "\"");
-	G_strcat (*com_line, map_layer);
-	if (mapset)	{
-		G_strcat (*com_line, "@");
-		G_strcat (*com_line, mapset);
-	}
-	G_strcat (*com_line, "\"");
-
-	return 0;
+    std::string value = std::string(key) + map_layer;
+    if (mapset)
+        value += std::string("@") + mapset;
+    arguments.push_back(value);
 }
 
-int basin_com_add (char **com_line, double d, double modifier, struct Cell_head *window)
+void basin_com_add(std::vector<std::string> &arguments, double area,
+                   double modifier, const Cell_head *window)
 {
-	int i;
-	char buf[20];
-
-	i = (int) (.5 + modifier * d / window->ns_res / window->ew_res);
-	if (i < 1) i = 1;
-	sprintf (buf, " t=%d", i);
-	G_strcat (*com_line, buf);
-
-	return 0;
+    int cells = static_cast<int>(.5 + modifier * area / window->ns_res /
+                                 window->ew_res);
+    if (cells < 1)
+        cells = 1;
+    arguments.push_back("t=" + std::to_string(cells));
 }
 
-int com_add (char **com_line, char *prompt, int ril_value)
+void com_add(std::vector<std::string> &arguments, const char *key, int value)
 {
-	char buf[20];
-
-	G_strcat (*com_line, prompt);
-	sprintf (buf, "%d", ril_value);
-	G_strcat (*com_line, buf);
-
-	return 0;
+    arguments.push_back(std::string(key) + std::to_string(value));
 }

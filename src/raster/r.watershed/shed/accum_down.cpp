@@ -45,6 +45,6 @@ int accum_down (OUTPUT *output)
 		basin_facts[b].str_length = basin_facts[b].accum_length;
 		basin_facts[b].str_slope = basin_facts[b].accum_slope;
 	}
-	
+
 	return 0;
 }

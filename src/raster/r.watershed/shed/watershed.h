@@ -1,4 +1,9 @@
-#include <stdio.h>
+#pragma once
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
 #include "gis.h"
 
 #define RAM_NAME		"ram"
@@ -24,7 +29,8 @@
 #define CAT struct cattttttttttt
 
 INPUT {
-	char	*ar_file_name, *com_line_ram, *com_line_seg, *haf_name, *accum_name;
+	char	*ar_file_name, *haf_name, *accum_name;
+	std::vector<std::string> com_line_ram, com_line_seg;
 	char	fast, slow;
 };
 
@@ -58,32 +64,32 @@ OUTPUT {
 
 B_FACTS {
 	double	str_length, str_slope, accum_length, accum_slope, easting, northing;
-	int	num_cells, down_basin, valid;	
+	int	num_cells, down_basin, valid;
 };
 
 
 /* accum_down.c */
-int accum_down(OUTPUT *);
+int accum_down(OUTPUT *output);
 /* basin_maps.c */
-int basin_maps(INPUT *, OUTPUT *);
+int basin_maps(INPUT *input, OUTPUT *output);
 /* com_line.c */
-int com_line_Gwater(INPUT *, OUTPUT *);
-int com_line_add(char **, char *, char *, char *);
-int basin_com_add(char **, double, double, struct Cell_head *);
-int com_add(char **, char *, int);
+int com_line_Gwater(INPUT *input, OUTPUT *output);
+void com_line_add(std::vector<std::string> &arguments, const char *key, const char *map_layer, const char *mapset);
+void basin_com_add(std::vector<std::string> &arguments, double area, double modifier, const Cell_head *window);
+void com_add(std::vector<std::string> &arguments, const char *key, int value);
 /* file_in.c */
-int ar_file_in(char *, OUTPUT *);
+int ar_file_in(char *file_name, OUTPUT *output);
 /* free.c */
-int free_input(INPUT *);
-int free_output(OUTPUT *);
+int free_input(INPUT *input);
+int free_output(OUTPUT *output);
 /* insert_cat.c */
-int insert_cat(CAT *, CELL, int);
-CAT *new_cat(CELL, int);
+int insert_cat(CAT *cat, CELL value, int num_cells);
+CAT *new_cat(CELL value, int num_cat);
 /* intro.c */
 int intro(void);
 /* print.c */
-int print_output(OUTPUT *);
+int print_output(OUTPUT *output);
 /* read.c */
-int read_basins(char *, OUTPUT *);
+int read_basins(char *haf_name, OUTPUT *output);
 /* valid.c */
-int valid_basins(char *, OUTPUT *);
+int valid_basins(char *accum_name, OUTPUT *output);

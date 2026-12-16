@@ -1,6 +1,6 @@
 #include "watershed.h"
 
-int 
+int
 ar_file_in (char *file_name, OUTPUT *output)
 {
 	FILE	*ar_file;

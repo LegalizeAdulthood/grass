@@ -12,43 +12,43 @@ int print_output (OUTPUT *output)
   for (c = output->num_basins - 1; c >= 0; c--) {
 	if (output->basin_facts[c].valid == 1)
 		fprintf(output->out_file, "\nValid Basin: %-5d flows into basin: %-5d at: E=%.1f N=%.1f\n",
-	    		(c + 1) * 2, (output->basin_facts[c].down_basin + 1) * 2, 
-	    		output->basin_facts[c].easting, output->basin_facts[c].northing); 
+                        (c + 1) * 2, (output->basin_facts[c].down_basin + 1) * 2,
+                        output->basin_facts[c].easting, output->basin_facts[c].northing);
 	else	fprintf(output->out_file, "\nInvalid basin: %-5d flows into basin: %-5d at: E=%.1f N=%.1f\n",
-	    		(c + 1) * 2, (output->basin_facts[c].down_basin + 1) * 2, 
-	    		output->basin_facts[c].easting, output->basin_facts[c].northing); 
+                        (c + 1) * 2, (output->basin_facts[c].down_basin + 1) * 2,
+                        output->basin_facts[c].easting, output->basin_facts[c].northing);
 	fprintf (output->out_file, "    Str. length:%-.3f meters, %-.3f feet; Str. slope:%-.4f\n",
 	    output->basin_facts[c].str_length, (double) (output->basin_facts[c].str_length * METER_TO_FOOT),
 	    output->basin_facts[c].str_slope);
 	switch (output->type_area)	{
-		case 1: fprintf (output->out_file, "    Basin Area acres: %-16.4f", 
+		case 1: fprintf (output->out_file, "    Basin Area acres: %-16.4f",
 				output->basin_facts[c].num_cells * cell_size * METERSQ_TO_ACRE);
 			break;
-		case 2: fprintf (output->out_file, "    Basin Area sq. meters: %-11.3f", 
+		case 2: fprintf (output->out_file, "    Basin Area sq. meters: %-11.3f",
 				output->basin_facts[c].num_cells * cell_size);
 			break;
-		case 3: fprintf (output->out_file, "    Basin Area miles sq: %-16.5f", 
+		case 3: fprintf (output->out_file, "    Basin Area miles sq: %-16.5f",
 				output->basin_facts[c].num_cells * cell_size * METERSQ_TO_MILESQ);
 			break;
-		case 4: fprintf (output->out_file, "    Basin Area hectareas: %-14.4f", 
+		case 4: fprintf (output->out_file, "    Basin Area hectareas: %-14.4f",
 				output->basin_facts[c].num_cells * cell_size * METERSQ_TO_HECTACRE);
 			break;
-		case 5: fprintf (output->out_file, "    Basin Area kilometers: %-13.4f", 
+		case 5: fprintf (output->out_file, "    Basin Area kilometers: %-13.4f",
 				output->basin_facts[c].num_cells * cell_size * METERSQ_TO_KILOSQ);
 			break;
-		case 6: fprintf (output->out_file, "    Basin Area in cells: %-16d", 
+		case 6: fprintf (output->out_file, "    Basin Area in cells: %-16d",
 				output->basin_facts[c].num_cells);
 			break;
 	}
-    	fprintf (output->out_file, "             Area       Percent Basin\n");
-    	for (b = 0; b < output->num_maps; b++) {
-		fprintf (output->out_file, "<< %20s >> map layer, average catagory value: %.2f\n", 
-			output->maps[b].name, 
+        fprintf (output->out_file, "             Area       Percent Basin\n");
+        for (b = 0; b < output->num_maps; b++) {
+		fprintf (output->out_file, "<< %20s >> map layer, average catagory value: %.2f\n",
+			output->maps[b].name,
 			((double) output->maps[b].basins[c].sum_values) / output->basin_facts[c].num_cells);
 		do_cat = &(output->maps[b].basins[c].first_cat);
 		while ((output->maps[b].do_cats != 0) && do_cat) {
-	    		cat_name = G_get_cat (do_cat->cat_val, &(output->maps[b].cats));
-	    		switch (output->type_area)	{
+                        cat_name = G_get_cat (do_cat->cat_val, &(output->maps[b].cats));
+                        switch (output->type_area)	{
 				case 1: sprintf (area, "%.3f acres", METERSQ_TO_ACRE * cell_size * do_cat->num_cat);
 					break;
 				case 2: sprintf (area, "%.2f sq. meters", cell_size * do_cat->num_cat);
@@ -61,12 +61,12 @@ int print_output (OUTPUT *output)
 					break;
 				case 6: sprintf (area, "%6d cells", do_cat->num_cat);
 					break;
-	    		}
-	    		fprintf (output->out_file, "%3d %-43s %16s %-.4f\n", 
+                        }
+                        fprintf (output->out_file, "%3d %-43s %16s %-.4f\n",
 				do_cat->cat_val, cat_name, area, ((double) do_cat->num_cat) / output->basin_facts[c].num_cells);
-	    		do_cat = do_cat->nxt;
+                        do_cat = do_cat->nxt;
 		}
-    	}
+        }
   }
 
   return 0;

@@ -1,6 +1,6 @@
 #include "watershed.h"
 
-int 
+int
 intro (void)
 {
   fprintf (stdout,"%s provides a text-based user-interface to the %s program.\n", G_program_name(), NON_NAME);

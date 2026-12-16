@@ -2,7 +2,7 @@
 
 int insert_cat (CAT *cat, CELL value, int num_cells)
 {
-  	CAT	*temp_cat;
+        CAT	*temp_cat;
 
     for (;;) {
 	if (value > cat->cat_val) {
@@ -11,7 +11,7 @@ int insert_cat (CAT *cat, CELL value, int num_cells)
 			cat = cat->nxt;
 			cat->nxt = NULL;
 			return 0;
-		} 
+		}
 		else	cat = cat->nxt;
 	} else if (value == cat->cat_val) {
 		cat->num_cat = cat->num_cat + num_cells;
@@ -32,10 +32,10 @@ int insert_cat (CAT *cat, CELL value, int num_cells)
 CAT *
 new_cat (CELL value, int num_cat)
 {
-	CAT	*new;
+	CAT	*entry;
 
-	new = (CAT *) G_malloc (sizeof (CAT));
-	new->num_cat = num_cat;
-	new->cat_val = value;
-	return (new);
+	entry = (CAT *) G_malloc (sizeof (CAT));
+	entry->num_cat = num_cat;
+	entry->cat_val = value;
+	return (entry);
 }

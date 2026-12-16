@@ -1,10 +1,10 @@
+#include "run_command.h"
 #include "watershed.h"
 #include "string.h"
 
 int main (int argc, char *argv[]) {
-	INPUT	input;
-	OUTPUT	output;
-	char	buf[500];
+	INPUT	input{};
+	OUTPUT	output{};
 
 	G_gisinit (argv[0]);
 	G_set_program_name ("r.watershed");
@@ -13,30 +13,16 @@ int main (int argc, char *argv[]) {
 	output.num_maps = 0;
 	com_line_Gwater (&input, &output); /* develops r.watershed command line */
 	basin_maps (&input, &output); /* organizes map layers output */
-	if (input.fast || input.slow) { 
-	  if (input.fast) {
-	    if (G_system (input.com_line_ram)) {
-	      if (input.slow) {
-		fprintf (stdout,"Slow version of water analysis program starting now\n");
-    		if (G_system (input.com_line_seg)) {
-			sprintf(buf,"<<%s>> command line failed",
-				input.com_line_seg);
-			G_fatal_error (buf);
-			free_input (&input);
-			free_output (&output);
-			exit (1);
-		}
-	      }
-	    }
-	  } else if (G_system (input.com_line_seg)) {
-		sprintf(buf,"<<%s>> command line failed",
-			input.com_line_seg);
-		G_fatal_error (buf);
-		free_input (&input);
-		free_output (&output);
-		exit (1);
-	  }
+	int status = 0;
+	if (input.fast)
+	    status = run_command(input.com_line_ram.front(), input.com_line_ram);
+	if (input.slow && (!input.fast || status != 0)) {
+	    if (input.fast)
+	        fprintf(stdout, "Slow version of water analysis program starting now\n");
+	    status = run_command(input.com_line_seg.front(), input.com_line_seg);
 	}
+	if (status != 0)
+	    G_fatal_error("Watershed analysis failed with status %d", status);
 
 	/*
 	ARMSED:  This section exists to create the stats part.
@@ -70,5 +56,5 @@ int main (int argc, char *argv[]) {
 	end of ARMSED comment code
 	*/
 
-	exit (0);
+	return 0;
 }

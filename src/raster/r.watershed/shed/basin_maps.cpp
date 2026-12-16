@@ -1,10 +1,10 @@
 #include "watershed.h"
 
-int 
+int
 basin_maps (INPUT *input, OUTPUT *output)
 {
 	char	*mapset, map_layer[48];
-	int	i;
+	int i = -1;
 
 	fprintf (stdout,"\n\nPlease indicate which map layers you wish to use in the lumped \n");
 	fprintf (stdout,"parameter hydrologic/soil erosion model.  Continue inputing cell map \n");
@@ -14,7 +14,7 @@ basin_maps (INPUT *input, OUTPUT *output)
 	mapset = G_ask_old ("", map_layer,"cell","cell");
 	while (mapset != NULL)	{
 		output->num_maps++;
-		if (output->num_maps == 1) 
+		if (output->num_maps == 1)
 			output->maps = (MAP *) G_malloc (sizeof(MAP));
 		else	output->maps = (MAP *) G_realloc (output->maps, output->num_maps * sizeof(MAP));
 		output->maps[output->num_maps-1].mapset = mapset;
@@ -46,13 +46,13 @@ basin_maps (INPUT *input, OUTPUT *output)
 			output->do_accum = 1;
 			break;
 	}
-	if (input->fast) {
-		fprintf (stdout,"\nOK, %s should start running now ", RAM_NAME);
-		fprintf (stdout,"using the following form:\n%s\n", input->com_line_ram);
-	} else	{
-		fprintf (stdout,"\nOK, %s should start running now ", SEG_NAME);
-		fprintf (stdout,"using the following form:\n%s\n", input->com_line_seg);
-	}
+	const std::vector<std::string> &arguments =
+	    input->fast ? input->com_line_ram : input->com_line_seg;
+	fprintf(stdout, "\nOK, %s should start running now ", input->fast ? RAM_NAME : SEG_NAME);
+	fprintf(stdout, "using the following form:\n");
+	for (const std::string &argument : arguments)
+	    fprintf(stdout, "%s ", argument.c_str());
+	fprintf(stdout, "\n");
 
 	return 0;
 }
