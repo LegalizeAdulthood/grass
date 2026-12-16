@@ -23,6 +23,7 @@ add_subdirectory(v.out.idrisi)
 add_subdirectory(v.out.mif)
 add_subdirectory(v.out.moss)
 add_subdirectory(v.export)
+add_subdirectory(v.import)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
