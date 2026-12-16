@@ -1,21 +1,8 @@
-
-#include <stdio.h>
+#include <vector>
 #include "gis.h"
+#include "../pnm_header.h"
 
-static int
-read_line(char *buf, int size, FILE *fp)
-{
-	for (;;)
-	{
-		if (!fgets(buf, size, fp))
-			G_fatal_error("Error reading PGM file.");
-
-		if (buf[0] != '#')
-			return 0;
-	}
-}
-
-int 
+int
 main (int argc, char *argv[])
 {
 	static CELL i0 = 0, i1 = 255;
@@ -28,14 +15,10 @@ main (int argc, char *argv[])
 	char *outname;
 	struct Colors colors;
 	FILE *infp;
-	char buf[80];
-	unsigned char magic;
 	int maxval;
 	int nrows, ncols;
-	struct Cell_head cellhd;
+	struct Cell_head cellhd{};
 	int outfd;
-	unsigned char *line;
-	void *xcell;
 	int row, col;
 
 	G_gisinit(argv[0]);
@@ -56,11 +39,11 @@ main (int argc, char *argv[])
 	outopt->required        = YES;
 	outopt->gisprompt	= "new,cell,raster";
 	outopt->description     = "Name of new raster map.";
-	
+
 	vflag = G_define_flag();
 	vflag->key              = 'v';
 	vflag->description      = "Verbose.";
-	
+
 	fflag = G_define_flag();
 	fflag->key              = 'f';
 	fflag->description      = "Create floating-point map (0.0 - 1.0).";
@@ -71,7 +54,7 @@ main (int argc, char *argv[])
 	verbose = vflag->answer;
 	isfp = fflag->answer;
 
-	infp = fopen(inopt->answer, "r");
+	infp = fopen(inopt->answer, "rb");
 	if (!infp)
 		G_fatal_error("Unable to open PGM file.");
 
@@ -87,30 +70,13 @@ main (int argc, char *argv[])
 					  &i1, 255, 255, 255,
 					  &colors);
 
-	read_line(buf, sizeof(buf), infp);
-
-	if (sscanf(buf, "P%c", &magic) != 1)
-		G_fatal_error("Invalid PGM file.");
-
-	read_line(buf, sizeof(buf), infp);
-
-	if (sscanf(buf, "%d %d", &ncols, &nrows) != 2)
-		G_fatal_error("Invalid PGM file.");
-
-	read_line(buf, sizeof(buf), infp);
-
-	if (sscanf(buf, "%d", &maxval) != 1)
-		G_fatal_error("Invalid PGM file.");
-
-	switch (magic)
-	{
-	case '2':
-	case '5':
-		break;
-	default:
-		G_fatal_error("Invalid magic number: 'P%c'.", magic);
-		break;
-	}
+    const std::string format = pnm_token(infp);
+    if ((format != "P2" && format != "P5") ||
+        !pnm_integer(infp, ncols) || !pnm_integer(infp, nrows) ||
+        !pnm_integer(infp, maxval) || ncols <= 0 || nrows <= 0 ||
+        maxval <= 0 || maxval > 65535)
+        G_fatal_error("Invalid PGM header");
+    const bool packed = format == "P5";
 
 	cellhd.rows = nrows;
 	cellhd.cols = ncols;
@@ -123,55 +89,49 @@ main (int argc, char *argv[])
 	cellhd.west = 0.0;
 	cellhd.east = (double) ncols;
 
-	G_set_window(&cellhd);
+	if (G_set_window(&cellhd) < 0)
+		G_fatal_error("Cannot set raster dimensions");
 	G_set_cell_format(0);
 
-	outfd = isfp
-		? G_open_fp_cell_new(outname)
-		: G_open_cell_new(outname);
+	outfd = G_open_raster_new(outname, isfp ? FCELL_TYPE : CELL_TYPE);
 	if(outfd < 0)
 		G_fatal_error("Unable to open output map.");
 
-	line = G_malloc(ncols);
+    std::vector<CELL> cells(isfp ? 0 : ncols);
+    std::vector<FCELL> floating(isfp ? ncols : 0);
+    for (row = 0; row < nrows; ++row) {
+        for (col = 0; col < ncols; ++col) {
+            int sample;
+            if (packed) {
+                sample = fgetc(infp);
+                if (sample != EOF && maxval > 255) {
+                    const int low = fgetc(infp);
+                    sample = low == EOF ? EOF : sample * 256 + low;
+                }
+            }
+            else if (!pnm_integer(infp, sample))
+                sample = EOF;
+            if (sample < 0 || sample > maxval) {
+                G_unopen_cell(outfd);
+                G_fatal_error("Invalid PGM sample on row %d", row + 1);
+            }
+            if (isfp)
+                floating[col] = static_cast<FCELL>(sample) / maxval;
+            else
+                cells[col] = sample * 255 / maxval;
+        }
+        const int written = isfp ? G_put_f_raster_row(outfd, floating.data()) :
+                                   G_put_c_raster_row(outfd, cells.data());
+        if (written < 0) {
+            G_unopen_cell(outfd);
+            G_fatal_error("Error writing output map");
+        }
+        if (verbose)
+            G_percent(row, nrows, 2);
+    }
 
-	xcell = isfp
-		? (void *) G_allocate_f_raster_buf()
-		: (void *) G_allocate_c_raster_buf();
-
-	for (row = 0; row < nrows; row++)
-	{
-		switch (magic)
-		{
-		case '2':
-			for (col = 0; col < ncols; col++)
-			{
-				int v;
-				if (fscanf(infp, "%d", &v) != 1)
-					G_fatal_error("Invalid PGM file.");
-				line[col] = (unsigned char) v;
-			}
-			break;
-		case '5':
-			if (fread(line, 1, ncols, infp) != ncols)
-				G_fatal_error("Invalid PGM file.");
-			break;
-		}
-
-		if (isfp)
-			for (col = 0; col < ncols; col++)
-				((FCELL *) xcell)[col] = (FCELL) line[col] / maxval;
-		else
-			for (col = 0; col < ncols; col++)
-				((CELL *) xcell)[col] = line[col] * 255 / maxval;
-
-		if (G_put_raster_row(outfd, xcell, isfp ? FCELL_TYPE : CELL_TYPE) < 0)
-			G_fatal_error("Error writing output map.");
-
-		if (verbose)
-			G_percent(row, nrows, 2);
-	}
-
-	G_close_cell(outfd);
+	if (G_close_cell(outfd) < 0)
+		return 1;
 
 	fclose(infp);
 
@@ -181,6 +141,6 @@ main (int argc, char *argv[])
 	if (G_write_colors(outname, G_mapset(), &colors) < 0)
 		G_fatal_error("Unable to write color table.");
 
+	G_free_colors(&colors);
 	return 0;
 }
-
