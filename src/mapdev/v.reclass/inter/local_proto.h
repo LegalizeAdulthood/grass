@@ -1,11 +1,11 @@
-/* do_reclass.c */
-int do_reclass(char *, char *, char *, struct Categories *, struct Categories *, long *, int, int);
-/* dots.c */
-int dots(char *, char *, int);
+#pragma once
+
+#include "gis.h"
+
+/* dots.cpp */
+int dots(const char *old, char *text, int length);
 /* makemask.c */
 int makemask(void);
 int hitreturn(void);
-/* maketable.c */
-int maketable(struct Categories *, long *, int);
-/* set_cats.c */
-int set_new_cats(struct Categories *, struct Categories *, long *);
+/* maketable.cpp */
+int maketable(struct Categories *cats, long *table, int mask);

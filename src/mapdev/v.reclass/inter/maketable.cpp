@@ -2,6 +2,7 @@
  * Section of reclass that establishes the reclassification lookup table
  */
 
+#include <algorithm>
 #include <string.h>
 #include "gis.h"
 #include "vask.h"
@@ -25,7 +26,7 @@ int maketable (struct Categories *cats, long *table, int MASK)
     for (i=0; i <= cats->num; i++)
 	table[i] = 0 ;
 
-/* reclass, ask user how table whould be initialized */
+/* Reclass: ask the user how the table should be initialized. */
     if (!MASK)
     {
 	int set;
@@ -51,7 +52,7 @@ int maketable (struct Categories *cats, long *table, int MASK)
 
 
     startcat = 0;
-    while (startcat >= 0 && startcat <= cats->num) 
+    while (startcat >= 0 && startcat <= cats->num)
     {
 	V_clear() ;
 	if (MASK)
@@ -67,7 +68,7 @@ int maketable (struct Categories *cats, long *table, int MASK)
 	    V_line ( 3, "                                                                    NUM   NUM" ) ;
 	}
 
-	endcat = startcat+NLINES <= cats->num+1 ? startcat+NLINES : cats->num+1 ;
+	endcat = startcat + std::min(NLINES, cats->num - startcat + 1);
 
 	atnum = 0;
 	line = 5;

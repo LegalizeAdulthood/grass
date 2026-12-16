@@ -70,14 +70,14 @@ int E_edit_cats (
 	if (option == 0)
 	{
 	    strcpy (msg1, "The current value for the highest category");
-	    sprintf (msg2,"in [%s] is shown below", name);
+	    snprintf(msg2, sizeof(msg2), "in [%s] is shown below", name);
 	    V_line (3, "If you need to change it, enter another value");
 	}
 	else
 	{
 	    last_cat = 0;
 	    strcpy (msg1, "Please enter the highest category value");
-	    sprintf (msg2,"for [%s]", name);
+	    snprintf(msg2, sizeof(msg2), "for [%s]", name);
 	}
 	V_line (10, "         Highest Category:");
 	V_ques (&last_cat, 'l', 10, 28, 5);
@@ -103,10 +103,10 @@ int E_edit_cats (
 
     *title = 0;
     if (cats->title != NULL)
-	strcpy (title, cats->title);
+	snprintf(title, sizeof(title), "%s", cats->title);
 
     startcat = first_cat;
-    sprintf(msg1, "[%s] ENTER NEW CATEGORY NAMES FOR THESE CATEGORIES", name ) ;
+    snprintf(msg1, sizeof(msg1), "[%.25s] ENTER NEW CATEGORY NAMES FOR THESE CATEGORIES", name);
     while (1) 
     {
 	V_clear() ;
@@ -123,7 +123,7 @@ int E_edit_cats (
 	for (incr=startcat; incr < endcat; incr++) 
 	{
 	    atnum = incr-startcat ;
-	    strcpy(buff[atnum], G_get_cat ((CELL)incr, cats)) ;
+	    snprintf(buff[atnum], sizeof(buff[atnum]), "%.60s", G_get_cat((CELL)incr, cats));
 	    catnum[atnum] = incr ;
 	    V_const (&catnum[atnum], 'l', line, 1, 3) ;
 	    V_ques  (buff[atnum], 's', line, 5, 60) ;
@@ -148,8 +148,11 @@ int E_edit_cats (
 	for (incr=startcat; incr < endcat; incr++) 
 	{
 	    atnum = incr-startcat ;
+	    char previous[sizeof(buff[atnum])];
+	    snprintf(previous, sizeof(previous), "%.60s", G_get_cat((CELL)incr, cats));
+	    G_strip(previous);
 	    G_strip (buff[atnum]);
-	    if (strcmp (buff[atnum], G_get_cat ((CELL)incr, cats)) != 0)
+	    if (strcmp(buff[atnum], previous) != 0)
 		G_set_cat ((CELL)incr, buff[atnum], cats);
 	}
 
