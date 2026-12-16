@@ -1,8 +1,9 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include "access.h"
+#include "local_proto.h"
 
-int get_perms (char *path, int *perms, int *group, int *other)
+int get_perms (const char *path, int *perms, int *group, int *other)
 {
     struct stat buf;
 

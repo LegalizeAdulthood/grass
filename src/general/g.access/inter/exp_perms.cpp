@@ -1,11 +1,12 @@
 #include "gis.h"
+#include "local_proto.h"
 char *
 explain_perms (int group, int other, int will)
 {
     static char buf[128];
-    char *who;
-    char *verb;
-    char *read;
+    const char *who;
+    const char *verb;
+    const char *read;
 
     verb="have";
     read="read ";
@@ -30,7 +31,7 @@ explain_perms (int group, int other, int will)
     }
     if (will) verb = "have";
 
-    sprintf (buf, "%s %s %s %saccess to mapset %s",
+    snprintf (buf, sizeof(buf), "%s %s %s %saccess to mapset %s",
 	who, will?"will":"now", verb, read, G_mapset());
     return buf;
 }

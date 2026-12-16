@@ -1,11 +1,11 @@
 #include <unistd.h>
 #include <string.h>
 #include "gis.h"
+#include "local_proto.h"
 
 int verify_perms (int group, int other)
 {
     char ques[1024];
-    char *explain_perms();
 
     sprintf (ques, "Permissions selected as follows:\n\n");
     strcat (ques, "GROUP: "); strcat (ques, group?"yes\n":"no\n");

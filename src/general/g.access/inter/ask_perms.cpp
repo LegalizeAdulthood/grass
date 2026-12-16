@@ -2,7 +2,9 @@
 #include "vask.h"
 #include <unistd.h>
 #include "gis.h"
-int 
+#include "local_proto.h"
+#include <cstdlib>
+int
 ask_perms (int *group, int *other)
 {
     char vgroup[2];
@@ -13,7 +15,7 @@ ask_perms (int *group, int *other)
     strcpy (vother, *other ? "x" : "");
 
 
-    sprintf (title, "LOCATION: %-40s MAPSET: %s", G_location(), G_mapset());
+    snprintf (title, sizeof(title), "LOCATION: %-40s MAPSET: %s", G_location(), G_mapset());
     V_clear();
 
     V_line (0, title);
