@@ -3,11 +3,11 @@
  */
 
 #include "flag.h"
+#include <cstdlib>
 
-void FlagClearAll(flags)
-FLAG *flags;
+void FlagClearAll(FLAG *flags)
 {
-	register int r, c;
+	int r, c;
 
 	for(r=0; r<flags->nrows; r++)
 	{
@@ -20,13 +20,11 @@ FLAG *flags;
 
 
 FLAG *
-FlagCreate(nrows,ncols)
-int nrows, ncols;
+FlagCreate(int nrows, int ncols)
 {
-	char *malloc(), *calloc();
 	unsigned char *temp;
 	FLAG *new_flag;
-	register int i;
+	int i;
 
 	new_flag  = (FLAG *)malloc(sizeof(FLAG));
 	if (new_flag == NULL)
@@ -57,31 +55,24 @@ int nrows, ncols;
 	return(new_flag);
 }
 
-void FlagDestroy(flags)
-FLAG *flags;
+void FlagDestroy(FLAG *flags)
 {
 	free(flags->array[0]);
 	free(flags->array);
 	free(flags);
 }
 
-int FlagGet(flags, row, col)
-FLAG *flags;
-int row, col;
+int FlagGet(FLAG *flags, int row, int col)
 {
 	return(flags->array[row][col>>3] & (1 << (col & 7)));
 }
 
-void FlagSet(flags, row, col)
-FLAG *flags;
-int row, col;
+void FlagSet(FLAG *flags, int row, int col)
 {
 	flags->array[row][col>>3] |= (1 << (col & 7));
 }
 
-void FlagUnset(flags, row, col)
-FLAG *flags;
-int row, col;
+void FlagUnset(FLAG *flags, int row, int col)
 {
 	flags->array[row][col>>3] &= ~(1 << (col & 7));
 }

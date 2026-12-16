@@ -11,20 +11,19 @@
 
 #undef MAIN
 #include "ransurf.h"
+#include <algorithm>
+#include <cstdlib>
+#include <random>
 
-FLAG *FlagCreate();
+static void check_map_name(char *name);
 
-Init (argc, argv)
-	int	argc;
-	char    *argv[];
+void Init(int argc, char *argv[])
 {
     struct Option 	*SeedStuff;
     struct Cell_head	Region;
-    int			Count, NumCov, k, i, j, NumWeight, NumDist, NumExp;
-    int			comp_array();
+    int Count;
     int			FD, row, col;
-    char		*Name, *Number, String[80];
-    double		MinRes, SumWeight, GasDev();
+    double MinRes;
     FUNCTION(Init);
 
     Output 		= G_define_option() ;
@@ -67,7 +66,9 @@ Init (argc, argv)
 	Out[ row] = G_allocate_cell_buf();
 	G_zero_cell_buf( Out[ row]);
     }
-    Cells = FlagCreate( Rs, Cs);
+    Cells = FlagCreate(Rs, Cs);
+    if (!Cells)
+        G_fatal_error("Unable to allocate the cell mask");
     CellCount = 0;
     if (NULL != G_find_file( "cell", "MASK", G_mapset())) {
         if ((FD = G_open_cell_old( "MASK", G_mapset())) < 0) {
@@ -75,7 +76,8 @@ Init (argc, argv)
                 exit( -1);
         } else {
                 for (row = 0; row < Rs; row++)     {
-                        G_get_map_row_nomask( FD, CellBuffer, row);
+                        if (G_get_map_row_nomask(FD, CellBuffer, row) < 0)
+                            G_fatal_error("Unable to read mask row");
                         for( col = 0; col < Cs; col++)     {
                                 if( CellBuffer[ col]) {
                                         FLAG_SET( Cells, row, col);
@@ -96,25 +98,28 @@ Init (argc, argv)
     if( ! Output->answer) {
         G_fatal_error("There should be an output map");
     } else {
-        IsLegal( Output->answer);
+        check_map_name(Output->answer);
     }
     sscanf( Distance->answer, "%lf", &MaxDist);
-    if( MaxDist < 0.0) {
+    if (!std::isfinite(MaxDist) || MaxDist < 0.0) {
 	G_fatal_error( "distance must be >= 0.0");
     }
     DOUBLE(MaxDist);
     MaxDistSq = MaxDist * MaxDist;
-    if(! SeedStuff->answer){
-		Seed = (int) getpid();
-    } else {
-       	sscanf( SeedStuff->answer, "%d", &(Seed));
+    if (!SeedStuff->answer) {
+        std::random_device source;
+        Seed = static_cast<int>(source() % SEED_MAX);
     }
-    if (Seed > SEED_MAX){
-       	    Seed = Seed % SEED_MAX;
-   } else if (Seed < SEED_MIN){
-       	    while( Seed < SEED_MIN) 
-			Seed += SEED_MAX - SEED_MIN;
+    else {
+        sscanf(SeedStuff->answer, "%d", &Seed);
+        if (Seed > SEED_MAX || Seed < SEED_MIN) {
+            Seed %= SEED_MAX;
+            if (Seed < SEED_MIN)
+                Seed += SEED_MAX;
+        }
     }
+    if (CellCount == 0)
+        return;
     DoNext = (CELLSORTER *) G_malloc( CellCount * sizeof(CELLSORTER));
     Count = 0;
     for( row = 0; row < Rs; row++) {
@@ -130,26 +135,17 @@ Init (argc, argv)
 		}
 	}
     }
-    qsort( DoNext, CellCount, sizeof(CELLSORTER), comp_array);
+    std::sort(DoNext, DoNext + CellCount, [](const CELLSORTER &left, const CELLSORTER &right) {
+        return left.Value < right.Value;
+    });
 }
 
-comp_array( p1, p2)
-CELLSORTER *p1, *p2;
-{
-	if( p1->Value < p2->Value)
-		return( -1);
-	if( p2->Value < p1->Value)
-		return( 1);
-	return( 0);
-}
-
-IsLegal (Name)
-char *Name;
+static void check_map_name(char *Name)
 {
         if (G_legal_filename (Name) == -1) {
-                sprintf (Buf, "%s: map name [%s] not legal for GRASS\n",
+                snprintf(Buf, sizeof(Buf), "%s: map name [%s] not legal for GRASS\n",
                         G_program_name(), Name);
-                G_fatal_error (Buf);
+                G_fatal_error("%s", Buf);
                 exit (1);
         }
 }

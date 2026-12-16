@@ -50,7 +50,7 @@ double ran1()
 	j = 1 + ((97 * ix3) / M3);
 	if (j > 97 || j < 1) {
 		sprintf( Buf, "RAN1: j==%d shouldn't happen", j);
-		G_fatal_error( Buf);
+		G_fatal_error("%s", Buf);
 	}
 	temp = r[j];
 	r[j] = (ix1 + ix2 * RM2) * RM1;

@@ -14,13 +14,12 @@ double
 GasDev()
 {
 	double fac, r, v1, v2;
-	double ran1();
 
 	do {
 		v1 = 2.0 * ran1() - 1.0;
 		v2 = 2.0 * ran1() - 1.0;
 		r = v1 * v1 + v2 * v2;
-	} while (r >= 1.0);
+	} while (r >= 1.0 || r == 0.0);
 	fac = sqrt( -2.0 * log( r) / r);
 	DOUBLE(v2*fac);
 	return( v2 * fac);

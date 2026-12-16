@@ -54,3 +54,8 @@ GLOBAL  struct Option *Output;
 #else
 #define FUNCTION(a)
 #endif
+
+void Init(int argc, char *argv[]);
+void Indep();
+double GasDev();
+double ran1();

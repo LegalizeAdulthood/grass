@@ -18,10 +18,8 @@
 int
 main (int argc, char *argv[])
 {
-	int	DoMap, DoFilter, MapSeed;
-	double	ran1();
 	struct GModule *module;
-	
+
 	FUNCTION(main);
 
 	G_gisinit( argv[0]);
@@ -29,7 +27,8 @@ main (int argc, char *argv[])
 	module              = G_define_module();
 	module->description = ""\
 	"Generates random cell values with spatial dependence.";
-	
+
 	Init( argc, argv);
 	Indep();
+	return 0;
 }
