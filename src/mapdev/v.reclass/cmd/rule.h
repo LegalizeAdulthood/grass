@@ -1,16 +1,26 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
 #include "gis.h"
-#define RULE struct _rule_
-RULE
+
+struct ReclassRange
 {
-    CELL new;
-    CELL lo;
-    CELL hi;
-    RULE *next;
+    CELL low;
+    CELL high;
 };
-/* add_rule.c */
-int add_rule(RULE **, CELL, CELL, CELL);
-/* parse.c */
-int parse(char *, RULE **, RULE **, struct Categories *);
-/* reclass.c */
-int reclass(char *, char *, char *, RULE *, struct Categories *, char *, struct Reclass *);
-int _reclass(RULE *, struct Categories *, struct Reclass *);
+
+struct ReclassRule
+{
+    std::vector<ReclassRange> ranges;
+    CELL category = 0;
+    std::string label;
+};
+
+enum class ReclassInput { blank, help, end, rule, invalid };
+
+/* parse.cpp */
+ReclassInput parse_reclass_rule(std::string_view line, ReclassRule &rule);
+CELL reclass_category(const std::vector<ReclassRule> &rules, CELL category);
