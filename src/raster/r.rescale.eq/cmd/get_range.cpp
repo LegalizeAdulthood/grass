@@ -1,6 +1,6 @@
 #include "gis.h"
 
-int 
+int
 get_range (struct Cell_stats *statf, CELL *min, CELL *max, int zero)
 {
     long count;
@@ -11,7 +11,7 @@ get_range (struct Cell_stats *statf, CELL *min, CELL *max, int zero)
 
     G_rewind_cell_stats (statf);
     while(!any && G_next_cell_stat (&cat, &count, statf))
-    {	
+    {
 	if (zero || cat) any = 1;
     }
     if (!any)

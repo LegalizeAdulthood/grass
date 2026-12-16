@@ -1,16 +1,17 @@
 #include <string.h>
 #include "gis.h"
 #include "local_proto.h"
+#include "../../private/rescale_rules.h"
+#include <algorithm>
+#include <string>
 
 static FILE *fd;
-static void reclass (CELL,CELL,CELL);
+static void capture_rule(CELL first, CELL last, CELL category);
 
 int main (int argc, char *argv[])
 {
-    char buf[512];
     CELL old_min, old_max;
     CELL new_min, new_max;
-    long cat;
     struct Cell_stats statf;
     char *old_name;
     char *new_name;
@@ -26,7 +27,7 @@ int main (int argc, char *argv[])
     struct GModule *module;
 
     G_gisinit (argv[0]);
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -81,70 +82,41 @@ int main (int argc, char *argv[])
     old_name = parm.input->answer;
     new_name = parm.output->answer;
 
-    mapset = G_find_cell (old_name,"");
-    if (mapset == NULL)
-    {
-        sprintf (buf, "%s - not found\n", old_name);
-        G_fatal_error (buf);
-        exit(1);
-    }
-    if (G_legal_filename (new_name) < 0)
-    {
-        sprintf (buf, "%s - illegal map name\n", new_name);
-        G_fatal_error (buf);
-        exit(1);
-    }
+    char any_mapset[] = "";
+    mapset = G_find_cell(old_name, any_mapset);
+    if (!mapset)
+        G_fatal_error("Raster <%s> not found", old_name);
+    if (G_legal_filename(new_name) < 0)
+        G_fatal_error("Illegal output name <%s>", new_name);
 
-    get_stats (old_name, mapset, &statf, flag.quiet->answer);
-    if (parm.from->answer)
-    {
-        sscanf (parm.from->answers[0], "%d", &old_min);
-        sscanf (parm.from->answers[1], "%d", &old_max);
+    get_stats(old_name, mapset, &statf, flag.quiet->answer);
+    if (parm.from->answer) {
+        old_min = rescale_category(parm.from->answers[0]);
+        old_max = rescale_category(parm.from->answers[1]);
     }
-    else
-        get_range (&statf, &old_min, &old_max, 0);
-
+    else if (!get_range(&statf, &old_min, &old_max, 0))
+        G_fatal_error("No categories to equalize");
     if (old_min > old_max)
-    {
-        cat = old_min; /* swap */
-        old_min = old_max;
-        old_max = cat;
-    }
-
-    sscanf (parm.to->answers[0], "%d", &new_min);
-    sscanf (parm.to->answers[1], "%d", &new_max);
+        std::swap(old_min, old_max);
+    new_min = rescale_category(parm.to->answers[0]);
+    new_max = rescale_category(parm.to->answers[1]);
     if (new_min > new_max)
-    {
-        cat = new_min; /* swap */
-        new_min = new_max;
-        new_max = cat;
-    }
+        std::swap(new_min, new_max);
     if (!flag.quiet->answer)
-        fprintf (stderr, "Rescale %s[%d,%d] to %s[%d,%d]\n",
-            old_name, old_min, old_max, new_name, new_min, new_max);
+        fprintf(stderr, "Rescale %s[%d,%d] to %s[%d,%d]\n",
+                old_name, old_min, old_max, new_name, new_min, new_max);
 
-    sprintf (buf, "r.reclass input='%s' output='%s' title='", old_name, new_name);
-    if (parm.title->answer)
-        strcat (buf, parm.title->answer);
-    else
-    {
-        strcat (buf, "rescale of ");
-        strcat (buf, old_name);
-    }
-    strcat (buf, "'");
-
-    fd = popen (buf, "w");
-    G_cell_stats_histo_eq(&statf, (CELL)old_min, (CELL)old_max, (CELL)new_min, (CELL)new_max, 0, reclass);
-    if (fd != stdout)
-	pclose (fd);
-    exit(0);
+    fd = tmpfile();
+    if (!fd)
+        G_fatal_error("Unable to create rescale rules file");
+    G_cell_stats_histo_eq(&statf, old_min, old_max, new_min, new_max, 0, capture_rule);
+    G_free_cell_stats(&statf);
+    std::string title = parm.title->answer ? parm.title->answer :
+        std::string("rescale of ") + old_name;
+    return apply_rescale_rules(fd, old_name, mapset, new_name, title.data());
 }
 
-static void reclass (CELL cat1,CELL cat2,CELL value)
+static void capture_rule(CELL first, CELL last, CELL category)
 {
-    fprintf (fd, "%ld thru %ld = %ld %ld",
-	(long)cat1, (long)cat2, (long)value, (long)cat1);
-    if (cat1 != cat2)
-	fprintf (fd, " thru %ld", (long) cat2);
-    fprintf (fd, "\n");
+    write_rescale_rule(fd, first, last, category);
 }

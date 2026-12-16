@@ -1,4 +1,5 @@
 #include "gis.h"
+#include <cstdlib>
 
 int get_stats (char *name, char *mapset, struct Cell_stats *statf, int quiet)
 {
