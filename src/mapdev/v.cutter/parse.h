@@ -16,5 +16,5 @@ struct ARGS {
 
 extern int output_open;
 /* parse.c */
-int parse_args(int, char *[], struct ARGS *);
-int open_files(struct ARGS *, struct Map_info [2], struct Map_info *);
+int parse_args(int argc, char *argv[], struct ARGS *args);
+int open_files(struct ARGS *args, struct Map_info maps[2], struct Map_info *output);

@@ -6,6 +6,7 @@
 */
 
 
+#include <string>
 #include "gis.h"
 #include "Vect.h"
 #include "parse.h"
@@ -86,10 +87,9 @@ int parse_args (int argc, char *argv[], struct ARGS *Args)
 
     Quiet = Quiet_flag->answer == 0 ? 0 : 1;
 
-    Do_areas=0;
-    All=Do_lines=1;
-    if(*Type->answer == 'a' ||
-       *Type->answer == 'b' )Do_areas=1;
+    Do_areas = *Type->answer == 'a' || *Type->answer == 'b';
+    Do_lines = *Type->answer == 'l' || *Type->answer == 'b';
+    All = 1;
 
     if(Do_lines)
     {
@@ -113,50 +113,26 @@ int open_files (struct ARGS *Args, struct Map_info Maps[2], struct Map_info *Out
 {
     int level;
     char *mapset;
-    char errmsg[200];
     int a, b;
-    char buf[200];
 
-    if (NULL == (mapset = G_find_file2 ("dig", Args->MapA, "")))
-    {
-	sprintf (errmsg, "Could not find file '%s'", Args->MapA);
-	G_fatal_error (errmsg);
+    char search_mapset[] = "";
+    char *inputs[2] = {Args->MapA, Args->MapB};
+    for (int i = 0; i < 2; ++i) {
+        mapset = G_find_vector2(inputs[i], search_mapset);
+        if (!mapset)
+            G_fatal_error("Could not find vector file <%s>", inputs[i]);
+
+        std::string name(inputs[i]);
+        name = name.substr(0, name.find('@'));
+        if (output_open && name == Args->Out && std::string(mapset) == G_mapset())
+            G_fatal_error("Output vector must differ from both inputs");
+
+        if (Vect_open_old(&Maps[i], name.data(), mapset) < 2)
+            G_fatal_error("Vector file <%s> needs topology. Run v.support first.", inputs[i]);
     }
 
-    level = Vect_open_old (&(Maps[A_CODE]), Args->MapA, mapset);
-
-    if (level <= 0) {
-	sprintf (errmsg,"Failed to open file %s\n", Args->MapA);
-	G_fatal_error (errmsg);
-    }
-
-    if (level < 2)
-    {
-      Vect_close (&(Maps[A_CODE]));
-      G_fatal_error("Both files must be Level 2 format.  First run v.support");
-    }
-
-
-    if (NULL == (mapset = G_find_file2 ("dig", Args->MapB, "")))
-    {
-	sprintf (errmsg, "Could not find file '%s'", Args->MapB);
-	G_fatal_error (errmsg);
-    }
-
-    level = Vect_open_old (&(Maps[B_CODE]), Args->MapB, mapset);
-    if (level <= 0)
-    {
-	Vect_close (&(Maps[B_CODE]));
-	sprintf (errmsg, "Failed to open file '%s'", Args->MapB);
-	G_fatal_error (errmsg);
-    }
-
-    if (level < 2)
-    {
-      Vect_close (&(Maps[A_CODE]));
-      Vect_close (&(Maps[B_CODE]));
-      G_fatal_error("Both files must be Level 2 format.  First run v.support");
-    }
+    if (Maps[A_CODE].n_areas == 0)
+        G_fatal_error("Cutter vector <%s> has no areas", Args->MapA);
 
     if ( (a = (!Maps[A_CODE].all_areas || !Maps[A_CODE].all_isles)) ||
          (b = (!Maps[B_CODE].all_areas || !Maps[B_CODE].all_isles)) )
@@ -189,16 +165,13 @@ int open_files (struct ARGS *Args, struct Map_info Maps[2], struct Map_info *Out
     {
 	Vect_close (&(Maps[A_CODE]));
 	Vect_close (&(Maps[B_CODE]));
-	sprintf (errmsg,"Failed to open file %s for create\n", Args->Out);
-	G_fatal_error (errmsg);
+	G_fatal_error("Unable to create output vector <%s>", Args->Out);
     }
 
     /*
-    **  Open up dig_att file  for output map 
+    **  Open up dig_att file  for output map
     */
-    G_file_name (buf, "dig_att", Args->Out, G_mapset());
-    Out->att_file = G_store (buf);
-    if (NULL == (Out->att_fp = fopen (Out->att_file, "w")))
+    if (NULL == (Out->att_fp = G_fopen_new("dig_att", Args->Out)))
     {
 	Vect_close (&(Maps[A_CODE]));
 	Vect_close (&(Maps[B_CODE]));

@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <string>
 #include "gis.h"
 #include "Vect.h"
 #include "bitmap.h"
@@ -17,6 +18,7 @@
 #define MAIN_T
 #include "parse.h"
 #include "cutter.h"
+#include "vector_interchange.h"
 
 #define DEBUG
 
@@ -31,15 +33,13 @@ int output_open = 1;
 int main (int argc, char *argv[])
 {
 	struct GModule *module;
-    struct ARGS Args;
-    struct Categories *Cat1;
+    struct ARGS Args = {};
     struct table_base *PTable;
     struct table_base *LTable;
     int newpolys = 0;
     int newlines = 0;
     int tmp;
-    char *dmapset;
-    char buf[64];
+
 
 
     G_gisinit (argv[0]);
@@ -48,8 +48,18 @@ int main (int argc, char *argv[])
 	module->description =
 		"Polygon Cookie Cutter  (Boolean AND Overlay).";
 
-    parse_args (argc, argv, &Args);
-    open_files (&Args, Maps, &Out);
+    parse_args(argc, argv, &Args);
+    std::string output_name = Args.Out;
+    const std::string::size_type qualifier = output_name.find('@');
+    if (qualifier != std::string::npos) {
+        if (output_name.substr(qualifier + 1) != G_mapset())
+            G_fatal_error("Output vector must be in the current mapset");
+        output_name.resize(qualifier);
+    }
+    Args.Out = output_name.data();
+    open_files(&Args, Maps, &Out);
+    std::string source_name = Maps[B_CODE].name;
+    std::string source_mapset = Maps[B_CODE].mapset;
     cutter_init (&(Maps[A_CODE]));
 
     /* Areas */
@@ -86,7 +96,7 @@ int main (int argc, char *argv[])
 	    newpolys += tmp;
 	destroy_table (PTable);
     }
-    
+
 
 
     /* Lines */
@@ -130,39 +140,35 @@ int main (int argc, char *argv[])
 #endif
 
 
-    /* close files */
-    Vect_close (&(Maps[A_CODE]));
-    Vect_close (&(Maps[B_CODE]));
-    if (output_open)
-    {
-	fclose (Out.att_fp);
-	Vect_close (&Out);	
+    /* Close the inputs and output before building support files. */
+    Vect_close(&(Maps[A_CODE]));
+    Vect_close(&(Maps[B_CODE]));
+    Vect_destroy_line_struct(TPoints);
+    if (output_open) {
+        const bool attributes_closed = fclose(Out.att_fp) == 0;
+        const bool geometry_closed = Vect_close(&Out) == 0;
+        if (!attributes_closed || !geometry_closed)
+            G_fatal_error("Unable to finish vector output <%s>", Args.Out);
     }
 
-    /* Category labels copied across */
-
-    Cat1 = (struct Categories *)malloc( sizeof(struct Categories) );
-
-    if( (dmapset = G_find_file( "dig_cats", Args.MapB, "" ) ) == NULL )
-      G_warning( "Unable to find dig_cats file. No category support available.\n" );
-    else {
-      G_read_vector_cats( Args.MapB, dmapset, Cat1 );
-      G_write_vector_cats( Args.Out, Cat1 );
+    /* Copy category labels from the data vector. */
+    char categories[] = "dig_cats";
+    if (G_find_file2(categories, source_name.data(), source_mapset.data())) {
+        struct Categories labels = {};
+        if (G_read_vector_cats(source_name.data(), source_mapset.data(), &labels) < 0 ||
+            G_write_vector_cats(Args.Out, &labels) < 0)
+            G_fatal_error("Unable to copy vector categories to <%s>", Args.Out);
+        G_free_cats(&labels);
     }
 
-    if(Do_lines && !Do_areas)
-    {
-        sprintf(buf,"v.support map=%s",Args.Out);
-        system(buf);
-    }
-    
-
-    exit (0);
+    if (Do_lines && !Do_areas)
+        return run_vector_interchange("v.support", {"map=" + output_name});
+    return 0;
 }
 
 #ifdef DEBUG
 #include <stdarg.h>
-int debugf (char *format, ...)
+int debugf (const char *format, ...)
 {
     static int first_time = 1;
     static FILE *fp;
