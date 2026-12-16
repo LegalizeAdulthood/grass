@@ -1,4 +1,4 @@
-#include "gis.h"
+#include "../compress.h"
 #include <stdlib.h>
 
 int main(int argc, char *argv[])
@@ -11,7 +11,9 @@ int main(int argc, char *argv[])
 
     G_gisinit (argv[0]);
 
-    while (G_ask_cell_in_mapset("",name))
+    char prompt[] = "";
+    int status = 0;
+    while (G_ask_cell_in_mapset(prompt, name))
     {
 	if (G_get_cellhd (name, G_mapset(), &cellhd) < 0)
 	{
@@ -28,11 +30,11 @@ int main(int argc, char *argv[])
 		name, uncompressed?"un":"", uncompressed?"":"un");
 	if (G_yes(buf, uncompressed?1:0))
 	{
-	    sprintf (buf, "r.compress %s map='%s'", uncompressed?"":"-u", name);
-	    system(buf);
+	    if (compress_raster(name, !uncompressed, 0))
+		status = 1;
 	}
 	else
 	    fprintf (stdout,"%s will not be %scompressed\n", name, uncompressed?"":"un");
     }
-    exit(0);
+    return status;
 }
