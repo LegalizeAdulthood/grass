@@ -1,17 +1,15 @@
+#include <cstdlib>
 /* @(#)find_area.c	2.1   6/26/87 */
 #include "ply_to_cll.h"
 
-find_area(xarray, yarray, num_verticies, xy, num_points)
-	double xarray[], yarray[] ;
-	int num_verticies ;
-	struct element xy[] ;
-	int *num_points ;
+static int compare(const void *left, const void *right);
+
+void find_area(double xarray[], double yarray[], int num_verticies, element xy[], int *num_points)
 {
-	int compare() ;
 	int node ;
 	int row ;
 	int incr ;
-	register double A, B ;
+	double A, B ;
 	double delta_x, delta_y ;
 	int first_row, last_row ;
 
@@ -75,6 +73,8 @@ fprintf(stderr,"first: %6d  last: %6d\n", first_row, last_row) ;
 
 		for (row=first_row; row<=last_row; row++)
 		{
+			if (*num_points >= MAX_VERTICIES)
+			    std::exit(EXIT_FAILURE);
 			xy[*num_points].row = row ;
 			xy[*num_points].col = A + B * row ;
 #ifdef DEBUG
@@ -94,9 +94,10 @@ fprintf(stderr,"%2d %2d %6.2f\n",
 #endif
 }
 
-compare(element1, element2)
-	struct element *element1, *element2 ;
+static int compare(const void *left, const void *right)
 {
+	const element *element1 = static_cast<const element *>(left);
+	const element *element2 = static_cast<const element *>(right);
 	if (element1->row < element2->row)
 		return(-1) ;
 	if (element1->row > element2->row)

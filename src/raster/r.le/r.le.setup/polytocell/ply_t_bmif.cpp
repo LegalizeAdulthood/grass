@@ -1,3 +1,5 @@
+#include <cstring>
+#include <cstdlib>
 /* @(#)ply_t_bmif.c	2.1   6/26/87 */
 #define A(x)	fprintf(stderr,"%d\n", x)
 #include "ply_to_cll.h"
@@ -12,10 +14,10 @@
 
 struct element xy[MAX_VERTICIES] ;
 
-main()
+int main()
 {
-	static double x[MAX_VERTICIES] ;
-	static double y[MAX_VERTICIES] ;
+	static double x[MAX_VERTICIES + 1] ;
+	static double y[MAX_VERTICIES + 1] ;
 	int num_verticies ;
 	int num_points ;
 	int num_pkgs ;
@@ -35,29 +37,29 @@ main()
 	/* read through Grips Header to pick up coordinate conversion factors */
 	do
 	{
-		if (FGET==NULL) 
-			exit(-1) ; 
-		sscanf (buff, "%s\n", word) ;
+		if (FGET==NULL)
+			exit(-1) ;
+		sscanf (buff, "%79s\n", word) ;
 		incr = strcmp ("ENDT\0", word) ;
 	}
 	while (incr != 0);
-	 
+
 	for(;;)
 	{
-		if (FGET==NULL)  
-			return ; 
+		if (FGET==NULL)
+			return 0;
 		if (! strncmp("SIZE", buff, 4))
 		{
 			sscanf (buff,"SIZE %d %d\n", &numrows, &numcols) ;
 		}
 		else if (! strncmp("CONVER", buff, 4))
 		{
-			sscanf (buff,"CONVER%lf%lf%lf%lf", 
+			sscanf (buff,"CONVER%lf%lf%lf%lf",
 					&U_to_A_yconv, &U_to_A_xconv, &U_to_A_yadd, &U_to_A_xadd) ;
 		}
 		else if (! strncmp("BOUND", buff, 4))
 		{
-			sscanf (buff,"BOUND%lf%lf%lf%lf", 
+			sscanf (buff,"BOUND%lf%lf%lf%lf",
 					&y_size, &x_size, &south, &west) ;
 			U_to_A_yconv = 1.0/y_size ;
 			U_to_A_xconv = 1.0/x_size ;
@@ -73,8 +75,8 @@ main()
 
 #ifdef DEBUG
 	fprintf (stderr,"NUMBER OF ROWS: %d    NUMBER OF COLUMNS: %d\n",
-			numrows, numcols) ; 
-	fprintf(stderr,"UtA_xconv %f UtA_yconv %f UtA_xadd %f UtA_yadd %f\n", 
+			numrows, numcols) ;
+	fprintf(stderr,"UtA_xconv %f UtA_yconv %f UtA_xadd %f UtA_yadd %f\n",
 		U_to_A_xconv,U_to_A_yconv,U_to_A_xadd,U_to_A_yadd) ;
 #endif
 
@@ -99,13 +101,13 @@ main()
 		y[num_verticies++] = YADJ(U_y) ;
 
 		READLINE ;
-		while (type == ' ') 
+		while (type == ' ')
 		{
 			x[num_verticies]   = XADJ(U_x) ;
 			y[num_verticies++] = YADJ(U_y) ;
 			if (num_verticies > MAX_VERTICIES)
 			{
-				while (type == ' ') 
+				while (type == ' ')
 				{
 					num_verticies++ ;
 					READLINE ;

@@ -1,10 +1,12 @@
 /* @(#)do_line.c	2.2   8/31/87 */
 #include "ply_to_cll.h"
 
-do_line(xarray, yarray, num_verticies, category )
-	double xarray[], yarray[] ;
-	int num_verticies ;
-	int category ;
+static void line(int cat, int x0, int y0, int x1, int y1);
+static void line_initialize();
+static void line_flush();
+static void save_line(int row, int col1, int col2, int dum, int cat);
+
+void do_line(double xarray[], double yarray[], int num_verticies, int category)
 {
 	int node ;
 
@@ -13,7 +15,7 @@ do_line(xarray, yarray, num_verticies, category )
 	line_initialize() ;
 	for (node=0; node<num_verticies; node++)
 	{
-		line( category, 
+		line( category,
 			(int)(xarray[node]),
 			(int)(yarray[node]+.5),
 			(int)(xarray[node+1]),
@@ -22,13 +24,11 @@ do_line(xarray, yarray, num_verticies, category )
 	line_flush() ;
 }
 
-line(cat, x0, y0, x1, y1)
-	int cat ;
-	register x0, y0;
+static void line(int cat, int x0, int y0, int x1, int y1)
 {
 	int dx, dy;
 	int xinc, yinc;
-	register res1;
+	int res1;
 	int res2;
 	int slope;
 
@@ -57,10 +57,10 @@ line(cat, x0, y0, x1, y1)
 	fprintf(stderr," dy==0 save %d %d %d\n", y0, x0, x1) ;
 #endif
 	}
-	else 
+	else
 	{
 		res1=0 ;
-		if (dx > dy) 
+		if (dx > dy)
 		{
 			res2 = dx ;
 			while (x0 != x1)                /* for dx < dy  */
@@ -69,7 +69,7 @@ line(cat, x0, y0, x1, y1)
 #ifdef DEBUG
 	fprintf(stderr," dx>dy save %d %d %d\n", y0, x0, x0) ;
 #endif
-				if (res1 > res2) 
+				if (res1 > res2)
 				{
 					res2 += dx - res1;
 					res1 = 0;
@@ -77,10 +77,10 @@ line(cat, x0, y0, x1, y1)
 				}
 				res1 += dy;
 				x0 += xinc;
-			} 
+			}
 			save_line(y0, x0, x0, 0, cat ) ;
 		}
-		else if (dx < dy) 
+		else if (dx < dy)
 		{
 			res2 = dy ;
 			while (y0 != y1)                /* for dx < dy  */
@@ -89,7 +89,7 @@ line(cat, x0, y0, x1, y1)
 #ifdef DEBUG
 	fprintf(stderr," dx<dy save %d %d %d\n", y0, x0, x0) ;
 #endif
-				if (res1 > res2) 
+				if (res1 > res2)
 				{
 					res2 += dy - res1;
 					res1 = 0;
@@ -100,7 +100,7 @@ line(cat, x0, y0, x1, y1)
 			}
 			save_line(y0, x0, x0, 0, cat ) ;
 		}
-		else 
+		else
 		{
 			while (x0 != x1)                /* For dx == dy */
 			{
@@ -110,7 +110,7 @@ line(cat, x0, y0, x1, y1)
 #endif
 				y0 += yinc;
 				x0 += xinc;
-			} 
+			}
 			save_line(y0, x0, x0, 0, cat ) ;
 		}
 /*
@@ -128,7 +128,7 @@ line(cat, x0, y0, x1, y1)
 static int l_row, l_col1, l_col2, l_dum, l_cat ;
 static int have_first = 0 ;
 
-line_initialize() 
+static void line_initialize()
 {
 	l_row = 0 ;
 	l_col1= 0 ;
@@ -138,14 +138,13 @@ line_initialize()
 	have_first = 0 ;
 }
 
-line_flush()
+static void line_flush()
 {
 	if (have_first)
 		write_record (l_row, (float)l_col1, (float)l_col2, l_cat) ;
 }
 
-save_line(row, col1, col2, dum, cat) 
-	int row, col1, col2, dum, cat ;
+static void save_line(int row, int col1, int col2, int dum, int cat)
 {
 	have_first = 1 ;
 	if ( (row != l_row) || (col1 != l_col1) ||
@@ -160,7 +159,7 @@ save_line(row, col1, col2, dum, cat)
 			l_cat = cat ;
 			l_dum = dum ;
 		}
-		else 
+		else
 		{
 			if ((col1 >= l_col2) && (col1 - l_col2 < 2))
 				l_col2 = col2 ;

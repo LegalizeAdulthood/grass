@@ -1,28 +1,27 @@
+#include <algorithm>
+#include <cstdlib>
 
 #include "ply_to_cll.h"
 #include "gis.h"
 #include <stdio.h>
 #define ROW_SHIFT	-1
 
-char *gets() ;
+static void quit();
 
 #define MAXLINE	 500
-#define FGET	    gets(buffer)
-#define READLINE	if (FGET==NULL) quit() ;\
-					sscanf (buffer,"%d %*d:%d:%d:%ld",\
-					&cur_row, &col_b, &col_e, &cat) 
-#define CONVERT	col_b = col_b / 100; col_e =  num_cols - (col_e / 100)
+#define FGET	    fgets(buffer, sizeof(buffer), stdin)
+#define READLINE	if (FGET == NULL || sscanf(buffer, "%d %*d:%d:%d:%ld", \
+					&cur_row, &col_b, &col_e, &cat) != 4) quit()
+#define CONVERT	col_b = col_b / 100; col_e = std::min(num_cols - 1, num_cols - (col_e / 100))
 
 /*
 *  sort cannot handle multiply numeric fields, negative numbers or decimals.
 *  get around these limitations by multipling by 100, sorting and then dividing
-*  by 100;  this gives us two decimal accuracy.  
+*  by 100;  this gives us two decimal accuracy.
 *  columns we want to sort in descending order.
 */
 
-main(argc, argv)
-	int argc;
-	char *argv[] ;
+int main(int argc, char *argv[])
 {
 	struct Cell_head wind ;
 	struct Categories cats;
@@ -53,9 +52,9 @@ main(argc, argv)
 
 	if (num_rows != wind.rows  ||  num_cols != wind.cols) {
 	   fprintf(stderr,"ERROR: bmif and cellhd rows and cols do not match\n") ;
-	   fprintf(stderr,"   bmif_to_cell:        rows: %d   cols: %d\n", 
+	   fprintf(stderr,"   bmif_to_cell:        rows: %d   cols: %d\n",
 	      num_rows, num_cols) ;
-	   fprintf(stderr,"   Cellhd for <%s>: rows: %d   cols: %d\n", 
+	   fprintf(stderr,"   Cellhd for <%s>: rows: %d   cols: %d\n",
 	      argv[1], wind.rows, wind.cols) ;
 	   quit();
 	}
@@ -80,15 +79,15 @@ main(argc, argv)
 		col_ptr = record ;
 		for (atcol=0; atcol<num_cols; atcol++)
 			*(col_ptr++) = 0 ;
-		
-					/* If we've hit the end of the file, 
+
+					/* If we've hit the end of the file,
 					   write out some zero rows and quit */
 
 		if (cur_row > num_rows)
 		{
 			while (atrow < num_rows)
 			{
-				G_put_map_row(newmap, record) ; 
+				G_put_map_row(newmap, record) ;
 				atrow++ ;
 			}
 			G_close_cell(newmap) ;
@@ -98,21 +97,23 @@ main(argc, argv)
 					/* write out enough rows to get to current row */
 
 		while (atrow < cur_row + ROW_SHIFT) {
-			G_put_map_row(newmap, record) ; 
+			G_put_map_row(newmap, record) ;
 			atrow++ ;
 		}
 
 		do
 		{
+			if (col_b < 0 || col_b >= num_cols || col_e < col_b || col_e >= num_cols)
+			    quit();
 			col_ptr = record + col_b ;
 			for(atcol=col_b; atcol<=col_e; atcol++)
 				*(col_ptr++) = (CELL)cat ;
 			READLINE ;
 			CONVERT ;
-		} 
+		}
 		while (cur_row == (atrow - ROW_SHIFT)) ;
 
-		G_put_map_row(newmap, record) ; 
+		G_put_map_row(newmap, record) ;
 	}
 	fprintf(stderr, "Close: %d\n", G_close_cell(newmap)) ;
 
@@ -129,7 +130,7 @@ finish:
 }
 
 
-quit()
+static void quit()
 {
 	fprintf(stderr,"    You drew a region outside the mask; restart REGIONS setup\n") ;
 	exit(-1) ;

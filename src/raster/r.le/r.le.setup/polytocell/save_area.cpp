@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* %W%  %G%  */
 #include "ply_to_cll.h"
 #define START_ROW	xy[incr].row
@@ -7,10 +8,7 @@
 
 static int rec_num = 0 ;
 
-save_area(xy, num_points, category)
-	struct element xy[] ;
-	int num_points ;
-	int category ;
+void save_area(element xy[], int num_points, int category)
 {
 	int incr ;
 	float first_cell, last_cell ;
@@ -24,7 +22,7 @@ save_area(xy, num_points, category)
 			for(incr=0; incr<num_points; incr+=2)
 			{
 				fprintf(stderr, "%d: %d %f %d %f\n",
-					incr, xy[incr].row, xy[incr].col, 
+					incr, xy[incr].row, xy[incr].col,
 					xy[incr+1].row, xy[incr+1].col);
 			}
 			incr++ ;
