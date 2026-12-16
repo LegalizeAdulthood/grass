@@ -1,4 +1,11 @@
-find_package(ODBC REQUIRED)
+# The unixODBC package supplies the dependencies needed for static linkage.
+find_package(unofficial-unixodbc CONFIG QUIET)
+if(TARGET unofficial::unixodbc::unixodbc)
+    set(odbc_target unofficial::unixodbc::unixodbc)
+else()
+    find_package(ODBC REQUIRED)
+    set(odbc_target ODBC::ODBC)
+endif()
 
 include(CheckIncludeFileCXX)
 check_include_file_cxx(windows.h HAVE_WINDOWS_H)
@@ -20,7 +27,7 @@ add_executable(grass-dbmi-odbc
 target_link_libraries(grass-dbmi-odbc PRIVATE
     grass-dbmi-driver
     grass-dbmi-stubs
-    ODBC::ODBC)
+    ${odbc_target})
 target_include_directories(grass-dbmi-odbc PRIVATE ..)
 if(HAVE_WINDOWS_H)
     target_compile_definitions(grass-dbmi-odbc PRIVATE HAVE_WINDOWS_H)
