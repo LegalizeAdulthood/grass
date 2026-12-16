@@ -17,23 +17,24 @@
 */
 #include <string.h>
 #include <stdio.h>
+#include <cstdlib>
 #include "gis.h"
 #include "Vect.h"
 #include "dig_atts.h"
 
-int patch(struct Map_info *, struct Map_info *, struct line_pnts *);
+int patch(struct Map_info *input, struct Map_info *output, struct line_pnts *points);
 
-int 
+int
 main (int argc, char *argv[])
 {
-	register int i, ret, error;
+	int i, ret, error;
 	char path[1024],filename[1024];
 	char *in_name, *out_name, *mapset;
 	char errmsg[200];
 	FILE *Out, *In;
 	struct dig_head d_head;
 	struct GModule *module;
-	struct Option *old, *new, *title;
+	struct Option *old, *output, *title;
 	struct Cell_stats stats;
 
 	struct Map_info InMap, OutMap;
@@ -64,13 +65,13 @@ main (int argc, char *argv[])
 	old->gisprompt		= "old,dig,vector";
 	old->description	= "vector map(s)--source for composite";
 
-	new = G_define_option();
-	new->key		= "output";
-	new->type		= TYPE_STRING;
-	new->required		= YES;
-	new->multiple		= NO;
-	new->gisprompt		= "any,dig,vector";
-	new->description	= "new vector composite";
+	output = G_define_option();
+	output->key		= "output";
+	output->type		= TYPE_STRING;
+	output->required		= YES;
+	output->multiple		= NO;
+	output->gisprompt		= "any,dig,vector";
+	output->description	= "new vector composite";
 
 	title = G_define_option();
 	title->key		= "title";
@@ -83,7 +84,7 @@ main (int argc, char *argv[])
 	if (G_parser (argc, argv))
 		exit(-1);
 
-	out_name = new->answer;
+	out_name = output->answer;
 	/*
 	if ((Out = G_fopen_vector_new (out_name)) == NULL)
 	{
@@ -95,7 +96,9 @@ main (int argc, char *argv[])
         while (old->answers[i])
         {
             in_name = old->answers[i++];
-	    mapset = G_find_vector(in_name,"");
+	    mapset = G_find_vector2(in_name,"");
+	    if (!mapset)
+		G_fatal_error("Could not find vector file <%s>", in_name);
 	    if(strcmp(G_fully_qualified_name(in_name, mapset),
 			G_fully_qualified_name(out_name, G_mapset()))
 			==0)
@@ -106,7 +109,7 @@ main (int argc, char *argv[])
 	if (0 > Vect_open_new (&OutMap, out_name))
 	{
 	   sprintf(errmsg, "Not able to open vector file <%s>\n", out_name) ;
-	   G_fatal_error (errmsg);
+	   G_fatal_error ("%s", errmsg);
 	}
 
 
@@ -128,7 +131,7 @@ main (int argc, char *argv[])
 		if ((mapset = G_find_vector2 (in_name, "")) == NULL)
 		{
 			sprintf (errmsg, "Could not find Vector file <%s>\n", in_name);
-			G_fatal_error (errmsg);
+			G_fatal_error ("%s", errmsg);
 		}
 
 		/*old method--pre Vlib*/
@@ -141,13 +144,13 @@ main (int argc, char *argv[])
 		if (dig_init (In))
 		{
 			sprintf (errmsg, "Cannot initialize Vector file <%s>\n", in_name);
-			G_fatal_error (errmsg);
+			G_fatal_error ("%s", errmsg);
 
 		}
 		if (i == 1) *first time around--initialize Head struct *
 			dig_read_head_binary (In, &d_head);
         **********/
-		
+
 		/*new method-with Vect lib*/
 		if ((Vect_open_old (&InMap, in_name, mapset)) < 1)
 		{
@@ -181,7 +184,7 @@ main (int argc, char *argv[])
 
 	/* obsoleted by Vlib:*/
 	/* dig_write_head_binary (Out, &d_head);
-	   fclose (Out); 
+	   fclose (Out);
 	 */
 	Vect_close (&OutMap);
 	Vect_destroy_line_struct (Points);
@@ -190,8 +193,7 @@ main (int argc, char *argv[])
 
 	if ((Out = G_fopen_new("dig_att", out_name)) == NULL)
 	{
-		fprintf (stderr, "Could not write to new attribute file\n");
-		goto end;
+		G_fatal_error("Could not write to new attribute file");
 	}
 
 	i = 0;
@@ -202,7 +204,7 @@ main (int argc, char *argv[])
 	   int stat;
 		in_name = old->answers[i++];
 		fprintf (stdout, "    Processing attribute file %s\n", in_name);
-		mapset = G_find_vector(in_name,"");
+		mapset = G_find_vector2(in_name,"");
 		if (G_find_file ("dig_att", in_name, mapset) == NULL)
 		{
 			fprintf (stderr, "Cannot find attribute file for <%s>\n", in_name);
@@ -215,12 +217,12 @@ main (int argc, char *argv[])
 		}
         	while ((stat = read_att(In, &type, &x, &y, &cat, &offset))!=1)
 		{
-		   if(stat==0) 
+		   if(stat==0)
 		   {
 		      G_update_cell_stats((CELL *) &cat,1,&stats);
 		      cats_exist=1;
 		      write_att (Out, type, x, y, cat);
-		   } 
+		   }
                 }
 		fclose (In);
 	}
@@ -229,7 +231,7 @@ main (int argc, char *argv[])
         if(cats_exist)
 	{
 	     char *temp_buf;
-	     char cat_title[100];
+	     char *cat_title = title->answer;
 	     long count;
 
 	     fprintf (stdout,"Writing category file...\n");
@@ -239,39 +241,38 @@ main (int argc, char *argv[])
 	     while (old->answers[i])
              {
                  in_name = old->answers[i];
-	         mapset = G_find_vector(in_name,"");
+	         mapset = G_find_vector2(in_name,"");
 	         if(G_read_vector_cats(in_name, mapset, &(old_cats[i])))
 	          G_init_cats((CELL)0,"", &(old_cats[i]));
 	         i++;
 	     }
-	     if(strcmp(title->answer,"")==0) 
-	     /* if no new categories title provided, set the new title 
+	     if(strcmp(title->answer,"")==0)
+	     /* if no new categories title provided, set the new title
 		to the first existing cat title of the input files */
 	     {
 		 for(i=0;i<n_files;i++)
 		 {
-	            strcpy(cat_title, G_get_cats_title(&old_cats[i]));
+	            cat_title = G_get_cats_title(&old_cats[i]);
 		    if(strcmp("",cat_title)!=0) break;
 	         }
              }
-             else strcpy(cat_title, title->answer);
 
 	     G_init_cats((CELL)0, cat_title, &new_cats);
 
-             while(G_next_cell_stat((CELL *)&cat, &count, &stats)) 
+             while(G_next_cell_stat((CELL *)&cat, &count, &stats))
 	     {
 	         i=0;
 	         while (old->answers[i])
 	         {
                     in_name = old->answers[i];
-	   	    mapset = G_find_vector(in_name,"");
+		    mapset = G_find_vector2(in_name,"");
 		    temp_buf = G_get_cat(cat, &(old_cats[i]));
 		    if (strcmp(temp_buf,"")!=0)
 		    {
 		         G_set_cat(cat, temp_buf, &new_cats);
 		         /* debug:  fprintf(stdout,
 		        "%d:   %s\n", cat, temp_buf);*/
-		         break; /* i - loop */ 
+		         break; /* i - loop */
                     }
 		    i++;
                  }
@@ -280,12 +281,12 @@ main (int argc, char *argv[])
 	      {
                       G_free_cats(&(old_cats[i]));
               }
+	      G_free(old_cats);
 	      G_write_vector_cats(out_name, &new_cats);
               G_free_cats(&new_cats);
 	}
 	G_free_cell_stats(&stats);
 
-end:
 	fprintf (stdout, "\n");
 	fprintf (stdout, "  Patch complete. You must now run v.support to build dig_plus file.\n\n");
 	fprintf (stdout, "  Intersections at borders will have to be snapped. Try having\n  v.support run with a very small snapping threshold.\n\n");
@@ -306,9 +307,8 @@ struct Map_info *InMap,
 struct Map_info *OutMap,
 struct line_pnts *Points)
 {
-	register int itype;
+	int itype;
 	/*struct dig_head local_head;*/
-	long offset, ftell ();
 	int cnt = 0;
 
 	/*dig_read_head_binary (In, &local_head);
