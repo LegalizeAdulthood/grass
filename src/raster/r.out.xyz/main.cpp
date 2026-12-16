@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
     rast->description  		   = "Name of raster file.";
 
     if (G_parser (argc, argv))
-	exit (-1);
+	return -1;
 
     char cell_element[] = "cell";
     char any_mapset[] = "";
