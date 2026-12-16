@@ -19,9 +19,9 @@
  *   into outout, so that small spurs, single points and so on won't be
  *   present and the output will be more clear (that's optional anyway);
  * o in my opinion there were minor memory handling problems in r.contour,
- *   I've corrected them (Head.map_name was not guaranteed to be properly          
- *   terminated, Points structures in contour function were not                    
- *   deallocated).    
+ *   I've corrected them (Head.map_name was not guaranteed to be properly
+ *   terminated, Points structures in contour function were not
+ *   deallocated).
  */
 
 #include <stdio.h>
@@ -33,6 +33,8 @@
 #include "gis.h"
 #include "Vect.h"
 #include "local_proto.h"
+#include "run_command.h"
+#include <filesystem>
 
 int main ( int argc, char *argv[])
 {
@@ -54,10 +56,10 @@ int main ( int argc, char *argv[])
     char   *mapset;
     struct Map_info Map;
     DCELL   **z_array;
-    struct FPRange range; 
+    struct FPRange range;
     int fd;
     FILE *Att;
-    double *lev; 
+    double *lev;
     int nlevels;
     int i;
     int n_cut;
@@ -83,7 +85,7 @@ int main ( int argc, char *argv[])
     levels->required   = NO;
     levels->multiple   = YES;
     levels->description= "List of contour levels" ;
-    
+
     min=G_define_option () ;
     min->key        = "minlevel";
     min->type       = TYPE_DOUBLE;
@@ -106,7 +108,8 @@ int main ( int argc, char *argv[])
     cut->key        = "cut";
     cut->type       = TYPE_INTEGER;
     cut->required   = NO;
-    cut->answer = "0";
+    char default_cut[] = "0";
+    cut->answer = default_cut;
     cut->description= "Minimum number of points for a contour line (0 -> no limit)" ;
 
     vect=G_define_option () ;
@@ -127,25 +130,26 @@ int main ( int argc, char *argv[])
     exit (-1);
 
     name = map->answer;
-    mapset = G_find_cell2 (name, "");
+    char any_mapset[] = "";
+    mapset = G_find_cell2(name, any_mapset);
     if  (mapset == NULL)
     {
-    	char msg[100];
+        char msg[100];
 
-    	sprintf  (msg, "<%s> raster file not found", name);
-    	G_fatal_error  (msg);
+        sprintf  (msg, "<%s> raster file not found", name);
+        G_fatal_error("%s", msg);
     }
 
     fd = G_open_cell_old  (name, mapset);
     if  (fd < 0)
     {
-    	char msg[100];
+        char msg[100];
 
-    	sprintf  (msg, "<%s> unable to open raster file\n", name);
-    	G_fatal_error  (msg);
+        sprintf  (msg, "<%s> unable to open raster file\n", name);
+        G_fatal_error("%s", msg);
     }
 
- 	if (G_read_fp_range (name, mapset, &range) < 0)
+        if (G_read_fp_range (name, mapset, &range) < 0)
 		G_fatal_error ("could not read range file");
 
 	/* get window info */
@@ -154,13 +158,13 @@ int main ( int argc, char *argv[])
 
     if (0 > Vect_open_new (&Map, vect->answer))
         G_fatal_error ("Could not create vector file");
-    
+
 	Head.organization[0] = 0;
 	Head.date[0] = 0;
     Head.your_name[0] = 0;
-	sprintf(mapname,"from raster map %s",name);
+	snprintf(mapname, sizeof(mapname), "from raster map %s", name);
     strncpy (Head.map_name, mapname, DIG_MAP_NAME_LEN);	/* uses GISLIB strncpy() */
-    mapname[DIG_MAP_NAME_LEN - 1] = '\0'; /* ensure that mapname is properly terminated */
+    Head.map_name[DIG_MAP_NAME_LEN - 1] = '\0'; /* ensure that mapname is properly terminated */
     Head.source_date[0] = 0;
     Head.orig_scale = 0;
     Head.line_3[0] = 0;
@@ -177,25 +181,39 @@ int main ( int argc, char *argv[])
 
 
 	Att = G_fopen_new ("dig_att", vect->answer);
+	if (!Att)
+	    G_fatal_error("Could not create contour attributes");
 
-  	z_array = get_z_array (fd,Wind.rows,Wind.cols, quiet->answer);
+        z_array = get_z_array (fd,Wind.rows,Wind.cols, quiet->answer);
 	lev = getlevels(levels, max, min, step, &range, &nlevels, quiet->answer);
 	displaceMatrix(z_array, Wind.rows, Wind.cols, lev, nlevels, quiet->answer);
 	n_cut = atoi(cut->answer);
 	contour(lev, nlevels,  Map, z_array, Wind, Att, quiet->answer, noerr->answer, n_cut);
 	writeCategorySupport(lev, nlevels, vect->answer, Head.map_name);
-	
-	Vect_close (&Map);
-	fclose(Att);
+
+	for (int row = 0; row < Wind.rows; ++row)
+	    G_free(z_array[row]);
+	G_free(z_array);
+	G_free(lev);
+	G_close_cell(fd);
+	if (Vect_close(&Map) < 0 || fclose(Att) != 0)
+	    G_fatal_error("Could not close contour vector data");
 
 	if (!quiet->answer) fprintf(stderr, "\nBuilding topology...");
-	sprintf(buf,"%s/bin/v.support map=%s", G_gisbase(), vect->answer);
-	G_system(buf);
+	const std::filesystem::path support = std::filesystem::path(G_gisbase()) /
+            "bin" / ("v.support" GRASS_EXECUTABLE_SUFFIX);
+        if (std::filesystem::exists(support)) {
+            const std::string program = support.string();
+            if (run_command(program, {program, std::string("map=") + vect->answer}) != 0)
+                G_fatal_error("Unable to build topology for <%s>", vect->answer);
+        }
+        else
+            G_warning("v.support is unavailable. The vector map has level 1 geometry.");
 
 	if (!quiet->answer)
 		fprintf(stderr, "\nFinished.\n");
 
-	exit (0);
+	return 0;
 }
 
 /*********************************************************************/
@@ -216,7 +234,7 @@ DCELL **get_z_array ( int fd, int nrow,int ncol, int quiet)
         G_get_d_raster_row (fd,z_array[i],i);
 	if (!quiet)
 	    G_percent (i+1, nrow , 2);
-	    
+
     }
    return z_array;
 }
@@ -224,7 +242,7 @@ DCELL **get_z_array ( int fd, int nrow,int ncol, int quiet)
 
 /********************************************************************/
 double *getlevels(
-    struct Option *levels,	
+    struct Option *levels,
     struct Option *max,struct Option *min,
     struct Option *step,
     struct FPRange *range,
@@ -246,27 +264,27 @@ double *getlevels(
       else
         fprintf(stderr, "FPRange of data:    empty\n");
     }
-    
+
     nlevels = 0;
     if(levels->answers)
     {
 		for(n = 0; levels->answers[n] != NULL; n++)
-	    	nlevels++;
+                nlevels++;
 		lev = (double *) G_malloc ((nlevels)*sizeof(double));
 		n = nlevels;
 		k = 0;
 		for(i = 0; i < n; i++)
-    	{
-	    	j = atof (levels->answers[i]);
+        {
+                j = atof (levels->answers[i]);
 	        if ((j < zmin) || (j > zmax))
-    	    {
-        		nlevels--;
+            {
+                        nlevels--;
 		    }
 		    else
-	    	{
+                {
 				lev[k] = j;
 				k++;
-	    	}
+                }
 		}
     }
     else if(step->answer)
@@ -281,16 +299,16 @@ double *getlevels(
 
 		while (dmin < zmin)
 		{
-	    	dmin += dstep;
+                dmin += dstep;
 		}
 		while (dmin > zmax)
 		{
 		    dmin -= dstep;
 		}
-		
+
 		while (dmax > zmax)
 		{
-	    	dmax -= dstep;
+                dmax -= dstep;
 		}
 		while (dmax < zmin)
 		{
@@ -299,17 +317,17 @@ double *getlevels(
 		if (dmin > dmax)
 		{
 		    tmp = dmin;
-	    	dmin = dmax;
+                dmin = dmax;
 		    dmax = tmp;
 		}
 		dmin = dmin < zmin ? zmin : dmin;
 		dmax = dmax > zmax ? zmax : dmax;
 		if (!quiet)
 		{
-	    	fprintf (stderr, "Minimum level will be %f\n", dmin);
+                fprintf (stderr, "Minimum level will be %f\n", dmin);
 		    fprintf (stderr, "Maximum level will be %f\n", dmax);
 		    if (!G_yes ("Continue?", 1))
-    		exit (0);
+                exit (0);
 		}
 
 		nlevels = (dmax - dmin)/dstep + 2;
@@ -322,7 +340,7 @@ double *getlevels(
 		lev[nlevels] = dmax;
 		nlevels++;
 	}
- 	else
+        else
 	{
 	    G_fatal_error("ERROR: neither \"levels\" nor \"step\" parameter specified.\n");
 	}
@@ -341,13 +359,13 @@ void displaceMatrix(DCELL** z, int nrow, int ncol, double* lev, int nlevels, int
 	int i, j, k;
 	double *currRow;
 	double currVal;
-	
+
 	if (!quiet)
     {
         fprintf (stderr, "Displacing data.\n");
         fprintf (stderr, "Percent complete: ");
     }
-	
+
 	for(i = 0; i < nrow; i++)
 	{
 		currRow = z[i];
@@ -375,7 +393,7 @@ void writeCategorySupport(double* lev, int nlevels, char* vName, char* mName)
 	struct Categories cats;
 	char lbl[255];
 	int i;
-	
+
 	G_init_cats((CELL) 0, mName, &cats);
 	for(i = 0; i < nlevels; i++) {
 		sprintf(lbl, "Level: %f", lev[i]);
@@ -384,4 +402,3 @@ void writeCategorySupport(double* lev, int nlevels, char* vName, char* mName)
 	G_write_vector_cats(vName, &cats);
 	G_free_cats(&cats);
 }
-

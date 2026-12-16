@@ -20,9 +20,9 @@
 
 int get_line_center (double *x, double *y, struct line_pnts *Points)
 {
-    register int i;
-    register int n_points;
-    register double *ux, *uy;
+    int i;
+    int n_points;
+    double *ux, *uy;
     double dist;                /* running total of line length */
     double half_dist;           /* half total line length */
     double len;                 /* tmp length of current line seg */

@@ -26,7 +26,7 @@ static void getpoint (struct cell *curr, double,
 void contour (
     double levels[],
     int nlevels,
-    struct Map_info Map,
+    struct Map_info &Map,
     DCELL  **z,
     struct Cell_head Cell,
     FILE *Att,
@@ -50,13 +50,17 @@ void contour (
     nrow = Cell.rows;
     ncol = Cell.cols;
 
+    if (nrow < 2 || ncol < 2) {
+        Vect_destroy_line_struct(Points);
+        return;
+    }
     hit = (char **) G_malloc ( (nrow-1) * sizeof (char *));
     for (i = 0; i < nrow-1; i++)
 	hit[i] = (char *) G_malloc ((ncol-1) * sizeof (char));
-    
+
     if (!quiet)
 	fprintf(stderr,"Total levels: %4d   Current level: ", nlevels);
-    
+
     for (n = 0; n < nlevels; n++)
     {
 	level = levels[n];
@@ -72,20 +76,21 @@ void contour (
 	    }
 	}
 	/* check each cell of top and bottom borders  */
-	for ( startrow  = 0; startrow < nrow; startrow += (nrow - 2))
+	for (int border = 0; border < 2; ++border)
 	{
+	    startrow = border == 0 ? 0 : nrow - 2;
 	    for ( startcol = 0; startcol <= ncol-2; startcol++)
 	    {
 
 		/* look for starting point of new line */
-		if ( ! hit[startrow][startcol] )  
-		{ 
+		if ( ! hit[startrow][startcol] )
+		{
 		    current.r = startrow;
 		    current.c = startcol;
 		    outside = getnewcell(&current, nrow, ncol, z);
 
 		    /* is this top or bottom? */
-		    if ( startrow == 0 ) /* top */
+		    if (border == 0) /* top */
 			current.edge = 0;
 		    else /* bottom edge */
 			current.edge = 2;
@@ -104,7 +109,8 @@ void contour (
 			    outside = getnewcell(&current, nrow, ncol, z);
 			}
 			if((n_cut <= 0) || ((Points->n_points) > n_cut)) {
-				Vect_write_line (&Map, LINE, Points);
+				if (Vect_write_line(&Map, LINE, Points) < 0)
+				    G_fatal_error("Could not write contour line");
 				get_line_center (&x, &y, Points);
 				write_att (Att, 'L', x, y, (int)level);
 			}
@@ -116,19 +122,20 @@ void contour (
 	} /* for rows */
 
 	/* check right and left borders (each row of first and last column) */
-	for ( startcol  = 0; startcol < ncol; startcol += (ncol - 2))
+	for (int border = 0; border < 2; ++border)
 	{
+	    startcol = border == 0 ? 0 : ncol - 2;
 	    for ( startrow = 0; startrow <= nrow-2; startrow++)
 	    {
 		/* look for starting point of new line */
-		if ( ! hit[startrow][startcol] )  
+		if ( ! hit[startrow][startcol] )
 		{
 		    current.r = startrow;
 		    current.c = startcol;
 		    outside = getnewcell(&current, nrow, ncol, z);
 
 		    /* is this left or right edge? */
-		    if ( startcol == 0 ) /* left */
+		    if (border == 0) /* left */
 			current.edge = 3;
 		    else 	/* right edge */
 			current.edge = 1;
@@ -146,7 +153,8 @@ void contour (
 			    outside = getnewcell(&current, nrow, ncol, z);
 			}
 			if((n_cut <= 0) || ((Points->n_points) > n_cut)) {
-				Vect_write_line (&Map, LINE, Points);
+				if (Vect_write_line(&Map, LINE, Points) < 0)
+				    G_fatal_error("Could not write contour line");
 				get_line_center (&x, &y, Points);
 				write_att (Att, 'L', x, y, (int)level);
 			}
@@ -160,11 +168,11 @@ void contour (
 
 	/* check each interior Cell */
 	for ( startrow = 1; startrow <= nrow-3; startrow++)
-	{ 
+	{
 	    for ( startcol = 1; startcol <= ncol-3; startcol++ )
 	    {
 		/* look for starting point of new line */
-		if ( ! hit[startrow][startcol] ) 
+		if ( ! hit[startrow][startcol] )
 		{
 		    current.r = startrow;
 		    current.c = startcol;
@@ -175,20 +183,21 @@ void contour (
 			getpoint (&current, level, Cell, Points);
 			hit[current.r][current.c] +=
 			    findcrossing(&current, level, Cell, Points, noerr);
-			newedge (&current); 
+			newedge (&current);
 			outside = getnewcell(&current,nrow, ncol, z);
 
 			/* while not back to starting point, follow line */
-			while ( (current.edge != 0) || 
+			while ( (current.edge != 0) ||
 			  ((current.r != startrow) || (current.c != startcol)))
 			{
-			    hit[current.r][current.c] += 
+			    hit[current.r][current.c] +=
 				findcrossing(&current, level, Cell, Points, noerr);
 			    newedge (&current);
 			    outside = getnewcell(&current,nrow, ncol, z);
 			}
 			if((n_cut <= 0) || ((Points->n_points) > n_cut)) {
-				Vect_write_line (&Map, LINE, Points);
+				if (Vect_write_line(&Map, LINE, Points) < 0)
+				    G_fatal_error("Could not write contour line");
 				get_line_center (&x, &y, Points);
 				write_att (Att, 'L', x, y, (int)level);
 			}
@@ -202,6 +211,9 @@ void contour (
     } /* for levels */
     fprintf (stdout, "       \n");
     Vect_destroy_line_struct(Points);
+    for (int row = 0; row < nrow - 1; ++row)
+        G_free(hit[row]);
+    G_free(hit);
 }
 
 /***************************************************************************
@@ -223,7 +235,7 @@ static int getnewcell(
 		current->z[1] =  z[current->r][current->c + 1];
 		current->z[2] =  z[current->r + 1][current->c + 1];
 		current->z[3] =  z[current->r + 1][current->c];
-							
+
 		return 0;
 	}
 	return 1;
@@ -257,7 +269,7 @@ static void newedge (struct cell *current)
 
 /***********************************************************************
   findcrossing-- decides which edge exit point from cell is on and changes
-  value of edge. 
+  value of edge.
   Returns 1 if only 2 crossings found ( don't want to check this Cell again);
   0 otherwise.
 ****************************************************************************/
@@ -294,8 +306,8 @@ static int findcrossing (struct cell *current, double level,
 	else if ( numcross == 4 )
 	{
 		if (current->edge == 0)
-		  	cellhit = 1;
-		
+                        cellhit = 1;
+
 		mid = (current->z[0] + current->z[1] + current->z[2] + current->z[3])/4;
 		if (checkedge (mid, current->z[current->edge],level))
 			current->edge = (current->edge == 0)? 3 : current->edge - 1;
@@ -304,13 +316,13 @@ static int findcrossing (struct cell *current, double level,
 		getpoint (current, level, Cell, Points);
 
 		if (current->edge == 0)
-		  	cellhit = 1;
+                        cellhit = 1;
 
 	}
-	else 
+	else
 	{
 		if(!(noerr && (1 == numcross)))
-		fprintf (stderr, "Error, %d crossings in Cell %d, %d\n", 
+		fprintf (stderr, "Error, %d crossings in Cell %d, %d\n",
 		         numcross, current->r,current->c);
 		cellhit = 1;
 	}
@@ -318,7 +330,7 @@ static int findcrossing (struct cell *current, double level,
 }
 
 /************************************************************************
-getpoint-- finds crossing point using linear interpolation, 
+getpoint-- finds crossing point using linear interpolation,
 	  converts from row-column to x-y space, and adds point to current  line.
 ************************************************************************/
 static void getpoint (struct cell *curr, double level,
@@ -326,7 +338,7 @@ static void getpoint (struct cell *curr, double level,
 {
 	double x, y;
 	double ratio;
- 	int p1, p2;	
+        int p1, p2;
 	p1 = curr->edge;
 	p2 = (curr->edge +1) %4;
 	if(G_raster_cmp(&curr->z[p1] , &curr->z[p2], DCELL_TYPE) == 0)
@@ -368,7 +380,7 @@ static void getpoint (struct cell *curr, double level,
 
 }
 /***********************************************************************
-checkedge--returns 1 if level is between values d1 & d2; 
+checkedge--returns 1 if level is between values d1 & d2;
 		   0 otherwise.
 *********************************************************************/
 int checkedge (
