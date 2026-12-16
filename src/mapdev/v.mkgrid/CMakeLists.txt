@@ -11,3 +11,10 @@ set_target_properties(grass-v-mkgrid PROPERTIES
     OUTPUT_NAME v.mkgrid
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-mkgrid "Vector")
+
+add_executable(grass-v-mkgrid-inter mkgrid_inter.cpp ask_for.cpp)
+target_link_libraries(grass-v-mkgrid-inter PRIVATE grass-vector-grid grass-gis)
+set_target_properties(grass-v-mkgrid-inter PROPERTIES
+    OUTPUT_NAME v.mkgrid
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
+target_folder(grass-v-mkgrid-inter "Vector")
