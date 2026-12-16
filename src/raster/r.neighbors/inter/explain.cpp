@@ -1,7 +1,7 @@
 #include "gis.h"
 #include "local_proto.h"
 
-static char *explanation[] =
+static const char *const explanation[] =
 {
 "This program creates a new raster file from an existing raster file.",
 "Each new cell value is derived from neighboring cells.",
@@ -14,10 +14,10 @@ static char *explanation[] =
 "to compute the new cell values.",
 0};
 
-int 
+int
 explain (void)
 {
-    char **s;
+    const char *const *s;
     char buf[100];
 
     new_screen();

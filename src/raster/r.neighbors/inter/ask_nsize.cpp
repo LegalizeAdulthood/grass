@@ -1,7 +1,9 @@
+#include <cstdlib>
+#include <cstring>
 #include "gis.h"
 #include "local_proto.h"
 
-static char *explanation[] = {
+static const char *const explanation[] = {
 
 "Please set the neighborhood size.",
 "",
@@ -19,7 +21,7 @@ static char *explanation[] = {
 
 int ask_nsize (void)
 {
-    char **s;
+    const char *const *s;
     char buf[300];
     int nsize;
 

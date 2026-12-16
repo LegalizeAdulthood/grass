@@ -1,6 +1,7 @@
 #include <stdio.h>
+#include "local_proto.h"
 
-int scan_int (char *buf, int *n)
+int scan_int (const char *buf, int *n)
 {
     char temp[2];
 

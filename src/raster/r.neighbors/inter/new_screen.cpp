@@ -1,6 +1,7 @@
 #include "gis.h"
+#include "local_proto.h"
 
-int 
+int
 new_screen (void)
 {
     G_clear_screen();

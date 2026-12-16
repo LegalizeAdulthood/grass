@@ -1,11 +1,13 @@
+#include <cstdlib>
+#include <cstring>
 #include <string.h>
 #include "gis.h"
 #include "local_proto.h"
 
 static struct
 {
-	char *name;
-	char *description;
+	const char *name;
+	const char *description;
 } menu[] =
 {
     {"average",       "average value"},
@@ -17,9 +19,9 @@ static struct
     {"variance",      "statistical variance"},
     {"diversity",     "number of different values"},
     {"interspersion", "number of values different than center value"},
-    {(char *)NULL, (char *) NULL}
+    {nullptr, nullptr}
 } ;
-	
+
 int ask_method (char *method)
 {
     char buf[200];

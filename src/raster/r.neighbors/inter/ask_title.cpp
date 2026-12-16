@@ -2,11 +2,11 @@
 #include "gis.h"
 #include "local_proto.h"
 
-int ask_title (char *input, char *output, char *method, int nsize, char *title)
+int ask_title (const char *input, const char *output, const char *method, int nsize, char *title)
 {
     char default_title[1024];
 
-    sprintf (default_title,"%dx%d neighborhood: %s of %s",
+    snprintf (default_title, sizeof(default_title),"%dx%d neighborhood: %s of %s",
 	    nsize, nsize, method, input);
 
     do
