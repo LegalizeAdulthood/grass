@@ -1,13 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <fcntl.h>
 #include <ctype.h>
 #include <math.h>
-#include <signal.h>
 #include "gis.h"
 #include "Vect.h"
 
@@ -48,10 +43,13 @@ struct Univ {
 struct Univ *stack = (struct Univ*)NULL,
 	 *universe = (struct Univ*)NULL;
 
+static void add_line_universe(int line_number, struct P_line line);
+static int del_zeroatts(struct Map_info *map);
+static int cnt_actareas(struct Map_info *map);
+
 int main( int argc, char *argv[]) 
 {
     char *infile, *outfile;	/* name of output files */
-    char msg[128];		/* for error messages */
     char name[32];
     char *mapsetname;
     char nm[32], *p;	/* name of cover */
@@ -62,14 +60,14 @@ int main( int argc, char *argv[])
     int naareas;                /* number of active areas */
     double x, y, *px, *py;
     double xmin, ymin, xmax, ymax;
-    double ybase, *length, *perim, *lareas, *area;
+    double ybase, *length, *lareas;
+    double *perim = nullptr, *area = nullptr;
 
     struct Map_info map;
     struct line_pnts *points;
     struct Cell_head region;
     /* P_ISLE *pisle; */
 
-    void add_line_universe( int, struct P_line);
     struct Univ *pu, *current, *segment;
     int npts, np_old;
     
@@ -126,9 +124,9 @@ int main( int argc, char *argv[])
                 infile);
     }
 
-    strncpy( name, infile, 27);
+    snprintf(name, sizeof(name), "%.27s", infile);
     for (p=name; *p; p++) {
-	if (!isalnum( *p))
+	if (!isalnum(static_cast<unsigned char>(*p)))
 	{
 	    if (p == name)
 		*p = 'X';
@@ -140,7 +138,7 @@ int main( int argc, char *argv[])
 
     /* Open input file */
 
-    if ((level = Vect_open_old( &map, infile, mapsetname)) < 0)
+    if ((level = Vect_open_old( &map, infile, mapsetname)) <= 0)
 	G_fatal_error( "Failed to open vector map <%s> in mapset <%s>.\n",
                 infile, mapsetname );
 	
@@ -154,8 +152,7 @@ int main( int argc, char *argv[])
 	fde00 = stdout;
     else
 	if ((fde00 = fopen( outfile, "w")) == NULL) {    
-	    sprintf (msg, "Cannot open output file \"%s\"", outfile);
-	    G_fatal_error( msg);
+	    G_fatal_error("Cannot open output file <%s>", outfile);
 	}
 
     fprintf( fde00, "EXP  0 %s/dig/%s\n", G_location_path(), infile);
@@ -251,8 +248,9 @@ int main( int argc, char *argv[])
 	}
 
 	/* print header for each line */
+        const int category = V2_line_att(&map, i);
 	fprintf( fde00, "%10ld%10ld%10ld%10ld%10ld%10ld%10ld\n",
-		(long)i, (long)map.Att[map.Line[i].att].cat, 
+		(long)i, static_cast<long>(category ? category : (parm.allAreas->answer ? i : 0)),
                 (long)map.Line[i].N1, (long)map.Line[i].N2, 
                 (long)map.Line[i].left, (long)map.Line[i].right,
                 (long)points->n_points);
@@ -285,12 +283,15 @@ int main( int argc, char *argv[])
 
     fprintf( fde00, "CNT  3\n");
     
-    i=1;
-    while (map.Area[i].alive == 0 || (j=map.Area[i].att) <= 0)
-	i++;
-    j=map.Area[--i].att;
-    x = map.Att[j].x;
-    y = map.Att[j].y;
+    x = y = 0.0;
+    for (i = 1; i <= nareas; ++i) {
+        j = map.Area[i].att;
+        if (map.Area[i].alive != 0 && j > 0) {
+            x = map.Att[j].x;
+            y = map.Att[j].y;
+            break;
+        }
+    }
     fprintf( fde00, "%10d%21.14lE%21.14lE\n", 0, x, y);
 
     for (i=1; i <= nareas; i++) {
@@ -334,6 +335,8 @@ int main( int argc, char *argv[])
 
     npts = 2;
     /* find first line segment (pointed by universe) */
+    if (!universe || !universe->next)
+        G_fatal_error("Cannot find the perimeter of the E00 coverage");
     segment = current = universe->next;
     
     /* Chain the line segments until we close the line. */
@@ -519,10 +522,8 @@ no_area:
 
     strcpy( nm, name);
     strncat( nm, ".AAT", 31);
-    strncpy( nnu, name, 13);
-    strncpy( nid, name, 13);
-    strncat( nnu, "#", 31);
-    strncat( nid, "-ID", 31);
+    snprintf(nnu, sizeof(nnu), "%.13s#", name);
+    snprintf(nid, sizeof(nid), "%.13s-ID", name);
 
     /* description of format */
     fprintf( fde00, "%-32.32sXX   7   7  28%10ld\n", nm, (long)nlines);
@@ -540,10 +541,10 @@ no_area:
     /* line# is the att number, line-ID is the cat value */
     
     for (i=1; i <= nlines; i++) {
-	V2_read_line( &map, points, i);
+	const int category = V2_line_att(&map, i);
 	fprintf( fde00, "%11d%11d%11d%11d%14.7lE%11d%11d\n",
 	  map.Line[i].N1, map.Line[i].N2, map.Line[i].left,
-	  map.Line[i].right, length[i], i, map.Att[map.Line[i].att].cat);
+	  map.Line[i].right, length[i], i, category ? category : (parm.allAreas->answer ? i : 0));
     }
 
     /* PAT table : Polygon attribute table */
@@ -568,38 +569,50 @@ no_area:
     
     /* write other polygons */
     for (i=1; i<=nareas; i++) {
-      if (map.Area[i].alive != 0)
-	fprintf( fde00, "%14.7lE%14.7lE%11ld%11ld\n",
-	  area[i], perim[i], i+1L, (long)map.Att[map.Area[i].att].cat);
+      if (map.Area[i].alive != 0) {
+        const int category = V2_area_att(&map, i);
+        fprintf(fde00, "%14.7lE%14.7lE%11ld%11ld\n",
+                area[i], perim[i], i+1L, category ? static_cast<long>(category) : i+1L);
+      }
     }
 
 finish:
     fprintf( fde00, "EOI\nEOS\n");
-    fclose( fde00);
-    Vect_destroy_line_struct( points);
-    Vect_close( &map);
-
+    const int status = fde00 == stdout ? fflush(fde00) : fclose(fde00);
+    G_free(length);
+    G_free(lareas);
+    G_free(perim);
+    G_free(area);
+    while (universe) {
+        struct Univ *next = universe->next;
+        G_free(universe);
+        universe = next;
+    }
+    Vect_destroy_line_struct(points);
+    Vect_close(&map);
+    if (status != 0)
+        G_fatal_error("Cannot finish E00 output");
     return 0;
 }
 
 /* function to add a line to the perimeter of the universe polygon */
 /* stack allways points to the last malloced line                  */
 /* universe store the first values for PAL table, 0 0 0            */
-void add_line_universe( int l, struct P_line p_line) {
-    struct Univ *new;
+static void add_line_universe( int l, struct P_line p_line) {
+    struct Univ *entry;
     
-    new = (struct Univ *)G_malloc( sizeof(struct Univ));
-    new->line = l;
+    entry = (struct Univ *)G_malloc( sizeof(struct Univ));
+    entry->line = l;
     if (l < 0) {
-	new->N1 = p_line.N2;
-	new->N2 = p_line.N1;
-	new->area = p_line.right;
+	entry->N1 = p_line.N2;
+	entry->N2 = p_line.N1;
+	entry->area = p_line.right;
     } else {
-	new->N1 = p_line.N1;
-	new->N2 = p_line.N2;
-	new->area = p_line.left;
+	entry->N1 = p_line.N1;
+	entry->N2 = p_line.N2;
+	entry->area = p_line.left;
     }
-    new->prev = new->next = (struct Univ *)NULL;
+    entry->prev = entry->next = (struct Univ *)NULL;
 
     /* we call this function for the first time */
     
@@ -608,16 +621,16 @@ void add_line_universe( int l, struct P_line p_line) {
 	universe->line = 0;
 	universe->N1 = 0;
 	universe->area = 0;
-	universe->next = new;
-	universe->N2 = new->N1;
+	universe->next = entry;
+	universe->N2 = entry->N1;
 	universe->prev = (struct Univ *)NULL;
 	return;
     }
     if (stack != (struct Univ *)NULL) {
-	new->next = stack;
-	stack->prev = new;
+	entry->next = stack;
+	stack->prev = entry;
     }
-    stack = new;
+    stack = entry;
     return;
 }
 
@@ -625,7 +638,7 @@ void add_line_universe( int l, struct P_line p_line) {
 /* function to delete all unlabeled areas in map
    returns number of <active> areas 
    (map->n_areas is only number of allocated elements!) */
-int del_zeroatts(struct Map_info *map) {
+static int del_zeroatts(struct Map_info *map) {
   
   int i, n = 0;
   
@@ -645,7 +658,7 @@ int del_zeroatts(struct Map_info *map) {
 
 /* function to count the number of active areas 
    (map->n_areas is only number of allocated elements!) */
-int cnt_actareas(struct Map_info *map) {
+static int cnt_actareas(struct Map_info *map) {
   int i, n = 0;
   
   for (i=1; i<=map->n_areas; i++)

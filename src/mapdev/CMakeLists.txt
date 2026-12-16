@@ -18,6 +18,7 @@ add_subdirectory(v.in.gshhs)
 add_subdirectory(v.in.tig.basic)
 add_subdirectory(v.in.tig.lndmk)
 add_subdirectory(v.in.transects)
+add_subdirectory(v.out.e00)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
