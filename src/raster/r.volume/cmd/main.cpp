@@ -15,29 +15,35 @@
  * $Id$
  */
 #include <string.h>
+#include <cstdlib>
+#include <limits>
+#include <string>
+#include <vector>
 #include "gis.h"
 #include "site.h"
 
-int centroids(int, int *, int *, int, int);
+int centroids(int fd, int *east, int *north, int method, int max_category);
 
 int main (
   int argc,
   char *argv[])
 {
   /* variables   */
-  CELL *data_buf, *clump_buf;
+  DCELL *data_buf;
+  CELL *clump_buf;
   CELL i, max;
   int row, col, rows, cols;
-  int quiet, out_mode, use_MASK, *n, *e;
-  long int *count;
+  int quiet, out_mode, use_MASK;
   int fd_data, fd_clump;
-  char buf[200], datamap[100], clumpmap[100], site_list[100];
+  char *datamap, *clumpmap, *site_list;
+  char empty[] = "";
+  char mask[] = "MASK";
   char *curr_mapset, *data_mapset, *clump_mapset;
-  double avg, vol, total_vol, east, north, *sum;
+  double avg, vol, total_vol, east, north;
   struct Cell_head window;
   FILE *fd_sites = NULL;
   Site *mysite;
-  Site_head site_info;
+  Site_head site_info{};
   struct GModule *module;
   struct Option *opt1, *opt2, *opt3;
   struct Flag *flag1, *flag2;
@@ -86,22 +92,13 @@ int main (
   G_get_window (&window);
 
   /* initialize */
-  *site_list = 0;
   out_mode = 1;			/* assume full output text */
-  mysite=G_site_new_struct(CELL_TYPE, 2,0,4);
+  mysite = nullptr;
 
   /* get arguments */
-  strcpy (datamap, opt1->answer);
-
-  if (opt2->answer != NULL)
-    strcpy (clumpmap, opt2->answer);
-  else
-    clumpmap[0] = '\0';
-
-  if (opt3->answer != NULL)
-    strcpy (site_list, opt3->answer);
-  else
-    site_list[0] = '\0';
+  datamap = opt1->answer;
+  clumpmap = opt2->answer ? opt2->answer : empty;
+  site_list = opt3->answer ? opt3->answer : empty;
 
   out_mode = (!flag1->answer);
   quiet = flag2->answer;
@@ -120,7 +117,7 @@ int main (
   use_MASK = 0;
   if (*clumpmap == '\0')
   {
-    strcpy (clumpmap, "MASK");
+    clumpmap = mask;
     use_MASK = 1;
     if (G_find_cell (clumpmap, G_mapset ()) == NULL)
     {
@@ -130,7 +127,7 @@ int main (
     }
   }
   curr_mapset = G_mapset ();
-  data_mapset = G_find_cell2 (datamap, "");
+  data_mapset = G_find_cell2(datamap, empty);
   if (!data_mapset)
     G_fatal_error ("Can't find data map layer.");
 
@@ -138,7 +135,7 @@ int main (
   if (use_MASK)
     clump_mapset = curr_mapset;
   else
-    clump_mapset = G_find_cell2 (clumpmap, "");
+    clump_mapset = G_find_cell2(clumpmap, empty);
   if (!clump_mapset)
     G_fatal_error ("Can't find clump map layer.");
 
@@ -147,25 +144,28 @@ int main (
   /* initialize sites file (for centroids) if needed */
   if (*site_list)
   {
-    fd_sites = G_fopen_sites_new (site_list);
+    mysite = G_site_new_struct(CELL_TYPE, 2, 0, 4);
+    fd_sites = G_fopen_sites_new(site_list);
     if (fd_sites == NULL)
       G_fatal_error ("Can't open sites list.");
   }
 
   /* initialize data accumulation arrays */
-  max = G_number_of_cats (clumpmap, clump_mapset);
+  struct Range range;
+  CELL minimum;
+  if (G_read_range(clumpmap, clump_mapset, &range) < 0)
+    G_fatal_error("Unable to read clump category range");
+  G_get_range_min_max(&range, &minimum, &max);
+  if (G_is_c_null_value(&max) || max < 0)
+    max = 0;
+  if (max == std::numeric_limits<CELL>::max())
+    G_fatal_error("Clump category range is too large");
+  const size_t size = static_cast<size_t>(max) + 1;
+  std::vector<double> sum(size);
+  std::vector<long long> count(size);
 
-  sum = (double *) G_malloc ((max + 1) * sizeof (double));
-  count = (long int *) G_malloc ((max + 1) * sizeof (long int));
-
-  for (i = 0; i <= max; i++)
-  {
-    sum[i] = 0;
-    count[i] = 0;
-  }
-
-  data_buf = G_allocate_cell_buf ();
-  clump_buf = G_allocate_cell_buf ();
+  data_buf = G_allocate_d_raster_buf();
+  clump_buf = G_allocate_c_raster_buf();
 
   /* get window size */
   rows = window.rows;
@@ -181,22 +181,20 @@ int main (
   {
     if (!quiet)
       G_percent (row, rows, 2);
-    G_get_map_row (fd_data, data_buf, row);
-    G_get_map_row (fd_clump, clump_buf, row);
+    if (G_get_d_raster_row(fd_data, data_buf, row) < 0 ||
+        G_get_c_raster_row(fd_clump, clump_buf, row) < 0)
+      G_fatal_error("Unable to read row %d of the data or clump raster", row + 1);
     for (col = 0; col < cols; col++)
     {
       i = clump_buf[col];
+      if (i < 1 || G_is_c_null_value(&i))
+        continue;  /* ignore zeros and negative clump categories */
       if (i > max)
-      {
-	sprintf (buf, "Row=%d Col=%d Cat=%d in clump map [%s]; max=%d.\n",
-		 row, col, i, clumpmap, max);
-	strcat (buf, "Cat value > max returned by G_number_of_cats.");
-	G_fatal_error (buf);
-      }
-      if (i < 1)
-	continue;		/* ignore zeros and negs */
-      count[i]++;
-      sum[i] += data_buf[col];
+        G_fatal_error("Clump category %d exceeds its raster range", i);
+      ++count[i];
+      /* A NULL height contributes zero while the clump cell remains counted. */
+      if (!G_is_d_null_value(&data_buf[col]))
+        sum[i] += data_buf[col];
     }
   }
   if (!quiet)
@@ -206,27 +204,22 @@ int main (
   G_free (clump_buf);
 
   /* data lists for centroids of clumps */
-  e = (int *) G_malloc ((max + 1) * sizeof (int));
-  n = (int *) G_malloc ((max + 1) * sizeof (int));
-
-  i = centroids (fd_clump, e, n, 1, max);
+  std::vector<int> e(size), n(size);
+  centroids(fd_clump, e.data(), n.data(), 1, max);
+  G_close_cell(fd_data);
+  G_close_cell(fd_clump);
 
   /* got everything, now do output */
   if (*site_list)
   {
-    site_info.form=NULL;
-    site_info.time=NULL;
-    site_info.stime=NULL;
-    site_info.labels=(char *)G_malloc(80*sizeof(char));
-    site_info.name=(char *)G_malloc(80*sizeof(char));
-    site_info.desc=(char *)G_malloc(80*sizeof(char));
-    if (site_info.desc==NULL || site_info.name==NULL || site_info.labels==NULL )
-      G_fatal_error("memory allocation error");
-    sprintf (site_info.desc, "from %s on map %s using clumps from %s", 
-            argv[0], datamap, clumpmap);
-    sprintf (site_info.name, "%s", site_list);
-    sprintf (site_info.labels, "centroid east|centroid north|#cat vol avg t n");
-    G_site_put_head (fd_sites, &site_info);
+    std::string description = std::string("from ") + argv[0] + " on map " +
+                             datamap + " using clumps from " + clumpmap;
+    char labels[] = "centroid east|centroid north|#cat vol avg t n";
+    site_info.desc = description.data();
+    site_info.name = site_list;
+    site_info.labels = labels;
+    if (G_site_put_head(fd_sites, &site_info) < 0)
+      G_fatal_error("Unable to write sites file header");
   }
   if (out_mode)
   {
@@ -259,18 +252,24 @@ int main (
         mysite->dbl_att[3]=(double)count[i];
 	/*	 "%-1.2f|%-1.2f|#%5d v=%-1.2f a=%-1.2f t=%-1.0f n=%ld\n", */
 		 /* east, north, i, vol, avg, sum[i], count[i]); */
-	G_site_put (fd_sites, mysite);
+	if (G_site_put(fd_sites, mysite) < 0)
+          G_fatal_error("Unable to write clump centroid");
       }
       if (out_mode)
-	fprintf (stdout,"%5d%10.2f%10.0f %7ld  %10.2f  %10.2f %16.2f\n",
+	fprintf (stdout,"%5d%10.2f%10.0f %7lld  %10.2f  %10.2f %16.2f\n",
 		i, avg, sum[i], count[i], east, north, vol);
       else
-	fprintf (stdout,"%d:%.2f:%.0f:%ld:%.2f:%.2f:%.2f\n",
+	fprintf (stdout,"%d:%.2f:%.0f:%lld:%.2f:%.2f:%.2f\n",
 		i, avg, sum[i], count[i], east, north, vol);
     }
   }
   if (total_vol > 0.0 && out_mode)
     fprintf (stdout,"%58s %14.2f", "Total Volume =", total_vol);
     fprintf (stdout,"\n");
-  exit(0);
+  if (fd_sites) {
+    if (fclose(fd_sites) != 0)
+      G_fatal_error("Unable to finish writing sites file");
+    G_site_free_struct(mysite);
+  }
+  return fflush(stdout) == 0 ? 0 : 1;
 }				/* end of main() */

@@ -1,6 +1,6 @@
 /* Find 'centroids' of all cats.  Most useful with cats which are
    like clumps (contiguous areas), but will work on any file.
-   Respects the current window and mask. 
+   Respects the current window and mask.
    Category zero and negative categories are not done!
    Returned centroids are (row, col) pairs in n, e.
    Returned value is 0 for most cases, > 0 if 'both' method
@@ -17,6 +17,8 @@
                                    col = sigma(col)/n.
 */
 #include "gis.h"
+#include <cstdint>
+#include <vector>
 
 int centroids(
 int fd,     /* File descriptor of map layer to process */
@@ -27,17 +29,19 @@ int method, /* 0, 1, or 2; see above. */
 int max)    /* Highest positive cat number in map layer */
 {
 CELL *cell_buf, v;
-int i, adjusted, numb, left, right;
-int *count;
+int i, adjusted, left, right;
+int64_t numb;
+std::vector<int64_t> count(static_cast<size_t>(max) + 1);
+std::vector<int64_t> east_sum(static_cast<size_t>(max) + 1), north_sum(static_cast<size_t>(max) + 1);
 int row, col, rows, cols;
-adjusted = 0; 
+adjusted = 0;
 
 cell_buf = G_allocate_cell_buf();
 		/* space to accumulate counts */
-count = (int *) G_malloc((max+1)*sizeof(int));
+
 
 /* zero the count totals */
-for ( i=1; i<=max; i++) 
+for ( i=0; i<=max; i++)
 	{ count[i] = 0; e[i] = 0; n[i] = 0; }
 
 /* do rows and columns through window and mask */
@@ -46,16 +50,19 @@ rows =  G_window_rows();
 cols =  G_window_cols();
 for (row = 0; row < rows; row ++)
 	{
-	G_get_map_row(fd,cell_buf,row);  /* get a row */
+	if (G_get_map_row(fd, cell_buf, row) < 0)  /* get a row */
+            G_fatal_error("Unable to read clump raster row %d", row + 1);
 	for (col=0; col < cols; col++)
 		{
 		v = cell_buf[col];  /* next cell value in row */
 		if (v < 1) continue; /* can't handle 0 or - values */
+		if (v > max)
+                    G_fatal_error("Clump category exceeds its raster range");
 		count[v]++;
 		if (method > 0)  /* acccumulate row, col weights */
 			{
-			e[v] += col;
-			n[v] += row;
+			east_sum[v] += col;
+			north_sum[v] += row;
 			}
 		}
 	}
@@ -66,8 +73,8 @@ if (method > 0)
 	{
 	if (numb=count[i])
 			{
-			e[i] /= numb;
-			n[i] /= numb;
+			e[i] = static_cast<int>(east_sum[i] / numb);
+			n[i] = static_cast<int>(north_sum[i] / numb);
 			}
 	}
 
@@ -80,7 +87,8 @@ if (method == 1)
 			{
 			row = n[i]; col = e[i];
 			/* get cell at row,col */
-			G_get_map_row(fd,cell_buf,row);
+			if (G_get_map_row(fd, cell_buf, row) < 0)
+                G_fatal_error("Unable to read clump raster row %d", row + 1);
 			v = cell_buf[col];
 			if (v > 0)
 				if (v==i) count[i] = 0; /* weighted is acceptable */
@@ -96,7 +104,8 @@ for (i=1; i <= max; i++)
 /* go through map again */
 for (row=0; row < rows; row++)
 	{
-	G_get_map_row(fd,cell_buf,row);
+	if (G_get_map_row(fd, cell_buf, row) < 0)
+                G_fatal_error("Unable to read clump raster row %d", row + 1);
 	for (col=0; col < cols; col++)
 		{
 		v = cell_buf[col];
@@ -111,14 +120,13 @@ for (row=0; row < rows; row++)
 			while (left > 0)
 				if ( cell_buf[--left] != v ) { left++; break;}
 			/* then right edge */
-			while (right < cols)
+			while (right + 1 < cols)
 				if ( cell_buf[++right] !=v ) {right--; break;}
-			e[v] = (left+right) / 2;
+			e[v] = left + (right - left) / 2;
 			}
 		}
 	}
 G_free(cell_buf);
-G_free(count);
 return (adjusted);
 }/* end of centroids() */
 
