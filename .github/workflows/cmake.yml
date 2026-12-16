@@ -57,6 +57,16 @@ jobs:
             exit $LASTEXITCODE
           }
 
+      - name: Configure, build, and test the Win32 workstation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake --workflow --preset win32 2>&1 |
+            Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
       - name: Analyze vcpkg package cache
         if: always()
         uses: LegalizeAdulthood/vcpkg-github-cache/analyze@4305d9f202bf0131458407402f0cc7efc3412394 # v1.1.0

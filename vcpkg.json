@@ -48,7 +48,8 @@
       "dependencies": [ "readline" ]
     },
     "win32": {
-      "description": "Enable the Windows workstation configuration",
+      "description": "Enable the GKS Win32 workstation",
+      "dependencies": [ { "name": "gks", "features": [ "win32" ] } ],
       "supports": "windows"
     },
     "xdriver": {

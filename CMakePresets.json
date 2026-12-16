@@ -104,6 +104,24 @@
           "name": "default"
         }
       ]
+    },
+    {
+      "name": "win32",
+      "displayName": "Configure, build and test the Windows workstation",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win32"
+        },
+        {
+          "type": "build",
+          "name": "win32"
+        },
+        {
+          "type": "test",
+          "name": "win32"
+        }
+      ]
     }
   ]
 }
