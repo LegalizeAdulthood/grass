@@ -3,7 +3,7 @@
  *
  * Copyright (C) 2000 by the GRASS Development Team
  * Author: Bob Covill <bcovill@tekmap.ns.ca>
- * 
+ *
  * This Program is free software under the GPL (>=v2)
  * Read the file COPYING coming with GRASS for details
  *
@@ -13,20 +13,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
+#include <cmath>
 #include "gis.h"
+#include "local_proto.h"
+
+#ifdef GRASS_PROFILE_MONITOR
 #include "display.h"
 #include "raster.h"
 
-static int move(int, int);
-static int cont(int, int);
-int do_profile(double, double, double, double, char *, int, double, int, int, FILE *, char *);
-/* read_rast.c */
-int read_rast(double, double, double, int, int, RASTER_MAP_TYPE, FILE *, char *);
-
+static int move(int x, int y);
+static int cont(int x, int y);
 static int min_range[5], max_range[5];
 static int which_range;
 static int change_range;
+#endif
 static double dist, e = 0, n = 0;
 
 int main(int argc, char *argv[])
@@ -34,7 +34,6 @@ int main(int argc, char *argv[])
     char *name, *outfile, *mapset, msg[256];
     int fd, projection;
     FILE *fp;
-    int screen_x, screen_y, button;
     double res;
     char errbuf[256], *null_string;
     int coords = 0, i, k = -1;
@@ -68,7 +67,8 @@ int main(int argc, char *argv[])
     parm.output->key = "output";
     parm.output->type = TYPE_STRING;
     parm.output->required = NO;
-    parm.output->answer     = "-";
+    char default_output[] = "-";
+    parm.output->answer     = default_output;
     parm.output->gisprompt = "old,cell,raster";
     parm.output->description = "Name of file for output (use output=- for stdout)";
 
@@ -91,7 +91,8 @@ int main(int argc, char *argv[])
     parm.null_str->key        = "null";
     parm.null_str->type       = TYPE_STRING;
     parm.null_str->required   = NO;
-    parm.null_str->answer     = "*";
+    char default_null[] = "*";
+    parm.null_str->answer     = default_null;
     parm.null_str->description= "Char string to represent no data cell" ;
 
     parm.i = G_define_flag();
@@ -108,9 +109,14 @@ int main(int argc, char *argv[])
 	exit(1);
 
     if ((!parm.i->answer) && (!parm.profile->answer)) {
-	sprintf(msg, "Either -i flag and/or profile parameter must be used.");
-	G_fatal_error(msg);
+	snprintf(msg, sizeof(msg), "Either -i flag and/or profile parameter must be used.");
+	G_fatal_error("%s", msg);
     }
+
+#ifndef GRASS_PROFILE_MONITOR
+    if (parm.i->answer)
+        G_fatal_error("Interactive profiles require a graphics monitor build");
+#endif
 
     null_string = parm.null_str->answer;
 
@@ -119,17 +125,15 @@ int main(int argc, char *argv[])
     if (parm.res->answer) {
 	res = atof(parm.res->answer);
 	/* Catch bad resolution ? */
-	if (res == 0) {
-	    sprintf(msg, "ILLEGAL Resolution!\n");
-	    G_fatal_error(msg);
+	if (!std::isfinite(res) || res <= 0) {
+	    snprintf(msg, sizeof(msg), "ILLEGAL Resolution!\n");
+	    G_fatal_error("%s", msg);
 	}
     }
     else {
 	/* Do average of EW and NS res */
 	res = (window.ew_res + window.ns_res) / 2;
     }
-    screen_x = ((int)D_get_d_west() + (int)D_get_d_east()) / 2;
-    screen_y = ((int)D_get_d_north() + (int)D_get_d_south()) / 2;
 
     fprintf(stderr, "Using Resolution %f\n", res);
 
@@ -142,13 +146,14 @@ int main(int argc, char *argv[])
 	coords = 1;
 
     /* Open Raster File */
-    if (NULL == (mapset = G_find_cell2(name, ""))) {
-	sprintf(msg, "Cannot find mapset for %s \n", name);
-	G_fatal_error(msg);
+    char any_mapset[] = "";
+    if (NULL == (mapset = G_find_cell2(name, any_mapset))) {
+	snprintf(msg, sizeof(msg), "Cannot find mapset for %s \n", name);
+	G_fatal_error("%s", msg);
     }
     if (0 > (fd = G_open_cell_old(name, mapset))) {
-	sprintf(msg, "Cannot open File %s\n", name);
-	G_fatal_error(msg);
+	snprintf(msg, sizeof(msg), "Cannot open File %s\n", name);
+	G_fatal_error("%s", msg);
     }
 
     /* Open ASCII file for output or stdout */
@@ -158,8 +163,8 @@ int main(int argc, char *argv[])
 	fp = stdout;
     }
     else if (NULL == (fp = fopen(outfile, "w"))) {
-	sprintf(errbuf, "Not able to open file for [%s]", outfile);
-	G_fatal_error(errbuf);
+	snprintf(errbuf, sizeof(errbuf), "Not able to open file for [%s]", outfile);
+	G_fatal_error("%s", errbuf);
     }
 
     /* Get Raster Type */
@@ -167,6 +172,7 @@ int main(int argc, char *argv[])
     /* Done with file */
 
     /* Get coords */
+#ifdef GRASS_PROFILE_MONITOR
     if (parm.i->answer) {
 	R_open_driver();
 	D_setup(0);
@@ -175,6 +181,7 @@ int main(int argc, char *argv[])
 		     D_get_d_south(),
 		     D_get_d_west(), D_get_d_east(), move, cont);
     }
+#endif
 
     /* Show message giving output format */
     fprintf(stderr, "Output Format:\n");
@@ -187,8 +194,12 @@ int main(int argc, char *argv[])
     }
 
     /* Get Profile Start Coords */
+#ifdef GRASS_PROFILE_MONITOR
     if (parm.i->answer) {
 	/* Select points interactively */
+	int screen_x = (D_get_d_west() + D_get_d_east()) / 2;
+	int screen_y = (D_get_d_north() + D_get_d_south()) / 2;
+	int button;
 
 	dist = 0;
 
@@ -227,7 +238,9 @@ int main(int argc, char *argv[])
 
 	R_close_driver();
     }
-    else {
+    else
+#endif
+    {
 	/* Coords from Command Line */
 	for (i = 0; parm.profile->answers[i]; i += 2) {
 	    /* Test for number coordinate pairs */
@@ -236,8 +249,10 @@ int main(int argc, char *argv[])
 
 	if (k == 0) {
 	    /* Only one coordinate pair supplied */
-	    sscanf(parm.profile->answers[0], "%lf", &e1);
-	    sscanf(parm.profile->answers[1], "%lf", &n1);
+	    if (!G_scan_easting(parm.profile->answers[0], &e1, projection))
+		    G_fatal_error("Invalid easting <%s>", parm.profile->answers[0]);
+	    if (!G_scan_northing(parm.profile->answers[1], &n1, projection))
+		    G_fatal_error("Invalid northing <%s>", parm.profile->answers[1]);
 	    e2 = e1;
 	    n2 = n1;
 	    /* Get profile info */
@@ -245,10 +260,14 @@ int main(int argc, char *argv[])
 	}
 	else {
 	    for (i = 0; i <= k - 2; i += 2) {
-		sscanf(parm.profile->answers[i], "%lf", &e1);
-		sscanf(parm.profile->answers[i + 1], "%lf", &n1);
-		sscanf(parm.profile->answers[i + 2], "%lf", &e2);
-		sscanf(parm.profile->answers[i + 3], "%lf", &n2);
+		if (!G_scan_easting(parm.profile->answers[i], &e1, projection))
+		    G_fatal_error("Invalid easting <%s>", parm.profile->answers[i]);
+		if (!G_scan_northing(parm.profile->answers[i + 1], &n1, projection))
+		    G_fatal_error("Invalid northing <%s>", parm.profile->answers[i + 1]);
+		if (!G_scan_easting(parm.profile->answers[i + 2], &e2, projection))
+		    G_fatal_error("Invalid easting <%s>", parm.profile->answers[i + 2]);
+		if (!G_scan_northing(parm.profile->answers[i + 3], &n2, projection))
+		    G_fatal_error("Invalid northing <%s>", parm.profile->answers[i + 3]);
 		/* Get profile info */
 		do_profile(e1, e2, n1, n2, name, coords, res, fd, data_type,
 			   fp, null_string);
@@ -258,15 +277,16 @@ int main(int argc, char *argv[])
     }
 
     G_close_cell(fd);
-    fclose(fp);
+    if ((fp == stdout ? fflush(fp) : fclose(fp)) != 0)
+        G_fatal_error("Unable to write profile output");
 
     return 0;
 }				/* Done with main */
 
 /* Calculate the Profile Now */
 /* Establish parameters */
-int do_profile(double e1, double e2, double n1, double n2, char *name, int coords, 
-		double res, int fd, int data_type, FILE * fp, char *null_string)
+int do_profile(double e1, double e2, double n1, double n2, char *name, int coords,
+		double res, int fd, RASTER_MAP_TYPE data_type, FILE * fp, char *null_string)
 {
     float rows, cols, LEN;
     double Y, X, AZI;
@@ -369,6 +389,7 @@ int do_profile(double e1, double e2, double n1, double n2, char *name, int coord
     return 0;
 }				/* done with do_profile */
 
+#ifdef GRASS_PROFILE_MONITOR
 static int move(int x, int y)
 {
     D_move_abs(x, y);
@@ -398,3 +419,5 @@ static int cont(int x, int y)
 
     return 0;
 }
+
+#endif

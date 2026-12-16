@@ -1,14 +1,15 @@
 #include "gis.h"
+#include "local_proto.h"
+#include <cmath>
 #define PI	3.14159265358979323846
 #define Radians(x) ((x) * PI/180.0)
 #define Degrees(x) ((x) * 180.0/PI)
 
 
-int 
-parse_line (char *key, char **s, double *e1, double *n1, double *e2, double *n2, int projection)
+int
+parse_line (const char *key, char **s, double *e1, double *n1, double *e2, double *n2, int projection)
 {
     int err;
-    double sin(), cos();
     double distance, azimuth;
 
     err = 0;
@@ -16,9 +17,9 @@ parse_line (char *key, char **s, double *e1, double *n1, double *e2, double *n2,
 	err |= 1;
     if(!G_scan_northing (s[1], n1, projection))
 	err |= 2;
-    if(sscanf (s[2],  "%lf", &azimuth) != 1)
+    if(sscanf (s[2],  "%lf", &azimuth) != 1 || !std::isfinite(azimuth))
 	err |= 4;
-    if(sscanf (s[3],  "%lf", &distance) != 1 || distance < 0.0)
+    if(sscanf (s[3],  "%lf", &distance) != 1 || !std::isfinite(distance) || distance < 0.0)
 	err |= 8;
 
     if(err)

@@ -6,12 +6,14 @@
 #include <stdlib.h>
 #include "gis.h"
 #include "local_proto.h"
+#include "run_command.h"
+#include <filesystem>
 
 int main (int argc, char *argv[])
 {
     double e1,n1,e2,n2;
     char buf[256];
-    char command[2048];
+    std::string coordinates = "profile=";
 
     int n,err;
     int projection;
@@ -28,7 +30,6 @@ int main (int argc, char *argv[])
 	struct Option *result; */
     } parms;
     struct Flag *coord;
-    char coord_str[3];
 
     G_gisinit (argv[0]);
 
@@ -66,7 +67,8 @@ int main (int argc, char *argv[])
     parms.null_str->key        = "null";
     parms.null_str->type       = TYPE_STRING;
     parms.null_str->required   = NO;
-    parms.null_str->answer     = "*";
+    char default_null[] = "*";
+    parms.null_str->answer     = default_null;
     parms.null_str->description= "Char string to represent no data cell" ;
 
 /*  parms.width = G_define_option();
@@ -96,8 +98,9 @@ int main (int argc, char *argv[])
     }
 */
 
-    strncpy(name, parms.map->answer, 255);
-    mapset = G_find_cell(name,"");
+    snprintf(name, sizeof(name), "%s", parms.map->answer);
+    char any_mapset[] = "";
+    mapset = G_find_cell(name, any_mapset);
 
     if (mapset == NULL)
     {
@@ -106,13 +109,14 @@ int main (int argc, char *argv[])
 	exit(1);
     }
 
-    if(coord->answer)  
-	strcpy(coord_str, "-g");
-    else
-	strcpy(coord_str, "");
-
-    sprintf (command, "r.profile %s input='%s' output='-' null='%s' profile=", 
-		coord_str, parms.map->answer, parms.null_str->answer);
+    const std::filesystem::path directory =
+        std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
+    const std::string program =
+        (directory / ("r.profile" GRASS_EXECUTABLE_SUFFIX)).string();
+    std::vector<std::string> arguments{program, std::string("input=") + parms.map->answer,
+        "output=-", std::string("null=") + parms.null_str->answer};
+    if (coord->answer)
+        arguments.emplace_back("-g");
 
     err = 0;
     for (n=0; parms.line->answers[n]; n+=4)
@@ -122,18 +126,18 @@ int main (int argc, char *argv[])
 	if (!err)
 	{
 	    if (n)
-		strcat (command, ",");
+		coordinates += ',';
 	    G_format_easting(e1,buf,projection);
-	    strcat (command,buf);
+	    coordinates += buf;
 	    G_format_northing(n1,buf,projection);
-	    strcat (command, ",");
-	    strcat (command,buf);
+	    coordinates += ',';
+	    coordinates += buf;
 	    G_format_easting(e2,buf,projection);
-	    strcat (command, ",");
-	    strcat (command,buf);
+	    coordinates += ',';
+	    coordinates += buf;
 	    G_format_northing(n2,buf,projection);
-	    strcat (command, ",");
-	    strcat (command,buf);
+	    coordinates += ',';
+	    coordinates += buf;
 	}
     }
     if (err)
@@ -141,5 +145,6 @@ int main (int argc, char *argv[])
 	G_usage();
 	exit(1);
     }
-    exit (system(command));
+    arguments.push_back(coordinates);
+    return run_command(program, arguments);
 }
