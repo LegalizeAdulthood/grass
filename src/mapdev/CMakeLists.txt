@@ -20,6 +20,7 @@ add_subdirectory(v.in.tig.lndmk)
 add_subdirectory(v.in.transects)
 add_subdirectory(v.out.e00)
 add_subdirectory(v.out.idrisi)
+add_subdirectory(v.out.mif)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
