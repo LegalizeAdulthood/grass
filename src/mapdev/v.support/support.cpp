@@ -228,11 +228,14 @@ static int go_interactive()
 		/*  setup the args on the command line for build.vect  */
 		switch (level) {
 		case 1:
-			run_support_vect(name);
+		{
+			const int status = run_support_vect(name);
+			if (status != 0)
+				return status;
 			break;
+		}
 		case 2:
-			run_cats (name);
-			break;
+			return run_cats(name);
 		default:
 			return 0;
 		}

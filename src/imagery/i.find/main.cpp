@@ -75,10 +75,10 @@ main (int argc, char *argv[])
  * and check for completion by looking for the file
  */
         std::error_code error;
-        if (ok >= 0)
-            fs::remove(output, error);
-        if (ok > 0 && !error)
+        if (ok > 0)
             fs::rename(temporary, output, error);
+        else if (ok == 0)
+            fs::remove(output, error);
         if (ok <= 0 || error) {
             std::error_code cleanup;
             fs::remove(temporary, cleanup);
