@@ -61,6 +61,7 @@ endif()
 
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
+include(HostParsers)
 include(CTest)
 
 add_subdirectory(src)
@@ -74,6 +75,7 @@ misc_target(FILES
     "CMakePresets.json"
     "README")
 misc_group_sources("CMake Scripts" FILES
+    "cmake/HostParsers.cmake"
     "cmake/misc_target.cmake"
     "cmake/set_cxx_standard.cmake"
     "cmake/target_folder.cmake"
