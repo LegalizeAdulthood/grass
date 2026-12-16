@@ -15,8 +15,7 @@
 struct POINTS {
 	double x,y;
 	};
-void print_cord(nw,ne,sw,se)
-struct POINTS *nw,*ne,*sw,*se;
+void print_cord(struct POINTS *nw, struct POINTS *ne, struct POINTS *sw, struct POINTS *se)
 {
 /*
 fprintf(stderr,"%lf , %lf \t %lf , %lf\n",nw->x,nw->y,ne->x,ne->y);
@@ -24,9 +23,7 @@ fprintf(stderr,"%lf , %lf \t %lf , %lf\n",sw->x,sw->y,se->x,se->y);
 */
 }
 
-void geticord(ptr,x,y)
-char *ptr;
-double *x, *y;
+static void geticord(const char *ptr, double *x, double *y)
 {
 int i;
 char buf[10];
@@ -34,28 +31,26 @@ char buf[10];
 for (i=0;i<I6;i++) {
         buf[i] = *(ptr++);
         }
-buf[i] = (char)NULL;
+buf[i] = '\0';
 *x = atol(buf);
 for (i=0;i<I6;i++) {
         buf[i] = *(ptr++);
         }
-buf[i] = (char)NULL;
+buf[i] = '\0';
 *y = atol(buf);
 }
- 
 
-void getres(ptr,x,y)
-char *ptr;
-double *x,*y;
+
+static void getres(const char *ptr, double *x, double *y)
 {
 int i;
 double frac,pwr;
 char buf[55], *cptr;
 /********* Get X ***********/
-for (i=0;i<D12;i++) { 
-        buf[i] = *(ptr++); 
-        } 
-buf[i] = (char)NULL;
+for (i=0;i<D12;i++) {
+        buf[i] = *(ptr++);
+        }
+buf[i] = '\0';
 if ( buf[8] != 'E' ){
 /*fprintf(stderr,"getres buf[8]!=E");
 	fprintf(stderr,"Unknown format %c %s\n",buf[20],buf);
@@ -66,17 +61,17 @@ if ( buf[8] != 'E' ){
 else {
 	buf[8] = ' ';
 	sscanf(buf,"%lf %lf",&frac,&pwr);
-	if (pwr >= 0) 
+	if (pwr >= 0)
 		*x = frac * pow(10.0,pwr);
-	else 
+	else
 		*x = frac / pow(10.0,(pwr * -1.0));
 	}
 
 /*********** Get Y ***************/
-for (i=0;i<D12;i++) { 
-        buf[i] = *(ptr++); 
-        } 
-buf[i] = (char)NULL;
+for (i=0;i<D12;i++) {
+        buf[i] = *(ptr++);
+        }
+buf[i] = '\0';
 if ( buf[8] != 'E' ){
 /*fprintf(stderr,"getres2 buf[8]!=E");
 	fprintf(stderr,"Unknown format %c %s\n",buf[20],buf);
@@ -87,25 +82,23 @@ if ( buf[8] != 'E' ){
 else {
 	buf[8] = ' ';
 	sscanf(buf,"%lf %lf",&frac,&pwr);
-	if (pwr >= 0) 
+	if (pwr >= 0)
 		*y = frac * pow(10.0,pwr);
-	else 
+	else
 		*y = frac / pow(10.0,(pwr * -1.0));
 	}
 }
 
-void getcord(ptr,x,y)
-char *ptr;
-double *x,*y;
+static void getcord(const char *ptr, double *x, double *y)
 {
 int i;
 double frac,pwr;
 char buf[55], *cptr;
 /********* Get X ***********/
-for (i=0;i<D24;i++) { 
-        buf[i] = *(ptr++); 
-        } 
-buf[i] = (char)NULL;
+for (i=0;i<D24;i++) {
+        buf[i] = *(ptr++);
+        }
+buf[i] = '\0';
 if ( buf[20] != 'D' ){
 /*fprintf(stderr,"getcord buf[20]!=D");
 	fprintf(stderr,"Unknown format %c %s\n",buf[20],buf);
@@ -116,17 +109,17 @@ if ( buf[20] != 'D' ){
 else {
 	buf[20] = ' ';
 	sscanf(buf,"%lf %lf",&frac,&pwr);
-	if (pwr >= 0) 
+	if (pwr >= 0)
 		*x = frac * pow(10.0,pwr);
-	else 
+	else
 		*x = frac / pow(10.0,(pwr * -1.0));
 }
 
 /*********** Get Y ***************/
-for (i=0;i<D24;i++) { 
-        buf[i] = *(ptr++); 
-        } 
-buf[i] = (char)NULL;
+for (i=0;i<D24;i++) {
+        buf[i] = *(ptr++);
+        }
+buf[i] = '\0';
 if ( buf[20] != 'D' ){
 /*fprintf(stderr,"getcord2");
 	fprintf(stderr,"Unknown format %c %s\n",buf[20],buf);
@@ -137,19 +130,15 @@ if ( buf[20] != 'D' ){
 else {
 	buf[20] = ' ';
 	sscanf(buf,"%lf %lf",&frac,&pwr);
-	if (pwr >= 0) 
+	if (pwr >= 0)
 		*y = frac * pow(10.0,pwr);
-	else 
+	else
 		*y = frac / pow(10.0,(pwr * -1.0));
 	}
 }
 
 
-gethead (fp,cellhd,primary,name)
-FILE *fp;
-struct Cell_head *cellhd;
-int primary;
-char name[];
+int gethead(FILE *fp, struct Cell_head *cellhd, int primary, char name[])
 {
 char *head, *r_buf, *cptr;
 char buf[100];
@@ -167,15 +156,16 @@ cellhd->ew_res = 1.0;
 cellhd->ns_res = 1.0;
 /********* End Initialize **********************/
 
-fgets(buf,90,fp);
+if (!fgets(buf, 90, fp))
+    return 0;
 if (strstr(buf,"BEGIN_USGS_DOQ_HEADER") != NULL) {
 	printf("\n Using DOQ standard header\n");
-	get_newhead(fp,cellhd,primary,name);
+	return get_newhead(fp,cellhd,primary,name);
 	}
 else {
 rewind(fp);
 printf("\n Using OLD DOQ header\n");
-head = G_malloc(HD_SIZE+10);
+head = static_cast<char *>(G_malloc(HD_SIZE));
 bytecount = 4;
 if ((n=fread(head,1,HD_SIZE,fp)) != HD_SIZE) {
 	fprintf(stderr,"can't read data %d\n",n);
@@ -186,7 +176,7 @@ cptr = head;
 for (i=0;i<NAME;i++) {
 	name[i] = *(cptr++) ;
 	}
-name[i]=(char)NULL;
+name[i]='\0';
 printf("Working on Quadrangle %s\n",name);
 
 /*** Check data ordering ******/
@@ -194,7 +184,7 @@ cptr = head + 141;
 for (i=0;i<I3;i++) {
 	buf[i] = *(cptr++);
 	}
-buf[i] = (char)NULL;
+buf[i] = '\0';
 order = atoi(buf);
 if (order != 2) {
 	fprintf(stderr,"Order is %s\n",buf);
@@ -202,26 +192,28 @@ if (order != 2) {
 	}
 
 /********* Get rows and columns *************/
-cptr = head + 144;  
-for (i=0;i<I6;i++) { 
-        buf[i] = *(cptr++); 
-        } 
-buf[i] = (char)NULL;
+cptr = head + 144;
+for (i=0;i<I6;i++) {
+        buf[i] = *(cptr++);
+        }
+buf[i] = '\0';
 cellhd->rows = atoi(buf);
-cptr = head + 150;  
-for (i=0;i<I6;i++) { 
-        buf[i] = *(cptr++); 
-        } 
-buf[i] = (char)NULL;
+cptr = head + 150;
+for (i=0;i<I6;i++) {
+        buf[i] = *(cptr++);
+        }
+buf[i] = '\0';
 cellhd->cols = atoi(buf);
-r_buf = G_malloc(cellhd->cols+10);
+if (cellhd->rows <= 0 || cellhd->cols < HD_SIZE)
+    return 0;
+r_buf = static_cast<char *>(G_malloc(cellhd->cols));
 
 /*********** Get # bands now handlws one ***************/
-cptr = head + 156;  
-for (i=0;i<I3;i++) { 
-        buf[i] = *(cptr++); 
-        } 
-buf[i] = (char)NULL;
+cptr = head + 156;
+for (i=0;i<I3;i++) {
+        buf[i] = *(cptr++);
+        }
+buf[i] = '\0';
 bands = atoi(buf);
 if (bands != 1){
 	fprintf(stderr,"There are %d bands in this image.\n"
@@ -231,38 +223,38 @@ if (bands != 1){
 
 
 /******* Get Datums ***************/
-cptr = head + 167;  
-for (i=0;i<I2;i++) { 
-        buf[i] = *(cptr++); 
-        } 
-buf[i] = (char)NULL;
+cptr = head + 167;
+for (i=0;i<I2;i++) {
+        buf[i] = *(cptr++);
+        }
+buf[i] = '\0';
 p_datum = atoi(buf);
 
-cptr = head + 169;  
-for (i=0;i<I2;i++) { 
-        buf[i] = *(cptr++); 
-        } 
-buf[i] = (char)NULL;
+cptr = head + 169;
+for (i=0;i<I2;i++) {
+        buf[i] = *(cptr++);
+        }
+buf[i] = '\0';
 s_datum = atoi(buf);
 
 
 
 /************** Get projection *************/
-cptr = head + 195;  
-for (i=0;i<I6;i++) { 
-        buf[i] = *(cptr++); 
-        } 
-buf[i] = (char)NULL;
+cptr = head + 195;
+for (i=0;i<I6;i++) {
+        buf[i] = *(cptr++);
+        }
+buf[i] = '\0';
 cellhd->proj = atoi(buf);
 if (cellhd->proj == 0) cellhd->proj = PROJECTION_LL;
 if (cellhd->proj == 1) cellhd->proj = PROJECTION_UTM;
 if (cellhd->proj == 2) cellhd->proj = PROJECTION_SP;
 
-cptr = head + 198;  
-for (i=0;i<I6;i++) { 
-        buf[i] = *(cptr++); 
-        } 
-buf[i] = (char)NULL;
+cptr = head + 198;
+for (i=0;i<I6;i++) {
+        buf[i] = *(cptr++);
+        }
+buf[i] = '\0';
 cellhd->zone = atoi(buf);
 /*********** Get primary tick values ***************/
 cptr = head + 207;
@@ -295,7 +287,7 @@ getcord(cptr,&nes.x,&nes.y);
 cptr = head + 336;
 getcord(cptr,&ses.x,&ses.y);
 
- 
+
 /************ Read to third record ***********/
 i = cellhd->cols - HD_SIZE;
 if (fread(r_buf,1,i,fp) != i) {
@@ -303,7 +295,7 @@ if (fread(r_buf,1,i,fp) != i) {
 	exit(1);
 	}
 
- 
+
 
 /*********** Read header on third record ***************/
 if (fread(head,1,HD_SIZE,fp) != HD_SIZE){
@@ -311,31 +303,31 @@ if (fread(head,1,HD_SIZE,fp) != HD_SIZE){
 	exit(1);
 	}
 /************* Get internal coord SW and NE *************/
- 
-cptr = head + 192; 
+
+cptr = head + 192;
 geticord(cptr,&pswi.y,&pswi.x);
- 
-cptr = head + 204; 
+
+cptr = head + 204;
 geticord(cptr,&pnwi.y,&pnwi.x);
- 
-cptr = head + 216; 
+
+cptr = head + 216;
 geticord(cptr,&pnei.y,&pnei.x);
- 
-cptr = head + 228; 
+
+cptr = head + 228;
 geticord(cptr,&psei.y,&psei.x);
- 
-cptr = head + 240; 
+
+cptr = head + 240;
 geticord(cptr,&sswi.y,&sswi.x);
- 
-cptr = head + 252; 
+
+cptr = head + 252;
 geticord(cptr,&snwi.y,&snwi.x);
- 
-cptr = head + 264; 
+
+cptr = head + 264;
 geticord(cptr,&snei.y,&snei.x);
- 
-cptr = head + 278; 
+
+cptr = head + 278;
 geticord(cptr,&ssei.y,&ssei.x);
- 
+
 
 /************** Get ground coordinates of pixel 1,1 ***********/
 cptr = head + 288;
@@ -442,6 +434,8 @@ if (fread(r_buf,1,i,fp) != i) {
 	exit(1);
 	}
 
-return(1);
+G_free(head);
+G_free(r_buf);
+return 1;
 }
 }
