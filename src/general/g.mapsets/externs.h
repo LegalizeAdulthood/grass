@@ -1,19 +1,15 @@
+#ifndef GRASS_MAPSETS_EXTERNS_H
+#define GRASS_MAPSETS_EXTERNS_H
+
+#include <string>
+#include <vector>
+
 #ifdef MAIN
-	char *mapset_name[256];
-	int nmapsets ;
-	int choice[256];
-	int nchoices;
-	int curr_mapset[256];
-	int ncurr_mapsets;
+std::vector<std::string> mapset_name;
+std::vector<std::size_t> curr_mapset;
 #else
-	extern char *mapset_name[];
-	extern int nmapsets;
-	extern int choice[];
-	extern int nchoices;
-	extern int curr_mapset[];
-	extern int ncurr_mapsets;
+extern std::vector<std::string> mapset_name;
+extern std::vector<std::size_t> curr_mapset;
 #endif
 
-#define	REPLACE	0
-#define ADD	1
-#define DELETE	2
+#endif

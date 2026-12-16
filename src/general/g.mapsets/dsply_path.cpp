@@ -1,11 +1,13 @@
+#include <algorithm>
 #include <string.h>
 #include "externs.h"
 #include "gis.h"
+#include "local_proto.h"
 
 int display_mapset_path(int verbose)
 {
     int n;
-    int map;	/* pointer into list of available mapsets */
+    std::size_t map = 0;	/* pointer into list of available mapsets */
     int offset = 6;	/* accounts for " <x>, " */
     char *name;
     int len;
@@ -14,25 +16,27 @@ int display_mapset_path(int verbose)
     if (verbose)
     {
     	/* account for largest mapset number in offset value */
-    	for (n = nmapsets; n /= 10; offset++);
+        for (std::size_t count = mapset_name.size(); count /= 10; ++offset)
+            ;
 
 	fprintf (stdout,"Your mapset search list:\n");
-	ncurr_mapsets = 0;
+	curr_mapset.clear();
     }
 
     nleft = 78;
-    for (n = 0; name = G_mapset_name(n); n++)
+    for (n = 0; (name = G_mapset_name(n)); ++n)
     {
         /* match each mapset to its numeric equivalent */
         if (verbose) 
 	{
-	    for (map = 0; map < nmapsets && strcmp(mapset_name[map], name);
-	     map++);
-	    if (map == nmapsets)
-	        G_fatal_error("%s not found in mapset list:  call greg", name);
+	    const std::vector<std::string>::const_iterator found =
+	        std::find(mapset_name.cbegin(), mapset_name.cend(), name);
+	    if (found == mapset_name.cend())
+	        G_fatal_error("%s not found in mapset list", name);
+	    map = static_cast<std::size_t>(found - mapset_name.cbegin());
 	}
 
-        len = strlen (name);
+        len = static_cast<int>(strlen(name));
         if (len > nleft)
         {
             fprintf (stdout,"\n");
@@ -43,10 +47,9 @@ int display_mapset_path(int verbose)
 	{
 	    if (n)
 		fprintf (stdout,", ");
-            fprintf (stdout,"%s <%d>", name, map + 1);
+            fprintf(stdout, "%s <%zu>", name, map + 1);
             nleft -= (len + offset);
-	    curr_mapset[n] = map;
-	    ++ncurr_mapsets;
+	    curr_mapset.push_back(map);
 	}
 	else
 	{
