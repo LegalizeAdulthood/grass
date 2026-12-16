@@ -33,7 +33,7 @@
 #include "solpos00.h"
 
 /* to be displayed in r.sunmask */
-static char *SOLPOSVERSION = "11 April 2001";
+static const char *SOLPOSVERSION = "11 April 2001";
 
 /* uncomment to get debug output */
 /* #define DEBUG*/
@@ -43,7 +43,7 @@ extern struct posdata pd, *pdat; /* declare a posdata struct and a pointer for
                                     allocated dynamically with malloc) */
 struct Cell_head window;
 
- 
+
 /*
 #define	RASTER_VALUE_FUNC
 */
@@ -68,7 +68,7 @@ double raster_value(union RASTER_PTR buf, int data_type, int col);
 
 #endif
 
-int main(int argc, char *argv[]) 
+int main(int argc, char *argv[])
 {
     char *mapset;
     extern struct Cell_head window;
@@ -84,9 +84,9 @@ int main(int argc, char *argv[])
     char buf[1024];
     struct
     {
-      struct Option *opt1, *opt2, *opt3, *opt4, *north, *east, *year, 
+      struct Option *opt1, *opt2, *opt3, *opt4, *north, *east, *year,
                     *month, *day, *hour, *minutes, *seconds, *timezone;
-    } parm;  
+    } parm;
     struct Flag *flag1, *flag2, *flag3;
     struct GModule *module;
     char *name, *outname;
@@ -209,10 +209,10 @@ int main(int argc, char *argv[])
     flag3->key         = 's' ;
     flag3->description = "calculate sun position only and exit" ;
 
-    
+
     if (G_parser(argc, argv))
       exit(-1);
-	
+
     zeros = flag1->answer;
 
     G_get_window (&window);
@@ -236,7 +236,7 @@ int main(int argc, char *argv[])
 
     /* check which method to use for sun position:
        either user defines directly sun position or it is calculated */
-    
+
     if (parm.opt3->answer && parm.opt4->answer)
        solparms=1; /* opt3 & opt4 complete */
     else
@@ -291,11 +291,11 @@ int main(int argc, char *argv[])
    - timezone: DO NOT ADJUST FOR DAYLIGHT SAVINGS TIME.
    - timezone: negative for zones west of Greenwich
    - lat/long: east and north positive
-   - the atmospheric refraction is calculated for 1013hPa, 15°C 
+   - the atmospheric refraction is calculated for 1013hPa, 15 degC
    - time: local time from your watch
 
     Order of parameters:
-    long, lat, timezone, year, month, day, hour, minutes, seconds 
+    long, lat, timezone, year, month, day, hour, minutes, seconds
    */
 
   if (use_solpos)
@@ -311,7 +311,7 @@ int main(int argc, char *argv[])
        if( flag2->answer || (flag3->answer && !flag2->answer))
        {
         fprintf (stderr, " %d.%02d.%02d, daynum %d, time: %02i:%02i:%02i\n",
-         pdat->year, pdat->month, pdat->day, pdat->daynum,  
+         pdat->year, pdat->month, pdat->day, pdat->daynum,
          pdat->hour, pdat->minute, pdat->second);
         fprintf(stderr, " long: %f, lat: %f, timezone: %f\n", pdat->longitude, pdat->latitude, pdat->timezone);
         fprintf (stderr, " Solar position: sun azimuth %f,\n   sun angle above horz.(refraction corrected) %f\n",
@@ -328,12 +328,12 @@ int main(int argc, char *argv[])
   }
 
   if (use_solpos)
-  {  
+  {
     dalti=pdat->elevref;
     dazi=pdat->azim;
   } /* otherwise already defined */
 
-  
+
  /* check sunrise */
   if (use_solpos)
   {
@@ -350,7 +350,7 @@ int main(int argc, char *argv[])
         G_fatal_error("Please correct time settings.");
     }
   }
- 
+
   if (flag3->answer && (use_solpos==1) )  /* we only want the sun position */
   {
         fprintf(stderr, "No map calculation requested. Finished.\n");
@@ -365,17 +365,18 @@ int main(int argc, char *argv[])
     }
 
   /* Search for output layer in all mapsets ? yes. */
-  mapset = G_find_cell2 (name, "") ;
+  char any_mapset[] = "";
+  mapset = G_find_cell2(name, any_mapset);
 
   if((elev_fd = G_open_cell_old (name, mapset)) < 0)
     {
       sprintf (buf,"can't open %s", name);
-      G_fatal_error(buf);
+      G_fatal_error("%s", buf);
     }
     if((output_fd = G_open_cell_new(outname)) < 0)
     {
       sprintf (buf,"can't open %s", outname);
-      G_fatal_error(buf);
+      G_fatal_error("%s", buf);
     }
 
     data_type = G_raster_map_type(name, mapset);
@@ -388,7 +389,7 @@ int main(int argc, char *argv[])
        if ((G_read_range(name, mapset,&range))<0)
        {
          sprintf (buf,"can't open range file for %s",name);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
        }
        G_get_range_min_max(&range,&min,&max);
        dmin = (double) min;
@@ -408,7 +409,7 @@ int main(int argc, char *argv[])
 
     fprintf(stderr, "Calculating shadows from DEM...");
 
-    while (row1 < window.rows) 
+    while (row1 < window.rows)
 	  {
             G_percent(row1, window.rows, 2);
 	    col1=0;
@@ -432,7 +433,7 @@ int main(int argc, char *argv[])
 			{
 			east+=estep;
 			north+=nstep;
-			if(north>window.north || north < window.south 
+			if(north>window.north || north < window.south
 			   || east>window.east || east < window.west)
 				OK=0;
 			else
@@ -470,13 +471,13 @@ int main(int argc, char *argv[])
 	    G_put_raster_row(output_fd, outbuf.c, CELL_TYPE);
 	    row1+=1;
 	  }
-    
+
     G_close_cell(output_fd);
     G_close_cell(elev_fd);
 
     /* writing history file */
     G_short_history(outname, "raster", &hist);
-    sprintf(hist.edhist[0], "%s", *argv); 
+    sprintf(hist.edhist[0], "%s", *argv);
     sprintf(hist.datsrc_1,"raster elevation file %s", name);
     /* bug: long lines are truncated */
     sprintf(hist.datsrc_2,"%s", G_recreate_command());
@@ -507,4 +508,3 @@ double raster_value(union RASTER_PTR buf, int data_type, int col)
 	return retval;
 }
 #endif
-

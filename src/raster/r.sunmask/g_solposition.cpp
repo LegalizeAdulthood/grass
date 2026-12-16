@@ -35,11 +35,12 @@
 #include "gis.h"
 #include "gprojects.h"
 #include "solpos00.h"
+#include "global.h"
 
 struct posdata pd, *pdat; /* declare solpos data struct and a pointer for it */
 
 
-long G_calc_solar_position (double longitude, double latitude, double timezone, 
+long G_calc_solar_position (double longitude, double latitude, double timezone,
                 int year, int month, int day, int hour, int minute, int second)
 {
 
@@ -50,10 +51,10 @@ long G_calc_solar_position (double longitude, double latitude, double timezone,
      - timezone: DO NOT ADJUST FOR DAYLIGHT SAVINGS TIME.
      - timezone: negative for zones west of Greenwich
      - lat/long: east and north positive
-     - the atmospheric refraction is calculated for 1013hPa, 15°C
+     - the atmospheric refraction is calculated for 1013hPa, 15 degC
      - time: local time from your watch
      */
-				    
+
     long retval;             /* to capture S_solpos return codes */
     struct Key_Value *in_proj_info, *in_unit_info; /* projection information of input map */
     struct pj_info iproj;    /* input map proj parameters  */
@@ -65,7 +66,7 @@ long G_calc_solar_position (double longitude, double latitude, double timezone,
    /* we don't like to run G_calc_solar_position in xy locations */
     if ( window.proj == 0 )
          G_fatal_error("Can't calculate sun position in xy locations. Specify sunposition directly.");
-        
+
     pdat = &pd;   /* point to the structure for convenience */
 
     /* Initialize structure to default values. (Optional only if ALL input
@@ -93,7 +94,7 @@ fprintf(stderr, "window.west:  %f, window.east : %f\n", window.west, window.east
 fprintf(stderr, "Transforming input coordinates to lat/long (req. for solar position)\n");
 #endif
      char buf[50];
-       
+
      /* read current projection info */
      if ((in_proj_info = G_get_projinfo()) == NULL)
         G_fatal_error("Can't get projection info of current location");
@@ -108,7 +109,7 @@ fprintf(stderr, "Transforming input coordinates to lat/long (req. for solar posi
      G_free_key_value( in_unit_info );
 
 #ifdef DEBUG
-/* Try using pj_print_proj_params() instead of all this */       
+/* Try using pj_print_proj_params() instead of all this */
 fprintf(stderr, "Projection found in location:\n");
 fprintf(stderr, "IN: meter: %f zone: %i proj: %s (iproj struct)\n", iproj.meters, iproj.zone, iproj.proj);
 fprintf(stderr, "IN: ellps: a: %f  es: %f\n", iproj.pj->a, iproj.pj->es);
@@ -125,8 +126,8 @@ fprintf(stderr, "IN coord: longitude: %f, latitude: %f\n", longitude, latitude);
      sprintf(oproj.proj, "ll");
      if ((oproj.pj = pj_latlong_from_proj(iproj.pj)) == NULL)
          G_fatal_error("Unable to set up lat/long projection parameters");
-       
-     /* XX do the transform 
+
+     /* XX do the transform
       *               outx        outy    in_info  out_info */
      if(pj_do_proj(&longitude, &latitude, &iproj, &oproj) < 0)
      {
@@ -138,10 +139,10 @@ fprintf(stderr, "IN coord: longitude: %f, latitude: %f\n", longitude, latitude);
   fprintf(stderr, "Transformation to lat/long:\n");
   fprintf(stderr, "OUT: longitude: %f, latitude: %f\n", longitude, latitude);
 #endif
-  
+
 
     } /* transform if not LL*/
-    
+
     pdat->longitude = longitude;  /* Note that latitude and longitude are  */
     pdat->latitude  = latitude;   /*   in DECIMAL DEGREES, not Deg/Min/Sec */
     pdat->timezone  = timezone;   /* DO NOT ADJUST FOR DAYLIGHT SAVINGS TIME. */
