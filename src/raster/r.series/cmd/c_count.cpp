@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "local_proto.h"
 
 void c_count(DCELL *result, DCELL *values, int n)
 {

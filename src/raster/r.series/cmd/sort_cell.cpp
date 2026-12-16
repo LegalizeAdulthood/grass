@@ -5,16 +5,17 @@
 
 static int ascending(const void *aa, const void *bb)
 {
-	const DCELL *a = aa, *b = bb;
+	const DCELL *a = static_cast<const DCELL *>(aa);
+	const DCELL *b = static_cast<const DCELL *>(bb);
 
-	if (G_is_d_null_value((DCELL *) a) &&
-	    G_is_d_null_value((DCELL *) b))
+	if (G_is_d_null_value(a) &&
+	    G_is_d_null_value(b))
 		return 0;
 
-	if (G_is_d_null_value((DCELL *) a))
+	if (G_is_d_null_value(a))
 		return 1;
 
-	if (G_is_d_null_value((DCELL *) b))
+	if (G_is_d_null_value(b))
 		return -1;
 
 	return (*a < *b) ? -1 : (*a > *b) ? 1 : 0;

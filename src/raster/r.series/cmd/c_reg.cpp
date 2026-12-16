@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "local_proto.h"
 
 static void regression(DCELL *result, DCELL *values, int n, int offset)
 {

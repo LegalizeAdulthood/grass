@@ -1,7 +1,7 @@
 
 #include "gis.h"
 
-typedef void cfunc(DCELL *, DCELL *, int);
+typedef void cfunc(DCELL *result, DCELL *values, int count);
 
 extern cfunc c_ave;
 extern cfunc c_count;
@@ -16,4 +16,4 @@ extern cfunc c_var;
 extern cfunc c_reg_m;
 extern cfunc c_reg_c;
 
-extern int sort_cell(DCELL *, int);
+extern int sort_cell(DCELL *values, int count);

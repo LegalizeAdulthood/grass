@@ -1,16 +1,17 @@
 #include <string.h>
 #include <stdlib.h>
-#include <unistd.h>
+#include <string>
+#include <vector>
 
 #include "gis.h"
 
 #include "local_proto.h"
 
-struct menu
+static const struct
 {
 	cfunc *method;	/* routine to compute new value */
-	char *name;  	/* method name */
-	char *text;	/* menu display - full description */
+	const char *name;  	/* method name */
+	const char *text;	/* menu display - full description */
 } menu[] = {
 	{c_ave,    "average",   "average value"},
 	{c_count,  "count",     "count of non-NULL cells"},
@@ -34,23 +35,15 @@ struct input
 	DCELL *buf;
 };
 
-static char *build_method_list(void)
+static char *build_method_list()
 {
-	char *buf = G_malloc(1024);
-	char *p = buf;
-	int i;
-
-	for (i = 0; menu[i].name; i++)
-	{
-		char *q;
-		if (i)
-			*p++ = ',';
-		for (q = menu[i].name; *q; p++, q++)
-			*p = *q;
-	}
-	*p = '\0';
-
-	return buf;
+    std::string methods;
+    for (int index = 0; menu[index].name; ++index) {
+        if (index)
+            methods += ',';
+        methods += menu[index].name;
+    }
+    return G_store(methods.c_str());
 }
 
 int main (int argc, char *argv[])
@@ -68,11 +61,9 @@ int main (int argc, char *argv[])
 	cfunc *method_fn;
 	int i;
 	int num_inputs;
-	struct input *inputs;
 	char *out_name;
 	int out_fd;
 	DCELL *out_buf;
-	DCELL *values;
 	int nrows, ncols;
 	int row, col;
 
@@ -136,13 +127,14 @@ int main (int argc, char *argv[])
 	for (i = 0; parm.input->answers[i]; i++)
 		;
 	num_inputs = i;
-	inputs = G_malloc(num_inputs * sizeof(struct input));
+	std::vector<struct input> inputs(num_inputs);
+	char any_mapset[] = "";
 
 	for (i = 0; i < num_inputs; i++)
 	{
 		struct input *p = &inputs[i];
 		p->name = parm.input->answers[i];
-		p->mapset = G_find_cell2(p->name,"");
+		p->mapset = G_find_cell2(p->name, any_mapset);
 		if (!p->mapset)
 			G_fatal_error("raster file <%s> not found", p->name);
 		p->fd = G_open_cell_old(p->name, p->mapset);
@@ -162,7 +154,7 @@ int main (int argc, char *argv[])
 	out_buf = G_allocate_d_raster_buf();
 
 	/* initialise variables */
-	values = G_malloc(num_inputs * sizeof(DCELL));
+	std::vector<DCELL> values(num_inputs);
 
 	nrows = G_window_rows();
 	ncols = G_window_cols();
@@ -177,7 +169,10 @@ int main (int argc, char *argv[])
 			G_percent(row, nrows, 2);
 
 		for (i = 0; i < num_inputs; i++)
-			G_get_d_raster_row (inputs[i].fd, inputs[i].buf, row);
+			if (G_get_d_raster_row(inputs[i].fd, inputs[i].buf, row) < 0) {
+				G_unopen_cell(out_fd);
+				G_fatal_error("Unable to read row %d of <%s>", row + 1, inputs[i].name);
+			}
 
 		for (col = 0; col < ncols; col++)
 		{
@@ -196,21 +191,26 @@ int main (int argc, char *argv[])
 			if (null && flag.nulls->answer)
 				G_set_d_null_value(&out_buf[col], 1);
 			else
-				(*method_fn)(&out_buf[col], values, num_inputs);
+				method_fn(&out_buf[col], values.data(), num_inputs);
 		}
 
-		G_put_d_raster_row(out_fd, out_buf);
+		if (G_put_d_raster_row(out_fd, out_buf) < 0) {
+			G_unopen_cell(out_fd);
+			G_fatal_error("Unable to write output row %d", row + 1);
+		}
 	}
 
 	if (verbose)
 		G_percent(row, nrows, 2);
 
 	/* close maps */
-	G_close_cell(out_fd);
+	if (G_close_cell(out_fd) < 0)
+		G_fatal_error("Unable to close output map <%s>", out_name);
+	G_free(out_buf);
 
-	for (i = 0; i < num_inputs; i++)
-		G_close_cell(inputs[i].fd);
-
-	exit(0);
+	for (const input &map : inputs) {
+		G_close_cell(map.fd);
+		G_free(map.buf);
+	}
+	return 0;
 }
-
