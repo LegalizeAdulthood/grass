@@ -13,8 +13,8 @@
 #include "gis.h"
 #include "dlg.h"
 
-int pad(char *, int);
-static int _get_dtype(char *,double *);
+int pad(char *record, int length);
+static int _get_dtype(char *field, double *value);
 
 int read_dlg_head(FILE *dlg, struct dlg *dlgstr)
 {
@@ -27,7 +27,7 @@ int read_dlg_head(FILE *dlg, struct dlg *dlgstr)
 	if (! fgets(buffer, 90, dlg)) return(-1) ;
 
 	pad(buffer, 72) ;
-	strncpy(dlgstr->head.banner, buffer, 80) ;
+	memcpy(dlgstr->head.banner, buffer, sizeof(dlgstr->head.banner));
 	/* Remove any trailing newline */
 	bufptr = dlgstr->head.banner ;
 	for (; *bufptr && *bufptr != '\n'; bufptr++) ;
@@ -54,7 +54,7 @@ int read_dlg_head(FILE *dlg, struct dlg *dlgstr)
 	*bufptr = 0;
 
 /* Read fourth line */
-	if (! fgets(buffer, 90, dlg)) return(-1) ;
+	if (! fgets(buffer, 90, dlg) || strlen(buffer) < 66) return(-1) ;
 
 	sscanf(buffer,    "%d",  &(dlgstr->head.level_code)) ;
 	sscanf(buffer+6,  "%d",  &(dlgstr->head.plani_code)) ;
@@ -64,7 +64,10 @@ int read_dlg_head(FILE *dlg, struct dlg *dlgstr)
 	sscanf(buffer+42, "%d",  &(dlgstr->head.trans_param)) ;
 	sscanf(buffer+48, "%d",  &(dlgstr->head.misc_records)) ;
 	sscanf(buffer+54, "%d",  &(dlgstr->head.num_sides)) ;
-	sscanf(buffer+60, "%6d", &(dlgstr->head.num_cats)) ;
+	if (sscanf(buffer+60, "%6d", &(dlgstr->head.num_cats)) != 1 ||
+	    dlgstr->head.num_cats < 1 ||
+	    dlgstr->head.num_cats > static_cast<int>(sizeof(dlgstr->cats) / sizeof(dlgstr->cats[0])))
+		return -1;
 
 	if(dlgstr->head.num_sides < 4)
 	{
@@ -132,7 +135,8 @@ int read_dlg_head(FILE *dlg, struct dlg *dlgstr)
 		if (! fgets(buffer, 90, dlg)) return(-1) ;
 
 		pad(buffer,80) ;
-		strncpy((char *)dlgstr->coors.corner+i, buffer, 2) ;
+		memcpy(dlgstr->coors.corner[i], buffer, 2);
+		dlgstr->coors.corner[i][2] = '\0';
 		sscanf(buffer+6, "%lf", dlgstr->coors.lat+i) ;
 		sscanf(buffer+18 , "%lf", dlgstr->coors.lon+i) ;
 		sscanf(buffer+36, "%lf", dlgstr->coors.utm_e+i) ;

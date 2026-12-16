@@ -58,7 +58,7 @@ int doit (char *dig_name, char *a_dlg_name,
     }
 
     /* Read the header section */
-    if (read_dlg_head(dlg,&dlgstr) == -1)
+    if (read_dlg_head(dlg,&dlgstr) < 0)
 	G_fatal_error ("Error reading DLG header");
 
 
