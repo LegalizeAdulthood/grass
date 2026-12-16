@@ -1,4 +1,3 @@
-#include <cerrno>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -6,14 +5,7 @@
 #include <vector>
 #include "global.h"
 
-#ifdef HAVE_POSIX_SPAWNP
-#include <spawn.h>
-#include <sys/wait.h>
-extern char **environ;
-#elif defined(HAVE_SPAWNVP)
-#include <process.h>
-#include "process_argument.h"
-#endif
+#include "../run_command.h"
 
 static int run_stats(const char *report_program)
 {
@@ -40,30 +32,7 @@ static int run_stats(const char *report_program)
     if (!cat_ranges && nsteps != 255)
         arguments.push_back("nsteps=" + std::to_string(nsteps));
 
-#ifdef HAVE_POSIX_SPAWNP
-    std::vector<char *> argv;
-    for (std::string &argument : arguments)
-        argv.push_back(argument.data());
-    argv.push_back(nullptr);
-    pid_t child;
-    if (posix_spawnp(&child, program.c_str(), nullptr, nullptr, argv.data(), environ))
-        return -1;
-    int status;
-    while (waitpid(child, &status, 0) < 0)
-        if (errno != EINTR)
-            return -1;
-    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-#elif defined(HAVE_SPAWNVP)
-    for (std::string &argument : arguments)
-        argument = process_argument(argument.c_str());
-    std::vector<const char *> argv;
-    for (const std::string &argument : arguments)
-        argv.push_back(argument.c_str());
-    argv.push_back(nullptr);
-    return static_cast<int>(_spawnvp(_P_WAIT, program.c_str(), argv.data()));
-#else
-    return -1;
-#endif
+    return run_report_command(program, arguments);
 }
 
 static void invalid_stats()

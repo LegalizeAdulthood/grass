@@ -2,8 +2,8 @@
 
 struct units
 {
-    char *name;
-    char *code;
+    char name[32];
+    char code[3];
     char marked[2];
 };
 #ifdef GLOBAL
@@ -12,10 +12,10 @@ struct units units[] = {
 	{"square kilometers","k"},
 	{"square miles","mi"},
 	{"acres","a"},
-	{"hectacres","h"},
+	{"hectares","h"},
 	{"cell counts","c"},
 	{"percent cover","p"},
-        {NULL,NULL}};
+        {"", ""}};
 #else
 extern struct units units[];
 #endif
@@ -37,4 +37,4 @@ int ask_layers(void);
 /* ask_units.c */
 int ask_units(void);
 /* run_report.c */
-int run_report(int);
+int run_report(int full);

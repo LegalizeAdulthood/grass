@@ -1,7 +1,11 @@
+#include <cstdlib>
 #include "global.h"
 
 int ask_layers (void)
 {
+    char blank[] = "";
+    char second[] = "Enter a second map, if you want a coincidence tabulation";
+    char another[] = "Enter another map";
     char *prompt;
     char name[256];
     char *mapset;
@@ -16,15 +20,15 @@ int ask_layers (void)
     for (nlayers = 0;;nlayers++)
     {
 	if (nlayers==0)
-	    prompt="";
+	    prompt = blank;
 	else if (nlayers==1)
 	{
-	    prompt="Enter a second map, if you want a coincidence tabulation";
+	    prompt = second;
 	    G_set_ask_return_msg("if you only want a simple report");
 	}
 	else
 	{
-	    prompt="Enter another map";
+	    prompt = another;
 	    G_set_ask_return_msg("if you have selected all the maps for the report");
 	}
 	mapset = G_ask_cell_old (prompt, name);

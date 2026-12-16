@@ -10,7 +10,7 @@ maskinfo (void)
 {
     struct Reclass reclass;
     char *results;
-    char text[100];
+    char text[160];
     int next;
     int first;
 
