@@ -1,8 +1,7 @@
-#include <unistd.h>
 #include "gis.h"
 #include "cseg.h"
 
-static char *me="bseg_read_cell";
+static const char *me="bseg_read_cell";
 
 int bseg_read_cell (BSEG *bseg, char *map_name, char *mapset)
 {
@@ -18,9 +17,9 @@ int bseg_read_cell (BSEG *bseg, char *map_name, char *mapset)
 	map_fd = G_open_cell_old (map_name, mapset);
 	if (map_fd < 0)
 	{
-		sprintf (msg, "%s(): unable to open file [%s] in [%s], %d", 
+		sprintf (msg, "%s(): unable to open file [%s] in [%s], %d",
 			me, map_name, mapset, map_fd);
-		G_warning (msg);
+		G_warning("%s", msg);
 		return -3;
 	}
 	nrows = G_window_rows ();
@@ -34,7 +33,7 @@ int bseg_read_cell (BSEG *bseg, char *map_name, char *mapset)
 			G_close_cell (map_fd);
 			sprintf (msg, "%s(): unable to read file [%s] in [%s], %d %d",
 				me, map_name, mapset, row, nrows);
-			G_warning (msg);
+			G_warning("%s", msg);
 			return -2;
 		}
 		for (col = ncols; col >= 0; col--)

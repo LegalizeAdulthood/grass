@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis/gis_fd.h"
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -17,15 +17,17 @@ int bseg_open (BSEG *bseg, int srows, int scols, int nsegs_in_memory)
 	bseg->mapset   = NULL;
 
 	filename = G_tempfile ();
-	if (-1 == (fd = creat (filename, 0666)))
+	if (-1 == (fd = gis_fd_open(filename, O_RDWR | O_CREAT | O_EXCL)))
 	{
 		G_warning ("bseg_open(): unable to create segment file");
+		G_free(filename);
 		return -2;
 	}
 	if (0 > (errflag = segment_format (fd, G_window_rows(), (G_window_cols() + 7) / 8, srows, scols, sizeof(char))))
 	{
-		close (fd);
-		unlink (filename);
+		gis_fd_close(fd);
+		std::remove(filename);
+		G_free(filename);
 		if (errflag == -1)
 		{
 			G_warning ("bseg_open(): could not write segment file");
@@ -37,17 +39,11 @@ int bseg_open (BSEG *bseg, int srows, int scols, int nsegs_in_memory)
 			return -3;
 		}
 	}
-	close (fd);
-	if (-1 == (fd = open(filename, 2)))
-	{
-		unlink (filename);
-		G_warning ("bseg_open(): unable to re-open segment file");
-		return -4;
-	}
 	if (0 > (errflag = segment_init (&(bseg->seg), fd, nsegs_in_memory)))
 	{
-		close (fd);
-		unlink (filename);
+		gis_fd_close(fd);
+		std::remove(filename);
+		G_free(filename);
 		if (errflag == -1)
 		{
 			G_warning ("bseg_open(): could not read segment file");

@@ -1,9 +1,10 @@
+#include <cstdlib>
 #include "flag.h"
 
-int 
+int
 flag_clear_all (FLAG *flags)
 {
-	register int r, c;
+	int r, c;
 
 	for(r=0; r<flags->nrows; r++)
 	{

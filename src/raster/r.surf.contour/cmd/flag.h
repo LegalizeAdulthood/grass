@@ -4,7 +4,7 @@
 ** FLAG *
 ** flag_create(nrows,ncols)
 ** int nrows, ncols;
-**	opens the structure flag.  
+**	opens the structure flag.
 **	The flag structure will be a two dimensional array of bits the
 **	size of nrows by ncols.  Will initalize flags to zero (unset).
 **
@@ -39,7 +39,7 @@
 #include <stdio.h>
 #define FLAG	struct _f_l_a_g_
 
-FLAG	
+FLAG
 {
 	int	nrows, ncols, leng;
 	unsigned char	**array;
@@ -47,22 +47,22 @@ FLAG
 
 #define FLAG_UNSET(flags,row,col) \
 	(flags)->array[(row)][(col)>>3] &= ~(1<<((col) & 7))
- 
+
 #define FLAG_SET(flags,row,col) \
 	(flags)->array[(row)][(col)>>3] |= (1<<((col) & 7))
 
 #define FLAG_GET(flags,row,col) \
 	(flags)->array[(row)][(col)>>3] & (1<<((col) & 7))
 
-/* flag_clr_all.c */
-int flag_clear_all(FLAG *);
-/* flag_create.c */
-FLAG *flag_create(int, int);
-/* flag_destroy.c */
-int flag_destroy(FLAG *);
-/* flag_get.c */
-int flag_get(FLAG *, int, int);
-/* flag_set.c */
-int flag_set(FLAG *, int, int);
-/* flag_unset.c */
-int flag_unset(FLAG *, int, int);
+/* flag_clr_all.cpp */
+int flag_clear_all(FLAG *flags);
+/* flag_create.cpp */
+FLAG *flag_create(int rows, int cols);
+/* flag_destroy.cpp */
+int flag_destroy(FLAG *flags);
+/* flag_get.cpp */
+int flag_get(FLAG *flags, int row, int col);
+/* flag_set.cpp */
+int flag_set(FLAG *flags, int row, int col);
+/* flag_unset.cpp */
+int flag_unset(FLAG *flags, int row, int col);

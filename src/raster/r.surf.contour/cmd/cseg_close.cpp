@@ -1,12 +1,14 @@
+#include "gis/gis_fd.h"
 #include "gis.h"
-#include <unistd.h>
 #include "cseg.h"
 
 int cseg_close (CSEG *cseg)
 {
 	segment_release (&(cseg->seg));
-	close (cseg->fd);
-	unlink (cseg->filename);
+	gis_fd_close(cseg->fd);
+	std::remove(cseg->filename);
+	G_free(cseg->filename);
+	cseg->filename = nullptr;
 	if (cseg->name)
 	{
 	    G_free (cseg->name);

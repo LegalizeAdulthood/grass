@@ -10,7 +10,7 @@ NODE *add_in_slow (int r, int c, int rr, int cc, NODE *zero, int *node_ct)
 	if (cc < minc) minc = cc;
 	if (cc > maxc) maxc = cc;
 	if(*node_ct == array_size)	{
-		zero = (NODE *)G_realloc(zero,(array_size + AR_INCR) * 
+		zero = (NODE *)G_realloc(zero,(array_size + AR_INCR) *
 					sizeof(NODE));
 		array_size += AR_INCR;
 	}
@@ -33,7 +33,7 @@ NODE *add_in (int r, int c, int rr, int cc, NODE *zero, int *node_ct)
 	if (cc < minc) minc = cc;
 	if (cc > maxc) maxc = cc;
 	if(*node_ct == array_size)	{
-		zero = (NODE *)G_realloc(zero,(array_size + AR_INCR) * 
+		zero = (NODE *)G_realloc(zero,(array_size + AR_INCR) *
 					sizeof(NODE));
 		array_size += AR_INCR;
 	}

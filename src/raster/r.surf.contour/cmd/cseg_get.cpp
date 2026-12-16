@@ -1,7 +1,7 @@
 #include "gis.h"
 #include "cseg.h"
 
-int 
+int
 cseg_get (CSEG *cseg, int row, int col, CELL *value)
 {
 	if (segment_get (&(cseg->seg), value, row, col) < 0)

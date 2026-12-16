@@ -1,8 +1,7 @@
 #include "gis.h"
-#include <unistd.h>
 #include "cseg.h"
 
-static char *me="cseg_read_cell";
+static const char *me="cseg_read_cell";
 
 int cseg_read_cell (CSEG *cseg, char *map_name, char *mapset)
 {
@@ -16,9 +15,9 @@ int cseg_read_cell (CSEG *cseg, char *map_name, char *mapset)
 
 	if ((map_fd = G_open_cell_old(map_name, mapset)) < 0)
 	{
-		sprintf (msg, "%s(): unable to open file [%s] in [%s]", 
+		sprintf (msg, "%s(): unable to open file [%s] in [%s]",
 			me, map_name, mapset);
-		G_warning (msg);
+		G_warning("%s", msg);
 		return -3;
 	}
 	nrows = G_window_rows ();
@@ -31,7 +30,7 @@ int cseg_read_cell (CSEG *cseg, char *map_name, char *mapset)
 			G_close_cell (map_fd);
 			sprintf (msg, "%s(): unable to read file [%s] in [%s]",
 				me, map_name, mapset);
-			G_warning (msg);
+			G_warning("%s", msg);
 			return -2;
 		}
 		if (segment_put_row (&(cseg->seg), buffer, row) < 0)
@@ -39,7 +38,7 @@ int cseg_read_cell (CSEG *cseg, char *map_name, char *mapset)
 			G_free (buffer);
 			G_close_cell (map_fd);
 			sprintf (msg, "%s(): unable to segment put row for [%s] in [%s]", me, map_name, mapset);
-			G_warning (msg);
+			G_warning("%s", msg);
 			return (-1);
 		}
 	}

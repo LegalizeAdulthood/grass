@@ -41,10 +41,10 @@ int find_con_slow (int r, int c, double *d1, double *d2, CELL *con1, CELL *con2)
 		dor = ABS(rr-r);
 		doc = ABS(cc-c);
 		bseg_get (&bmask, &value, rr, cc);
-		if (!value && rr >= 0 && cc >= 0 && rr < nrows && cc < ncols 
+		if (!value && rr >= 0 && cc >= 0 && rr < nrows && cc < ncols
 		 && zero[ct].d < shortest)	{
 			cseg_get (&con, rr, cc, &value);
-		    	if (value == 0)	
+                        if (value == 0)
 				zero = addpts_slow (zero,r,c,rr,cc,&node_ct);
 			else if(*con1 == 0)	{
 				*con1 = value;
@@ -102,10 +102,10 @@ int find_con (int r, int c, double *d1, double *d2, CELL *con1, CELL *con2)
 		cc = zero[ct].c;
 		dor = ABS(rr-r);
 		doc = ABS(cc-c);
-		if(rr >= 0 && cc >= 0 && rr < nrows && cc < ncols 
+		if(rr >= 0 && cc >= 0 && rr < nrows && cc < ncols
 		 && zero[ct].d < shortest && ! flag_get(mask, rr, cc))	{
 			cseg_get (&con, rr, cc, &value);
-		    	if (value == 0)	
+                        if (value == 0)
 				zero = addpts(zero,r,c,rr,cc,&node_ct);
 			else if(*con1 == 0)	{
 				*con1 = value;

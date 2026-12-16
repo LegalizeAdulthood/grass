@@ -38,12 +38,12 @@ GLOBAL BSEG	bseen, bmask;
 GLOBAL NODE	*zero;
 GLOBAL CELL	on, off;
 
-/* add_in.c */
-NODE *add_in_slow(int, int, int, int, NODE *, int *);
-NODE *add_in(int, int, int, int, NODE *, int *);
-/* addpts.c */
-NODE *addpts_slow(NODE *, int, int, int, int, int *);
-NODE *addpts(NODE *, int, int, int, int, int *);
-/* find_con.c */
-int find_con_slow(int, int, double *, double *, CELL *, CELL *);
-int find_con(int, int, double *, double *, CELL *, CELL *);
+/* add_in.cpp */
+NODE *add_in_slow(int row, int col, int sample_row, int sample_col, NODE *nodes, int *count);
+NODE *add_in(int row, int col, int sample_row, int sample_col, NODE *nodes, int *count);
+/* addpts.cpp */
+NODE *addpts_slow(NODE *nodes, int row, int col, int sample_row, int sample_col, int *count);
+NODE *addpts(NODE *nodes, int row, int col, int sample_row, int sample_col, int *count);
+/* find_con.cpp */
+int find_con_slow(int row, int col, double *near, double *far, CELL *lower, CELL *upper);
+int find_con(int row, int col, double *near, double *far, CELL *lower, CELL *upper);
