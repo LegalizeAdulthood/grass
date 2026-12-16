@@ -5,6 +5,7 @@
 ** Author: Paul W. Carlson	May 1992
 */
 
+#include <cstdlib>
 #include "ps_icon.h"
 #include "raster.h"
 #include "display.h"
@@ -36,8 +37,8 @@ int draw_grid (int t, int b, int l, int r)
     else                   delta = (int)(0.08 * ((double)r - (double)l));
 
     /* compute grid limits */
-    icon.x_min = icon.cx - 5 * delta; 
-    icon.x_max = icon.cx + 5 * delta; 
+    icon.x_min = icon.cx - 5 * delta;
+    icon.x_max = icon.cx + 5 * delta;
     icon.y_min = icon.cy - 5 * delta;
     icon.y_max = icon.cy + 5 * delta;
 
@@ -49,7 +50,7 @@ int draw_grid (int t, int b, int l, int r)
 
 	/* horizontal lines */
 	y = icon.cy + (i - 5) * delta;
-	R_move_abs(icon.x_min - (int)(1.5 * (double)tsize), 
+	R_move_abs(icon.x_min - (int)(1.5 * (double)tsize),
 		    y + (int)(0.5 * (double)tsize));
 	R_text(buf);
 	R_move_abs(icon.x_min, y);
@@ -61,12 +62,12 @@ int draw_grid (int t, int b, int l, int r)
 	    R_move_abs(icon.x_min, y + 1);
 	    R_cont_abs(icon.x_max, y + 1);
 	}
-	R_move_abs(icon.x_max + (int)(0.5 * (double)tsize), 
+	R_move_abs(icon.x_max + (int)(0.5 * (double)tsize),
 		    y + (int)(0.5 * (double)tsize));
 	R_text(buf);
 
 	/* vertical lines */
-	x = icon.cx + (i - 5) * delta; 
+	x = icon.cx + (i - 5) * delta;
 	R_move_abs(x - (int)(0.5 * (double)tsize),
 		   icon.y_min - (int)(0.5 * (double)tsize));
 	R_text(buf);

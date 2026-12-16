@@ -7,7 +7,7 @@
 
 #include "ps_icon.h"
 
-int 
+int
 save_icon (void)
 {
     int i;

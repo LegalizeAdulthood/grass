@@ -9,7 +9,7 @@
 #include "raster.h"
 #include "display.h"
 
-int 
+int
 show_icon (void)
 {
     double x, y, f;
@@ -19,7 +19,7 @@ show_icon (void)
 
     /* read the coordinates from the icon file */
     icon.points = 0;
-    while (fscanf(icon.fp, "%lf %lf", &x, &y) == 2)
+    while (icon.points < MAX_POINTS && fscanf(icon.fp, "%lf %lf", &x, &y) == 2)
     {
 	icon.xp[icon.points] = icon.cx + (int)(x * f);
 	icon.yp[icon.points] = icon.cy - (int)(y * f);

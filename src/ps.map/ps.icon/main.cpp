@@ -15,7 +15,7 @@
 #define MAIN
 #include "ps_icon.h"
 
-int 
+int
 main (int argc, char **argv)
 {
     char window_name[64], buf[8];
@@ -23,10 +23,10 @@ main (int argc, char **argv)
     struct Option *input_file;
     struct GModule *module;
     char *infile;
-    
+
     /* initialize the GIS calls */
     G_gisinit (argv[0]);
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -40,15 +40,15 @@ main (int argc, char **argv)
 
     if (G_parser(argc,argv))
                 exit(1);
-                
-        
+
+
     infile = input_file->answer;
 
     /* open the icon file */
     open_icon_file(infile);
 
     /* set up display */
-    R_open_driver();
+    if (R_open_driver() != 0) G_fatal_error("No graphics device selected");
     if (D_get_cur_wind(window_name)) G_fatal_error("No current frame");
     if (D_set_cur_wind(window_name)) G_fatal_error("Can't set current frame.");
     D_get_screen_window(&t, &b, &l, &r);
@@ -76,7 +76,7 @@ main (int argc, char **argv)
 	    if (*buf == 0) *buf = '1';
 	    if (*buf < '1' || *buf > '2') fprintf (stdout,"\007");
 	}
-	if (*buf == '1') 
+	if (*buf == '1')
 	{
     	    G_clear_screen();
 	    exit(0);

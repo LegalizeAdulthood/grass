@@ -6,23 +6,25 @@
 ** Author: Paul W. Carlson	May 1992
 */
 
+#include <cstdlib>
 #include <string.h>
 #include "gis.h"
 #include "ps_icon.h"
 
-int 
+int
 open_icon_file (char *name)
 {
     char *mapset;
     char buf[40];
-    int n;
 
     mapset = G_mapset();
-    if ((icon.fp = G_fopen_old("ps_icons", name, mapset)) != NULL) 
+    if ((icon.fp = G_fopen_old("ps_icons", name, mapset)) != NULL)
     {
-	fgets(buf, 40, icon.fp);
-	n = strlen(buf);
-	buf[n - 1] = 0;
+	if (fgets(buf, sizeof(buf), icon.fp) == NULL)
+	{
+	    fclose(icon.fp);
+	    G_fatal_error("Cannot read title from ps_icon file <%s>", name);
+	}
 	icon.file_exists = 1;
     }
     else

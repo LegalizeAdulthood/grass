@@ -5,11 +5,12 @@
 ** Author: Paul W. Carlson	May 1992
 */
 
+#include <cstdlib>
 #include "ps_icon.h"
 #include "raster.h"
 #include "display.h"
 
-int 
+int
 make_icon (void)
 {
     int x, y, fx, fy, n, button, white;
@@ -32,7 +33,7 @@ make_icon (void)
     button = 0;
     x = (icon.cx + icon.x_min) / 2;
     y = (icon.cy + icon.y_max) / 2;
-    while (button != 1) 
+    while (button != 1)
     {
 	R_get_location_with_pointer(&x, &y, &button);
 	if      (x < icon.x_min) x = icon.x_min;

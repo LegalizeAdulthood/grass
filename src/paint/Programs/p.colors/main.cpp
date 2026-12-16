@@ -4,15 +4,16 @@
 #include "gis.h"
 #include "Paintlib.h"
 
-static int add_colors(CELL, int, int, int, struct Colors *);
-static int add_d_colors(DCELL, DCELL, int, int, int, int, struct Colors *);
+static int add_colors(CELL min, int first, int end, int painter_color, struct Colors *colors);
+static int add_d_colors(DCELL min, DCELL max, int steps, int first, int end,
+                        int painter_color, struct Colors *colors);
 
 #define NROWS 15
 #define NCOLS 3
 
 int main(int argc,char *argv[])
 {
-    int i,j, nsteps, startstep, endstep, cur = 0,prev = 0;
+    int i,j, nsteps = 0, startstep, endstep, cur = 0,prev = 0;
     int col;
     int line;
     int *colortable;
@@ -119,7 +120,7 @@ int main(int argc,char *argv[])
     }
     else
     {
-       for (i = 0; i<nsteps; i++) 
+       for (i = 0; i<nsteps; i++)
        {
 	   int r,g,b;
 	   val = dmin + (double) i * (dmax-dmin) / (double)nsteps;
@@ -164,7 +165,7 @@ int main(int argc,char *argv[])
 
     startcolor = min;
     startstep = 0;
-    while (1) 
+    while (1)
     {
 	V_clear() ;
 	V_line (0, title);
@@ -180,7 +181,7 @@ int main(int argc,char *argv[])
 	col = 7;
 	if(!fp)
 	{
-	    for (cn = startcolor; cn < endcolor; cn++) 
+	    for (cn = startcolor; cn < endcolor; cn++)
 	    {
 /*	        if (cn == 0) continue;*/
 	        i = cn - startcolor ;
@@ -271,9 +272,9 @@ int main(int argc,char *argv[])
 		if(startstep < 0) startstep = 0;
 	    }
 	    else
-	        startstep = (int) (val / ((dmax-dmin)/(double) nsteps));	
+	        startstep = (int) (val / ((dmax-dmin)/(double) nsteps));
             endstep = startstep;
-	} 
+	}
     }
 
     G_init_colors (&colors);
