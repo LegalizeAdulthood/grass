@@ -1,6 +1,7 @@
 #define MAIN
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include "list.h"
 #include "local_proto.h"
 
@@ -12,7 +13,7 @@ int main (int argc, char *argv[])
     struct Option **parm, *p;
     struct Flag *overwr;
     char *from, *to;
-    char buf1[256], *location_path;
+    int result = 0;
 
     init (argv[0]);
 
@@ -22,7 +23,7 @@ int main (int argc, char *argv[])
 		"search path and location to the appropriate element "
 		"directories under the user's current mapset.";
 
-    parm = (struct Option **) G_calloc (nlist, sizeof(struct Option *));
+    parm = static_cast<struct Option **>(G_calloc(nlist, sizeof(struct Option *)));
 
     for (n = 0; n < nlist; n++)
     {
@@ -32,8 +33,8 @@ int main (int argc, char *argv[])
         p->type = TYPE_STRING;
         p->required = NO;
         p->multiple = NO;
-        p->description = G_malloc (64);
-        sprintf (p->description, "%s file(s) to be copied", list[n].alias);
+        const std::string description = std::string(list[n].alias) + " file(s) to be copied";
+        p->description = G_store(description.c_str());
     }
 
     overwr		= G_define_flag();
@@ -57,8 +58,6 @@ int main (int argc, char *argv[])
         }
     }
 
-    location_path = G_internal_location_path();
-
     for (n = 0; n < nlist; n++)
     {
         if (parm[n]->answers == NULL)
@@ -68,15 +67,15 @@ int main (int argc, char *argv[])
         {
             from = parm[n]->answers[i++];
             to   = parm[n]->answers[i++];
-            mapset = find (n, from, "");
+            mapset = find (n, from, nullptr);
             if (!mapset)
             {
                 fprintf (stderr, "<%s> not found\n", from);
                 continue;
             }
-	    if (!overwr->answer && find (n, to, ""))
+	    if (!overwr->answer && G_find_file2(list[n].element[0], to, nullptr))
 	    {
-		fprintf (stderr, "<%s> already exists in mapset <%s>\n", to, mapset);
+		fprintf (stderr, "<%s> already exists in the mapset search path\n", to);
 		continue;
 	    }
             if (G_legal_filename (to) < 0)
@@ -90,11 +89,9 @@ int main (int argc, char *argv[])
                     parm[n]->key,from,to);
                 continue;
             }
-            do_copy (n, from, mapset, to);
-	    sprintf (buf1, "rm -f %s/%s/cell_misc/%s/reclassed_to",
-			    location_path, mapset, to);
-	    system(buf1);
+            if (do_copy(n, from, mapset, to) != 0)
+                result = 1;
         }
     }
-    exit(0);
+    return result;
 }

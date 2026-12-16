@@ -1,8 +1,10 @@
 add_library(grass-manage STATIC
     add_elem.cpp
+    do_copy.cpp
     do_list.cpp
     do_remove.cpp
     empty.cpp
+    find.cpp
     get_len.cpp
     read_list.cpp
     show_elem.cpp

@@ -20,3 +20,10 @@ set_target_properties(grass-g-list PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-g-list "General")
 add_dependencies(grass-g-list grass-lister-cell grass-lister-dig grass-lister-site-lists)
+
+add_executable(grass-g-copy init.cpp copy.cpp)
+target_link_libraries(grass-g-copy PRIVATE grass-manage grass-gis)
+set_target_properties(grass-g-copy PROPERTIES
+    OUTPUT_NAME g.copy
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_folder(grass-g-copy "General")
