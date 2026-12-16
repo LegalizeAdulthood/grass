@@ -1,5 +1,5 @@
 /* %W% %G% */
-/*  @(#)xtract_lines.c    1.0  9/29/89   
+/*  @(#)xtract_lines.c    1.0  9/29/89
  *  created by:         R.L.Glenn, SCS
  *
  * Program will read vector line records, outputting lines
@@ -18,28 +18,28 @@
 #define		ATT_DIR		"dig_att"
 #define         DEBUG           0
 
-struct Map_info Map;
-struct Map_info Out_Map;
-struct line_pnts *Points;
-char  buf[1024] ;
 
-int 
+
+int
 xtract_line (int num_index, int num_array[], char *in_name, char *out_name, int cat_new, int select)
 {
+	struct Map_info Map = {}, Out_Map = {};
+	struct line_pnts *Points;
 	FILE *outa;
 	int cat, cat1;
 	int max_att=0;
 
         int day, yr, vect_read;
-	register int i, ii, jj;
-	char  name[150], date[40], mon[4] ;
+	int i, ii, jj;
+	char date[40], mon[4];
 	char  *mapset ;
 
 
         P_LINE *Lines;
 
 
-        if ((mapset = G_find_file(DIG_DIR,in_name,"")) == NULL)
+        char search_mapset[] = "";
+        if ((mapset = G_find_file(DIG_DIR, in_name, search_mapset)) == NULL)
                 {
 		G_fatal_error("Can't find input file <%s>.",in_name) ;
 		return(-1) ;
@@ -69,10 +69,9 @@ xtract_line (int num_index, int num_array[], char *in_name, char *out_name, int 
 	   }
 
 	G_make_mapset_element(ATT_DIR) ;
-	G_file_name(name, ATT_DIR, out_name, G_mapset()) ;
-	if ( (outa = fopen (name, "w")) == NULL)
+	if ((outa = G_fopen_new(ATT_DIR, out_name)) == NULL)
 	   {
-	   fprintf(stderr,"Can't create output attribute file <%s> \n", name) ;
+	   fprintf(stderr,"Can't create output attribute file <%s> \n", out_name) ;
 	   return (-1);
 	   }
 
@@ -80,14 +79,13 @@ xtract_line (int num_index, int num_array[], char *in_name, char *out_name, int 
         Points = Vect_new_line_struct();
 
                      /* Read and write header info */
-        sprintf(date,"%s",G_date());
-        sscanf(date,"%*s%s%d%*s%d",mon,&day,&yr);
-        if (yr < 2000) yr = yr - 1900;
-        else yr = yr - 2000;
-        sprintf(date,"%s %d %d",mon,day,yr);
+        const int date_fields = sscanf(G_date(), "%*s%3s%d%*s%d", mon, &day, &yr);
+        if (date_fields == 3)
+            snprintf(date, sizeof(date), "%s %d %d", mon, day, yr % 100);
         Vect_copy_head_data(&Map.head, &Out_Map.head);
-	strcpy( Out_Map.head.date,date);
-	strcpy( Out_Map.head.your_name,out_name);
+	if (date_fields == 3)
+	    G_strncpy(Out_Map.head.date, date, sizeof(Out_Map.head.date) - 1);
+	G_strncpy(Out_Map.head.your_name, out_name, sizeof(Out_Map.head.your_name) - 1);
 
 /* --------------------- Lines Section ------------------------------- */
                      /* Cycle through all lines */
@@ -95,7 +93,7 @@ xtract_line (int num_index, int num_array[], char *in_name, char *out_name, int 
 	     {
 	     Lines = &(Map.Line[ii]);
 	            /* skip anything other than the selected line type */
-	     if (Lines->type != select)   continue;
+	     if (Lines->type != select || Lines->att <= 0) continue;
 
 	            /* get the category */
 	     cat = Map.Att[Lines->att].cat;
@@ -104,7 +102,7 @@ xtract_line (int num_index, int num_array[], char *in_name, char *out_name, int 
              for ( i = 0 ; i < num_index ; i++)
 	       {
                if (cat == num_array[i])
-                 {  
+                 {
 if (DEBUG == 1) fprintf (stdout,"\tline qualified, label= %d\n",
                                     cat_new ? cat_new : num_array[0]);
 
@@ -112,15 +110,16 @@ if (DEBUG == 1) fprintf (stdout,"\tline qualified, label= %d\n",
 if (DEBUG == 2) fprintf (stdout,"\t\t\twrite line # %d, offset= %ld\n",ii,Map.Line[ii].offset);
                  if (0 > V1_read_line(&Map, Points, Map.Line[ii].offset))
 			    fprintf (stderr, "Out of Memory\n"), exit (-1);
-		 Vect_write_line (&Out_Map, Map.Line[ii].type, Points);
-                  
+		 if (Vect_write_line(&Out_Map, Map.Line[ii].type, Points) < 0)
+		     G_fatal_error("Unable to write vector feature %d", ii);
+
 		         /* put out the attribute info for this line */
                  jj = Map.Line[ii].att;
                  cat1 = cat_new ? cat_new : num_array[i];
-if (DEBUG == 2) fprintf (stdout,"\t\t\tatt : %c    %10.2f   %10.2f    %6d\n", 
+if (DEBUG == 2) fprintf (stdout,"\t\t\tatt : %c    %10.2f   %10.2f    %6d\n",
                      codes(Map.Att[jj].type), Map.Att[jj].x,
                      Map.Att[jj].y,cat1);
-	         fprintf( outa, "%c    %10.2f   %10.2f    %6d\n", 
+	         fprintf( outa, "%c    %10.2f   %10.2f    %6d\n",
                      codes(Map.Att[jj].type), Map.Att[jj].x,
                      Map.Att[jj].y,cat1);
 
@@ -131,8 +130,9 @@ if (DEBUG == 2) fprintf (stdout,"\t\t\tatt : %c    %10.2f   %10.2f    %6d\n",
                } /* end for num_index */
              }  /* end lines section */
 
-	fclose (outa);
-	Vect_close (&Out_Map);
-	Vect_close (&Map);
-	return(max_att) ;
+	Vect_destroy_line_struct(Points);
+	const bool attributes_ok = fclose(outa) == 0;
+	const bool geometry_ok = Vect_close(&Out_Map) == 0;
+	Vect_close(&Map);
+	return attributes_ok && geometry_ok ? max_att : -1;
 }

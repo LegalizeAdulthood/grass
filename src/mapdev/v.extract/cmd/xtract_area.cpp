@@ -1,7 +1,7 @@
 /* updated for GRASS 5 9/99 */
-/*  @(#)select_area.c     1.0  9/29/89   
- *  @(#)                  1.1  2/15/90    
- *  @(#)                  1.2  3/15/90    
+/*  @(#)select_area.c     1.0  9/29/89
+ *  @(#)                  1.1  2/15/90
+ *  @(#)                  1.2  3/15/90
  *  @(#)xtract_area.c     1.3  1/30/91  for 4.0
  *  From preliminary work (pull.vect) by Dave Gerdes - CERL
  *  created by:         R.L.Glenn, SCS
@@ -24,26 +24,23 @@
 #define		ATT_DIR		"dig_att"
 #define		CAT_DIR		"dig_cats"
 
-struct Map_info Map;
-struct Map_info Out_Map;
-struct line_pnts *Points;
-struct Plus_head Plus ;
-struct Categories cats ;
-char  buf[1024] ;
+
 
 static	int   snapped = 0 ;
 
-int 
+int
 xtract_area (int num_index, int num_array[], char *in_name, char *out_name, int optiond, int cat_new)
 {
+	struct Map_info Map = {}, Out_Map = {};
+	struct line_pnts *Points;
 	FILE *outa ;
 	int left, right, lcat, rcat, cat1;
 	int l_isle, r_isle, larea, rarea, max_att=0;
         int non_cat, cat_no;
 	int day, yr, typ;
         int vect_read;
-	register int area_num, ii, jj;
-	char  name[150], date[40];
+	int area_num, ii, jj;
+	char date[40];
 	char  mon[4], *mapset ;
 
         double xx, yy;
@@ -51,14 +48,15 @@ xtract_area (int num_index, int num_array[], char *in_name, char *out_name, int 
         P_LINE *Lines;
 
 
-        if ((mapset = G_find_file(DIG_DIR,in_name,"")) == NULL)
+        char search_mapset[] = "";
+        if ((mapset = G_find_file(DIG_DIR, in_name, search_mapset)) == NULL)
                 {
 		G_fatal_error("Can't find <%s> vector dig file.",in_name) ;
 		return(-1) ;
                 }
 
         fprintf(stderr,"\nLoading <%s> vector information.\n",in_name);
-   
+
                      /* Do initial read of input DIGIT file */
 	if ((vect_read = Vect_open_old(&Map,in_name, mapset)) < 0 )
                 {
@@ -85,10 +83,9 @@ xtract_area (int num_index, int num_array[], char *in_name, char *out_name, int 
 	   }
 
                      /* Open output "dig_att" file */
-	G_file_name(name, ATT_DIR, out_name, G_mapset()) ;
-	if ( (outa = fopen (name, "w")) == NULL)
+	if ((outa = G_fopen_new(ATT_DIR, out_name)) == NULL)
 	   {
-	   fprintf(stderr,"Can't create output attribute file <%s> \n", name) ;
+	   fprintf(stderr,"Can't create output attribute file <%s> \n", out_name) ;
 	   return (-1);
 	   }
 
@@ -96,16 +93,15 @@ xtract_area (int num_index, int num_array[], char *in_name, char *out_name, int 
         Points = Vect_new_line_struct();
 
                      /* Read and write header info */
-        sprintf(date,"%s",G_date());
-        sscanf(date,"%*s%s%d%*s%d",mon,&day,&yr);
-        if (yr < 2000) yr = yr - 1900;
-        else yr = yr - 2000;
-        sprintf(date,"%s %d %d",mon,day,yr);
+        const int date_fields = sscanf(G_date(), "%*s%3s%d%*s%d", mon, &day, &yr);
+        if (date_fields == 3)
+            snprintf(date, sizeof(date), "%s %d %d", mon, day, yr % 100);
         Vect_copy_head_data(&Map.head, &Out_Map.head);
-	strcpy( Out_Map.head.date,date);
-	strcpy( Out_Map.head.your_name,out_name);
+	if (date_fields == 3)
+	    G_strncpy(Out_Map.head.date, date, sizeof(Out_Map.head.date) - 1);
+	G_strncpy(Out_Map.head.your_name, out_name, sizeof(Out_Map.head.your_name) - 1);
 	strcpy( Out_Map.head.map_name,"Created by v.extract");
-        
+
 
         fprintf(stderr,"\n\tProcessing ");
 
@@ -123,34 +119,34 @@ xtract_area (int num_index, int num_array[], char *in_name, char *out_name, int 
                 lcat = rcat = 0;
 		l_isle = r_isle = -1;
 
-                if (Lines->left != 0) 
+                if (Lines->left != 0)
 		   {
-                   if (Lines->left > 0) 
+                   if (Lines->left > 0)
 		      {
-                      lcat = Map.Att[Map.Area[Lines->left].att].cat;
+                      lcat = V2_area_att(&Map, Lines->left);
 		      larea = Lines->left;
 		      }
                    else
                       {
                       larea = abs(Lines->left);
                       l_isle = Map.Isle[larea].area;
-                      lcat = Map.Att[Map.Area[l_isle].att].cat;
+                      lcat = l_isle > 0 ? V2_area_att(&Map, l_isle) : 0;
 		      larea = l_isle;
                       }
 		   }
 
-                if (Lines->right != 0) 
+                if (Lines->right != 0)
 		   {
-                   if (Lines->right > 0) 
+                   if (Lines->right > 0)
 		      {
-                      rcat = Map.Att[Map.Area[Lines->right].att].cat;
+                      rcat = V2_area_att(&Map, Lines->right);
 		      rarea = Lines->right;
 		      }
                    else
                       {
                       rarea = abs(Lines->right);
                       r_isle = Map.Isle[rarea].area;
-                      rcat = Map.Att[Map.Area[r_isle].att].cat;
+                      rcat = r_isle > 0 ? V2_area_att(&Map, r_isle) : 0;
 		      rarea = r_isle;
                       }
 		   }
@@ -177,12 +173,14 @@ xtract_area (int num_index, int num_array[], char *in_name, char *out_name, int 
                     {             /* read and write line */
                     if (0 > V1_read_line(&Map, Points, Map.Line[ii].offset))
 			    fprintf (stderr, "Out of Memory\n"), exit (-1);
-		    Vect_write_line (&Out_Map, Map.Line[ii].type, Points);
+		    if (Vect_write_line(&Out_Map, Map.Line[ii].type, Points) < 0)
+		        G_fatal_error("Unable to write vector boundary %d", ii);
                     }
 
              }  /* end lines section */
-	Vect_close (&Out_Map);
-	 
+	Vect_destroy_line_struct(Points);
+	const bool geometry_ok = Vect_close(&Out_Map) == 0;
+
         if (optiond) non_cat = cat_new ? cat_new : num_array[0];
         else non_cat = cat_new;      /* without optiond, cat_new = 0 */
 
@@ -191,35 +189,38 @@ xtract_area (int num_index, int num_array[], char *in_name, char *out_name, int 
 	for (area_num = 1 ; area_num <= Map.n_areas ; area_num++)
 	     {
 			/* get the category number for area "area_num" */
-	     cat_no = Map.Att[Map.Area[area_num].att].cat;
+	     const int attribute = Map.Area[area_num].att;
+	     if (attribute <= 0)
+	         continue;
+	     cat_no = Map.Att[attribute].cat;
 
 		       /* compare to the category list */
              for ( jj = 0 ; jj < num_index ; jj++)
 {
 /*fprintf(stderr,"num_array[%d]= %d, cat_no= %d\n",jj,num_array[jj],cat_no);*/
-                 if (cat_no == num_array[jj]) 
+                 if (cat_no == num_array[jj])
                     {
                     if (non_cat != 0) cat1 = non_cat;
                     else cat1 = cat_no;
-                    xx = Map.Att[Map.Area[area_num].att].x;
-                    yy = Map.Att[Map.Area[area_num].att].y;
-                    typ = Map.Att[Map.Area[area_num].att].type;
+                    xx = Map.Att[attribute].x;
+                    yy = Map.Att[attribute].y;
+                    typ = Map.Att[attribute].type;
 /*fprintf(stderr,"\t Create new att info, from left for %d\n", cat1);*/
 		       /* capture the highest attribute value */
                     if (cat1 > max_att) max_att = cat1;
 /*fprintf(stderr, "%c    %10.2f   %10.2f    %6d\n", codes(typ), xx, yy, cat1);*/
-                    fprintf(outa, "%c    %10.2f   %10.2f    %6d\n", 
+                    fprintf(outa, "%c    %10.2f   %10.2f    %6d\n",
                               codes(typ), xx, yy, cat1);
                     }
 }
              }  /* end attributes section */
 
-	fclose (outa);
-	Vect_close (&Map);
-        return(max_att) ;
+	const bool attributes_ok = fclose(outa) == 0;
+	Vect_close(&Map);
+	return attributes_ok && geometry_ok ? max_att : -1;
 }
 
-int 
+int
 codes (int type)
 {
     switch (type) {

@@ -33,6 +33,7 @@ add_subdirectory(v.clean)
 add_subdirectory(v.build.polylines)
 add_subdirectory(v.spag)
 add_subdirectory(v.cutter)
+add_subdirectory(v.extract)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
