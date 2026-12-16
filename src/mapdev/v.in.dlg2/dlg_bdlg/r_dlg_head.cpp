@@ -1,22 +1,27 @@
 /*  @(#)r_dlg_head.c	2.2  8/26/87  */
 /*
- * This routine reads the dlg header in "optional" format 
+ * This routine reads the dlg header in "optional" format
  *
  * returns:  -1 on error
  *            0 on completion
  */
 
 #include <stdio.h>
+#include "local_proto.h"
 #include "dlghead.h"
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 
-char *index ();
- 
-read_dlg_head(dlg)
-	FILE *dlg ;
+static void _get_dtype(char *buffer, double *value);
+
+
+
+int read_dlg_head(FILE *dlg)
 {
 	int i ;
 	int j ;
-	char buffer[128] ;
+	char buffer[128] = {};
 	char *bufptr ;
 
 
@@ -24,13 +29,13 @@ read_dlg_head(dlg)
 	if (! fgets(buffer, 90, dlg)) return(-1) ;
 
 	pad(buffer, 72) ;
-	strncpy(banner, buffer, 80) ;
+	strncpy(banner, buffer, 72) ;
 	/* Remove any trailing newline */
 	bufptr = banner ;
 	for (; *bufptr && *bufptr != '\n'; bufptr++) ;
 	*bufptr = 0;
 
-/* Read second line 
+/* Read second line
  *   Contains: cart_unit, source_date, orig_scale
  */
 	if (! fgets(buffer, 90, dlg)) return(-1) ;
@@ -40,7 +45,7 @@ read_dlg_head(dlg)
 	strncpy(source_date, buffer + 41, 10) ;
 	strncpy(orig_scale,  buffer + 52,  8) ;
 
-/* Read third line 
+/* Read third line
  *   Used, but meaning undefined
  */
 	if (! fgets(buffer, 90,dlg)) return(-1) ;
@@ -68,8 +73,8 @@ read_dlg_head(dlg)
 		fprintf (stdout,"ERROR: Number of sides in the polygon defining the coverage\n");
 		fprintf (stdout,"         of the map less than 4.\n") ;
 		fprintf (stdout,"%s\n", buffer) ;
-		fprintf (stdout,"Another words the Dlg header is incorrect.\n", buffer) ;
-		fprintf (stdout,"Dlg header line 4, data element 8.\n", buffer) ;
+		fprintf (stdout,"Another words the Dlg header is incorrect.\n") ;
+		fprintf (stdout,"Dlg header line 4, data element 8.\n") ;
 		exit(-1) ;
 	}
 
@@ -151,13 +156,15 @@ read_dlg_head(dlg)
 
 /* Read one more line for each category */
 
+	if (num_cats < 1 || num_cats > 32)
+		return -1;
 	for (i=0; i<num_cats; i++)
 	{
 		if (! fgets(buffer, 90,dlg)) return(-2) ;
 		nlines++ ;
 		pad(buffer,80) ;
 		strncpy(cats[i].name,buffer,20) ;
-		cats[i].name[20] = NULL ;
+		cats[i].name[20] = '\0' ;
 		sscanf(buffer+20, "%4d", &cats[i].form_code) ;
 		sscanf(buffer+24, "%6d", &cats[i].num_nodes) ;
 		sscanf(buffer+30, "%6d", &cats[i].act_nodes) ;
@@ -180,14 +187,11 @@ read_dlg_head(dlg)
 	return(0) ;
 }
 
-static
-_get_dtype(buf, doub)
-	char *buf ;
-	double *doub ;
+static void _get_dtype(char *buf, double *doub)
 {
-	char *strchr() ;
+
 	double raise ;
-	double pow() ;
+
 	int pwr ;
 
 	*doub = 0.0 ;
@@ -198,16 +202,16 @@ _get_dtype(buf, doub)
 	{
 	    /* sscanf(strchr(buf,'D')+1,"%d", &pwr) ; */
 	    char *p;
-	    if ((p = index (buf, 'D')) != NULL)
+	    if ((p = strchr (buf, 'D')) != NULL)
 		sscanf(p+1, "%d", &pwr);
 	    /*
 	    else
-		if ((p = index (buf, 'E')) != NULL)
+		if ((p = strchr (buf, 'E')) != NULL)
 		    sscanf(p+1, "%d", &pwr);
 		else
 		    fprintf (stderr, "Double Format Error buf = '%s'\n", buf);
 	    */
-		    
+
 	}
 	if (pwr)
 	{

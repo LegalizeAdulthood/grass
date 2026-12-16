@@ -1,6 +1,11 @@
 /*  @(#)b_a_main.c	2.1  6/26/87  */
 
-#include <stdio.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include "local_proto.h"
 #include "format.h"
 
 /*
@@ -8,18 +13,12 @@
 *	new version is for 2.0 release and beyond
 */
 
-main(argc, argv)
-	int argc ;
-	char **argv ;
+int main(int argc, char *argv[])
 {
 	FILE *dlg ;
 	FILE *bin ;
-	FILE *fopen() ;
-	char  *ascii ;
-	char  *binary ;
-	char  *rindex() ;
 
-	extern	int	new_format ;
+
 
 	if (argc != 3 && argc != 4)
 	{
@@ -32,7 +31,7 @@ main(argc, argv)
 
 	if ( argc == 4)
 	 {
-		if ( strcmp ( argv[3], "-o")) 
+		if ( strcmp ( argv[3], "-o"))
 		 {
 			fprintf (stdout,"\nUsage: %s old-dlg-binary-file new-dlg-ascii-file\n",
 				argv[0]) ;
@@ -48,7 +47,7 @@ main(argc, argv)
 
 
 
-	if ( (bin = fopen(argv[1], "r")) == NULL)
+	if ( (bin = fopen(argv[1], "rb")) == NULL)
 	{
 		fprintf (stdout,"Can't find %s\n", argv[1]) ;
 		exit(-1) ;
@@ -60,23 +59,15 @@ main(argc, argv)
 		exit(-1) ;
 	}
 
-	if ( ! (binary = rindex(argv[1], '/')))
-		binary = argv[1] ;
-	else
-		++binary ;
 
-	if ( ! (ascii = rindex(argv[2], '/')))
-		ascii = argv[2] ;
-	else
-		++ascii ;
 
 /* Print warning */
 	fprintf (stdout,"\n\n Binary DLG to ascii DLG conversion routine\n") ;
 	fprintf (stdout,"\nConverting the %sbinary format DLG file: %s\n",
-		new_format ? "": "OLD " , binary);
-	fprintf (stdout,"    to the ascii DLG format file: %s\n", ascii);
+		new_format ? "": "OLD " , std::filesystem::path(argv[1]).filename().string().c_str());
+	fprintf (stdout,"    to the ascii DLG format file: %s\n", std::filesystem::path(argv[2]).filename().string().c_str());
 
-		
+
 
 /* Read the header section */
 	if (b_d_head(bin, dlg) == -1)
@@ -92,7 +83,8 @@ main(argc, argv)
 		exit (-1) ;
 	}
 
-	fclose (dlg) ;
-	fclose (bin) ;
+	if (fclose(dlg) != 0)
+		return EXIT_FAILURE;
+	fclose(bin);
 	exit(0);
 }

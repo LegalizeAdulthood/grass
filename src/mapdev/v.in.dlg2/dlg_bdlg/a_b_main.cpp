@@ -1,5 +1,9 @@
 /*  @(#)a_b_main.c	2.1  6/26/87  */
-#include <stdio.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include "local_proto.h"
 #define MAIN
 #include "dlghead.h"
 #include "format.h"
@@ -9,20 +13,14 @@
 *	new version is for 2.0 release and beyond
 */
 
-main(argc, argv)
-	int argc ;
-	char *argv[] ;
+int main(int argc, char *argv[])
 {
 	int i ;
-	char  *ascii ;
-	char  *binary ;
 	FILE *dlg ;
 	FILE *bin ;
-	FILE *fopen() ;
-	char filename[128] ;
-	char  *rindex() ;
 
-	extern	int	new_format ;
+
+
 
 	setbuf(stdout, 0) ;
 
@@ -38,7 +36,7 @@ main(argc, argv)
 
 	if ( argc == 4)
 	 {
-		if ( strcmp ( argv[3], "-o")) 
+		if ( strcmp ( argv[3], "-o"))
 		 {
 			fprintf (stdout,"\nUsage: %s old-dlg-ascii-file new-dlg-binary-file\n",
 				argv[0]) ;
@@ -60,15 +58,7 @@ main(argc, argv)
 		exit(-1) ;
 	}
 
-	if ( ! (ascii= rindex(argv[1], '/')))
-		ascii = argv[1] ;
-	else
-		++ascii ;
 
-	if ( ! (binary= rindex(argv[2], '/')))
-		binary = argv[2] ;
-	else
-		++binary ;
 
     /*
 	fprintf (stdout,"\n\n Ascii DLG to binary DLG conversion routine\n") ;
@@ -78,7 +68,7 @@ main(argc, argv)
     */
 
 /* Read the header section */
-	if (read_dlg_head(dlg) == -1)
+	if (read_dlg_head(dlg) != 0)
 	{
 		fprintf (stdout,"Error in reading header\n") ;
 		exit (-1) ;
@@ -92,7 +82,7 @@ main(argc, argv)
 	if (num_cats == 1)
 	{
 	/* Open file for writing */
-		if ( (bin = fopen(argv[2], "w")) == NULL)
+		if ( (bin = fopen(argv[2], "wb")) == NULL)
 		{
 			fprintf (stdout,"Can't open %s\n", "bin") ;
 			exit(-1) ;
@@ -104,7 +94,7 @@ main(argc, argv)
 			fprintf (stdout,"Error in writing binary dlg header\n") ;
 			exit (-1) ;
 		}
-		
+
 	/* Read and write the main body */
 		if (a_b_dlg(dlg, bin) == -1)
 		{
@@ -113,7 +103,8 @@ main(argc, argv)
 		}
 
 		fclose (dlg) ;
-		fclose (bin) ;
+		if (fclose(bin) != 0)
+			return EXIT_FAILURE;
 	}
 	else
 	{
@@ -124,14 +115,14 @@ main(argc, argv)
 		for (i=1; i<=num_cats; i++)
 		{
 		/* Open file for writing */
-			sprintf(filename, "%s_%d", argv[2], i) ;
-			if ( (bin = fopen(filename, "w")) == NULL)
+			const std::string filename = std::string(argv[2]) + "_" + std::to_string(i);
+			if ( (bin = fopen(filename.c_str(), "wb")) == NULL)
 			{
 				fprintf (stdout,"Can't open %s\n", "bin") ;
 				exit(-1) ;
 			}
 
-			fprintf (stdout,"\nWriting file [%s]", filename) ;
+			fprintf (stdout,"\nWriting file [%s]", filename.c_str()) ;
 
 		/* Write binary dlg head */
 			if (write_bdlg_head(bin, i-1) == -1)
@@ -139,7 +130,7 @@ main(argc, argv)
 				fprintf (stdout,"Error in writing binary dlg header\n") ;
 				exit (-1) ;
 			}
-			
+
 		/* Read and write the main body */
 			if (a_b_dlg(dlg, bin) == -1)
 			{
@@ -147,7 +138,8 @@ main(argc, argv)
 				exit (-1) ;
 			}
 
-			fclose (bin) ;
+			if (fclose(bin) != 0)
+				return EXIT_FAILURE;
 		}
 		fclose (dlg) ;
 	}

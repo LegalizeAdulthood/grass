@@ -19,10 +19,16 @@
 
 #include "dlghead.h"
 #include "format.h"
+#include "local_proto.h"
+#include "dlg_ascii.h"
+#include <cstring>
 
-a_b_dlg(dlg, bin)
-	FILE *dlg ;
-	FILE *bin ;
+static bool scan_node_record(const char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_atts);
+static bool scan_area_record(const char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_area_lines, int *n_atts, int *n_isles);
+
+int a_b_dlg(FILE *dlg, FILE *bin)
 {
 	char buff[128] ;
 	double x ;
@@ -59,7 +65,7 @@ a_b_dlg(dlg, bin)
 	int rem ;
 	int area_lines ;
 
-	extern	int	new_format ;
+
 
 	num_nodes = 0 ;
 	num_areas = 0 ;
@@ -75,23 +81,24 @@ a_b_dlg(dlg, bin)
 		case 'N':
 			num_nodes++ ;
 			/* dpg */
-			scan_node_record( buff, &num, &x, &y, &n_lines, &n_atts) ;
+			if (!scan_node_record(buff, &num, &x, &y, &n_lines, &n_atts))
+				return -1;
 
 			if (n_lines)
-				if (n_read = read_int(dlg, n_lines, line_buf) )
+				if (n_read = dlg_read_ascii_indices(dlg, n_lines, line_buf) )
 				{
 					fprintf (stdout,"Error: Missing %d lines for node %d\n",
 						n_read, num) ;
 					n_lines -= n_read ;
 				}
 			if (n_atts)
-				if (n_read = read_int(dlg, n_atts * 2, att_buff) )
+				if (n_read = dlg_read_ascii_indices(dlg, n_atts * 2, att_buff) )
 				{
 					fprintf (stdout,"Error: Missing %d attributes for area %d\n",
 						n_read, num) ;
-					n_atts -= n_read / 2 ;
+					n_atts -= (n_read + 1) / 2 ;
 				}
-			
+
 			/*  dpg
 			n_atts = 0 ;
 			*/
@@ -122,11 +129,12 @@ a_b_dlg(dlg, bin)
 			n_atts = 0 ;	/* in case there are no values  */
 			n_isles = 0 ;
 			n_area_lines = 0 ;
-			scan_area_record( buff, &num, &x, &y,
-				&n_lines, &n_area_lines, &n_atts, &n_isles ) ;
+			if (!scan_area_record(buff, &num, &x, &y,
+			    &n_lines, &n_area_lines, &n_atts, &n_isles))
+				return -1;
 
 			if (n_lines)
-				if (n_read = read_int(dlg, n_lines, line_buf) )
+				if (n_read = dlg_read_ascii_indices(dlg, n_lines, line_buf) )
 				{
 					fprintf (stdout,"Error: Missing %d lines for area %d\n",
 						n_read, num) ;
@@ -150,11 +158,11 @@ a_b_dlg(dlg, bin)
 
 
 			if (n_atts)
-				if (n_read = read_int(dlg, n_atts * 2, att_buff) )
+				if (n_read = dlg_read_ascii_indices(dlg, n_atts * 2, att_buff) )
 				{
 					fprintf (stdout,"Error: Missing %d attributes for area %d\n",
 						n_read, num) ;
-					n_atts -= n_read / 2 ;
+					n_atts -= (n_read + 1) / 2 ;
 				}
 
 			/**  take care of different parameters  */
@@ -183,9 +191,11 @@ a_b_dlg(dlg, bin)
 	case 'L':
 			num_lines++ ;
 			n_atts = 0 ;
-			sscanf(buff, "%*1c%5d%6d%6d%6d%6d%*12c%6d%6d",
-				&num, &start_node, &end_node,
-				&left_area, &right_area, &n_coors, &n_atts ) ;
+			if (sscanf(buff, "%*1c%5d%6d%6d%6d%6d%*12c%6d%6d",
+			    &num, &start_node, &end_node, &left_area, &right_area,
+			    &n_coors, &n_atts) != 7 || n_coors < 0
+			    || n_atts < 0 || n_atts > COOR_MAX / 2)
+				return -1;
 
 
 
@@ -195,16 +205,17 @@ a_b_dlg(dlg, bin)
 				exit(-1) ;
 			}
 
+			N = S = E = W = 0.0;
 			if (n_coors)
 			{
 				if (n_read = read_doubles(dlg, n_coors * 2, coor_buff) )
 				{
 					fprintf (stdout,"Error: Missing %d coordinates for line %d\n",
 						n_read, num) ;
-					n_coors -= n_read / 2 ;
+					n_coors -= (n_read + 1) / 2 ;
 				}
 
-				if (new_format)
+				if (new_format && n_coors > 0)
 					bound_box(coor_buff, n_coors, &N, &S, &E, &W) ;
 			}
 			else
@@ -216,11 +227,11 @@ a_b_dlg(dlg, bin)
 			}
 
 			if (n_atts)
-				if (n_read = read_int(dlg, n_atts * 2, att_buff) )
+				if (n_read = dlg_read_ascii_indices(dlg, n_atts * 2, att_buff) )
 				{
 					fprintf (stdout,"Error: Missing %d attributes for line %d\n",
 						n_read, num) ;
-					n_atts -= n_read / 2 ;
+					n_atts -= (n_read + 1) / 2 ;
 				}
 
 			fwrite("L",         sizeof(char),      1, bin) ;
@@ -245,15 +256,14 @@ a_b_dlg(dlg, bin)
 			if (n_atts)
 				fwrite (att_buff, sizeof(*att_buff), n_atts * 2, bin) ;
 			break ;
-		
+
 		case 'E':
 			fprintf (stdout,"\n    nodes: %d\n", num_nodes) ;
 			fprintf (stdout,"    areas: %d\n", num_areas) ;
 			fprintf (stdout,"    lines: %d\n", num_lines) ;
 			fprintf (stdout,"  unknown: %d\n", num_undef) ;
 			fprintf (stdout,"\n") ;
-			fflush(bin) ;
-			return(0) ;
+			return fflush(bin) == 0 && !ferror(dlg) ? 0 : -1;
 
 		default:
 			fprintf (stdout," unknown line: '%s'\n", buff) ;
@@ -264,14 +274,8 @@ a_b_dlg(dlg, bin)
 
 /*  This strips out the Area or Line linkage record from a string  */
 
-static  
-scan_node_record( str, num, x, y, n_lines, n_atts)
-	char *str ;
-	int  *num ;
-	double  *x, *y ;
-	int  *n_lines ;
-	int  *n_atts ;
-
+static bool scan_node_record(const char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_atts)
 {
 
 	char  char_num[6] ;
@@ -281,8 +285,9 @@ scan_node_record( str, num, x, y, n_lines, n_atts)
 	char  char_atts[7] ;
 
 
-	sscanf(str, "%*1c%5c%12c%12c%*6c%6c%*6c%6c",
-			char_num, char_x, char_y, char_lines, char_atts) ;
+	if (sscanf(str, "%*1c%5c%12c%12c%*6c%6c%*6c%6c",
+		    char_num, char_x, char_y, char_lines, char_atts) != 5)
+		return false;
 
 	/*  make sure there null terminated */
 	char_num[5] = CHAR_NULL ;
@@ -297,30 +302,26 @@ scan_node_record( str, num, x, y, n_lines, n_atts)
 	*y = atof(char_y) ;
 	*n_lines = atoi(char_lines) ;
 	*n_atts = atoi(char_atts) ;
+	return *n_lines >= 0 && *n_lines <= COOR_MAX
+	    && *n_atts >= 0 && *n_atts <= COOR_MAX / 2;
 }
 
-static  scan_area_record( str, num, x, y, n_lines, n_area_lines,
-		  n_atts, n_isles)
-	char *str ;
-	int  *num ;
-	double  *x, *y ;
-	int  *n_area_lines, *n_lines, *n_atts, *n_isles ;
-
+static bool scan_area_record(const char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_area_lines, int *n_atts, int *n_isles)
 {
 
 	char  char_a_lines[7] ;
 	char  char_atts[7] ;
 	char  char_isles[7] ;
-	int junk;
-
-	int  atoi() ;
 
 /*  the area and node records are the same up to a point */
-	scan_node_record( str, num, x, y, n_lines, n_atts) ;
+	if (!scan_node_record(str, num, x, y, n_lines, n_atts))
+		return false;
 
 /*  skip the info the scan_node_record() had gotten  */
-	sscanf(str, "%*42c%6c%6c%*6c%6c",
-			 char_a_lines, char_atts, char_isles) ;
+	if (sscanf(str, "%*42c%6c%6c%*6c%6c",
+		    char_a_lines, char_atts, char_isles) != 3)
+		return false;
 
 	/*  make sure there null terminated */
 	char_a_lines[6] = CHAR_NULL ;
@@ -330,5 +331,7 @@ static  scan_area_record( str, num, x, y, n_lines, n_area_lines,
 	*n_area_lines = atoi(char_a_lines) ;
 	*n_atts = atoi(char_atts) ;
 	*n_isles = atoi(char_isles) ;
+	return *n_atts >= 0 && *n_atts <= COOR_MAX / 2
+	    && *n_area_lines >= 0 && *n_isles >= 0;
 }
 

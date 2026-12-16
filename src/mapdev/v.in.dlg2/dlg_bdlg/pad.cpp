@@ -1,8 +1,6 @@
-#include	<stdio.h>
+#include "local_proto.h"
 
-pad(s,n)
-	char *s ;
-	int n ;
+void pad(char *s, int n)
 {
 	int fill ;
 
@@ -10,11 +8,11 @@ pad(s,n)
 
 	while(n--)
 	{
-		if(*s == NULL  ||  *s == '\n')
+		if(*s == '\0'  ||  *s == '\n')
 			fill = 1 ;
 		if(fill)
 			*s = ' ' ;
 		s++ ;
 	}
-	*s = NULL ;
+	*s = '\0' ;
 }

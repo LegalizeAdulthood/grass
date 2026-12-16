@@ -4,34 +4,30 @@
 #include	<stdlib.h>
 #include	<math.h>
 #include	"dlghead.h"
+#include "local_proto.h"
 
-#define		SCALE	16000.0		
+#define		SCALE	16000.0
 #define		BOX_MIN	20
 
-bound_box(coor_buff, n_coors, N, S, E, W)
-	double *coor_buff ;
-	int n_coors ;
-	double *N ;
-	double *S ;
-	double *E ;
-	double *W ;
+void bound_box(double *coor_buff, int n_coors, double *N, double *S,
+               double *E, double *W)
 {
-	register double *xptr ;
-	register double *yptr ;
+	double *xptr ;
+	double *yptr ;
 
 	double		dist ;
 	double		half_dist ;
 
 	double	scale ;
 
-	static	int  box_min = -1 ;	
+	static	int  box_min = -1 ;
 
 	/*
 	*	on straight lines the bounding box was so small it made it hard to find
 	*	the line with a mouse.   first time this is called set the bounding box
 	*	minimum limit.  the minimum was calculated at a scale of 16000;
 	*	takes any scale into account.
-	*	
+	*
 	*	find current distance between (N,S), (E,W).  if its less then box_min
 	*	enlarge the box to the minimum;  it also keeps the line in the middle
 	*	of the box.

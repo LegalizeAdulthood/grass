@@ -8,17 +8,16 @@
  */
 
 #include <stdio.h>
- 
-b_d_head(bin, dlg)
-	FILE *bin ;
-	FILE *dlg ;
+#include "local_proto.h"
+
+int b_d_head(FILE *bin, FILE *dlg)
 {
 	int nlines ;
 	char banner[73] ;
 	char cart_unit[42] ;
 	char source_date[12] ;
 	char orig_scale[10] ;
-	char line_3[73] ;
+	char line_3[73] = {};
 	int level_code ;
 	int plani_code ;
 	int plani_zone ;
@@ -38,7 +37,7 @@ b_d_head(bin, dlg)
 	double int_params[4] ;
 
 	int read ;
-	char name[21] ;
+	char name[21] = {};
 	int form_code ;
 	int num_nodes ;
 	int act_nodes ;
@@ -63,40 +62,40 @@ b_d_head(bin, dlg)
 	char buff4[64] ;
 
 /* Read first (banner) line */
-	fread(buffer, sizeof(*buffer), 72, bin) ;
+	if (fread(buffer, sizeof(*buffer), 72, bin) != 72) return -1;
 	pad(buffer, 72) ;
 
 /* Write first line */
 	fprintf(dlg, "%s\n", buffer) ;
 
-/* Read second line 
+/* Read second line
  *   Contains: cart_unit, source_date, orig_scale
  */
-	fread(cart_unit,   sizeof(*cart_unit),   40, bin) ;   /* cart_unit    */
-	fread(source_date, sizeof(*source_date), 10, bin) ;   /* source_date  */
-	fread(orig_scale,  sizeof(*orig_scale),   8, bin) ;   /* orig_scale   */
+	if (fread(cart_unit,   sizeof(*cart_unit),   40, bin) != 40) return -1;   /* cart_unit    */
+	if (fread(source_date, sizeof(*source_date), 10, bin) != 10) return -1;   /* source_date  */
+	if (fread(orig_scale,  sizeof(*orig_scale),   8, bin) != 8) return -1;   /* orig_scale   */
 	pad(cart_unit, 40) ;
 	pad(source_date, 10) ;
 	pad(orig_scale, 8) ;
 
 	fprintf(dlg, "%40s %10s %8s\n", cart_unit, source_date, orig_scale) ;
 
-/* Read third line 
+/* Read third line
  *   Used, but meaning undefined
  */
-	fread(line_3, sizeof(*line_3), 72, bin) ;
+	if (fread(line_3, sizeof(*line_3), 72, bin) != 72) return -1;
 	fprintf(dlg, "%s\n", line_3) ;
 
 /* Read fourth line */
-	fread (&level_code,  sizeof(level_code),  1, bin) ;
-	fread (&plani_code,  sizeof(plani_code),  1, bin) ;
-	fread (&plani_zone,  sizeof(plani_zone),  1, bin) ;
-	fread (&plani_units, sizeof(plani_units), 1, bin) ;
-	fread (&resolution,  sizeof(resolution),  1, bin) ;
-	fread (&trans_param, sizeof(trans_param), 1, bin) ;
-	fread (&misc_records,sizeof(misc_records),1, bin) ;
-	fread (&num_sides,   sizeof(num_sides),   1, bin) ;
-	fread (&num_cats,    sizeof(num_cats),    1, bin) ;
+	if (fread (&level_code,  sizeof(level_code),  1, bin) != 1) return -1;
+	if (fread (&plani_code,  sizeof(plani_code),  1, bin) != 1) return -1;
+	if (fread (&plani_zone,  sizeof(plani_zone),  1, bin) != 1) return -1;
+	if (fread (&plani_units, sizeof(plani_units), 1, bin) != 1) return -1;
+	if (fread (&resolution,  sizeof(resolution),  1, bin) != 1) return -1;
+	if (fread (&trans_param, sizeof(trans_param), 1, bin) != 1) return -1;
+	if (fread (&misc_records,sizeof(misc_records),1, bin) != 1) return -1;
+	if (fread (&num_sides,   sizeof(num_sides),   1, bin) != 1) return -1;
+	if (fread (&num_cats,    sizeof(num_cats),    1, bin) != 1) return -1;
 
 	_put_dtype(buff1, &resolution, 18, 11) ;
 	fprintf(dlg, "%6d%6d%6d%6d%-18s%6d%6d%6d%6d\n",
@@ -104,35 +103,35 @@ b_d_head(bin, dlg)
 		trans_param, misc_records, num_sides, num_cats) ;
 
 /* Read fifth through ninth lines */
-	fread (params, sizeof(*params), 15, bin) ;
-	
+	if (fread (params, sizeof(*params), 15, bin) != 15) return -1;
+
 	_put_dtype(buff1, &params[0], 24, 15) ;
 	_put_dtype(buff2, &params[1], 24, 15) ;
 	_put_dtype(buff3, &params[2], 24, 15) ;
 	fprintf(dlg,"%-24s%-24s%-24s\n", buff1, buff2, buff3) ;
-	
+
 	_put_dtype(buff1, &params[3], 24, 15) ;
 	_put_dtype(buff2, &params[4], 24, 15) ;
 	_put_dtype(buff3, &params[5], 24, 15) ;
 	fprintf(dlg,"%-24s%-24s%-24s\n", buff1, buff2, buff3) ;
-	
+
 	_put_dtype(buff1, &params[6], 24, 15) ;
 	_put_dtype(buff2, &params[7], 24, 15) ;
 	_put_dtype(buff3, &params[8], 24, 15) ;
 	fprintf(dlg,"%-24s%-24s%-24s\n", buff1, buff2, buff3) ;
-	
+
 	_put_dtype(buff1, &params[ 9], 24, 15) ;
 	_put_dtype(buff2, &params[10], 24, 15) ;
 	_put_dtype(buff3, &params[11], 24, 15) ;
 	fprintf(dlg,"%-24s%-24s%-24s\n", buff1, buff2, buff3) ;
-	
+
 	_put_dtype(buff1, &params[12], 24, 15) ;
 	_put_dtype(buff2, &params[13], 24, 15) ;
 	_put_dtype(buff3, &params[14], 24, 15) ;
 	fprintf(dlg,"%-24s%-24s%-24s\n", buff1, buff2, buff3) ;
 
 /* Read tenth line */
-	fread (int_params, sizeof(*int_params), 4, bin) ;
+	if (fread (int_params, sizeof(*int_params), 4, bin) != 4) return -1;
 
 	_put_dtype(buff1, &int_params[0], 18, 11) ;
 	_put_dtype(buff2, &int_params[1], 18, 11) ;
@@ -143,11 +142,11 @@ b_d_head(bin, dlg)
 /* Read eleventh through forteenth lines */
 	for(i=0;i<4;i++)
 	{
-		fread (corner, sizeof(*corner),2, bin) ;
-		fread (&lat,   sizeof(lat),    1, bin) ;
-		fread (&lon,   sizeof(lon),    1, bin) ;
-		fread (&utm_n, sizeof(utm_n),  1, bin) ;
-		fread (&utm_e, sizeof(utm_e),  1, bin) ;
+		if (fread (corner, sizeof(*corner),2, bin) != 2) return -1;
+		if (fread (&lat,   sizeof(lat),    1, bin) != 1) return -1;
+		if (fread (&lon,   sizeof(lon),    1, bin) != 1) return -1;
+		if (fread (&utm_n, sizeof(utm_n),  1, bin) != 1) return -1;
+		if (fread (&utm_e, sizeof(utm_e),  1, bin) != 1) return -1;
 
 		fprintf(dlg, "%1c%1c    %12.6lf%12.6lf      %12.2lf%12.2lf\n",
 			*corner, *(corner+1), lat, lon, utm_n, utm_e) ;
@@ -156,22 +155,24 @@ b_d_head(bin, dlg)
 
 /* Read one more line for each category */
 
+	if (num_cats < 1 || num_cats > 32)
+		return -1;
 	for (i=0; i<num_cats; i++)
 	{
-		fread (name,       sizeof(*name),    20, bin) ;
-		fread (&form_code, sizeof(form_code), 1, bin) ;
-		fread (&num_nodes, sizeof(num_nodes), 1, bin) ;
-		fread (&act_nodes, sizeof(act_nodes), 1, bin) ;
-		fread (&nta_link,  sizeof(nta_link),  1, bin) ;
-		fread (&ntl_link,  sizeof(ntl_link),  1, bin) ;
-		fread (&num_areas, sizeof(num_areas), 1, bin) ;
-		fread (&act_areas, sizeof(act_areas), 1, bin) ;
-		fread (&atn_link,  sizeof(atn_link),  1, bin) ;
-		fread (&atl_link,  sizeof(atl_link),  1, bin) ;
-		fread (&area_list, sizeof(area_list), 1, bin) ;
-		fread (&num_lines, sizeof(num_lines), 1, bin) ;
-		fread (&act_lines, sizeof(act_lines), 1, bin) ;
-		fread (&line_list, sizeof(line_list), 1, bin) ;
+		if (fread (name,       sizeof(*name),    20, bin) != 20) return -1;
+		if (fread (&form_code, sizeof(form_code), 1, bin) != 1) return -1;
+		if (fread (&num_nodes, sizeof(num_nodes), 1, bin) != 1) return -1;
+		if (fread (&act_nodes, sizeof(act_nodes), 1, bin) != 1) return -1;
+		if (fread (&nta_link,  sizeof(nta_link),  1, bin) != 1) return -1;
+		if (fread (&ntl_link,  sizeof(ntl_link),  1, bin) != 1) return -1;
+		if (fread (&num_areas, sizeof(num_areas), 1, bin) != 1) return -1;
+		if (fread (&act_areas, sizeof(act_areas), 1, bin) != 1) return -1;
+		if (fread (&atn_link,  sizeof(atn_link),  1, bin) != 1) return -1;
+		if (fread (&atl_link,  sizeof(atl_link),  1, bin) != 1) return -1;
+		if (fread (&area_list, sizeof(area_list), 1, bin) != 1) return -1;
+		if (fread (&num_lines, sizeof(num_lines), 1, bin) != 1) return -1;
+		if (fread (&act_lines, sizeof(act_lines), 1, bin) != 1) return -1;
+		if (fread (&line_list, sizeof(line_list), 1, bin) != 1) return -1;
 		fprintf(dlg,"%20s%4d%6d%6d %1d%1d %6d%6d %1d%1d%1d%6d%6d   %1d\n",
 			name, form_code, num_nodes, act_nodes, nta_link, ntl_link,
 			num_areas, act_areas, atn_link, atl_link,

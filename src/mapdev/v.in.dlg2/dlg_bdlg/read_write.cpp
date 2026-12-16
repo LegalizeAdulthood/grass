@@ -2,48 +2,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "dlghead.h"
+#include "local_proto.h"
+#include <cstring>
+
+static int scan_doubles(int todo, char *record, double *values);
 
 #define FGET 		fgets(buff,128,file)
 
 
 #define CHAR_NULL 		'\0'
 
-read_int(file, num, buf)
-	FILE *file ;
-	int num ;
-	int buf[] ;
-{
-	char buff[128] ;
-	int tmp[12] ;
-	int nassign ;
-	int n_read ;
-	int todo ;
-	int i ;
-	int error ;
-
-	error = 0 ;
-	nassign = 0 ;
-
-	while (nassign < num)
-	{
-		FGET ;
-		todo = num - nassign ;
-		todo = (todo < 12) ? todo : 12 ;
-		n_read = sscanf(buff,"%6d%6d%6d%6d%6d%6d%6d%6d%6d%6d%6d%6d",
-			tmp+0, tmp+1, tmp+2, tmp+3, tmp+4, tmp+5, 
-			tmp+6, tmp+7, tmp+8, tmp+9, tmp+10, tmp+11) ;
-		for(i=0; i<n_read; i++)
-			buf[nassign++] = *(tmp+i) ;
-		if (n_read != todo)
-			return (num - nassign ) ;
-	}
-	return(error) ;
-}
-
-write_int (file, num, buf)
-	FILE *file ;
-	int num ;
-	int *buf ;
+void write_int(FILE *file, int num, int *buf)
 {
 	int num_printed ;
 	int at_num ;
@@ -60,13 +29,10 @@ write_int (file, num, buf)
 	fprintf(file,"\n") ;
 }
 
-read_doubles(file, num, buf)
-	FILE *file ;
-	int num ;
-	double buf[] ;
+int read_doubles(FILE *file, int num, double *buf)
 {
 	char buff[128] ;
-	double tmp[6] ;
+	double tmp[6] = {};
 	double tmp1[6] ;
 	int nassign ;
 	int n_read ;
@@ -79,15 +45,18 @@ read_doubles(file, num, buf)
 
 	while (nassign < num)
 	{
-		FGET ;
+		if (!FGET)
+			return num - nassign;
 		todo = num - nassign ;
 		todo = (todo < 6) ? todo : 6 ;
 
-		n_read = scan_doubles( todo, buff, tmp) ;
+		n_read = scan_doubles(todo, buff, tmp);
+		if (n_read < 0)
+			return num - nassign;
 
 
 /**  notice that the case statements have no 'break;' and are designed to
-*	fall thru.   take care of internal coordinates  
+*	fall thru.   take care of internal coordinates
 **/
 		switch(n_read)
 		{
@@ -135,10 +104,7 @@ read_doubles(file, num, buf)
 }
 
 
-static scan_doubles( todo, coor_str, tmp )
-	int  todo ;
-	char *coor_str ;
-	double  tmp[] ;
+static int scan_doubles(int todo, char *coor_str, double *tmp)
 {
 
 	int i ;
@@ -182,11 +148,7 @@ fprintf (stdout,"    coor: %lf\n", tmp[i]) ;
 }
 
 
-write_doubles (file, num, x_coors, y_coors)
-	FILE *file ;
-	int num ;
-	double *x_coors ;
-	double *y_coors ;
+void write_doubles(FILE *file, int num, double *x_coors, double *y_coors)
 {
 	int num_printed ;
 	int at_num ;
@@ -203,10 +165,7 @@ write_doubles (file, num, x_coors, y_coors)
 	fprintf(file,"\n") ;
 }
 
-write_double(file, num, buf)
-	FILE *file ;
-	int num ;
-	double buf[] ;
+int write_double(FILE *file, int num, double *buf)
 {
 	for(;;)
 	{
@@ -219,19 +178,19 @@ write_double(file, num, buf)
 				*(buf+0)) ;
 			return(0) ;
 		case 2:
-			fprintf(file,"%12.2lf%12.2lf%\n",
+			fprintf(file,"%12.2lf%12.2lf\n",
 				*(buf+0), *(buf+1)) ;
 			return(0) ;
 		case 3:
-			fprintf(file,"%12.2lf%12.2lf%12.2lf%\n",
+			fprintf(file,"%12.2lf%12.2lf%12.2lf\n",
 				*(buf+0), *(buf+1), *(buf+2)) ;
 			return(0) ;
 		case 4:
-			fprintf(file,"%12.2lf%12.2lf%12.2lf%12.2lf%\n",
+			fprintf(file,"%12.2lf%12.2lf%12.2lf%12.2lf\n",
 				*(buf+0), *(buf+1), *(buf+2), *(buf+3)) ;
 			return(0) ;
 		case 5:
-			fprintf(file,"%12.2lf%12.2lf%12.2lf%12.2lf%12.2lf%\n",
+			fprintf(file,"%12.2lf%12.2lf%12.2lf%12.2lf%12.2lf\n",
 				*(buf+0), *(buf+1), *(buf+2), *(buf+3), *(buf+4)) ;
 			return(0) ;
 		default:
@@ -244,14 +203,10 @@ write_double(file, num, buf)
 	}
 }
 
-_put_dtype(buff, value, width, deci)
-	char *buff ;
-	double *value ;
-	int width ;
-	int deci ;
+void _put_dtype(char *buff, double *value, int width, int deci)
 {
 	char form[64] ;
-	char *strchr() ;
+
 
 	if (*value == 0.0)
 	{
@@ -261,7 +216,8 @@ _put_dtype(buff, value, width, deci)
 	{
 		sprintf(form,"%%%d.%dle",width, deci) ;
 		sprintf(buff,form,*value) ;
-		*(strchr(buff,'e')) = 'D' ;
+		if (char *exponent = strchr(buff, 'e'))
+			*exponent = 'D';
 		return ;
 	}
 }
