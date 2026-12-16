@@ -1,42 +1,24 @@
 #include "gis.h"
+#include <algorithm>
+#include <string>
 #include "Paintlib.h"
 #include "table.h"
 
 int assign_color (char *mapname, char *mapset,
 	int min_cat, int max_cat, struct ctable *tble, char outdev[])
 {
-	char buf[256];
-	char *pnt;
-	char *pnter;
-	char *paintdrsh;
-	char *pntdr;
 	int R,G,B;
 	int i,j;
 	float red,grn,blu;
 	struct Colors color;
-	extern char *outdev_name ;
-	
+
 /** SET THE DEVICE ENVIROMENT VARAIBLE ************************/
 
-	sprintf(buf,"%s/etc/paint",G_gisbase());
-	pnt = buf;
-	G_setenv("PAINT",pnt);
-	pnt = G_getenv("PAINT");
-
-	pnter = outdev_name;
-	G_setenv("PAINTER",pnter);
-	pnter = G_getenv("PAINTER");
-
-	sprintf(buf,"%s/driver.sh/%s",G_getenv("PAINT"),G_getenv("PAINTER"));
-	paintdrsh = buf;
-	G_setenv("PAINT_DRIVER_SHELL",paintdrsh);
-	paintdrsh = G_getenv("PAINT_DRIVER_SHELL");
-
-	sprintf(buf,"%s/driver/%s",G_getenv("PAINT"),G_getenv("PAINTER"));
-	pntdr = buf;
-	G_setenv("PAINT_DRIVER",pntdr);
-        pntdr = G_getenv("PAINT_DRIVER");
-	
+    const std::string paint = std::string(G_gisbase()) + "/etc/paint";
+    G_setenv("PAINT", paint.c_str());
+    G_setenv("PAINTER", outdev);
+    G_setenv("PAINT_DRIVER_SHELL", (paint + "/driver.sh/" + outdev).c_str());
+    G_setenv("PAINT_DRIVER", (paint + "/driver/" + outdev).c_str());
 	Pconnect();
 
 /** INIT THE COLOR STRUCTURE **********************************/
@@ -46,9 +28,9 @@ int assign_color (char *mapname, char *mapset,
 /** SET COLOR FOR CATEGORY 0 **********************************/
 
 	Pcolorvalue(tble->color_nums[0],&red,&grn,&blu);
-	R = red * 256;
-	G = grn * 256;
-	B = blu * 256;
+	R = std::clamp(static_cast<int>(red * 256), 0, 255);
+	G = std::clamp(static_cast<int>(grn * 256), 0, 255);
+	B = std::clamp(static_cast<int>(blu * 256), 0, 255);
 	G_set_color ((CELL) 0,R,G,B,&color);
 
 /** SET COLORS FOR CATEGORIES MIN_CAT TO MAX_CAT **************/
@@ -57,9 +39,9 @@ int assign_color (char *mapname, char *mapset,
 	for ( i = min_cat; i <= max_cat; i++)
 	{
 		Pcolorvalue (tble->color_nums[j],&red,&grn,&blu);
-		R = red * 256;
-		G = grn * 256;
-		B = blu * 256;
+		R = std::clamp(static_cast<int>(red * 256), 0, 255);
+		G = std::clamp(static_cast<int>(grn * 256), 0, 255);
+		B = std::clamp(static_cast<int>(blu * 256), 0, 255);
 		G_set_color((CELL) i, R, G, B, &color);
 		j++;
 	}
@@ -67,7 +49,7 @@ int assign_color (char *mapname, char *mapset,
 
 /** WRITE COLOR STRUCTURE TO COLOR TABLE FILE *****************/
 
-	G_write_colors(mapname,mapset,&color);
-
-	return 0;
+	const int status = G_write_colors(mapname,mapset,&color);
+	G_free_colors(&color);
+	return status < 0 ? 1 : 0;
 }

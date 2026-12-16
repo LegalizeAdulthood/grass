@@ -9,4 +9,4 @@ struct ctable
 	int color_nums[MAXCOLOR];
 };
 
-struct ctable clist;
+extern struct ctable clist;

@@ -1,9 +1,10 @@
-/* assign_color.c */
-int assign_color(char *, char *, int, int, struct ctable *, char []);
+/* assign_color.cpp */
+int assign_color(char *map, char *mapset, int minimum, int maximum,
+                 struct ctable *palette, char device[]);
 /* command.c */
-int stash_away(int, char *);
-/* range.c */
-int quick_range(char *, char *, long *, long *);
-int slow_range(char *, char *, long *, long *);
-/* readfile.c */
-int readfile(char *, char *);
+int stash_away(int position, char *option);
+/* range.cpp */
+int quick_range(char *map, char *mapset, long *min, long *max);
+int slow_range(char *map, char *mapset, long *min, long *max);
+/* readfile.cpp */
+int readfile(char *device, char *name);

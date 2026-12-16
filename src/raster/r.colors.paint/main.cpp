@@ -8,12 +8,15 @@
  */
 #define MAIN
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
 #include "gis.h"
 #include "stdio.h"
 #include "table.h"
 #include "local_proto.h"
+#include "run_command.h"
+#include <filesystem>
+
+struct ctable clist;
 
 char *old_name;
 char *new_name;
@@ -25,19 +28,19 @@ int main (int argc, char **argv)
 	char buf[512];
 	char title[200];
 	char *old_mapset;
-	char mapname[64];
+	char *mapname;
 	long old_min, old_max;
 	long new_min, new_max;
 	int readtest, min, max;
 	struct Option *opt1, *opt2, *opt3, *opt4 ;
 	struct Flag *flag1 ;
 	struct GModule *module;
-	
+
 
 	/** INITIALIZE GIS CALLS ************************************************/
 
 	G_gisinit(argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -85,11 +88,12 @@ int main (int argc, char **argv)
 
 	/** MAKE SURE OLD_NAME CELL FILE IS AVAILABLE ******************************/
 
-	old_mapset = G_find_cell2(old_name, "");
+	char any_mapset[] = "";
+	old_mapset = G_find_cell2(old_name, any_mapset);
 	if (old_mapset == NULL)
 	{
-		sprintf(buf,"Cellfile <%s> not available",old_name);
-		G_fatal_error(buf);
+		snprintf(buf, sizeof(buf),"Cellfile <%s> not available",old_name);
+		G_fatal_error("%s", buf);
 	}
 
 	/** READ COLORTABLE FILE (RELATED FILES: READFILE.C TABLE.H)  **************/
@@ -99,7 +103,7 @@ int main (int argc, char **argv)
 	{
 		fprintf(stderr,"Problems reading file %s, sorry\n",
 		    colortbl);
-		exit(0);
+		return 1;
 	}
 
 
@@ -111,7 +115,7 @@ int main (int argc, char **argv)
 		if (!slow_range (old_name, old_mapset, &old_min, &old_max))
 		{
 			fprintf (stderr,"\n** unable to get the range, sorry\n");
-			exit(0);
+			return 1;
 		}
 	}
 
@@ -120,20 +124,30 @@ int main (int argc, char **argv)
 
 	if (flag1->answer)
 	{
-		strcpy (title,G_get_cell_title (old_name, old_mapset));
+		if (!new_name)
+			G_fatal_error("A new output map is required for rescaling");
+		snprintf(title, sizeof(title), "%s", G_get_cell_title(old_name, old_mapset));
 		G_strip (title);
-		if (*title == 0) strcpy (title, old_name);
-		strcat (title, " (rescaled)");
+		if (*title == 0) snprintf(title, sizeof(title), "%s", old_name);
+		std::string rescaled_title = std::string(title) + " (rescaled)";
 
 		new_min = 1;
 		new_max = clist.max_colors;
 
-		sprintf (buf, "r.rescale '%s in %s' '%s' %ld %ld %ld %ld '%s'",
-		    old_name, old_mapset, new_name,
-		    old_min, old_max, new_min, new_max,
-		    title);
-		system (buf);
-		strcpy (mapname,new_name);
+        const std::filesystem::path directory =
+            std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
+        const std::string program = (directory / ("r.rescale" GRASS_EXECUTABLE_SUFFIX)).string();
+        char *qualified = G_fully_qualified_name(old_name, old_mapset);
+        std::vector<std::string> args{program, std::string("input=") + qualified,
+            std::string("output=") + new_name,
+            "from=" + std::to_string(old_min) + ',' + std::to_string(old_max),
+            "to=" + std::to_string(new_min) + ',' + std::to_string(new_max),
+            "title=" + rescaled_title};
+        G_free(qualified);
+        if (run_command(program, args) != 0)
+            G_fatal_error("Unable to rescale raster <%s>", old_name);
+        mapname = new_name;
+        old_mapset = G_mapset();
 		min = new_min;
 		max = new_max;
 
@@ -149,16 +163,14 @@ int main (int argc, char **argv)
 			    (old_max - old_min + 1), old_name);
 			fprintf (stderr,"   is not equal to %d in color table <%s>\n",
 			    clist.max_colors, clist.table_name);
-			exit(0);
+			return 1;
 		}
-		strcpy (mapname,old_name);
+		mapname = old_name;
 		min = old_min;
 		max = old_max;
 	}
 
 	/** ASSIGN THE NEW COLORTABLE TO MAP ********************************/
 
-	assign_color(mapname,old_mapset,min,max,&clist,outdev_name);
-
-	return 0;
+	return assign_color(mapname, old_mapset, min, max, &clist, outdev_name);
 }
