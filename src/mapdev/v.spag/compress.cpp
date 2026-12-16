@@ -3,13 +3,15 @@
 **  US Army Construction Engineering Research Lab
 */
 
-#include <unistd.h>
+#include <chrono>
+#include <cstdlib>
+#include <thread>
 #include "Vect.h"
 #include "local_proto.h"
 
 int compress (struct Map_info *map, int tell)
 {
-    register int to, from;
+    int to, from;
     P_NODE *Node;
     P_LINE *Line;
     P_AREA *Area;
@@ -53,8 +55,8 @@ int compress (struct Map_info *map, int tell)
 #endif
 	    if (from != to)
 	    {
-		register int num_lines;
-		register int line;
+		int num_lines;
+		int line;
 
 		dig_struct_copy (Node + from, Node + to, sizeof (P_NODE));
 
@@ -90,8 +92,8 @@ int compress (struct Map_info *map, int tell)
 	{
 	    if (from != to)
 	    {
-		register int line, i;
-		register int node1 ,node2;
+		int line, i;
+		int node1 ,node2;
 
 		dig_struct_copy (Line + from, Line + to, sizeof (P_LINE));
 
@@ -192,7 +194,7 @@ int compress (struct Map_info *map, int tell)
 #endif
     map->n_lines = new_count;
 
-    
+
 
 	 /********************/
 	/*  COMPRESS AREAS  */
@@ -207,7 +209,7 @@ int compress (struct Map_info *map, int tell)
 	{
 	    if (from != to)
 	    {
-		register int i;
+		int i;
 		dig_struct_copy (Area + from, Area + to, sizeof (P_AREA));
 
 		/* FIXUP atts */
@@ -261,7 +263,7 @@ int compress (struct Map_info *map, int tell)
 	{
 	    if (from != to)
 	    {
-		register int i;
+		int i;
 		dig_struct_copy (Isle + from, Isle + to, sizeof (P_ISLE));
 
 		/* FIXUP lines */
@@ -332,7 +334,7 @@ int compress (struct Map_info *map, int tell)
     if (tell)
     {
 	fprintf (stdout,"Compressing Data:   DONE.                                    \n");
-	sleep (1);
+	std::this_thread::sleep_for(std::chrono::seconds(1));
     }
     return 0;
 }

@@ -7,15 +7,15 @@
 #include "Vect.h"
 #include "local_proto.h"
 
-/* delete a line, erasing it from the screen  
-**  on entry Gpoints must contain the line 
+/* delete a line, erasing it from the screen
+**  on entry Gpoints must contain the line
 **  -  updates dig file
 **  -  does not delete its attribute
 */
 
 extern struct line_pnts Gpoints;
 
-int 
+int
 _remove_line (struct Map_info *map, int line)
 {
     char type;

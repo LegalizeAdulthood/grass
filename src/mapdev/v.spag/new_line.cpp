@@ -4,7 +4,7 @@
 */
 
 #include "Vect.h"
-#include "Vect.h"
+#include "local_proto.h"
 
 /* make new line.  write line info to digit file, create new node info
 **   and fill in P_LINE info
@@ -14,7 +14,7 @@
 **
 **  returns   -1 on error   or  new line number
 */
-int 
+int
 new_line (struct Map_info *map, int type, struct new_node *node, struct line_pnts *points)
 {
     int line;
@@ -41,7 +41,7 @@ new_line (struct Map_info *map, int type, struct new_node *node, struct line_pnt
 	if (num > map->n_nodes)
 	    map->n_nodes = num;
 
-	if (0 > (num = dig_add_line_to_node ((int) node->N2, -line, type, map, points))) 
+	if (0 > (num = dig_add_line_to_node ((int) node->N2, -line, type, map, points)))
 	{
 	    return (-1);
 	}
@@ -55,6 +55,8 @@ new_line (struct Map_info *map, int type, struct new_node *node, struct line_pnt
     dig_bound_box2 (points, &(MLN->N), &(MLN->S), &(MLN->E), &(MLN->W),map->head.orig_scale);
 
     offset = Vect_write_line (map, type, points);
+    if (offset < 0)
+        return -1;
     MLN->offset = offset;
     MLN->att = 0;
     MLN->type = type;
