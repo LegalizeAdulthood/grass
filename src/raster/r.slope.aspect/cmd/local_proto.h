@@ -1,2 +1,2 @@
-/* opennew.c */
-int opennew(char *, RASTER_MAP_TYPE);
+/* opennew.cpp */
+int opennew(char *name, RASTER_MAP_TYPE type);

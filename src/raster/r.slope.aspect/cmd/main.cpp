@@ -17,7 +17,7 @@
  * or tangential curvature filename required
  * usage: r.slope.aspect [-av] elevation=input slope=output1 aspect=output2
  *	pcurv=output3 tcurv=output4 format=name prec=name zfactor=value
- *	min_slp_allowed=value dx=output5 dy=output6 dxx=output7 
+ *	min_slp_allowed=value dx=output5 dy=output6 dxx=output7
  *      dyy=output8 dxy=output9
  * -a don't align window
  * -q quiet
@@ -26,7 +26,7 @@
 /*  some changes made to code to retrieve correct distances when using
     lat/lon projection.  changes involve recalculating H and V. see
     comments within code.                                           */
-/*  added colortables for topographic parameters and fixed 
+/*  added colortables for topographic parameters and fixed
  *  the sign bug for the second order derivatives (jh) */
 
 
@@ -64,7 +64,6 @@ int main (int argc, char *argv[])
     struct Cell_head window, cellhd;
     struct History  hist;
     struct Colors colors;
-    double ceil();
 
     char *elev_name;
     char *aspect_name;
@@ -81,14 +80,10 @@ int main (int argc, char *argv[])
     int nrows, row;
     int ncols, col;
 
-    double G_distance();
-    double G_row_to_northing();
-    double G_col_to_easting();
     double north, east, south, west, ns_med;
 
     double radians_to_degrees;
     double degrees_to_radians;
-    double sqrt(), tan(), atan2(), atan();
     double H,V;
     double dx;              /* partial derivative in ew direction */
     double dy;              /* partial derivative in ns direction */
@@ -153,7 +148,8 @@ int main (int argc, char *argv[])
     parm.slope_fmt->key        = "format" ;
     parm.slope_fmt->type       = TYPE_STRING ;
     parm.slope_fmt->required   = NO ;
-    parm.slope_fmt->answer     = "degrees";
+    static char default_parm_slope_fmt[] = "degrees";
+    parm.slope_fmt->answer     = default_parm_slope_fmt;
     parm.slope_fmt->options  = "degrees,percent";
     parm.slope_fmt->description= "format for reporting the slope" ;
 
@@ -161,7 +157,8 @@ int main (int argc, char *argv[])
     parm.out_precision->key        = "prec";
     parm.out_precision->type       = TYPE_STRING ;
     parm.out_precision->required   = NO ;
-    parm.out_precision->answer     = "float";
+    static char default_parm_out_precision[] = "float";
+    parm.out_precision->answer     = default_parm_out_precision;
     parm.out_precision->options  = "default,double,float,int";
     parm.out_precision->description= "type of output aspect and slope maps" ;
 
@@ -234,14 +231,16 @@ int main (int argc, char *argv[])
     parm.zfactor->description = "Multiplicative factor to convert elevation units to meters";
     parm.zfactor->type        = TYPE_DOUBLE;
     parm.zfactor->required    = NO;
-    parm.zfactor->answer      = "1.0";
+    static char default_parm_zfactor[] = "1.0";
+    parm.zfactor->answer      = default_parm_zfactor;
 
     parm.min_slp_allowed = G_define_option();
     parm.min_slp_allowed->key         = "min_slp_allowed";
     parm.min_slp_allowed->description = "Minimum slope val. (in percent) for which aspect is computed";
     parm.min_slp_allowed->type        = TYPE_DOUBLE;
     parm.min_slp_allowed->required    = NO;
-    parm.min_slp_allowed->answer      = "0.0";
+    static char default_parm_min_slp_allowed[] = "0.0";
+    parm.min_slp_allowed->answer      = default_parm_min_slp_allowed;
 
     flag.a = G_define_flag() ;
     flag.a->key         = 'a' ;
@@ -313,25 +312,26 @@ int main (int argc, char *argv[])
 
     if (slope_name == NULL && aspect_name == NULL
         && pcurv_name == NULL && tcurv_name == NULL
-	&& dx_name == NULL && dy_name == NULL 
+	&& dx_name == NULL && dy_name == NULL
 	&& dxx_name == NULL && dyy_name == NULL && dxy_name == NULL)
     {
 	fprintf(stderr, "\nYou must specify at least one of the parameters:");
-	fprintf(stderr, 
-		"\n<%s>, <%s>, <%s>, <%s>, <%s>, <%s>, <%s>, <%s>,  or <%s>\n", 
-		parm.slope->key, parm.aspect->key, parm.pcurv->key, 
-		parm.tcurv->key, parm.dx->key, parm.dy->key, 
+	fprintf(stderr,
+		"\n<%s>, <%s>, <%s>, <%s>, <%s>, <%s>, <%s>, <%s>,  or <%s>\n",
+		parm.slope->key, parm.aspect->key, parm.pcurv->key,
+		parm.tcurv->key, parm.dx->key, parm.dy->key,
 		parm.dxx->key, parm.dyy->key, parm.dxy->key);
 	G_usage();
 	exit(1);
     }
 
     /* check elevation file existence */
-    mapset = G_find_cell2(elev_name, "");
+    char any_mapset[] = "";
+    mapset = G_find_cell2(elev_name, any_mapset);
     if (!mapset)
     {
         sprintf (buf, "elevation file [%s] not found\n", elev_name);
-        G_fatal_error (buf);
+        G_fatal_error("%s", buf);
         exit(1);
     }
 /* set the window from the header for the elevation file */
@@ -344,7 +344,7 @@ int main (int argc, char *argv[])
 	    G_set_window (&window);
 	}
     }
-    
+
    str = parm.out_precision->answer;
    if(strcmp(str, "double")==0)
        out_type = DCELL_TYPE;
@@ -357,7 +357,7 @@ int main (int argc, char *argv[])
    else
    {
         sprintf(buf, "wrong type: %s", str);
-        G_fatal_error(buf);
+        G_fatal_error("%s", buf);
    }
    data_type = out_type;
    if(data_type < 0) data_type = DCELL_TYPE;
@@ -369,18 +369,18 @@ int main (int argc, char *argv[])
     nrows = G_window_rows();
     ncols = G_window_cols();
 
-    if (((window.west==(window.east-360.)) 
+    if (((window.west==(window.east-360.))
           ||(window.east==(window.west-360.)))&&
 	  (G_projection()==PROJECTION_LL))
     {
        Wrap = 1;
-       ncols+=2; 
+       ncols+=2;
     }
     else Wrap = 0;
 
-    /* H = window.ew_res * 4 * 2/ zfactor;*/  /* horizontal (east-west) run 
+    /* H = window.ew_res * 4 * 2/ zfactor;*/  /* horizontal (east-west) run
                                    times 4 for weighted difference */
-    /* V = window.ns_res * 4 * 2/ zfactor;*/  /* vertical (north-south) run 
+    /* V = window.ns_res * 4 * 2/ zfactor;*/  /* vertical (north-south) run
                                    times 4 for weighted difference */
 
    /* give warning if location units are different from meters and zfactor=1*/
@@ -401,9 +401,9 @@ int main (int argc, char *argv[])
     /*    ____________________________
 	  |c1      |c2      |c3      |
 	  |        |        |        |
-	  |        |  north |        |        
+	  |        |  north |        |
 	  |        |        |        |
-	  |________|________|________|          
+	  |________|________|________|
 	  |c4      |c5      |c6      |
 	  |        |        |        |
 	  |  east  | ns_med |  west  |
@@ -581,9 +581,9 @@ int main (int argc, char *argv[])
 /*        ____________________________
 	  |c1      |c2      |c3      |
 	  |        |        |        |
-	  |        |  north |        |        
+	  |        |  north |        |
 	  |        |        |        |
-	  |________|________|________|          
+	  |________|________|________|
 	  |c4      |c5      |c6      |
 	  |        |        |        |
 	  |  east  | ns_med |  west  |
@@ -624,16 +624,16 @@ int main (int argc, char *argv[])
 	{
 	    if(Wrap)
 	       asp_ptr = asp_raster;
-            else 
-	       asp_ptr = G_incr_void_ptr(asp_raster, 
+            else
+	       asp_ptr = G_incr_void_ptr(asp_raster,
 				  G_raster_size(data_type));
         }
 	if (slope_fd >= 0)
 	{
 	    if(Wrap)
 	       slp_ptr = slp_raster;
-            else 
-	       slp_ptr = G_incr_void_ptr(slp_raster, 
+            else
+	       slp_ptr = G_incr_void_ptr(slp_raster,
 				  G_raster_size(data_type));
         }
 
@@ -711,9 +711,9 @@ int main (int argc, char *argv[])
             */
 
              if(G_is_d_null_value(c1) || G_is_d_null_value(c2) ||
-                G_is_d_null_value(c3) || G_is_d_null_value(c4) || 
-                G_is_d_null_value(c5) || G_is_d_null_value(c6) || 
-                G_is_d_null_value(c7) || G_is_d_null_value(c8) || 
+                G_is_d_null_value(c3) || G_is_d_null_value(c4) ||
+                G_is_d_null_value(c5) || G_is_d_null_value(c6) ||
+                G_is_d_null_value(c7) || G_is_d_null_value(c8) ||
                 G_is_d_null_value(c9))
 	    {
 		if(slope_fd > 0)
@@ -769,7 +769,7 @@ int main (int argc, char *argv[])
 
 	    /* compute topographic parameters */
             key = dx*dx + dy*dy;
-	    slp_in_perc = 100*sqrt(key);  
+	    slp_in_perc = 100*sqrt(key);
             slp_in_deg = atan(sqrt(key)) * radians_to_degrees;
 	    /* now update min and max */
 	    if(deg)
@@ -805,7 +805,7 @@ int main (int argc, char *argv[])
                    test = (low + hi) / 2;
                }
             }
-	    else if(perc && out_type == CELL_TYPE) 
+	    else if(perc && out_type == CELL_TYPE)
 	/* INCR_BY_ONE*/
                    /* test = slp_in_perc + 1.5;*/  /* All the slope categories are
 						        incremented by 1 */
@@ -815,9 +815,9 @@ int main (int argc, char *argv[])
             {
                if(data_type == CELL_TYPE)
                    *((CELL *) slp_ptr) = (CELL) test;
-               else 
+               else
                {
-                   if(deg) G_set_raster_value_d(slp_ptr, 
+                   if(deg) G_set_raster_value_d(slp_ptr,
 					   (DCELL)slp_in_deg, data_type);
                    else    G_set_raster_value_d(slp_ptr,
 					   (DCELL ) slp_in_perc, data_type);
@@ -827,21 +827,21 @@ int main (int argc, char *argv[])
 
             if (aspect_fd > 0)
             {
-                if (key == 0.) aspect = 0.;  
+                if (key == 0.) aspect = 0.;
                 else if (dx == 0)
                 {
-                    if (dy > 0) aspect = 90.;  
-                    else aspect = 270.;   
+                    if (dy > 0) aspect = 90.;
+                    else aspect = 270.;
                 }
-                else 
+                else
 		{
 		   aspect = (atan2(dy,dx)/degrees_to_radians);
-		   if((aspect<=0.5)&&(aspect>0)&& out_type == CELL_TYPE) 
+		   if((aspect<=0.5)&&(aspect>0)&& out_type == CELL_TYPE)
                                                aspect=360.;
 		   if(aspect<=0.)aspect=360.+aspect;
                 }
 
-		/* if it's not the case that the slope for this cell 
+		/* if it's not the case that the slope for this cell
 		is below specified minimum */
                 if(!((slope_fd > 0)&&(slp_in_perc < min_slp_allowed)))
 		{
@@ -936,9 +936,9 @@ int main (int argc, char *argv[])
 	       dxy2 = 2. * dxy * dx * dy;
 	       dx2 = dx * dx;
 	       dy2 = dy * dy;
-	       pcurv = (dxx * dx2 + dxy2 + dyy * dy2) / 
+	       pcurv = (dxx * dx2 + dxy2 + dyy * dy2) /
 		 (grad2 * dnorm1*dnorm1*dnorm1);
-	       tcurv = (dxx * dy2 - dxy2 + dyy * dx2) / 
+	       tcurv = (dxx * dy2 - dxy2 + dyy * dx2) /
 		 (grad2 * dnorm1);
 	       if(c1min > pcurv) c1min = pcurv;
 	       if(c1max < pcurv) c1max = pcurv;
@@ -1046,7 +1046,7 @@ int main (int argc, char *argv[])
 	       else if(i==270)sprintf(buf,"south");
 	       else if(i==315)sprintf(buf,"south ccw of east");
                else sprintf (buf, "%d degree%s ccw from east", i, i==1?"":"s");
-	       if(data_type==CELL_TYPE) 
+	       if(data_type==CELL_TYPE)
 	       {
 		  G_set_cat(i, buf, &cats);
 		  continue;
@@ -1072,9 +1072,9 @@ int main (int argc, char *argv[])
 
         /* writing history file */
         G_short_history(aspect_name, "raster", &hist);
-        sprintf(hist.edhist[0], "aspect map elev = %s", elev_name); 
-        sprintf(hist.edhist[1], "zfactor = %.2f", zfactor); 
-        sprintf(hist.edhist[2], "min_slp_allowed = %f", min_slp_allowed); 
+        sprintf(hist.edhist[0], "aspect map elev = %s", elev_name);
+        sprintf(hist.edhist[1], "zfactor = %.2f", zfactor);
+        sprintf(hist.edhist[2], "min_slp_allowed = %f", min_slp_allowed);
         sprintf(hist.datsrc_1,"raster elevation file %s", elev_name);
         hist.edlinecnt = 3;
         G_write_history (aspect_name, &hist);
@@ -1093,7 +1093,7 @@ int main (int argc, char *argv[])
       G_add_color_rule (15, 0, 0, 255, 30, 255, 0, 255, &colors);
       G_add_color_rule (30, 255, 0, 255, 50, 255, 0, 0, &colors);
       G_add_color_rule (50, 255, 0, 0, 90, 0, 0, 0, &colors);
-	    
+
         G_set_null_value(slp_raster, G_window_cols(), data_type);
         G_put_raster_row (slope_fd, slp_raster, data_type);
         G_close_cell (slope_fd);
@@ -1104,14 +1104,14 @@ int main (int argc, char *argv[])
            if(deg)
                G_quantize_fp_map_range(slope_name, G_mapset(), 0., 90., 1, 91);
            else
-               G_quantize_fp_map_range(slope_name, G_mapset(), min_slp, max_slp, 
+               G_quantize_fp_map_range(slope_name, G_mapset(), min_slp, max_slp,
 				  (CELL) min_slp + 1, (CELL) ceil(max_slp) + 1);
         */
            G_write_colors (slope_name, G_mapset(), &colors);
            if(deg)
                G_quantize_fp_map_range(slope_name, G_mapset(), 0., 90., 0, 90);
            else /* percent */
-               G_quantize_fp_map_range(slope_name, G_mapset(), min_slp, max_slp, 
+               G_quantize_fp_map_range(slope_name, G_mapset(), min_slp, max_slp,
 				  (CELL) min_slp, (CELL) ceil(max_slp));
         }
 
@@ -1162,9 +1162,9 @@ int main (int argc, char *argv[])
 
         /* writing history file */
         G_short_history(slope_name, "raster", &hist);
-        sprintf(hist.edhist[0], "slope map elev = %s", elev_name); 
-        sprintf(hist.edhist[1], "zfactor = %.2f format = %s", zfactor, parm.slope_fmt->answer); 
-        sprintf(hist.edhist[2], "min_slp_allowed = %f", min_slp_allowed); 
+        sprintf(hist.edhist[0], "slope map elev = %s", elev_name);
+        sprintf(hist.edhist[1], "zfactor = %.2f format = %s", zfactor, parm.slope_fmt->answer);
+        sprintf(hist.edhist[2], "min_slp_allowed = %f", min_slp_allowed);
         sprintf(hist.datsrc_1,"raster elevation file %s", elev_name);
         hist.edlinecnt = 3;
         G_write_history (slope_name, &hist);
@@ -1178,7 +1178,7 @@ int main (int argc, char *argv[])
       G_init_colors (&colors);
       if (c1min < c2min) dat1 = (FCELL) c1min;
       else dat1 = (FCELL) c2min;
-                                              
+
       dat2 = (FCELL) - 0.01;
       G_add_f_raster_color_rule (&dat1, 127, 0, 255,
                                  &dat2, 0, 0, 255, &colors);
@@ -1209,13 +1209,13 @@ int main (int argc, char *argv[])
       dat1 = dat2;
       if(c1max > c2max) dat2 = (FCELL) c1max;
       else dat2 = (FCELL) c2max;
-                                      
+
       G_add_f_raster_color_rule (&dat1, 255, 0, 0,
                                  &dat2, 255, 0, 200, &colors);
 	}
 
 
-    
+
     if (pcurv_fd >= 0)
     {
         G_set_null_value(pcurv_raster, G_window_cols(), data_type);
@@ -1250,7 +1250,7 @@ int main (int argc, char *argv[])
         G_close_cell (tcurv_fd);
 
         G_write_colors (tcurv_name, G_mapset(), &colors);
-	
+
 	if (out_type != CELL_TYPE)
            G_round_fp_map(tcurv_name, G_mapset());
 
@@ -1268,7 +1268,7 @@ int main (int argc, char *argv[])
         G_write_history (tcurv_name, &hist);
 
         fprintf (stdout, "TANGENTIAL CURVE [%s] COMPLETE\n", tcurv_name);
-    }   
+    }
 
     if (dx_fd >= 0)
     {
@@ -1293,7 +1293,7 @@ int main (int argc, char *argv[])
         G_write_history (dx_name, &hist);
 
         fprintf (stdout, "E-W SLOPE [%s] COMPLETE\n", dx_name);
-    }   
+    }
 
     if (dy_fd >= 0)
     {
@@ -1318,7 +1318,7 @@ int main (int argc, char *argv[])
         G_write_history (dy_name, &hist);
 
         fprintf (stdout, "N-S SLOPE [%s] COMPLETE\n", dy_name);
-    }   
+    }
 
     if (dxx_fd >= 0)
     {
@@ -1343,7 +1343,7 @@ int main (int argc, char *argv[])
         G_write_history (dxx_name, &hist);
 
         fprintf (stdout, "DXX [%s] COMPLETE\n", dxx_name);
-    }   
+    }
 
     if (dyy_fd >= 0)
     {
@@ -1368,7 +1368,7 @@ int main (int argc, char *argv[])
         G_write_history (dyy_name, &hist);
 
         fprintf (stdout, "DYY [%s] COMPLETE\n", dyy_name);
-    }   
+    }
 
     if (dxy_fd >= 0)
     {
@@ -1393,7 +1393,7 @@ int main (int argc, char *argv[])
         G_write_history (dxy_name, &hist);
 
         fprintf (stdout, "DXY [%s] COMPLETE\n", dxy_name);
-    }   
+    }
 
     exit(0);
 }

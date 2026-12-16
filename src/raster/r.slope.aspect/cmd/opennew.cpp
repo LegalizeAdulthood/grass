@@ -1,4 +1,6 @@
+#include <cstdlib>
 #include "gis.h"
+#include "local_proto.h"
 
 int opennew (char *name, RASTER_MAP_TYPE wr_type)
 {
@@ -8,7 +10,7 @@ int opennew (char *name, RASTER_MAP_TYPE wr_type)
     if (G_legal_filename (name) < 0)
     {
 	sprintf (err, "%s - ** illegal name **", name);
-	G_fatal_error (err);
+	G_fatal_error("%s", err);
 	exit(1);
     }
 
@@ -20,7 +22,7 @@ int opennew (char *name, RASTER_MAP_TYPE wr_type)
     if (fd < 0)
     {
 	sprintf (err, "failed in attempt to open %s\n", name);
-	G_fatal_error (err);
+	G_fatal_error("%s", err);
 	exit(1);
     }
 
