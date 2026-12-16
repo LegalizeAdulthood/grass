@@ -15,7 +15,7 @@
 
 FILE	*fpdxf;
 
-int dxf_open (char *filename)
+int dxf_open (const char *filename)
 {
 	if((fpdxf = fopen(filename, "w")) == NULL)	{
 		fprintf(stderr,
@@ -33,8 +33,11 @@ int dxf_open (char *filename)
 #define dxf_entities() \
 	fprintf(fpdxf,"  0\nSECTION\n  2\nENTITIES\n")
 #define dxf_endsec() fprintf(fpdxf,"  0\nENDSEC\n")
-#define dxf_eof() fprintf(fpdxf,"  0\nEOF\n"); \
-		fclose(fpdxf)
+static int dxf_eof()
+{
+    const bool ok = fputs("  0\nEOF\n", fpdxf) >= 0 && !ferror(fpdxf);
+    return fclose(fpdxf) == 0 && ok ? 0 : -1;
+}
 
 /* header stuff	
 */
@@ -77,7 +80,7 @@ int dxf_layer0 (void)
 	return 0;
 }
 
-int dxf_layer (char *name, int color, char *linetype, int frozen)
+int dxf_layer (const char *name, int color, const char *linetype, int frozen)
 {
 	int is_frozen;
 
@@ -93,7 +96,7 @@ int dxf_layer (char *name, int color, char *linetype, int frozen)
 /* entities
 */
 
-int dxf_polyline (char *layer)
+int dxf_polyline (const char *layer)
 {
 	fprintf(fpdxf,"  0\nPOLYLINE\n  8\n%s\n 66\n",(layer));
 	fprintf(fpdxf,"     1\n 10\n0.0\n 20\n0.0\n 30\n0.0\n");
@@ -101,7 +104,7 @@ int dxf_polyline (char *layer)
 	return 0;
 }
 
-int dxf_vertex (char layer[], double x, double y, double z)
+int dxf_vertex (const char *layer, double x, double y, double z)
 {
 	fprintf(fpdxf,"  0\nVERTEX\n  8\n%s\n 10\n%f\n",
 		layer,x);
@@ -113,7 +116,8 @@ int dxf_vertex (char layer[], double x, double y, double z)
 #define dxf_poly_end(layer) \
 	fprintf(fpdxf,"  0\nSEQEND\n  8\n%s\n",(layer))
 	
-int dxf_text (char layer[], double x, double y, double z, double size, int just, char text[])
+int dxf_text (const char *layer, double x, double y, double z, double size,
+              int just, const char *text)
 {
 	fprintf(fpdxf,"  0\nTEXT\n  8\n%s\n 10\n%f\n 20\n",layer,x);
 	fprintf(fpdxf,"%f\n 30\n%f\n 40\n%f\n  1\n%s\n",y,z,size,text);

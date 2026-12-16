@@ -54,8 +54,7 @@ int dig_read_head_ascii(
 		if (NULL == fgets(buff, sizeof(buff), dascii))
 			return (-1);
 
-		for(ptr=buff; *ptr!='\n'; ptr++) ;   /* Remove new-line char */
-		*ptr = '\0' ;
+		buff[strcspn(buff, "\r\n")] = '\0'; /* Remove new-line char */
 
 		if (strncmp(buff, "VERTI:", 6) == 0 )		/* Last line of header */
 			return(0) ;

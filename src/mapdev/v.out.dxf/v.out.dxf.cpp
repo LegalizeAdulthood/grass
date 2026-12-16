@@ -24,7 +24,11 @@
 **/
 
 #include <string.h>
+#include <stdlib.h>
+#include <string>
 #include "gis.h"
+#include "Vect.h"
+#include "dig_atts.h"
 #include "to.dxf.h"
 #include "local_proto.h"
 
@@ -46,10 +50,9 @@ int
 main (int argc, char *argv[])
 {
 	double textsize;
-	double do_limits();
-	struct Option *old, *new;
+	struct Option *old, *output;
 	char *mapset, *dig_name, *dxf_name;
-	char errmsg[200];
+	char any_mapset[] = "";
 	struct GModule *module;
 
 	G_gisinit (argv[0]);
@@ -67,19 +70,19 @@ main (int argc, char *argv[])
     old->gisprompt		= "old,dig_ascii,dig_ascii";
     old->description		= "vector ascii input file";
     
-    new = G_define_option();
-    new->key			= "output";
-    new->type			= TYPE_STRING;
-    new->required		= YES;
-    new->multiple		= NO;
-    new->description		= "dxf output file";
+    output = G_define_option();
+    output->key			= "output";
+    output->type			= TYPE_STRING;
+    output->required		= YES;
+    output->multiple		= NO;
+    output->description		= "dxf output file";
 
 
         if (G_parser (argc, argv))
     	exit (-1);
     
         dig_name = old->answer;
-        dxf_name = new->answer;
+        dxf_name = output->answer;
     
         if (!*dig_name  || !*dxf_name )
         {
@@ -88,16 +91,14 @@ main (int argc, char *argv[])
             exit (-1);
         }
     
-        if ((mapset = G_find_file2("dig_ascii", dig_name,"")) == NULL)
+        if ((mapset = G_find_file2("dig_ascii", dig_name, any_mapset)) == NULL)
         {
-    	sprintf (errmsg, "Could not find Vector Ascii file <%s>\n", dig_name);
-    	G_fatal_error (errmsg);
+        G_fatal_error("Could not find Vector Ascii file <%s>\n", dig_name);
         }
     
-        if ((mapset = G_find_file2("dig_att", dig_name,"")) == NULL)
+        if (!G_find_file2("dig_att", dig_name, mapset))
         {
-    	sprintf (errmsg, "Could not find Vector Attribute file <%s>\n", dig_name);
-    	G_fatal_error (errmsg);
+        G_fatal_error("Could not find Vector Attribute file <%s>\n", dig_name);
         }
     
         if((fpvect = G_fopen_old("dig_ascii", dig_name, mapset)) == NULL)      {
@@ -128,11 +129,13 @@ main (int argc, char *argv[])
 	textsize = do_limits();   /*does header in fpdxf                 */
 	make_layername(dig_name);  /* replaces . with _ in layername      */
 	dxf_entities();
-	add_plines();             /* puts plines in fpdxf                */
+	if (add_plines() != 0)    /* puts plines in fpdxf                */
+		G_fatal_error("Cannot read complete vector input <%s>", dig_name);
 	add_text(textsize);       /*puts categories as text in fpdxf     */
 	dxf_endsec();
-	do_eof();                 /* puts final stuff in fpdxf, closes file */
-	exit(0);
+	if (do_eof() != 0)        /* puts final stuff in fpdxf, closes file */
+		G_fatal_error("Cannot finish DXF output <%s>", dxf_name);
+	return EXIT_SUCCESS;
 }
 
 
@@ -142,7 +145,6 @@ main (int argc, char *argv[])
 int 
 init_vars (char *argv[]) 
 { 
-	FILE *fopen();
 	char *ascii = "/dig_ascii/";
 	char *att = "/dig_att/";
 	char dig_ascii[120];
@@ -175,28 +177,13 @@ init_vars (char *argv[])
 
 double do_limits (void)
 {
-	double west, east, south, north, textsize;
-	char oneline[90];
+    struct dig_head head = {};
+    if (dig_read_head_ascii(fpvect, &head) != 0)
+        G_fatal_error("Cannot read vector ASCII header");
 
-	while(getc(fpvect) != 'W')
-		fgets(oneline, 90,fpvect);
-	if(fscanf(fpvect,"EST EDGE: %lf",&west)!=1) 
-			  G_fatal_error("can't read west limit");
-	west *= MULTIPLY;
-	while(getc(fpvect) !=':');
-	if(fscanf(fpvect,"%lf",&east)!=1) 
-			  G_fatal_error("can't read east limit");
-	east *= MULTIPLY;
-	while(getc(fpvect) != ':');
-	if(fscanf(fpvect,"%lf",&south)!=1) 
-			  G_fatal_error("can't read south limit");
-	south *= MULTIPLY;
-	while(getc(fpvect) != ':');
-	if(fscanf(fpvect,"%lf",&north)!=1) 
-			  G_fatal_error("can't read north limit");
-	north *= MULTIPLY;
-	fgets(oneline, 90, fpvect);
-	fgets(oneline, 90, fpvect);
+    const double west = head.W * MULTIPLY, east = head.E * MULTIPLY;
+    const double south = head.S * MULTIPLY, north = head.N * MULTIPLY;
+    double textsize;
 
 	dxf_header();
 	dxf_limits(north,south,east,west);
@@ -209,22 +196,20 @@ double do_limits (void)
 }
 
 
-int make_layername (char filename[])
+int make_layername (const char *filename)
 {
-	int countfile = 0;
-	int countlayer = 3;
+    const char *base = strrchr(filename, '/');
+    base = base ? base + 1 : filename;
+    const char *qualifier = strchr(base, '@');
+    size_t count = qualifier ? static_cast<size_t>(qualifier - base) : strlen(base);
+    if (count > sizeof(lv_layer) - 4)
+        count = sizeof(lv_layer) - 4;
 
-	while(filename[countfile] != '\0')	{
-		if(filename[countfile] == '/')
-			countlayer = 3;
-		else if(filename[countfile] == '.')
-			layer[countlayer++] = '_';
-		else if(islower(filename[countfile]))
-			layer[countlayer++] = toupper(filename[countfile]);
-		else	layer[countlayer++] = filename[countfile];
-		countfile++;
-	}
-	layer[countlayer] = '\0';
+    for (size_t index = 0; index < count; ++index) {
+        const unsigned char c = static_cast<unsigned char>(base[index]);
+        layer[3 + index] = c == '.' ? '_' : static_cast<char>(toupper(c));
+    }
+    layer[3 + count] = '\0';
 
 	dxf_tables();
 	dxf_linetype_table(1);
@@ -257,59 +242,50 @@ int make_layername (char filename[])
 int 
 add_plines (void)
 {
-	int onechar;
-	int numlines;
-	double y, x;
+    char type;
+    while (fscanf(fpvect, " %c", &type) == 1) {
+        if (type == 'E' || type == 'e')
+            break;
+        int vertices;
+        if (fscanf(fpvect, "%d", &vertices) != 1 || vertices < 0)
+            G_fatal_error("Error reading number of vector vertices");
 
-	while((onechar = getc(fpvect)) != EOF)   {
-		while(onechar != 'A' && onechar != 'L')
-			if((onechar = getc(fpvect)) == EOF)
-				return(1);
-		if(fscanf(fpvect,"%d",&numlines)!=1)
-			G_fatal_error("error reading number of lines");
-		if(onechar == 'A') 
-			dxf_polyline(av_layer);
-		else	dxf_polyline(lv_layer);
-		while(numlines-- > 0)    {
-			if(fscanf(fpvect,"%lf %lf", &y, &x)!=2)
-			       G_fatal_error("error reading polyline coors");
-			y *= MULTIPLY;
-			x *= MULTIPLY;
-			if(onechar == 'A')
-				dxf_vertex(av_layer,x,y,(double) 0);
-			else    dxf_vertex(lv_layer,x,y,(double) 0);
-		}
-		if(onechar == 'A')
-			dxf_poly_end(av_layer);
-		else	dxf_poly_end(lv_layer);
-	/*DEBUG*//*	fprintf (stdout,"p");*/
-	}
-	return (0);
+        const char *name = type == 'A' ? av_layer : lv_layer;
+        const bool export_line = type == 'A' || type == 'L';
+        if (export_line)
+            dxf_polyline(name);
+        for (int vertex = 0; vertex < vertices; ++vertex) {
+            double x, y;
+            if (fscanf(fpvect, "%lf %lf", &y, &x) != 2)
+                G_fatal_error("Error reading vector coordinates");
+            if (export_line)
+                dxf_vertex(name, x * MULTIPLY, y * MULTIPLY, 0.);
+        }
+        if (export_line)
+            dxf_poly_end(name);
+        /*DEBUG*//*	fprintf (stdout,"p");*/
+    }
+    return ferror(fpvect) ? -1 : 0;
 }
 
 int 
 add_text (double textsize)
 {
-	int onechar;
-	char cat_num[32];
-	double x, y;
-
-	while((onechar = getc(fpcatt)) != EOF)   {
-		while(onechar != 'A' && onechar != 'L')
-			if((onechar = getc(fpcatt)) == EOF)
-				return(1);
-		if(fscanf(fpcatt,"%lf  %lf  %s",&x,&y,cat_num)!=3)
-			G_fatal_error("reading atts");
-		x *= MULTIPLY;
-		y *= MULTIPLY;
-		if(onechar == 'A')
-			dxf_text(ac_layer,x,y,(double)0,textsize,
-				CENTERED,cat_num);
-		else	dxf_text(lc_layer,x,y,(double)0,textsize,
-				CENTERED,cat_num);
-		/*DEBUG*//*fprintf (stdout,"t");*/
-	}
-	return(0);
+    struct attribute point;
+    int status;
+    while ((status = read_att_struct(fpcatt, &point)) == 0) {
+        const char type = ATT_TYPES[static_cast<unsigned char>(point.type)];
+        if (type != 'A' && type != 'L')
+            continue;
+        const std::string category = std::to_string(point.cat);
+        const char *name = type == 'A' ? ac_layer : lc_layer;
+        dxf_text(name, point.x * MULTIPLY, point.y * MULTIPLY, 0., textsize,
+                 CENTERED, category.c_str());
+        /*DEBUG*//*fprintf (stdout,"t");*/
+    }
+    if (status < 0)
+        G_fatal_error("Error reading vector attributes");
+    return 0;
 }
 
 int 
@@ -317,7 +293,5 @@ do_eof (void)
 {
 	fclose(fpvect);
 	fclose(fpcatt);
-	dxf_eof();
-
-	return 0;
+	return dxf_eof();
 }
