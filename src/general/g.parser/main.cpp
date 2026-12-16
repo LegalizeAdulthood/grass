@@ -1,7 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
+#ifdef HAVE_EXECV
 #include <unistd.h>
+#elif defined(HAVE_SPAWNVP)
+#include <process.h>
+#include "process_argument.h"
+#endif
 
 #include "gis.h"
 
@@ -26,14 +32,14 @@ struct context {
 
 static void parse_toplevel(struct context *ctx, const char *cmd)
 {
-    if (strcasecmp(cmd, "module") == 0)
+    if (G_strcasecmp(cmd, "module") == 0)
     {
 	ctx->state = S_MODULE;
 	ctx->module = G_define_module();
 	return;
     }
 
-    if (strcasecmp(cmd, "flag") == 0)
+    if (G_strcasecmp(cmd, "flag") == 0)
     {
 	ctx->state = S_FLAG;
 	ctx->flag = G_define_flag();
@@ -42,7 +48,7 @@ static void parse_toplevel(struct context *ctx, const char *cmd)
 	return;
     }
 
-    if (strcasecmp(cmd, "option") == 0)
+    if (G_strcasecmp(cmd, "option") == 0)
     {
 	ctx->state = S_OPTION;
 	ctx->option = G_define_option();
@@ -57,13 +63,13 @@ static void parse_toplevel(struct context *ctx, const char *cmd)
 
 static void parse_module(struct context *ctx, const char *cmd, const char *arg)
 {
-    if (strcasecmp(cmd, "description") == 0)
+    if (G_strcasecmp(cmd, "description") == 0)
     {
-	ctx->module->description = strdup(arg);
+	ctx->module->description = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "end") == 0)
+    if (G_strcasecmp(cmd, "end") == 0)
     {
 	ctx->state = S_TOPLEVEL;
 	return;
@@ -75,25 +81,25 @@ static void parse_module(struct context *ctx, const char *cmd, const char *arg)
 
 static void parse_flag(struct context *ctx, const char *cmd, const char *arg)
 {
-    if (strcasecmp(cmd, "key") == 0)
+    if (G_strcasecmp(cmd, "key") == 0)
     {
 	ctx->flag->key = arg[0];
 	return;
     }
 
-    if (strcasecmp(cmd, "answer") == 0)
+    if (G_strcasecmp(cmd, "answer") == 0)
     {
 	ctx->flag->answer = atoi(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "description") == 0)
+    if (G_strcasecmp(cmd, "description") == 0)
     {
-	ctx->flag->description = strdup(arg);
+	ctx->flag->description = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "end") == 0)
+    if (G_strcasecmp(cmd, "end") == 0)
     {
 	ctx->state = S_TOPLEVEL;
 	return;
@@ -105,13 +111,13 @@ static void parse_flag(struct context *ctx, const char *cmd, const char *arg)
 
 static int parse_type(struct context *ctx, const char *arg)
 {
-    if (strcasecmp(arg, "integer") == 0)
+    if (G_strcasecmp(arg, "integer") == 0)
 	return TYPE_INTEGER;
 
-    if (strcasecmp(arg, "double") == 0)
+    if (G_strcasecmp(arg, "double") == 0)
 	return TYPE_DOUBLE;
 
-    if (strcasecmp(arg, "string") == 0)
+    if (G_strcasecmp(arg, "string") == 0)
 	return TYPE_STRING;
 
     fprintf(stderr, "Unknown type \"%s\" at line %d\n",
@@ -122,10 +128,10 @@ static int parse_type(struct context *ctx, const char *arg)
 
 static int parse_boolean(struct context *ctx, const char *arg)
 {
-    if (strcasecmp(arg, "yes") == 0)
+    if (G_strcasecmp(arg, "yes") == 0)
 	return YES;
 
-    if (strcasecmp(arg, "no") == 0)
+    if (G_strcasecmp(arg, "no") == 0)
 	return NO;
 
     fprintf(stderr, "Unknown boolean value \"%s\" at line %d\n",
@@ -136,61 +142,61 @@ static int parse_boolean(struct context *ctx, const char *arg)
 
 static void parse_option(struct context *ctx, const char *cmd, const char *arg)
 {
-    if (strcasecmp(cmd, "key") == 0)
+    if (G_strcasecmp(cmd, "key") == 0)
     {
-	ctx->option->key = strdup(arg);
+	ctx->option->key = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "type") == 0)
+    if (G_strcasecmp(cmd, "type") == 0)
     {
 	ctx->option->type = parse_type(ctx, arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "required") == 0)
+    if (G_strcasecmp(cmd, "required") == 0)
     {
 	ctx->option->required = parse_boolean(ctx, arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "multiple") == 0)
+    if (G_strcasecmp(cmd, "multiple") == 0)
     {
 	ctx->option->multiple = parse_boolean(ctx, arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "options") == 0)
+    if (G_strcasecmp(cmd, "options") == 0)
     {
-	ctx->option->options = strdup(arg);
+	ctx->option->options = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "key_desc") == 0)
+    if (G_strcasecmp(cmd, "key_desc") == 0)
     {
-	ctx->option->key_desc = strdup(arg);
+	ctx->option->key_desc = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "description") == 0)
+    if (G_strcasecmp(cmd, "description") == 0)
     {
-	ctx->option->description = strdup(arg);
+	ctx->option->description = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "answer") == 0)
+    if (G_strcasecmp(cmd, "answer") == 0)
     {
-	ctx->option->answer = strdup(arg);
+	ctx->option->answer = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "gisprompt") == 0)
+    if (G_strcasecmp(cmd, "gisprompt") == 0)
     {
-	ctx->option->gisprompt = strdup(arg);
+	ctx->option->gisprompt = G_store(arg);
 	return;
     }
 
-    if (strcasecmp(cmd, "end") == 0)
+    if (G_strcasecmp(cmd, "end") == 0)
     {
 	ctx->state = S_TOPLEVEL;
 	return;
@@ -200,12 +206,53 @@ static void parse_option(struct context *ctx, const char *cmd, const char *arg)
 	    cmd, ctx->line);
 }
 
+static bool set_script_option(const std::string &name, const char *value)
+{
+#ifdef HAVE_SETENV
+    const int result = setenv(name.c_str(), value, 1);
+#elif defined(HAVE_PUTENV_S)
+    const int result = _putenv_s(name.c_str(), value);
+#else
+    const std::string assignment = name + '=' + value;
+    const int result = putenv(G_store(assignment.c_str()));
+#endif
+    if (result != 0)
+        perror(name.c_str());
+    return result == 0;
+}
+
+static int run_script(char *filename, const std::string &interpreter_line)
+{
+#ifdef HAVE_EXECV
+    (void)interpreter_line;
+    char parsed[] = "@ARGS_PARSED@";
+    char *const arguments[] = {filename, parsed, nullptr};
+    execv(filename, arguments);
+#elif defined(HAVE_SPAWNVP)
+    const std::string script(filename);
+    const bool python = interpreter_line.find("python") != std::string::npos ||
+                        (script.size() >= 3 && script.compare(script.size() - 3, 3, ".py") == 0);
+    const char *program = python ? getenv("GRASS_PYTHON") : nullptr;
+    if (!program || !*program)
+        program = python ? "python" : "sh";
+    const std::string script_argument = process_argument(filename);
+    const char *const arguments[] = {python ? "python" : "sh",
+                                    script_argument.c_str(), "@ARGS_PARSED@", nullptr};
+    const intptr_t result = _spawnvp(_P_WAIT, program, arguments);
+    if (result >= 0)
+        return static_cast<int>(result);
+#endif
+    perror(filename);
+    return 1;
+}
+
 int main(int argc, char *argv[])
 {
     struct context ctx;
     struct Option *option;
     struct Flag *flag;
-    const char *filename;
+    char *filename;
+    std::string interpreter_line;
 
     ctx.module = NULL;
     ctx.option = NULL;
@@ -229,15 +276,18 @@ int main(int argc, char *argv[])
 	return 1;
     }
 
-    G_gisinit((char *) filename);
+    G_gisinit(filename);
 
     for (ctx.line = 1; ; ctx.line++)
     {
 	char buff[4096];
 	char *cmd, *arg;
+	char empty_value[] = "";
 
 	if (!fgets(buff, sizeof(buff), ctx.fp))
 	    break;
+	if (ctx.line == 1 && strncmp(buff, "#!", 2) == 0)
+	    interpreter_line = buff;
 
 	arg = strchr(buff, '\n');
 	if (!arg)
@@ -261,6 +311,8 @@ int main(int argc, char *argv[])
 	    G_strip(cmd);
 	    G_strip(arg);
 	}
+	else
+	    arg = empty_value;
 
 	switch (ctx.state)
 	{
@@ -282,20 +334,17 @@ int main(int argc, char *argv[])
 
     for (flag = ctx.first_flag; flag; flag = flag->next_flag)
     {
-	char buff[12];
-	sprintf(buff, "GIS_FLAG_%c=%d", flag->key, flag->answer ? 1 : 0);
-	putenv(G_store(buff));
+        const std::string name = std::string("GIS_FLAG_") + flag->key;
+        if (!set_script_option(name, flag->answer ? "1" : "0"))
+            return 1;
     }
 
     for (option = ctx.first_option; option; option = option->next_opt)
     {
-	char buff[1024];
-	sprintf(buff, "GIS_OPT_%s=%s", option->key, option->answer);
-	putenv(G_store(buff));
+        const std::string name = std::string("GIS_OPT_") + option->key;
+        if (!set_script_option(name, option->answer ? option->answer : "(null)"))
+            return 1;
     }
 
-    execl(filename, filename, "@ARGS_PARSED@", NULL);
-
-    perror("execl() failed");
-    return 1;
+    return run_script(filename, interpreter_line);
 }

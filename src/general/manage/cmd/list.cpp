@@ -14,27 +14,7 @@
 static struct Option *element;
 
 #if defined(HAVE_SPAWNV) && !defined(HAVE_EXECV)
-static std::string process_argument(const char *value)
-{
-    std::string argument = "\"";
-    size_t backslashes = 0;
-    for (const char *character = value; *character; ++character)
-    {
-        if (*character == '\\')
-        {
-            ++backslashes;
-            continue;
-        }
-        argument.append(backslashes, '\\');
-        if (*character == '"')
-            argument.append(backslashes + 1, '\\');
-        argument += *character;
-        backslashes = 0;
-    }
-    argument.append(backslashes * 2, '\\');
-    argument += '"';
-    return argument;
-}
+#include "process_argument.h"
 #endif
 
 static int full_listing(const char *element_name, char *mapset)

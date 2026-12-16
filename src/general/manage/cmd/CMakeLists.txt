@@ -10,6 +10,7 @@ check_cxx_symbol_exists(execv "unistd.h" HAVE_EXECV)
 check_cxx_symbol_exists(_spawnv "process.h" HAVE_SPAWNV)
 
 add_executable(grass-g-list init.cpp list.cpp)
+target_include_directories(grass-g-list PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../private")
 target_link_libraries(grass-g-list PRIVATE grass-manage grass-gis)
 target_compile_definitions(grass-g-list PRIVATE
     GRASS_EXECUTABLE_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}"
