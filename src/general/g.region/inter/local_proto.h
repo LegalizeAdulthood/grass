@@ -5,19 +5,21 @@ int cur_from_def(void);
 /* cur_to_db.c */
 int cur_to_db(void);
 /* edit.c */
-int edit_window(struct Cell_head *);
+int edit_window(struct Cell_head *window);
 /* from_cell.c */
 int from_cellhd(void);
 /* from_vect.c */
 int from_vect(void);
+/* from_sites.c */
+int from_sites(void);
 /* from_view.c */
 int from_view(void);
 /* lister.c */
-int lister(char *, char *, char *);
+int lister(char *name, char *mapset, char *text);
 /* main.c */
-int main(int, char *[]);
+int main(int argc, char *argv[]);
 /* mke_curr.c */
-int make_current(struct Cell_head *, char *);
+int make_current(struct Cell_head *window, char *name);
 /* modify_cur.c */
 int modify_cur(void);
 /* modify_db.c */
@@ -25,6 +27,6 @@ int modify_db(void);
 /* new_db.c */
 int new_db(void);
 /* set.c */
-int set_window(struct Cell_head *, char *);
+int set_window(struct Cell_head *window, const char *name);
 /* yes.c */
-int yes(char *, int);
+int yes(const char *prompt, int with_default);

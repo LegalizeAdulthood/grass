@@ -1,20 +1,21 @@
 #include "glob.h"
 #include "local_proto.h"
-int 
+int
 from_sites(void)
 {
-    char name[30];
+    char name[256];
     char *mapset;
     struct Cell_head window;
     FILE *fp;
     int i, rtype, ndim, nstr, ndec;
     Site *mysite;
 
-    mapset = G_ask_sites_old ("", name);
+    char prompt[] = "";
+    mapset = G_ask_sites_old (prompt, name);
     if (!mapset) return 1;
     if (NULL == (fp = G_fopen_sites_old (name, mapset)))
-    	fprintf (stderr, "can't read sites list file [%s in %s]. ",
-		name, mapset);
+        fprintf (stderr, "can't read sites list file [%s in %s]. ",
+        name, mapset);
     else
     {
         rtype = -1;
@@ -22,25 +23,25 @@ from_sites(void)
         mysite = G_site_new_struct(rtype, ndim, nstr, ndec);
 
         G_copy (&window, &cur_window, sizeof(window));
-        
+
         for (i = 0; G_site_get (fp, mysite) == 0; i++)
         {
-        	if (i==0)
-        	{
-        		window.east = window.west = mysite->east;
-        		window.north = window.south = mysite->north;
-        	}
-        	else
-        	{
-        		if (mysite->east > window.east) 
-        			window.east = mysite->east;
-        		if (mysite->east < window.west) 
-        			window.west = mysite->east;
-        		if (mysite->north > window.north) 
-        			window.north = mysite->north;
-        		if (mysite->north < window.south) 
-        			window.south = mysite->north;
-        	}
+            if (i==0)
+            {
+                window.east = window.west = mysite->east;
+                window.north = window.south = mysite->north;
+            }
+            else
+            {
+                if (mysite->east > window.east)
+                    window.east = mysite->east;
+                if (mysite->east < window.west)
+                    window.west = mysite->east;
+                if (mysite->north > window.north)
+                    window.north = mysite->north;
+                if (mysite->north < window.south)
+                    window.south = mysite->north;
+            }
         }
         G_free(mysite);
         fclose (fp);
@@ -50,7 +51,7 @@ from_sites(void)
              window.west -= 100;
              window.south -= 100;
              window.north += 100;
-        
+
              if(window.north == window.south)
              {
                    window.north = window.north + 0.5 * cur_window.ns_res;
@@ -64,9 +65,8 @@ from_sites(void)
         }
         G_align_window (&window, &cur_window);
 
-	if(!edit_window (&window)) return 1;
-	set_window (&window, name);
+    if(!edit_window (&window)) return 1;
+    set_window (&window, name);
     }
     return 0;
 }
-

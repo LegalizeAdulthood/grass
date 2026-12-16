@@ -1,6 +1,6 @@
 #include "glob.h"
 #include "local_proto.h"
-int 
+int
 cur_from_def (void)
 {
     struct Cell_head window;

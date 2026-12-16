@@ -5,7 +5,7 @@
  * AUTHOR(S):	Michael Shapiro, CERL
  * PURPOSE: 	Program to manage and print the boundary definitions for the
  *              geographic region.
- *             
+ *
  * COPYRIGHT:  	(C) 2000 by the GRASS Development Team
  *
  *   	    	This program is free software under the GPL (>=v2)
@@ -14,33 +14,26 @@
  *
  */
 
-#define MAIN
 #include <string.h>
-#include <unistd.h>
+#include <chrono>
+#include <thread>
+#include <gis/gis_terminal.h>
 #include "glob.h"
+#include "local_proto.h"
 
 #define selection(x) (strcmp(buf,x)==0)
-static int max(int,int);
+static int max(int a, int b);
 
-int 
+char window_dir[] = "windows";
+struct Cell_head cur_window;
+
+int
 main (int argc, char *argv[])
 {
     char buf[200];
     int (*option)();
     int ok;
-    int cur_from_def();
-    int modify_cur();
-    int cur_from_db();
-    int cur_to_db();
-    int new_db();
-    int modify_db();
-    int from_cellhd();
-    int from_vect();
-    int from_sites();
-    int from_view();
-    char *G_database_projection_name();
-    char *G_internal_get_window();
-    char *prj, *datum, *ellps;
+    const char *prj, *datum, *ellps;
     char north[20], south[20], nsres[20];
     char east[20], west[20], ewres[20];
     int len1, len2, len3;
@@ -48,18 +41,20 @@ main (int argc, char *argv[])
     G_gisinit (argv[0]) ;
 
 /* get current window.  If invalid replace with default window */
+    char element[] = "";
+    char wind[] = "WIND";
 
-    if (G_internal_get_window (&cur_window, "", "WIND", G_mapset()))
+    if (G_internal_get_window (&cur_window, element, wind, G_mapset()))
     {
 	G_get_default_window (&cur_window);
 	G_put_window (&cur_window);
     }
 
 /* if output is not the terminal, assume current window info is desired */
-    if (!isatty(1))
+    if (!gis_isatty(1))
     {
 	G_write_Cell_head (stdout, &cur_window, 0);
-	exit(0);
+	return 0;
     }
 
     while (1)
@@ -93,7 +88,7 @@ main (int argc, char *argv[])
 	fprintf (stderr, "PROJECTION: %d (%s)\n", cur_window.proj, prj);
 	fprintf (stderr, "ZONE:       %d\n", cur_window.zone);
 	/* don't print datum and ellipsoid in XY Locations */
-	if (cur_window.proj != 0) 
+	if (cur_window.proj != 0)
 	{
 		fprintf (stderr, "DATUM:      %s\n", datum);
 		fprintf (stderr, "ELLIPSOID:  %s\n", ellps);
@@ -112,10 +107,10 @@ main (int argc, char *argv[])
 	fprintf (stderr, "RETURN to quit\n");
 	fprintf (stderr, "> ");
 
-	if (!G_gets(buf)) continue;
+	if (!G_gets(buf)) return 0;
 	G_strip (buf);
 
-	if (selection(""))         exit(0);
+	if (selection(""))         return 0;
 	else if (selection("1"))   option = modify_cur;
 	else if (selection("2"))   option = cur_from_def;
 	else if (selection("3"))   option = cur_from_db;
@@ -139,7 +134,7 @@ main (int argc, char *argv[])
 	    ok = option();
 	}
 	fprintf (stderr, "\n\n");
-	if (!ok) sleep(4);
+	if (!ok) std::this_thread::sleep_for(std::chrono::seconds(4));
     }
 }
 

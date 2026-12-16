@@ -1,5 +1,6 @@
 #include "glob.h"
-int yes (char *prompt, int with_default)
+#include "local_proto.h"
+int yes (const char *prompt, int with_default)
 {
     char ok[40];
 
@@ -10,7 +11,7 @@ int yes (char *prompt, int with_default)
 		fprintf (stderr, "[y] ");
 	else
 		fprintf (stderr, "yes or no? ");
-	if (!G_gets(ok)) continue;
+	if (!G_gets(ok)) return 0;
 	G_strip (ok);
 	if (with_default && *ok == 0)
 		return 1;

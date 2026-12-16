@@ -1,7 +1,8 @@
 #include "gis.h"
 #include "edit.h"
+#include "local_proto.h"
 
-int 
+int
 edit_window (struct Cell_head *window)
 {
     struct Cell_head temp_window;

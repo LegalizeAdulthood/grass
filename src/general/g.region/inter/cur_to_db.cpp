@@ -1,8 +1,9 @@
 #include "glob.h"
-int 
+#include "local_proto.h"
+int
 cur_to_db (void)
 {
-    char name[30];
+    char name[256];
     char *mapset;
 
     mapset = G_ask_new_ext ("Enter a name for the current region",

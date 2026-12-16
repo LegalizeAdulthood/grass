@@ -1,10 +1,10 @@
 #include "glob.h"
 #include "local_proto.h"
-int 
+int
 modify_db (void)
 {
     struct Cell_head window ;
-    char name[30];
+    char name[256];
 
     if (!G_ask_in_mapset_ext("Enter name of region to be modified",
 	name, window_dir, "region", "with region values", lister))

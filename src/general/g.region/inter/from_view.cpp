@@ -1,22 +1,22 @@
 
-#include "glob.h"	
+#include "glob.h"
 #include "local_proto.h"
-	
-int 
+
+int
 from_view (void)
 {
-	char name[30], msg[128];
+	char name[256], msg[768];
 	char *mapset;
 	struct G_3dview v;
 	struct Cell_head window;
-	FILE *fp;
+	char element[] = "3d.view";
 	int ret;
-	
-	mapset = G_ask_old("Enter the name of an existing 3d.view file", name, "3d.view","3D view parameters");
+
+	mapset = G_ask_old("Enter the name of an existing 3d.view file", name, element, "3D view parameters");
 	if (!mapset)
 	{
 		sprintf (msg, "3dview file <%s> not found", name);
-		G_warning(msg);
+		G_warning("%s", msg);
 		return(1);
 	}
 
@@ -26,16 +26,16 @@ from_view (void)
 
 	if(0 > (ret = G_get_3dview(name, mapset, &v))){
 	    sprintf (msg, "can't read 3dview file <%s> in <%s>", name, mapset);
-	    G_warning(msg);
+	    G_warning("%s", msg);
 	    return(1);
 	}
 	if (ret == 0){
 	    sprintf (msg, "Old 3dview file. Region not found in <%s> in <%s>", name, mapset);
-	    G_warning(msg);
+	    G_warning("%s", msg);
 	    return(1);
 	}
 
-	 
+
 	window.north = v.vwin.north;
 	window.south = v.vwin.south;
 	window.west  = v.vwin.west;
@@ -52,4 +52,3 @@ from_view (void)
 	return(0);
 
 }
-

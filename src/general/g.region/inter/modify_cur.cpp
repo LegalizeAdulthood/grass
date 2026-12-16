@@ -1,6 +1,6 @@
 #include "glob.h"
 #include "local_proto.h"
-int 
+int
 modify_cur (void)
 {
     if(edit_window (&cur_window))

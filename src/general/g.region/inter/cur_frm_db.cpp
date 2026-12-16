@@ -1,13 +1,12 @@
 #include "glob.h"
 #include "local_proto.h"
-int 
+int
 cur_from_db (void)
 {
-    char name[30];
+    char name[256];
     char *mapset;
     struct Cell_head window;
     char *err;
-    char *G_internal_get_window();
 
     mapset = G_ask_old_ext ("Select a region",
 	name,window_dir,"region","with region values", lister);

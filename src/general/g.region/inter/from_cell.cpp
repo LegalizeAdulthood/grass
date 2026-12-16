@@ -1,13 +1,14 @@
 #include "glob.h"
 #include "local_proto.h"
-int 
+int
 from_cellhd (void)
 {
-    char name[30];
+    char name[256];
     char *mapset;
     struct Cell_head window;
 
-    mapset = G_ask_cell_old ("", name);
+    char prompt[] = "";
+    mapset = G_ask_cell_old (prompt, name);
     if (!mapset) return 1;
 
     if (G_get_cellhd (name, mapset, &window) < 0)

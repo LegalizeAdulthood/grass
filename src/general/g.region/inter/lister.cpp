@@ -1,5 +1,6 @@
 #include <string.h>
 #include "glob.h"
+#include "local_proto.h"
 
 int lister (char *name, char *mapset, char *text)
 {

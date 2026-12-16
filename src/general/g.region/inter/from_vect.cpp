@@ -1,18 +1,18 @@
 #include "glob.h"
 #include "local_proto.h"
 #include "Vect.h"
-int 
+int
 from_vect (void)
 {
-    char name[30];
-    char *mapset, *err;
+    char name[256];
+    char *mapset;
     struct Cell_head window;
     struct Map_info Map;
-    char *G_align_window();
 
     G_copy (&window, &cur_window, sizeof (window));
 
-    mapset = G_ask_vector_old ("", name);
+    char prompt[] = "";
+    mapset = G_ask_vector_old (prompt, name);
     if (!mapset) return 1;
 
     Vect_set_open_level(1); /* don't need level 2 for vector region info */
@@ -26,6 +26,7 @@ from_vect (void)
 	window.south = Map.head.S;
 	window.west  = Map.head.W;
 	window.east  = Map.head.E;
+	Vect_close(&Map);
 	if(window.north == window.south)
 	{
 	      window.north = window.north + 0.5 * cur_window.ns_res;
@@ -44,4 +45,3 @@ from_vect (void)
     }
     return 0;
 }
-

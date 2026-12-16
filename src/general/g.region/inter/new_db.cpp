@@ -1,10 +1,10 @@
 #include "glob.h"
 #include "local_proto.h"
-int 
+int
 new_db (void)
 {
     struct Cell_head window ;
-    char name[30];
+    char name[256];
 
     if (!G_ask_new_ext("Enter name for region to be created",
 	name, window_dir, "region", "with region values", lister))
