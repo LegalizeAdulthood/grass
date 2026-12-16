@@ -16,3 +16,13 @@ if(HAVE_CYL_BESSEL_J)
     target_compile_definitions(grass-census-formula PRIVATE HAVE_CYL_BESSEL_J)
 endif()
 target_folder(grass-census-formula "Vector")
+
+add_library(grass-census-output STATIC census_output.cpp)
+target_link_libraries(grass-census-output PUBLIC grass-census-record
+    PRIVATE grass-coorcnv grass-gis)
+target_folder(grass-census-output "Vector")
+
+foreach(document IN ITEMS stf1_id stf1_matrix stf1_sumlev pl94_matrix)
+    configure_file("${document}"
+        "${PROJECT_BINARY_DIR}/etc/census.docs/${document}" COPYONLY)
+endforeach()
