@@ -1,6 +1,6 @@
 #include "glob.h"
 
-int 
+int
 store_reclass (CELL result, int primary, CELL *cat)
 {
     int i;

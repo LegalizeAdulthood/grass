@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <cstdint>
+#include <limits>
 #include "glob.h"
 #include "local_proto.h"
 
@@ -5,13 +8,14 @@ CELL cross (int fd[],int verbose,int non_zero,int primary,int outfd)
 {
     CELL *cell[NFILES];
     CELL *result_cell, *rp;
-    CELL cat[NFILES], cat0, cat1;
-    register int i;
+    CELL cat[NFILES], cat0;
+    int64_t cat1;
+    int i;
     int zero;
     int row, col;
-    register int p,q;
-    int dir;
-    NODE *pnode, *new_node;
+    int p = 0, q;
+    int dir = FOUND;
+    NODE *pnode = nullptr, *new_node;
     CELL result;
 
 /* allocate i/o buffers for each cell file */
@@ -65,12 +69,12 @@ CELL cross (int fd[],int verbose,int non_zero,int primary,int outfd)
 
 /* search for this value in the tree */
 	    cat0 = cat[0];
-	    cat1 = cat0 - NCATS;
+	    cat1 = static_cast<int64_t>(cat0) - NCATS;
 	    q = 1;
 	    while (q > 0)
 	    {
-		register CELL *t, *c;
-		register CELL diff;
+		CELL *t, *c;
+		int64_t diff;
 		pnode = &tree[p = q];
 		t = pnode->cat;
 
@@ -84,7 +88,7 @@ CELL cross (int fd[],int verbose,int non_zero,int primary,int outfd)
 		{
 		    c = cat+1;
 		    for (i = 1; i < nfiles; i++)
-			if ((diff = (*t++ - *c++)) > 0)
+			if ((diff = (static_cast<int64_t>(*t++) - *c++)) > 0)
 			{
 			    dir = LEFT;
 			    break;
@@ -101,6 +105,8 @@ CELL cross (int fd[],int verbose,int non_zero,int primary,int outfd)
 		    rp = &pnode->result[cat0 - pnode->cat[0]];
 		    if (*rp == 0)
 		    {
+			if (result == std::numeric_limits<CELL>::max())
+                            G_fatal_error("Too many unique category combinations");
 			*rp = ++result;
 			store_reclass (result, primary, cat);
 		    }
@@ -130,15 +136,7 @@ CELL cross (int fd[],int verbose,int non_zero,int primary,int outfd)
 	    new_node -> cat   = (CELL *) G_calloc (nfiles, sizeof(CELL));
 	    new_node -> result = (CELL *) G_calloc (NCATS, sizeof (CELL));
 
-	    if (cat0 < 0)
-		cat0 = -((-cat0) >> SHIFT) - 1;
-	    else
-		cat0 = cat0 >> SHIFT;
-
-	    if (cat0 < 0)
-		cat0 = -((-cat0) << SHIFT) + 1;
-	    else
-		cat0 = cat0 << SHIFT ;
+	    cat0 = index_cat(cat0);
 	    new_node->cat[0] = cat0;
 
 	    for (i = 1; i < nfiles; i++)
@@ -146,6 +144,8 @@ CELL cross (int fd[],int verbose,int non_zero,int primary,int outfd)
 
 	    for (i = 0; i < NCATS; i++)
 		new_node->result[i] = 0;
+	    if (result == std::numeric_limits<CELL>::max())
+                G_fatal_error("Too many unique category combinations");
 	    result_cell[col] = new_node->result[cat[0]-cat0] = ++result;
 	    store_reclass (result, primary, cat);
 
@@ -162,7 +162,8 @@ CELL cross (int fd[],int verbose,int non_zero,int primary,int outfd)
 		pnode->right = N;             /* add right */
 	    }
 	}
-	G_put_raster_row (outfd, result_cell, CELL_TYPE);
+	if (G_put_c_raster_row(outfd, result_cell) < 0)
+            G_fatal_error("Unable to write cross-classification row %d", row + 1);
     }
     if (verbose)
 	G_percent (nrows, nrows, 5);

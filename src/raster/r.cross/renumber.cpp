@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "glob.h"
 #include "local_proto.h"
 
@@ -11,7 +12,7 @@ int renumber (int in, int out, int verbose)
     if (verbose)
 	fprintf (stderr, "%s: STEP 3 ... ", G_program_name());
     for (row = 0; row < nrows; row++)
-    {	
+    {
 	if (verbose)
 	    G_percent (row, nrows, 5);
 	if (G_get_map_row (in, c = cell, row) < 0)

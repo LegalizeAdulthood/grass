@@ -2,12 +2,14 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <cstdint>
+#include <string>
 #include "glob.h"
 #include "local_proto.h"
 
-static int cmp(const void *, const void *);
+static int cmp(const void *left, const void *right);
 
-int 
+int
 main (int argc, char *argv[])
 {
     int fd[NFILES];
@@ -18,13 +20,12 @@ main (int argc, char *argv[])
     char *mapset;
     int verbose, non_zero;
     struct Range range;
-    CELL ncats, max_cats;
-    int primary;
+    CELL ncats;
+    int64_t max_cats = 0;
+    int primary = 0;
     struct Categories pcats;
     struct Colors pcolr;
-    char buf[1024];
     CELL result;
-    CELL cross();
 	struct GModule *module;
     struct
     {
@@ -43,15 +44,16 @@ main (int argc, char *argv[])
 	module->description =
 		"Creates a cross product of the category values from "
 		"multiple raster map layers.";
-			
+
     parm.input = G_define_option() ;
     parm.input->key        = "input";
     parm.input->type       = TYPE_STRING;
     parm.input->required   = YES;
-    parm.input->multiple   = YES;	
+    parm.input->multiple   = YES;
     parm.input->gisprompt  = "old,cell,raster" ;
-    sprintf(parm.input->description= G_malloc(60),
-	"Names of 2-%d input raster maps", NFILES);
+    char description[60];
+    snprintf(description, sizeof(description), "Names of 2-%d input raster maps", NFILES);
+    parm.input->description = description;
 
     parm.output = G_define_option() ;
     parm.output->key        = "output";
@@ -79,7 +81,7 @@ main (int argc, char *argv[])
     nfiles = 0;
     verbose = 1;
     non_zero = 0;
-  
+
 
     verbose  = (! flag.q->answer);
     non_zero = flag.z->answer;
@@ -87,53 +89,46 @@ main (int argc, char *argv[])
     for (nfiles = 0; name = parm.input->answers[nfiles]; nfiles++)
     {
         if (nfiles >= NFILES)
-        {
-            sprintf (buf, "%s: more than %d files not allowed", G_program_name(), NFILES);
-            G_fatal_error (buf);
-            exit(1);
-        }
-        mapset = G_find_cell2 (name, "");
+            G_fatal_error("More than %d input rasters are not allowed", NFILES);
+        char any_mapset[] = "";
+        mapset = G_find_cell2(name, any_mapset);
         if (!mapset)
-        {
-            sprintf (buf,"%s: [%s] not found", G_program_name(), name);
-            G_fatal_error (buf);
-            exit(1);
-        }
+            G_fatal_error("Raster <%s> not found", name);
         names[nfiles] = name;
         fd[nfiles] = G_open_cell_old (name, mapset);
         if (fd[nfiles] < 0)
             exit(1);
-        G_read_range (name, mapset, &range);
-        ncats = range.max - range.min;
+        if (G_read_range(name, mapset, &range) < 0)
+            G_fatal_error("Unable to read category range for <%s>", name);
+        CELL low, high;
+        G_get_range_min_max(&range, &low, &high);
+        const int64_t categories = G_is_c_null_value(&low) ? 0 :
+            static_cast<int64_t>(high) - low;
 
-        if (nfiles == 0 || ncats > max_cats)
+        if (nfiles == 0 || categories > max_cats)
         {
             primary = nfiles;
-            max_cats = ncats;
+            max_cats = categories;
         }
     }
-   
+
     if (nfiles <= 1)
     {
 	fprintf(stderr, "ERROR ** must specify 2 or more input maps **\n");
 	G_usage();
 	exit (-1);
-    } 
-    output = parm.output->answer; 
+    }
+    output = parm.output->answer;
     outfd = G_open_cell_new (output);
 
     if (outfd < 0)
 	exit(1);
 
-    sprintf (buf, "Cross of %s", names[0]);
-    for (i = 1; i < nfiles-1; i++)
-    {
-	strcat (buf, ", ");
-	strcat (buf, names[i]);
-    }
-    strcat (buf, " and ");
-    strcat (buf, names[i]);
-    G_init_cats ((CELL) 0, buf, &pcats);
+    std::string title = std::string("Cross of ") + names[0];
+    for (i = 1; i < nfiles - 1; ++i)
+        title += std::string(", ") + names[i];
+    title += std::string(" and ") + names[i];
+    G_init_cats(0, title.data(), &pcats);
 
 /* first step is cross product, but un-ordered */
     result = cross (fd, verbose, non_zero, primary, outfd);
@@ -148,27 +143,34 @@ main (int argc, char *argv[])
 /* now close all files */
     for (i = 0; i < nfiles; i++)
 	G_close_cell (fd[i]);
-    G_close_cell (outfd);
-
-    if (result <= 0)
-	exit(0);
+    if (G_close_cell(outfd) < 0)
+        G_fatal_error("Unable to close cross-classified raster");
+    if (result <= 0) {
+        G_free(reclass[0].cat);
+        G_free(reclass);
+        G_free_cats(&pcats);
+        return 0;
+    }
 
 
 /* build the renumbering/reclass and the new cats file */
-    qsort (reclass, result+1, sizeof(RECLASS), cmp);
+    qsort(reclass + 1, result, sizeof(RECLASS), cmp);
     table = (CELL *) G_calloc (result+1, sizeof(CELL));
-    for (i =0; i < nfiles; i++)
-    {
-	mapset = G_find_cell (names[i], "");
-	G_read_cats (names[i], mapset, &labels[i]);
+    for (i = 0; i < nfiles; ++i) {
+        char any_mapset[] = "";
+        mapset = G_find_cell(names[i], any_mapset);
+        if (G_read_cats(names[i], mapset, &labels[i]) < 0)
+            G_init_cats(0, title.data(), &labels[i]);
     }
 
     for (ncats = 0; ncats <= result; ncats++)
     {
 	table[reclass[ncats].result] = ncats;
-	set_cat (ncats, reclass[ncats].cat, &pcats);
+	set_cat(ncats, reclass[ncats].cat, &pcats);
+        G_free(reclass[ncats].cat);
     }
 
+    G_free(reclass);
     for (i = 0; i < nfiles; i++)
 	G_free_cats (&labels[i]);
 
@@ -179,7 +181,10 @@ main (int argc, char *argv[])
     fd[0] = G_open_cell_old (output, G_mapset());
     outfd = G_open_cell_new (output);
 
-    renumber (fd[0], outfd, verbose);
+    if (fd[0] < 0 || outfd < 0)
+        G_fatal_error("Unable to reopen cross-classified raster");
+    renumber(fd[0], outfd, verbose);
+    G_free(table);
 
     if (verbose)
 	fprintf (stderr, "Creating support files for %s\n", output);
@@ -190,7 +195,8 @@ main (int argc, char *argv[])
     if (result > 0)
     {
 	G_make_random_colors (&pcolr, (CELL) 1, result);
-	G_write_colors (output, G_mapset(), &pcolr);
+	G_write_colors(output, G_mapset(), &pcolr);
+        G_free_colors(&pcolr);
     }
 
     fprintf (stdout,"%ld categories\n", (long) result);
@@ -199,10 +205,11 @@ main (int argc, char *argv[])
 
 static int cmp(const void *aa, const void *bb)
 {
-    const RECLASS *a = aa, *b = bb;
+    const RECLASS *a = static_cast<const RECLASS *>(aa);
+    const RECLASS *b = static_cast<const RECLASS *>(bb);
     int i;
 
-    for (i = 0; i < (nfiles + 2); i++)
+    for (i = 0; i < nfiles; i++)
     {
 	if (a->cat[i] < b->cat[i]) return -1;
 	if (a->cat[i] > b->cat[i]) return 1;

@@ -1,11 +1,12 @@
+#include <cstdint>
 #include "glob.h"
 
-int 
+int
 plant_tree (void)
 {
-    register CELL *cat;
-    register CELL *result;
-    register int i;
+    CELL *cat;
+    CELL *result;
+    int i;
 
     NODE *node;
     tree = (NODE *) G_calloc (tlen = INCR, sizeof (NODE));
@@ -26,10 +27,10 @@ plant_tree (void)
     return 0;
 }
 
-int 
+int
 first_node (CELL **cat, CELL **result)
 {
-    register int p,q;
+    int p,q;
 
 /* start at root and go all the way to the left */
     p = 1;
@@ -40,10 +41,10 @@ first_node (CELL **cat, CELL **result)
     return p;
 }
 
-int 
+int
 next_node (int p, CELL **cat, CELL **result)
 {
-    register int q;
+    int q;
 
 /* go to the right */
     p = tree[p].right;
@@ -67,10 +68,10 @@ next_node (int p, CELL **cat, CELL **result)
     return p;
 }
 
-CELL 
-index_cat (register CELL cat)
+CELL
+index_cat (CELL cat)
 {
-    register CELL idx;
+    int64_t idx;
 
 /*
     if (cat < 0)
@@ -81,7 +82,7 @@ index_cat (register CELL cat)
     if ((idx *= NCATS) < 0) idx++;
 */
     if (cat < 0)
-	idx = -((-cat) >> SHIFT) - 1;
+	idx = -((-static_cast<int64_t>(cat)) >> SHIFT) - 1;
     else
 	idx = cat >> SHIFT;
 
@@ -90,10 +91,10 @@ index_cat (register CELL cat)
     else
 	idx = idx << SHIFT ;
 
-    return idx;
+    return static_cast<CELL>(idx);
 }
 
-int 
+int
 uproot_tree (void)
 {
     int i;
