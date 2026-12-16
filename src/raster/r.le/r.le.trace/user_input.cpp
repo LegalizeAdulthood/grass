@@ -23,10 +23,7 @@
 
 extern struct CHOICE *choice ;
 
-void user_input(argc,argv)  
-int argc ;
-char **argv ;
-
+void user_input(int argc, char **argv)
 {
 
 
@@ -67,9 +64,9 @@ char **argv ;
       G_strcpy(choice->out,out->answer) ;
    else
       G_strcpy(choice->out,"") ;
-   
+
 					/* if the 4 neighbor tracing flag -t
-					   is specified, then set the 
+					   is specified, then set the
 					   choice->trace flag to 1 */
 
    choice->trace = 1;

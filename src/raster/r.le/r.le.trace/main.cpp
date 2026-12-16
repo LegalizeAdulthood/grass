@@ -20,7 +20,11 @@
 
 #include "config.h"
 #include "r.le.trace.h"
+#include "../monitor_commands.h"
 #include <stdio.h>
+
+#include <chrono>
+#include <thread>
 
 struct CHOICE 		*choice;
 int   			finput;
@@ -32,31 +36,29 @@ FILE  			*fp;
 
 				/* MAIN PROGRAM */
 
-int main(argc, argv)
-int  argc;
-char *argv[];
+int main(int argc, char *argv[])
 {
   struct Cell_head  window;
   int               bot, right, t0, b0, l0, r0;
   double 	    Rw_l, Rscr_wl;
   char 		    tmp[20];
-  void 		    set_map();
 
   setbuf (stdout, NULL);	/* unbuffered */
   setbuf (stderr, NULL);
-  G_gisinit(argv[0]); 
+  G_gisinit(argv[0]);
 
 
   choice = (struct CHOICE *) G_calloc(1, sizeof(struct CHOICE));
 
   user_input(argc,argv) ;
 
-  				/* setup the current window for display */
+                                /* setup the current window for display */
 
-  G_system(" d.colormode float");
-  G_system(" d.frame -e");
+  run_display_command("d.frame", {"-e"});
   Rw_l = (double)G_window_cols()/G_window_rows();
-  R_open_driver(); 
+  if (R_open_driver() != 0)
+    G_fatal_error("Unable to open the graphics monitor");
+  R_color_table_float();
   R_font("romant");
   G_get_set_window(&window);
   t0 = R_screen_top();
@@ -67,13 +69,13 @@ char *argv[];
 
   if(Rscr_wl > Rw_l){
     bot = b0;
-    right = l0 + (b0 - t0) * Rw_l; 
+    right = l0 + (b0 - t0) * Rw_l;
   } else {
     right = r0;
-    bot = t0 + (r0 - l0) / Rw_l; 
+    bot = t0 + (r0 - l0) / Rw_l;
   }
 
-  D_setup();
+  D_setup(0);
   D_new_window("a", t0, bot, l0, right);
   D_set_cur_wind("a");
   D_show_window(D_translate_color("green"));
@@ -82,7 +84,7 @@ char *argv[];
   R_text_size(8, 8);
   R_close_driver();
 
-  				/* invoke the setup modules */
+                                /* invoke the setup modules */
 
   if (strcmp(choice->out,""))
      set_map(choice->fn, window, t0, bot, l0, right, choice->out);
@@ -99,27 +101,24 @@ char *argv[];
 				/* DISPLAY A MESSAGE AND THE MAP, THEN
 				   TRACE THE PATCHES AND DISPLAY THEM */
 
-void set_map( name, window, top, bot, left, right, fn)
-char   *name, *fn;
-struct Cell_head    window;
-int                 top, bot, left, right;
+void set_map(char *name, struct Cell_head window, int top, int bot, int left, int right, char *fn)
 {
-  char    cmd[30];
-  int     i, k=0, j,  btn, d, class;
+  int     i, k=0, j,  btn, d, category_number;
   double  msc[2];
-  void    scr_cell(), cell_clip_drv(), show_patch();
 
 
 				/* display a message and the map */
 
-  G_system("clear");
+  G_clear_screen();
   puts("\n\nR.LE.TRACE IS WORKING...\n");
-  G_system("d.colormode mode=fixed");
-  sprintf(cmd, "d.rast %s", name);
-  G_system("d.erase");
-  G_system(cmd);
+  if (R_open_driver() != 0)
+    G_fatal_error("Unable to open the graphics monitor");
+  R_color_table_fixed();
+  R_close_driver();
+  run_display_command("d.erase");
+  run_display_command("d.rast", {name});
 
-  				/* setup the screen-cell array coordinate 
+                                /* setup the screen-cell array coordinate
 				   system conversion */
 
   scr_cell(&window, top, bot, left, right, msc);
@@ -131,8 +130,8 @@ int                 top, bot, left, right;
   cell_clip_drv(0, 0, window.cols, window.rows, NULL, 0);
 
 				/* show the patches */
-  
-  show_patch(fn, msc, cmd);
+
+  show_patch(fn, msc, name);
 }
 
 
@@ -143,15 +142,12 @@ int                 top, bot, left, right;
 
 				/* DISPLAY THE PATCH INFORMATION */
 
-void  show_patch(fn, msc, cmd)
-char    *fn, *cmd;
-double  *msc;
+void show_patch(char *fn, double *msc, char *name)
 {
   PATCH   *tmp, *tmp0;
-  register int  i;
+  int  i;
   int		num;
   char  	c;
-  void          draw_patch(), patch_attr();
 
 
   if (!total_patches) return;
@@ -168,10 +164,13 @@ double  *msc;
   if (G_yes("\n\nShow data for a patch, identified by number? ", 1)) {
      for(;;) {
         fprintf(stderr, "\n\nWhich patch number? Enter zero to continue:  ");
-        fscanf(stdin,"%d", &num);
+        char answer[256];
+        if (!fgets(answer, sizeof(answer), stdin))
+           break;
+        if (sscanf(answer, "%d", &num) != 1)
+           continue;
         if (num == 0)
            break;
-        rewind(stdin);
         if(num < 0)
            num = -num;
         tmp = patch_list;
@@ -183,7 +182,7 @@ double  *msc;
         }
         else{
            G_warning("\nThe patch is not in the patch-list.\n");
-	   sleep(1);
+	   std::this_thread::sleep_for(std::chrono::seconds(1));
         }
      }
   }
@@ -191,12 +190,12 @@ double  *msc;
 
   if(fn) {
      fn[strlen(fn)] = '\0';
-     if(!(fp = fopen(fn, "w")))	
+     if(!(fp = fopen(fn, "w")))
 	G_fatal_error("Can't open file to write, exit.");
   }
-  
+
   if (G_yes("",1));
-  G_system("clear");
+  G_clear_screen();
   fprintf(stderr,"In the following choice, if an output file was");
   fprintf(stderr,"\nchosen, then data can be shown on screen and");
   fprintf(stderr,"\nwritten to that file.  Otherwise, data can");
@@ -213,18 +212,24 @@ double  *msc;
         if (c == 's' || c == 'n' || c == 'q') {
            if (c == 's') {
 	      getchar();
+              PATCH *skipped = tmp;
               tmp = tmp->next;
-	      G_system("d.erase");
-	      G_system(cmd);
+              free(skipped->row);
+              free(skipped->col);
+              free(skipped);
+              if (!tmp)
+                 break;
+	      run_display_command("d.erase");
+	      run_display_command("d.rast", {name});
            }
 	   else if (c == 'q') {
-              G_system("d.frame -e");
+              run_display_command("d.frame", {"-e"});
 	      exit(0);
            }
 	   else if (c == 'n') {
 	      getchar();
-	      G_system("d.erase");
-	      G_system(cmd);
+	      run_display_command("d.erase");
+	      run_display_command("d.rast", {name});
 	   }
         }
         draw_patch(tmp, msc);
@@ -267,10 +272,7 @@ double  *msc;
 
 				/* DISPLAY PATCH ATTRIBUTES ON THE SCREEN */
 
-void  patch_attr(fp, p, show)
-PATCH *p;
-FILE *fp;
-int   show;
+void patch_attr(FILE *fp, PATCH *p, int show)
 {
   double  shp1, shp2, shp3;
 
@@ -316,14 +318,11 @@ skip:
 
 				/* PLACE PATCH NUMBERS ON THE SCREEN */
 
-void   draw_patch(p, m)
-PATCH  *p;
-double *m;
+void draw_patch(PATCH *p, double *m)
 {
-  register int  i;
+  int  i;
   int           r0, c0, r1, c1;
   char    	number[10];
-  void  	draw_cross();
 
   G_sleep_on_error(0);
 
@@ -334,11 +333,11 @@ double *m;
   R_move_abs(c1, r1);
   sprintf(number, "%d", p->num);
   R_text_size(10,10);
-  R_text(number);  
+  R_text(number);
   R_close_driver();
 }
 
- 
+
 
 
 
@@ -346,11 +345,8 @@ double *m;
 				/* SETUP THE CONVERSION BETWEEN SCREEN AND
 				   ARRAY SYSTEMS */
 
-void  scr_cell(wind, top, bot, left, right, m)
-struct Cell_head  *wind;
-int    top, bot, left, right;
-double  *m;
-{ 
+void scr_cell(struct Cell_head *wind, int top, int bot, int left, int right, double *m)
+{
   m[0] = (right - left) / (double)wind->cols;
   m[1] = (bot - top) / (double)wind->rows;
 }
@@ -363,9 +359,7 @@ double  *m;
 				/* DRIVER FOR CELL CLIPPING, TRACING,
 				   AND CALCULATIONS */
 
-void  cell_clip_drv(col0, row0, ncols, nrows, value, index)
-int     row0, col0, nrows, ncols, index;
-double  **value;
+void cell_clip_drv(int col0, int row0, int ncols, int nrows, double **value, int index)
 {
   CELL         	**pat, *pat_buf;
   DCELL         **buf;
@@ -433,7 +427,7 @@ double  **value;
 
   buf = (DCELL **)G_calloc(nrows + 3, sizeof(DCELL *));
   for(i = 0; i < nrows + 3; i++) {
-     buf[i] = (DCELL *)G_allocate_raster_buf(DCELL_TYPE);
+     buf[i] = static_cast<DCELL *>(G_calloc(ncols + 3, sizeof(DCELL)));
   }
 
 
@@ -443,7 +437,7 @@ double  **value;
 
   null_buf = (DCELL **)G_calloc(nrows + 3, sizeof(DCELL *));
   for(i = 0; i < nrows + 3; i++)
-     null_buf[i] = (DCELL *)G_allocate_raster_buf(DCELL_TYPE);
+     null_buf[i] = static_cast<DCELL *>(G_calloc(ncols + 3, sizeof(DCELL)));
 
 
 				/* clip out the sampling area */
@@ -490,12 +484,7 @@ double  **value;
 				/* OPEN THE RASTER FILE TO BE CLIPPED,
 				   AND DO THE CLIPPING */
 
-void  cell_clip(buf, null_buf, row0, col0, nrows, ncols, index,
-                centernull)
-DCELL  **buf;
-DCELL  **null_buf;
-int      row0, col0, nrows, ncols, index, *centernull;
-
+void cell_clip(DCELL **buf, DCELL **null_buf, int row0, int col0, int nrows, int ncols, int index, int *centernull)
 {
   CELL            *tmp, *tmp1;
   FCELL           *ftmp;
@@ -503,7 +492,7 @@ int      row0, col0, nrows, ncols, index, *centernull;
   void		  *rastptr;
   char            *tmpname;
   int             fr, x;
-  register int    i, j;
+  int    i, j;
   double          center_row=0.0, center_col=0.0;
   double          dist;
   RASTER_MAP_TYPE data_type;
@@ -567,15 +556,15 @@ int      row0, col0, nrows, ncols, index, *centernull;
 
   switch (data_type) {
      case CELL_TYPE:
-        tmp =  G_allocate_raster_buf(CELL_TYPE);
+        tmp =  G_allocate_c_raster_buf();
         tmpname = "tmp";
         break;
      case FCELL_TYPE:
-        ftmp = G_allocate_raster_buf(FCELL_TYPE);
+        ftmp = G_allocate_f_raster_buf();
         tmpname = "ftmp";
         break;
      case DCELL_TYPE:
-        dtmp = G_allocate_raster_buf(DCELL_TYPE);
+        dtmp = G_allocate_d_raster_buf();
         tmpname = "dtmp";
         break;
   }
@@ -723,14 +712,10 @@ int      row0, col0, nrows, ncols, index, *centernull;
 				   THE TRACING ROUTINE, AND ADD NEW PATCHES
 				   TO THE PATCH LIST */
 
-void  trace(nrows, ncols, buf, null_buf, pat)
-int     nrows, ncols;
-DCELL **buf;
-DCELL **null_buf;
-CELL  **pat;
+void trace(int nrows, int ncols, DCELL **buf, DCELL **null_buf, CELL **pat)
 {
-  double        class=0.0;
-  register int  i, j, x;
+  double        category_number=0.0;
+  int  i, j, x;
   PATCH     	*tmp, *find_any, *list_head;
 
 /*
@@ -778,16 +763,16 @@ CELL  **pat;
              *(*(buf + i) + j) == 0.0) &&
              *(*(null_buf + i) + j) == 0.0) {               /*3*/
 
-           class = *(*(buf + i) + j);
+           category_number = *(*(buf + i) + j);
 
                                 /* trace the patch from the current pt */
 
            list_head = patch_list;
 
-           if (find_any = get_bd(i, j, nrows, ncols, class, buf, null_buf,
+           if (find_any = get_bd(i, j, nrows, ncols, category_number, buf, null_buf,
                list_head, pat)) {                           /*4*/
 
- 				/* if the first patch, make tmp point to
+                                /* if the first patch, make tmp point to
 				   the patch list and add the first patch
 				   to the list */
 
@@ -816,7 +801,7 @@ CELL  **pat;
            }
         }                                                   /*3*/
 
-  				/* if this pt is the boundary point of an
+                                /* if this pt is the boundary point of an
 				   already traced patch or is outside the
 				   window, do not start tracing; skip to
 				   next pt */
@@ -826,7 +811,7 @@ CELL  **pat;
 				/* if i and j are now at or outside the
 				   limits of the window, then quit */
 
-    	   if (i >= nrows && j >= ncols)
+           if (i >= nrows && j >= ncols)
               return;
 
         }                                                   /*5*/
@@ -845,13 +830,7 @@ CELL  **pat;
 				   SAVE THE PATCH CHARACTERISTICS IN
 				   THE PATCH STRUCTURE */
 
-PATCH *get_bd(row0, col0, nrows, ncols, class, buf, null_buf, p_list, pat)
-int       row0, col0, nrows, ncols;
-double    class;
-DCELL   **buf;
-DCELL   **null_buf;
-CELL    **pat;
-PATCH    *p_list;
+PATCH *get_bd(int row0, int col0, int nrows, int ncols, double category_number, DCELL **buf, DCELL **null_buf, PATCH *p_list, CELL **pat)
 {
   int       i = row0, j = col0, pts=0, di=0, dj=-1,
             not_done, k, m, tmp, lng=0, roww=0, rowe=0,
@@ -936,7 +915,7 @@ PATCH    *p_list;
 
   patchmap = (CELL **)G_calloc(nrows + 3, sizeof(CELL *));
   for (m = 0; m < nrows + 3; m++)
-     patchmap[m] = (CELL *)G_allocate_raster_buf(CELL_TYPE);
+     patchmap[m] = static_cast<CELL *>(G_calloc(ncols + 3, sizeof(CELL)));
 
 				/* if this is the first patch to be traced,
 				   then set the next patch on the patch list
@@ -973,7 +952,7 @@ PATCH    *p_list;
 				   and set the first pt to NULL */
 
         if (pts == 0) {
-           patch->att = class;
+           patch->att = category_number;
            patch->num = total_patches + 1;
            ptrfirst = (PT *) NULL;
         }
@@ -1036,7 +1015,7 @@ patch->w,patch->e);*/
 				   patch, then reset i and j to this
 				   location, then reset di and dj */
 
-        if (yes_nb (&di, &dj, buf, class, i, j, nrows, ncols)) {
+        if (yes_nb (&di, &dj, buf, category_number, i, j, nrows, ncols)) {
            i = i + di;
            j = j + dj;
            di = -di;
@@ -1059,7 +1038,7 @@ patch->num,i,j, *(*(buf + i) + j), *(*(patchmap + i) + j),
               not_done = 0;
               if (choice->trace &&
                  (i < nrows) && (j > 1) &&
-                  *(*(buf + i + 1) + j - 1) == class &&
+                  *(*(buf + i + 1) + j - 1) == category_number &&
                  (*(*(patchmap + i + 1) + j - 1) == 0) &&
                  (*(*(null_buf + i + 1) + j - 1) == 0.0)) {
 
@@ -1119,7 +1098,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 				   a 1.0 to signify that this next pixel has been
 				   traced */
 
-                 if (*(*(buf + i) + j + 1) == class) {
+                 if (*(*(buf + i) + j + 1) == category_number) {
                     *(*(patchmap + i) + j + 1) = -999;
                     *(*(null_buf + i) + j + 1) = 1.0;
                  }
@@ -1130,7 +1109,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 				   Trace this boundary only if it has not already
 				   been traced */
 
-                 else if (*(*(buf + i) + j + 1) != class &&
+                 else if (*(*(buf + i) + j + 1) != category_number &&
                     (*(*(patchmap + i) + j) != 1 ||
                      *(*(patchmap + i) + j + 1) == 0)) {     /*7*/
                     not_done = 1;
@@ -1154,7 +1133,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
                           *(*(null_buf + p) + q) = 1.0;
                           pts++;
                        }
-                       if (yes_nb(&di2, &dj2, buf, class, p, q,
+                       if (yes_nb(&di2, &dj2, buf, category_number, p, q,
 		                   nrows, ncols)) {
                           p = p + di2;
                           q = q + dj2;
@@ -1307,14 +1286,14 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 
         twist2 = (int ***)G_calloc(trows + 3, sizeof(int **));
         for (i = 0; i < trows + 3; i++) {
-           twist2[i] = (int **)G_calloc(tcols + 3, sizeof(int));
+           twist2[i] = (int **)G_calloc(tcols + 3, sizeof(int *));
            for (j = 0; j < tcols + 3; j++)
               twist2[i][j] = (int *)G_calloc(7, sizeof(int));
         }
 
         twistP = (float ***)G_calloc(trows + 3, sizeof(float **));
         for (i = 0; i < trows + 3; i++) {
-          twistP[i] = (float **)G_calloc(tcols + 3, sizeof(float));
+          twistP[i] = (float **)G_calloc(tcols + 3, sizeof(float *));
           for (j = 0; j < tcols + 3; j++)
              twistP[i][j] = (float *)G_calloc(7, sizeof(float));
         }
@@ -1384,7 +1363,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
                      twist2[n][e][3]++;
 
 
- 				/* calculate the P values based on the tallies */
+                                /* calculate the P values based on the tallies */
 
                  for (k = 0; k < 4; k++) {
                     if (*(*(patchmap + i) + j) > 0 ||
@@ -1492,7 +1471,7 @@ patch->omega,patch->area);
         free(patchmap[i]);
      free(patchmap);
 
-         			/* send the patch info back to trace */
+                                /* send the patch info back to trace */
 
      return (patch);
   }                                                                    /*1*/
@@ -1511,11 +1490,7 @@ patch->omega,patch->area);
 				   THE FIRST PIXEL FOUND; OTHERWISE RETURN
 				   A ZERO */
 
-int  yes_nb(di, dj, buf, class, i, j, nrows, ncols)
-int      *di, *dj, i, j, nrows, ncols;
-double    class;
-DCELL   **buf;
-
+int yes_nb(int *di, int *dj, DCELL **buf, double category_number, int i, int j, int nrows, int ncols)
 {
 
 
@@ -1526,7 +1501,7 @@ DCELL   **buf;
     class = the attribute of the center pixel
 */
 
-   register int k;
+   int k;
 
 /*printf("1i=%d di=%d j=%d dj=%d nrows=%d
 ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
@@ -1550,7 +1525,7 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
          if ((i + *di > 0) && (j + *dj > 0) &&
              (i + *di <= nrows) && (j + *dj <= ncols)) {
 
-            if (class == *(*(buf + i + *di) + j + *dj))
+            if (category_number == *(*(buf + i + *di) + j + *dj))
                return 1;
 
          }
@@ -1563,7 +1538,7 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
       return 0;
    }                                                  /*1*/
 
-  				/* if tracing is not to include crossing to
+                                /* if tracing is not to include crossing to
 				   diagonal pixels */
 
    else {
@@ -1579,7 +1554,7 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
          if ((i + *di > 0) && (j + *dj > 0) &&
 	     (i + *di <= nrows) && (j + *dj <= ncols)) {
 
-            if (class == *(*(buf + i + *di) + j + *dj)) {
+            if (category_number == *(*(buf + i + *di) + j + *dj)) {
 
 				/* if the neighbor pixel is directly above,
 				   below, to the right or left of the current
@@ -1596,26 +1571,26 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 				/* lower left bishops pattern */
 
                if (*di == 1 && *dj == -1)
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+                  if ((category_number == *(*(buf + i + *di) + j)) ||
+                      (category_number == *(*(buf + i) + j + *dj))) return 1;
 
 				/* upper left bishops pattern */
 
                if (*di == -1 && *dj == -1)
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+                  if ((category_number == *(*(buf + i + *di) + j)) ||
+                      (category_number == *(*(buf + i) + j + *dj))) return 1;
 
 				/* upper right bishops pattern */
 
                if (*di == -1 && *dj == 1)
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+                  if ((category_number == *(*(buf + i + *di) + j)) ||
+                      (category_number == *(*(buf + i) + j + *dj))) return 1;
 
 				/* lower right bishops pattern */
 
                if (*di == 1 && *dj == 1)
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+                  if ((category_number == *(*(buf + i + *di) + j)) ||
+                      (category_number == *(*(buf + i) + j + *dj))) return 1;
             }
 
          }
@@ -1647,9 +1622,7 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 
 				/* CIRCLE CLOCKWISE AROUND THE CURRENT PT */
 
-void  clockwise(i, j)
-int    *i, *j;
-
+void clockwise(int *i, int *j)
 {
   if (*i != 0 && *j != -*i)
      *j -= *i;

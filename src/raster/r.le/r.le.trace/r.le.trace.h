@@ -1,3 +1,5 @@
+#pragma once
+
 /*
 *$Id$
 ************************************************************
@@ -27,6 +29,8 @@
 #include "stdlib.h"
 #include "string.h"
 #include "gis.h"
+#include "display.h"
+#include "raster.h"
 
 #define EQ(a, b)    (a-b < 0.01 && a-b > -0.01 )
 #define BIG   500000000.0
@@ -58,16 +62,18 @@ struct CHOICE {
         int  boundary[5];
 };
 
-void  set_map();
-void  show_patch();
-void  patch_attr();
-void  draw_patch();
-void  scr_cell();   
-void  cell_clip_drv();
-void  cell_clip();
-int   is_not_empty_buffer();
-int   center_is_not_zero();
-void  trace();
-PATCH *get_bd();
-int   yes_nb();
-void  clockwise();
+void set_map(char *name, struct Cell_head window, int top, int bot, int left, int right, char *fn);
+void show_patch(char *fn, double *msc, char *name);
+void patch_attr(FILE *fp, PATCH *p, int show);
+void draw_patch(PATCH *p, double *m);
+void scr_cell(struct Cell_head *wind, int top, int bot, int left, int right, double *m);
+void cell_clip_drv(int col0, int row0, int ncols, int nrows, double **value, int index);
+void cell_clip(DCELL **buf, DCELL **null_buf, int row0, int col0, int nrows, int ncols, int index, int *centernull);
+int   is_not_empty_buffer(void);
+int   center_is_not_zero(void);
+void trace(int nrows, int ncols, DCELL **buf, DCELL **null_buf, CELL **pat);
+PATCH *get_bd(int row0, int col0, int nrows, int ncols, double category_number, DCELL **buf, DCELL **null_buf, PATCH *p_list, CELL **pat);
+int yes_nb(int *di, int *dj, DCELL **buf, double category_number, int i, int j, int nrows, int ncols);
+void clockwise(int *i, int *j);
+
+void user_input(int argc, char **argv);
