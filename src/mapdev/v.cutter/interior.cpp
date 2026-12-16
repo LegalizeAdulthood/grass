@@ -7,6 +7,7 @@
 
 #include <math.h>
 #include "dig_atts.h"
+#include <cstdlib>
 #include "cutter.h"
 
 /*
@@ -20,8 +21,8 @@ extern struct poly_t *Polys[2];	/* descriptive info about current */
 **  After everything else is done with table, there are still
 **  polygons laying around that didn't intersect with anything.
 **
-**  Go thru each one and check to see if it is interior to 
-**   a [labeled] polygon of the opposite map, and if so, write it 
+**  Go thru each one and check to see if it is interior to
+**   a [labeled] polygon of the opposite map, and if so, write it
 **   out with appropriate label.
 **
 **  Note that Cutter polys should be labeled with the attribute of the
@@ -31,14 +32,14 @@ extern struct poly_t *Polys[2];	/* descriptive info about current */
 **
 **  returns 0 or -1 on error
 */
-int 
+int
 interior_polys (		/* ==ISLE== */
     struct Map_info Maps[2],		/* Cutter/data to be cut */
     struct Map_info *Out,		/* output map */
     struct t_data *Table		/* intersection table */
 )
 {
-  
+
   int map, othermap;
   plus_t line;
   plus_t area, area2;
@@ -72,7 +73,7 @@ interior_polys (		/* ==ISLE== */
 	  G_percent (area, Map->n_areas * 2, 5);
 	else
 	  G_percent (Map->n_areas + area, Map->n_areas * 2, 5);
-	
+
       Area = &(Map->Area[area]);
       if (Area->alive == POLY_NOINTERSECT)
       {
@@ -82,7 +83,7 @@ interior_polys (		/* ==ISLE== */
 	dig_find_area2_poly (TPoints, &main_area);
 
 	/* There can be any number of islands inside this poly
-	**  so I will repetitively call 
+	**  so I will repetitively call
 	**  Cut_get_point_in_poly_t () until I get a point in
 	**  the polygon of which this one is an island
 	*/
@@ -139,7 +140,7 @@ interior_polys (		/* ==ISLE== */
 
 	  /* Use coords to point to area in opposite map */
 	  /*  if none found, then we are done, nothing
-	  **  needs be done with this area 
+	  **  needs be done with this area
 	  */
 	  if (!(inside = dig_point_to_area (Map2, X, Y)))
 	  {
@@ -218,7 +219,7 @@ interior_polys (		/* ==ISLE== */
 
 		if (0 > Vect_get_area_points (Map2, inside, OPoly->spoly[cur_isle].Points))
 		  return inter_clean (dig_out_of_memory());
-		
+
 
 #ifdef DEBUG2
 /*DEBUG*/ fprintf (stderr, "CHekcpoint D5\n");
@@ -227,9 +228,9 @@ interior_polys (		/* ==ISLE== */
 	      }
 	    }
 
-	    /* if got here, then we found an area and it is 
+	    /* if got here, then we found an area and it is
 	    ** bigger than the current area we are testing, thus
-	    **  it must be the area that contains it. 
+	    **  it must be the area that contains it.
 	    **
 	    **  now, if that area is labeled, just write out
 	    **   the current area and the appropriate attribute
@@ -239,11 +240,11 @@ interior_polys (		/* ==ISLE== */
 /*DEBUG*/ fprintf (stderr, "CHekcpoint E\n");
 #endif
 
-	    
-	    /* if area it is in is not labeled, then don't worry about it. 
+
+	    /* if area it is in is not labeled, then don't worry about it.
 	    **  unless user specified to output all areas
 	    */
-	    if (!equal && !All && !(Map2->Area[inside].att && 
+	    if (!equal && !All && !(Map2->Area[inside].att &&
 		   Map2->Att[Map2->Area[inside].att].cat) )
 	    {
 #ifdef DEBUG2
@@ -258,11 +259,11 @@ interior_polys (		/* ==ISLE== */
 #endif
 	    for (line = 0 ; line < Area->n_lines ; line++)
 	    {
-	      ret = V2_read_line (Map, TPoints, abs(Area->lines[line]));
+	      ret = V2_read_line (Map, TPoints, std::abs(Area->lines[line]));
 	      if (ret < 0)
 		return inter_clean (dig_out_of_memory ());
 
-	      write_cur_line (Maps, Out, TPoints, map, abs(Area->lines[line]));
+	      write_cur_line (Maps, Out, TPoints, map, std::abs(Area->lines[line]));
 	    }
 	    new_polys++;
 
@@ -327,8 +328,8 @@ int inter_clean (int ret)
   return ret;
 }
 
-/* now go back through and fix up unlabeled areas whose bounding island 
-**  was intersected 
+/* now go back through and fix up unlabeled areas whose bounding island
+**  was intersected
 **
 **  The issue is that if an island is intersected, the entire thing will
 **  be written out.  If the area[s] inside it are not labelled, the
@@ -336,7 +337,7 @@ int inter_clean (int ret)
 **  as 'holes', but since the island itself has already been written,
 **  this is unnecessary.
 **
-**  returns number of polys which meet criteria to be added to 
+**  returns number of polys which meet criteria to be added to
 **   total count of output polys.
 */
 
@@ -386,7 +387,7 @@ int update_intersect_table (
 	  }
 	  else	/* island */
 	  {
-	    Isle = &(Map->Isle[abs(area2)]);
+	    Isle = &(Map->Isle[std::abs(area2)]);
 	    if (Isle->alive == POLY_INTERSECT)
 	    {
 	      Area->alive = POLY_INTERSECT;
@@ -405,7 +406,7 @@ int dump_nointersect (
     struct Map_info Maps[2]		/* Cutter/data to be cut */
 )
 {
-  
+
   int map, othermap;
   plus_t line;
   plus_t area, area2;

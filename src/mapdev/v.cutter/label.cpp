@@ -14,10 +14,10 @@
 **  The base polygon itself has already been written one line at a time.
 **   What needs to be done is to make sure each new island gets written
 **   out one line at a time.
-**  And to generate a label point for the polygon which avoids all islands 
+**  And to generate a label point for the polygon which avoids all islands
 **
 **  I am using 'struct poly_t OPoly' to represent the new poly and
-**  its babies.  To save memory, I am modifying the code so that 
+**  its babies.  To save memory, I am modifying the code so that
 **   sub_poly->Points does not have its own structures that I fill up,
 **   but instead just use pointers which will be pointed to existing
 **   line_pnts structures on Polys[A/B].  This should save time and memory.
@@ -54,7 +54,7 @@ int write_out_new_poly_att (
   Cut_get_point_in_poly_t (OPoly, &X, &Y);
 
   /* and write it out   Note B map is the data map. */
-  write_att (Out->att_fp, 'A', X, Y, 
+  write_att (Out->att_fp, 'A', X, Y,
       Maps[B_CODE].Att[Polys[B_CODE]->spoly[BASE_POLY].Area->att].cat);
     /* dig that expression.  Does that win a prize? */
 
@@ -68,7 +68,7 @@ fprintf (stdout,"%f %f	x\n", X, Y);
      return 0;
 }
 
-/* 
+/*
 ** Load poly_t structure with pertinent info  for output polygon
 **   This is just phase one, where we load the PPoints data into
 **   the base poly of the Opoly
@@ -78,12 +78,12 @@ fprintf (stdout,"%f %f	x\n", X, Y);
 **
 **  BASE_POLY is just a line_pnts structure with the polygon
 **
-** returns 0 or -1 on out of memory 
+** returns 0 or -1 on out of memory
 */
 int poly_t_load_base_points ( struct poly_t *P, struct line_pnts *Points)
 {
     struct line_pnts *TPoints;
-    register int i, j, k;
+    int i, j, k;
 
     /* 0 means don't actually allocate line_pnts */
     if (0 > alloc_poly_t (P, 1, 0))	/* allocate for each subpoly */
@@ -100,7 +100,7 @@ int poly_t_load_base_points ( struct poly_t *P, struct line_pnts *Points)
 
 /*
 ** Pull island info from Polys[0] and Polys[1], and stuff it
-**  all into OPoly.  the code is a little tricky keeping track of 
+**  all into OPoly.  the code is a little tricky keeping track of
 **  which polygon, pointer, or index is to be used.
 **
 **  Just copy pointers to line_pnts structs to save memory and time.
@@ -121,7 +121,7 @@ int poly_t_load_islands (struct poly_t *OPoly, struct poly_t *Polys[2])
     for (i = 1 ; i < P->n_polys ; i++)
     {
       OPoly->spoly[cur_poly].Points = P->spoly[i].Points;
-      
+
       cur_poly++;
     }
     OPoly->n_polys += P->n_polys-1;
@@ -149,7 +149,7 @@ int poly_t_interior_load_islands (struct poly_t *OPoly, struct poly_t *Polys[2])
     for (i = 1 ; i < P->n_polys ; i++)
     {
       OPoly->spoly[cur_poly].Points = P->spoly[i].Points;
-      
+
       cur_poly++;
     }
     OPoly->n_polys += P->n_polys-1;
@@ -167,7 +167,7 @@ int dump_opoly (struct poly_t *Poly)
     {
 	fprintf (stdout, "\n");
 	for (j = 0 ; j < Poly->spoly[i].Points->n_points ; j++)
-	    fprintf (stdout, "%f %f\n", 
+	    fprintf (stdout, "%f %f\n",
 		    Poly->spoly[i].Points->x[j],
 		    Poly->spoly[i].Points->y[j]);
     }
@@ -183,7 +183,7 @@ int dump_opoly0 (struct poly_t *Poly)
     {
 	fprintf (stdout, "\n");
 	for (j = 0 ; j < Poly->spoly[0].Points->n_points ; j++)
-	    fprintf (stdout, "%f %f\n", 
+	    fprintf (stdout, "%f %f\n",
 		    Poly->spoly[0].Points->x[j],
 		    Poly->spoly[0].Points->y[j]);
     }
@@ -200,7 +200,7 @@ int write_out_new_line_att (struct Map_info *Out, struct line_pnts *Points, int 
   get_line_center (&X, &Y, Points);
 
   /* and write it out   Note B map is the data map. */
-  write_att (Out->att_fp, (char) dig_new_to_old_type (type), X, Y, 
+  write_att (Out->att_fp, (char) dig_new_to_old_type (type), X, Y,
       att);
 
   return 0;

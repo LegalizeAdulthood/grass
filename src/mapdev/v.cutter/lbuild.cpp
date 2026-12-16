@@ -6,6 +6,7 @@
 */
 
 #include "bitmap.h"
+#include <cstdlib>
 #include "cutter.h"
 #define DEBUG1
 
@@ -24,7 +25,7 @@
 **   taken from build_polys() and I just hacked and slashed at it.
 */
 
-int 
+int
 build_lines (		/* ==ISLE== */
     struct Map_info Maps[2],		/* Cutter/data to be cut */
     struct Map_info *MapC,		/* output map */
@@ -107,7 +108,7 @@ build_lines (		/* ==ISLE== */
 	  T = TP;		/* save TP, and use T to work w/ line */
 	  LPoints->n_points = 0;
 
-	  B = abs(T->i[B_CODE].l_index);
+	  B = std::abs(T->i[B_CODE].l_index);
 
 	  /* =LINE= */
 	  load_active_line_list (Table, Active[B_CODE], B, B_CODE);
@@ -135,12 +136,12 @@ build_lines (		/* ==ISLE== */
 	    }
 
 
-	    T->used = USED;  
-	    AB_MODE = B_CODE;	
+	    T->used = USED;
+	    AB_MODE = B_CODE;
 
 
 	    /* =LINE= */
-	    inter_to_line_vert (T, AB_MODE, Vert); 
+	    inter_to_line_vert (T, AB_MODE, Vert);
 
 	    LPoints->n_points = 0;
 	    add_point (Vert, LPoints, (struct line_pnts *) NULL, 0);/* =LINE=*/
@@ -228,7 +229,7 @@ int load_active_line_list (
 **   or -1 if no next intersection
 */
 
-int 
+int
 find_next_line_intersection ( /*==LINE==*/
     struct array_p *active,
     struct poly_vert_info *Vert,
@@ -239,7 +240,7 @@ find_next_line_intersection ( /*==LINE==*/
 )
 {
   struct t_data *P1, *P2;
-  register int i;
+  int i;
 
   /* TODO check this */
   {
@@ -297,7 +298,7 @@ gotit:
   dump_table_entry (P2);
   */
 
-  inter_to_line_vert (P2, ab_mode, Vert2);	
+  inter_to_line_vert (P2, ab_mode, Vert2);
 
   return i;
 }

@@ -6,25 +6,25 @@
 */
 
 
+#include <cmath>
 #include "cutter.h"
 
-double fabs ();
- 
-int 
+
+int
 get_line_center (double *x, double *y, struct line_pnts *Points)
 {
-    register int i;
-    register int n_points;
-    register double *ux, *uy;
+    int i;
+    int n_points;
+    double *ux, *uy;
     double dist;                /* running total of line length */
     double half_dist;           /* half total line length */
     double len;                 /* tmp length of current line seg */
     double frac;                /* overshoot / line length */
- 
+
     n_points = Points->n_points;
     ux = Points->x;
     uy = Points->y;
- 
+
     if (n_points <= 0)
         return -1;
     if (n_points == 1)
@@ -33,24 +33,24 @@ get_line_center (double *x, double *y, struct line_pnts *Points)
         *y = Points->y[0];
         return (0);
     }
- 
+
     dist = 0.0;
     /* get total dist */
     for (i = 1 ; i < n_points ; i++)
-        dist += (fabs(ux[i]-ux[i-1]) + fabs(uy[i]-uy[i-1]));
+        dist += (std::fabs(ux[i]-ux[i-1]) + std::fabs(uy[i]-uy[i-1]));
     if (dist == 0.0)
     {
         *x = Points->x[0];
         *y = Points->y[0];
         return (0);
     }
- 
+
     half_dist = dist / 2.0;
- 
+
     dist = 0.0;
     for (i = 1 ; i < n_points ; i++)
     {
-        len = (fabs(ux[i]-ux[i-1]) + fabs(uy[i]-uy[i-1]));
+        len = (std::fabs(ux[i]-ux[i-1]) + std::fabs(uy[i]-uy[i-1]));
         dist += len;
         if (dist >= half_dist)  /* we're there */
         {
@@ -60,7 +60,7 @@ get_line_center (double *x, double *y, struct line_pnts *Points)
             return (0);
         }
     }
- 
+
     *x = Points->x[0];
     *y = Points->y[0];
     return (-1);

@@ -16,20 +16,20 @@ extern struct poly_t *Polys[2];	/* descriptive info about current */
 **  After everything else is done with table, there are still
 **  lines laying around that didn't intersect with anything.
 **
-**  Go thru each one and check to see if it is interior to 
-**   a [labeled] polygon of the cutter map, and if so, write it 
+**  Go thru each one and check to see if it is interior to
+**   a [labeled] polygon of the cutter map, and if so, write it
 **   out with appropriate label.
 **
 **  returns 0 or -1 on error
 */
-int 
+int
 interior_lines (		/* ==ISLE== */
     struct Map_info Maps[2],		/* Cutter/data to be cut */
     struct Map_info *Out,		/* output map */
     struct t_data *Table		/* intersection table */
 )
 {
-  
+
   int map, othermap;
   plus_t line;
   int ret;
@@ -55,7 +55,7 @@ interior_lines (		/* ==ISLE== */
     {
       if (!Quiet)
 	  G_percent (line, Map->n_lines, 5);
-	
+
       Line = &(Map->Line[line]);
 
       if( Line->type != ltype && ltype != BOTH)continue;
@@ -68,7 +68,7 @@ interior_lines (		/* ==ISLE== */
 
 	  /* get a point representing the line */
 	  /* TODO for now assume line does not touch
-	  **  any areas.  If so, well this is undefined 
+	  **  any areas.  If so, well this is undefined
 	  **  if the point we pick is on the edge of the area
 	  */
 	  get_line_center (&X, &Y, TPoints);
@@ -76,14 +76,14 @@ interior_lines (		/* ==ISLE== */
 
 	/* Use coords to point to area in cutter map */
 	/*  if none found, then we are done, nothing
-	**  needs be done with this area 
+	**  needs be done with this area
 	*/
 	if (inside = dig_point_to_area (Map2, X, Y))
 	{
-	  /* if area it is in is not labeled, then don't worry about it. 
+	  /* if area it is in is not labeled, then don't worry about it.
 	  **  unless user specified to output all areas
 	  */
-	  if (All || (Map2->Area[inside].att && 
+	  if (All || (Map2->Area[inside].att &&
 		 Map2->Att[Map2->Area[inside].att].cat) )
 	  {
 	    write_cur_line (Maps, Out, TPoints, map, line);

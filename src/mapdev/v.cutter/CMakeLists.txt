@@ -15,3 +15,11 @@ target_link_libraries(grass-vector-clip-tables PRIVATE
     grass-vector-clip-primitives grass-vector-clip-storage
     grass-gis grass-vect32 grass-linkm grass-bitmap)
 target_folder(grass-vector-clip-tables "Vector")
+
+add_library(grass-vector-clip-output STATIC
+    area.cpp build.cpp interior.cpp interline.cpp label.cpp lbuild.cpp
+    linecent.cpp write.cpp)
+target_link_libraries(grass-vector-clip-output PRIVATE
+    grass-vector-clip-tables grass-vector-clip-primitives grass-vector-clip-storage
+    grass-gis grass-vect32 grass-dig-atts grass-bitmap)
+target_folder(grass-vector-clip-output "Vector")

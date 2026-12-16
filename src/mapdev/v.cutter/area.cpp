@@ -7,10 +7,11 @@
 
 
 #include "Vect.h"
+#include <cstdlib>
 #include "cutter.h"
 /*
 ** Returns the position of the line (0-N) in the polyon array of lines where the
-**  line is found 
+**  line is found
 **
 **  returns -1 on error (can't find line)
 */
@@ -22,23 +23,23 @@ int get_area_line_pos_subpoly (	/* ==ISLE== */
 {
   P_AREA *Area;
   P_ISLE *Isle;
-  register int i;
+  int i;
 
   Area= &(Map->Area[poly]);
 
-  line = abs(line);
+  line = std::abs(line);
 
   if (subpoly == 0)
   {
     for (i = 0 ; i < Area->n_lines ; i++)
-      if (abs(Area->lines[i]) == line)
+      if (std::abs(Area->lines[i]) == line)
 	return i;
   }
   else
   {
     Isle = &(Map->Isle[Area->isles[subpoly-1]]);
     for (i = 0 ; i < Isle->n_lines ; i++)
-      if (abs(Isle->lines[i]) == line)
+      if (std::abs(Isle->lines[i]) == line)
 	return i;
   }
 
@@ -48,7 +49,7 @@ int get_area_line_pos_subpoly (	/* ==ISLE== */
 
 /*
 ** Returns the position of the line (0-N) in the polyon array of lines where the
-**  line is found 
+**  line is found
 **
 **  Also works for islands if poly is negative
 **
@@ -61,23 +62,23 @@ int get_area_line_pos (	/* ==ISLE== */
 {
   P_AREA *Area;
   P_ISLE *Isle;
-  register int i;
+  int i;
 
 
-  line = abs(line);
+  line = std::abs(line);
 
   if (poly > 0)
   {
     Area= &(Map->Area[poly]);
     for (i = 0 ; i < Area->n_lines ; i++)
-      if (abs(Area->lines[i]) == line)
+      if (std::abs(Area->lines[i]) == line)
 	return i;
   }
   else
   {
-    Isle = &(Map->Isle[abs(poly)]);
+    Isle = &(Map->Isle[std::abs(poly)]);
     for (i = 0 ; i < Isle->n_lines ; i++)
-      if (abs(Isle->lines[i]) == line)
+      if (std::abs(Isle->lines[i]) == line)
 	return i;
   }
 
@@ -86,7 +87,7 @@ int get_area_line_pos (	/* ==ISLE== */
 }
 
 
-/* returns the number of the next line in the polygon array of lines 
+/* returns the number of the next line in the polygon array of lines
 **  Also works for islands if poly is negative
 **
 **  returns -1 on error (can't find line)
@@ -98,28 +99,28 @@ plus_t get_next_area_line (	/* ==ISLE== */
 {
   P_AREA *Area;
   P_ISLE *Isle;
-  register int i;
+  int i;
 
 
   if (poly > 0)
   {
     Area= &(Map->Area[poly]);
     for (i = 0 ; i < Area->n_lines ; i++)
-      if (abs(Area->lines[i]) == abs(line))
+      if (std::abs(Area->lines[i]) == std::abs(line))
 	return Area->lines[(i+1) % Area->n_lines];
   }
   else
   {
-    Isle = &(Map->Isle[abs(poly)]);
+    Isle = &(Map->Isle[std::abs(poly)]);
     for (i = 0 ; i < Isle->n_lines ; i++)
-      if (abs(Isle->lines[i]) == abs(line))
+      if (std::abs(Isle->lines[i]) == std::abs(line))
 	return Isle->lines[(i+1) % Isle->n_lines];
   }
 
   return -1;
 }
 
-/* returns the number of the prev line in the polygon array of lines 
+/* returns the number of the prev line in the polygon array of lines
 **
 **  returns -1 on error (can't find line)
 */
@@ -130,14 +131,14 @@ plus_t get_prev_area_line (	/* ==ISLE== */
 {
   P_AREA *Area;
   P_ISLE *Isle;
-  register int i;
+  int i;
 
   Area= &(Map->Area[poly]);
 
   if (poly > 0)	/* Area */
   {
     for (i = 0 ; i < Area->n_lines ; i++)
-      if (abs(Area->lines[i]) == abs(line))
+      if (std::abs(Area->lines[i]) == std::abs(line))
       {
 	if (i == 0)
 	    return Area->lines[Area->n_lines-1];
@@ -147,9 +148,9 @@ plus_t get_prev_area_line (	/* ==ISLE== */
   }
   else		/* island */
   {
-    Isle = &(Map->Isle[abs(poly)]);
+    Isle = &(Map->Isle[std::abs(poly)]);
     for (i = 0 ; i < Isle->n_lines ; i++)
-      if (abs(Isle->lines[i]) == abs(line))
+      if (std::abs(Isle->lines[i]) == std::abs(line))
       {
 	if (i == 0)
 	    return Isle->lines[Isle->n_lines-1];

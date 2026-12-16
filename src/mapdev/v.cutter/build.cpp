@@ -6,6 +6,8 @@
 */
 
 
+#include <cstdlib>
+#include <utility>
 #include "cutter.h"
 #define DEBUG1
 
@@ -153,7 +155,7 @@ int build_polys (		/* ==ISLE== */
 	      /* if next inter is on same line */
 	      /* TODO.  if inters are on same line and vert2 comes before
 	      **   vert, then have to go through the node.
-	      **   ppos provides that unless they are on same segment.  
+	      **   ppos provides that unless they are on same segment.
 	      **   then I need to go to the Poly_active table for ordering.
 	      */
 #ifdef DEBUG1
@@ -195,7 +197,7 @@ int build_polys (		/* ==ISLE== */
 
 	      {
 		  int a;
-		  struct poly_t *P2;	
+		  struct poly_t *P2;
 		  struct sub_poly *SP;
 
 		  a = Vert->subpoly;
@@ -210,17 +212,17 @@ int build_polys (		/* ==ISLE== */
 
 
 	      if (
-		    Vert2->poly == Vert->poly && 
+		    Vert2->poly == Vert->poly &&
 		    Vert2->subpoly == Vert->subpoly &&		/* ==ISLE== */
 		    (
 		      (
 			Vert2->line == Vert->line &&
 			(
-			  (Vert2->ppos >  Vert->ppos) || 
-			  (Vert2->ppos == Vert->ppos && 
+			  (Vert2->ppos >  Vert->ppos) ||
+			  (Vert2->ppos == Vert->ppos &&
 			     vert2_after_vert1 (Vert, Vert2, Polys, AB_MODE))/*ISLE*/
 			)
-		      ) || 
+		      ) ||
 		      (
 			(Vert2->line == (Vert->line + 1) % P->num) &&
 			  (Vert2->pos == 0 && Vert2->midline == 0)
@@ -238,7 +240,7 @@ int build_polys (		/* ==ISLE== */
 #endif
 		add_points_till_inter (Polys[AB_MODE], Vert, Vert2, LPoints, PPoints);/*ISLE*/
 
-		write_cur_line (Maps, MapC, LPoints, AB_MODE, abs(Polys[AB_MODE]->spoly[Vert->subpoly].Area->lines[Vert->line]));
+		write_cur_line (Maps, MapC, LPoints, AB_MODE, std::abs(Polys[AB_MODE]->spoly[Vert->subpoly].Area->lines[Vert->line]));
 
 		if (NT->used == IN_USE)	/* **** DONE **** */
 		{
@@ -251,16 +253,16 @@ int build_polys (		/* ==ISLE== */
 		    goto finished;
 		}
 
-		/* if node applies to both current polygons then 
+		/* if node applies to both current polygons then
 		** goto swap, otherwise, just passing through another poly
 		** so set up cur inter correctly and go to next_line code.
 		*/
 		/*
-		** TODODODDODODODO 
+		** TODODODDODODODO
 		**
 		** The whole premise of this code has changed.
 		*/
-		if (T->i[AB_MODE].poly == NT->i[AB_MODE].poly && 
+		if (T->i[AB_MODE].poly == NT->i[AB_MODE].poly &&
 		    T->i[Other_mode].poly == NT->i[Other_mode].poly )
 		{
 		  if (T->used != IN_USE)
@@ -300,24 +302,24 @@ int build_polys (		/* ==ISLE== */
 	      {
 #ifdef DEBUG2
 		/*
-		dump_vert (Vert);		
+		dump_vert (Vert);
 		dump_vert (Vert2);
 		*/
 
   /*DEBUG*/ fprintf (stderr, "Calling add_points_till_eol\n");
 #endif
 		add_points_till_eol (Polys[AB_MODE], Vert, LPoints, PPoints);/*ISLE*/
-		write_cur_line (Maps, MapC, LPoints, AB_MODE, abs(Polys[AB_MODE]->spoly[Vert->subpoly].Area->lines[Vert->line]));
+		write_cur_line (Maps, MapC, LPoints, AB_MODE, std::abs(Polys[AB_MODE]->spoly[Vert->subpoly].Area->lines[Vert->line]));
 
 		/* make next node new cur point */
-		swap_pointers ((void **)&Vert, (void **)&Vert2);
+		std::swap(Vert, Vert2);
 		node_to_poly_vert (Polys[AB_MODE], Vert2, Vert);/*ISLE*/
 
 		goto next_line;
 	      }
 
   finished:  ;      /* Polygon is built.  Now write it out */
-	  
+
 	      if (!island)
 	      {
 		new_polys++;	/* increment counter */
@@ -346,26 +348,16 @@ int build_polys (		/* ==ISLE== */
   return new_polys;
 }
 
-int swap_pointers (void **P1, void **P2)
-{
-  void *t;
-
-  t = *P1;
-  *P1 = *P2;
-  *P2 = t;
-
-  return 0;
-}
 
 
 
 /*
 ** this came from Pat McGuinness.  Instead of searching entire
 **  table for next intersection on poly, make one pass through the
-**  table and build a list of just those entries which refer to 
+**  table and build a list of just those entries which refer to
 **  the two polygons of interest.
 **
-** First he said to include only those entries where 
+** First he said to include only those entries where
 **  A.poly==Apoly && B.poly==Bpoly,
 **  but are also interested in all other intersections on A or B
 **  in between major intersections, so had to change it to load
@@ -416,7 +408,7 @@ int find_next_intersection ( /*==ISLE==*/
 )
 {
   struct t_data *P1, *P2;
-  register int i;
+  int i;
 
   /* TODO check this */
   if (0 == Vert->inter)	/* Non-intersection Node */
@@ -476,7 +468,7 @@ int find_next_intersection ( /*==ISLE==*/
 	    if (P1->in_out == in_out)		/* same direction */
 	    {
 		/* next one is it. just walk around till find next one on
-		**  same sub-poly 
+		**  same sub-poly
 		*/
 	      while (1)
 	      {
@@ -513,8 +505,8 @@ gotit:
 
 int dump_active_list (struct array_p *active)
 {
-    register int i;
-    
+    int i;
+
 
     for (i = 0 ; i < active->num ; i++)
 	dump_table_entry (active->data[i]);
@@ -535,10 +527,10 @@ top:
 
   search all intersections on line ahead of current intersection
     next_intersection = closest intersection
-  
+
   if (next_intersection)
   {
-    add all points from cur_point+1 to next_intersection - 1 
+    add all points from cur_point+1 to next_intersection - 1
 
     if (next_intersection.used == IN_USE)
       DONE
@@ -557,18 +549,18 @@ top:
 
 
 #ifdef DRAW
-int draw_vertex (double x, double y, char *colr)
+int draw_vertex (double x, double y, const char *colr)
 {
-    FILE *fp, *popen();
+    FILE *fp;
 
-    if (NULL == (fp = popen ("d.mapgraph", "w")))
+    if (NULL == (fp = G_popen("d.mapgraph", "w")))
     {
 	fprintf (stderr, "popen failed\n");
 	return;
     }
     fprintf (fp, "color %s\n", colr);
     fprintf (fp, "icon o 2 %f %f\n", x, y);
-    pclose (fp);
+    G_pclose(fp);
 
     return 0;
 }
