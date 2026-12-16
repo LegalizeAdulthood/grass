@@ -4,20 +4,20 @@
 */
 
 /* if area exists and has attributes, then consider its lines as area lines
-**  Have to deal with Area 1.  Digit data should not normally  have an A 1 type 
+**  Have to deal with Area 1.  Digit data should not normally  have an A 1 type
 **  boundry.  We add it in dig_to_dlg as a bounding box that has 1 line and does
-**  NOT intersect with any lines in data.   A 1 should also have attributes 
-**  000 0000.  This means that A2 on one of our processed dlg files will 
+**  NOT intersect with any lines in data.   A 1 should also have attributes
+**  000 0000.  This means that A2 on one of our processed dlg files will
 **  have an A2 that is == -A1.  On dlg files that we get in from the out-
-**  side world, anything goes.  It is possible that A1 could be made up  
+**  side world, anything goes.  It is possible that A1 could be made up
 **  of lines from the data, and I dont see a way to guarantee that we are
 **  not throwing away valid data if we remove A1.
 **
-**  Algorithm: 
+**  Algorithm:
 **	If A1 has 1 and only 1 line  AND A1 has no attrs or attrs 000 0000
 **         AND  A2 == -A1,   then remove the line in A1.
 **
-**  Result:  
+**  Result:
 **	On files we have created w/ digit and dig_to_dlg, This will remove
 **      A1 and A2 when going back to dig. These will be replace again in
 **	dig_to_dlg.
@@ -34,6 +34,11 @@
 #include "Vect.h"
 #include "gis.h"
 #include "dlg.h"
+#include "dig_atts.h"
+#include "local_proto.h"
+
+#include <cstdlib>
+#include <cstring>
 
 #include <stdio.h>
 
@@ -47,13 +52,11 @@ int Force_lines = 0;
 #define ATT_LINE 'L'
 #define ATT_POINT 'P'
 
-main(argc, argv)
-	int argc ;
-	char **argv ;
+int main(int argc, char *argv[])
 {
 	/*FILE *fopen(), *f_digit, *f_dlg, *f_att ; */
-	FILE *fopen(),  *f_dlg, *f_att ;
-	register int i, n;
+	FILE *f_dlg, *f_att ;
+	int i, n;
 	int step ;
 	int degenerate ;
 	int last_n ;
@@ -67,8 +70,8 @@ main(argc, argv)
 
 	double *xarray ;
 	double *yarray ;
-	struct dlg dlg;
-	struct dig_head head;
+	struct dlg dlg{};
+	struct dig_head head{};
 	/*new, replaces *f_digit--and more!*/
 	struct Map_info Map;
 	struct line_pnts *Points;
@@ -90,11 +93,20 @@ main(argc, argv)
 /* open necessary files */
 	fprintf (stderr, "STEP %d: Open all necessary files\n", ++step) ;
 
-	if (! (f_dlg = fopen(argv[1], "r")) )
+	if (! (f_dlg = fopen(argv[1], "rb")) )
 	{
-		fprintf (stderr, "  PROBLEM: Can't open dlg file: %s", argv[1]) ;
-		G_fatal_error (message) ;
+		G_fatal_error("Cannot open binary DLG file <%s>", argv[1]);
 	}
+
+/* Read dlg header information */
+	fprintf (stderr,"STEP %d: Read dlg header\n", ++step) ;
+
+
+    if (dlg_init (f_dlg, &dlg) != 0)
+	G_fatal_error ("dlg_init failed");
+
+    if (dlg_read (f_dlg, &dlg) != 0)
+	G_fatal_error ("dlg_read failed");
 
 /*superceded by Vect_open_new()
 	if (! (f_digit = fopen(argv[2], "w")) )
@@ -107,14 +119,13 @@ main(argc, argv)
     if (0 > Vect_open_new (&Map, argv[2]))
     {
         sprintf(errmsg, "Not able to open vector file <%s>\n", argv[2]) ;
-        G_fatal_error (errmsg);
+        G_fatal_error ("%s", errmsg);
     }
 
 
 	if (! (f_att = fopen(argv[3], "w")) )
 	{
-		fprintf (stderr, "  PROBLEM: Can't open attribute for writing: %s", argv[3]) ;
-		G_fatal_error (message) ;
+		G_fatal_error("Cannot open attribute file <%s>", argv[3]);
 	}
 
 
@@ -125,16 +136,6 @@ main(argc, argv)
 		Force_lines = 1;
 	    else
 		fprintf (stderr, "Bad argument '%s'.   Ignoring.\n", argv[4]);
-
-/* Read dlg header information */
-	fprintf (stderr,"STEP %d: Read dlg header\n", ++step) ;
-
-
-    if (dlg_init (f_dlg, &dlg) != 0)
-	G_fatal_error ("dlg_init failed");
-
-    if (dlg_read (f_dlg, &dlg) != 0)
-	G_fatal_error ("dlg_read failed");
 
     Points = Vect_new_line_struct();
 
@@ -159,7 +160,7 @@ main(argc, argv)
 	if ( (status = dlg_read_area (f_dlg, &dlg, n)) < 0)
 	{
 	    sprintf( message, " dlg_to_dig: DLG_READ_AREA FAILED,  area before this: %d\n", last_n) ;
-	    G_fatal_error (message);
+	    G_fatal_error ("%s", message);
 	}
 
 	if ( status == 1)
@@ -171,7 +172,8 @@ main(argc, argv)
 	{
 
 		/*  Area 1, is it one line (universe box)  */
-		if ( n == 1 && dlg.area.n_lines == 1)
+		if (n == 1 && dlg.area.n_lines == 1 && dlg.area.lines[0] >= -dlg.max_lines
+		    && dlg.area.lines[0] <= dlg.max_lines)
 		    if (dlg.area.n_atts == 0 || (dlg.area.n_atts == 1 &&
 			dlg.area.atts[0] == 0 && dlg.area.atts[1] == 0))
 			    one_line = dlg.area.lines[0] ;
@@ -181,14 +183,18 @@ main(argc, argv)
 		**  check only lines making up area and do not check
 		**  island lines  added 7/88, The Digits
 		*/
-		for (i = 0 ; i < dlg.area.n_lines ; i++)
-/**/		    if (dlg.area.lines[i] == 0)
-/**/			break;
-/**/		    else
-		    	linetypes[abs(dlg.area.lines[i])] = AREA;
+        for (i = 0; i < dlg.area.n_lines; ++i)
+        {
+            const int line = dlg.area.lines[i];
+            if (line == 0)
+                break;
+            if (line < -dlg.max_lines || line > dlg.max_lines)
+                G_fatal_error("Area %d refers to missing DLG line %d", n, line);
+            linetypes[abs(line)] = AREA;
+        }
 
 		/*  one line makes up a useless bounding box  */
-		if ( n == 2 && one_line  &&  dlg.area.lines[0] == -one_line)
+		if (n == 2 && one_line && dlg.area.n_lines > 0 && dlg.area.lines[0] == -one_line)
 		    linetypes[abs(one_line)] = BOUND;
 
 		/*  if there is an Area label save it  */
@@ -208,7 +214,7 @@ main(argc, argv)
 
 
     /*  now we have line types (A or L) , just get each Line and dump it in
-    *   digit format and write the attribute 
+    *   digit format and write the attribute
     */
 	fprintf (stderr,"STEP %d: Write digit Lines and attributes\n", ++step) ;
 	degenerate = 0 ;
@@ -220,14 +226,14 @@ main(argc, argv)
 		if ( (status = dlg_read_line (f_dlg, &dlg, n)) < 0)
 		{
 	    	sprintf( message, " dlg_to_dig: DLG_READ_LINE FAILED,  line before this: %d\n", last_n) ;
-	    	G_fatal_error (message);
+		    G_fatal_error ("%s", message);
 		}
 
 		if ( status == 1)
 			continue ;
 
 		last_n = n ;
-	
+
 
 		if (dlg.line.n_coors < 2 || dlg.line_off[n] == 0L)
 			continue ;
@@ -271,7 +277,8 @@ main(argc, argv)
 		if (dlg.node_off[n] == 0L)
 			continue ;
 
-   		dlg_read_node (f_dlg, &dlg, n);
+		if (dlg_read_node(f_dlg, &dlg, n) != 0)
+			G_fatal_error("Cannot read DLG node %d", n);
 
 
 		/*dpg*/
@@ -286,7 +293,7 @@ main(argc, argv)
 		if (dlg.node.n_atts <= 0  ||  dlg.node.atts[1] <= 0)
 			continue ;
 		*/
-		if (dlg.node.n_atts <= 0  ||  dlg.node.atts[1] != 0)
+		if (dlg.node.n_atts <= 0 || dlg.node.atts[1] == 0)
 			continue ;
 
 		/*  save Node label as a dig Point  */

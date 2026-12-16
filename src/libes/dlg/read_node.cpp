@@ -30,8 +30,7 @@ int dlg_read_node (
 #endif
         if (fseek(fd, dlg->node_off[node], 0) != 0)
                 return(-1) ;
-        _dlg_read_node(&dlg->node, fd) ;
-        return(0) ;
+        return _dlg_read_node(&dlg->node, fd);
 }
 
 /****************** END OF FUNCTION "DLG_READ_NODE" *************/

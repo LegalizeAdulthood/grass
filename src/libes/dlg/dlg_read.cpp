@@ -16,6 +16,8 @@
  **********************************************************************/
 
 #include <stdlib.h>
+#include <climits>
+#include <cstring>
 #include "gis.h"
 #include "dlg.h"
 
@@ -67,7 +69,7 @@ int dlg_read(
 		switch(type)
 		{
 		case 'N':
-			if (GET(&num, sizeof(num)) != 1 || num < 0)
+			if (GET(&num, sizeof(num)) != 1 || num < 1 || num > INT_MAX - ALLOC_AMT)
 			    return -1;
 #ifdef FOO
 /*DEBUG*/ fprintf (stderr, "Reading Node  num=%d\n", num);
@@ -80,14 +82,15 @@ int dlg_read(
 			dlg->node_off[num] = ftell(fd) ;
 			if (dlg->max_nodes < num)
 				dlg->max_nodes = num ;
-			_dlg_read_node(&dlg->node, fd) ;
+			if (_dlg_read_node(&dlg->node, fd) != 0)
+				return -1;
 			break ;
 
 		case 'A':
 #ifdef FOO
 /*DEBUG*/ fprintf (stderr, "Reading Area  num=%d\n", num);
 #endif
-			if (GET(&num, sizeof(num)) != 1 || num < 0)
+			if (GET(&num, sizeof(num)) != 1 || num < 1 || num > INT_MAX - ALLOC_AMT)
 			    return -1;
 			dlg->area_off = (long *)check_alloc(
 				num,
@@ -97,14 +100,15 @@ int dlg_read(
 			dlg->area_off[num] = ftell(fd) ;
 			if (dlg->max_areas < num)
 				dlg->max_areas = num ;
-			_dlg_read_area(&dlg->area, fd) ;
+			if (_dlg_read_area(&dlg->area, fd) != 0)
+				return -1;
 			break ;
 
 		case 'L':
 #ifdef FOO
 /*DEBUG*/ fprintf (stderr, "Reading Line  num=%d\n", num);
 #endif
-			if (GET(&num, sizeof(num)) != 1 || num < 0)
+			if (GET(&num, sizeof(num)) != 1 || num < 1 || num > INT_MAX - ALLOC_AMT)
 			    return -1;
 			dlg->line_off = (long *)check_alloc(
 				num,
@@ -114,14 +118,15 @@ int dlg_read(
 			dlg->line_off[num] = ftell(fd) ;
 			if (dlg->max_lines < num)
 				dlg->max_lines = num ;
-			_dlg_read_line(&dlg->line, fd) ;
+			if (_dlg_read_line(&dlg->line, fd) != 0)
+				return -1;
 			break ;
 
 		default:
 			return(-1) ;
 		}
 	}
-	return(0) ;
+	return ferror(fd) ? -1 : 0;
 }
 
 static char *check_alloc( int num, int *n_alloc, char *arr, int size)
@@ -134,8 +139,9 @@ static char *check_alloc( int num, int *n_alloc, char *arr, int size)
 
 	orig_alloc = *n_alloc ;
 
-	while (num >= *n_alloc)
-		*n_alloc += ALLOC_AMT;
+    if (num < 0 || num > INT_MAX - ALLOC_AMT)
+        G_fatal_error("DLG record count is too large");
+    *n_alloc = (num / ALLOC_AMT + 1) * ALLOC_AMT;
 
 /* calloc()  initiliazes the space,  this is very important when the 
 *  area and line numbers aren't sequential.
@@ -147,16 +153,7 @@ static char *check_alloc( int num, int *n_alloc, char *arr, int size)
 		exit(-1) ;
 	}
 
-	{
-		char *a ;
-		char *b ;
-		int n ;
-		n = orig_alloc * size ;
-		a = ptr ;
-		b = arr ;
-		while(n--)
-			*a++ = *b++ ;
-	}
+	std::memcpy(ptr, arr, static_cast<size_t>(orig_alloc) * size);
 
 	free(arr) ;
 	return(ptr) ;
@@ -166,10 +163,19 @@ int _dlg_read_node(
 	struct dlg_node *node ,
 	FILE *fd )
 {
-	GET(&node->x,      sizeof(node->x));
-	GET(&node->y,      sizeof(node->y)) ;
-	GET(&node->n_lines,sizeof(node->n_lines)) ;
-	GET(&node->n_atts, sizeof(node->n_atts)) ;
+	if (GET(&node->x,      sizeof(node->x)) != 1)
+		return -1;
+	if (GET(&node->y,      sizeof(node->y)) != 1)
+		return -1;
+	if (GET(&node->n_lines,sizeof(node->n_lines)) != 1)
+		return -1;
+	if (GET(&node->n_atts, sizeof(node->n_atts)) != 1)
+		return -1;
+
+	if (node->n_lines < 0 || node->n_atts < 0
+	    || node->n_lines > (INT_MAX - ALLOC_AMT) / 2
+	    || node->n_atts > (INT_MAX - ALLOC_AMT) / 2)
+		return -1;
 
 	if (node->n_lines)
 	{
@@ -178,7 +184,8 @@ int _dlg_read_node(
 			&node->n_lines_alloc,
 			(char *)node->lines,
 			sizeof(int)) ;
-		fread ((char *)node->lines, sizeof(int), node->n_lines, fd) ;
+		if (fread ((char *)node->lines, sizeof(int), node->n_lines, fd) != static_cast<size_t>(node->n_lines))
+			return -1;
 	}
 	if (node->n_atts)
 	{
@@ -187,7 +194,8 @@ int _dlg_read_node(
 			&node->n_atts_alloc,
 			(char *)node->atts,
 			sizeof(int)) ;
-		fread ((char *)node->atts, sizeof(int), 2 * node->n_atts, fd) ;
+		if (fread ((char *)node->atts, sizeof(int), 2 * node->n_atts, fd) != static_cast<size_t>(2 * node->n_atts))
+			return -1;
 	}
 
 	return 0;
@@ -197,11 +205,21 @@ int _dlg_read_area(
 	struct dlg_area *area ,
 	FILE *fd )
 {
-	GET(&area->x,      sizeof(area->x));
-	GET(&area->y,      sizeof(area->y));
-	GET(&area->n_lines,sizeof(area->n_lines));
-	GET(&area->n_atts, sizeof(area->n_atts));
-	GET(&area->n_isles,sizeof(area->n_isles));
+	if (GET(&area->x,      sizeof(area->x)) != 1)
+		return -1;
+	if (GET(&area->y,      sizeof(area->y)) != 1)
+		return -1;
+	if (GET(&area->n_lines,sizeof(area->n_lines)) != 1)
+		return -1;
+	if (GET(&area->n_atts, sizeof(area->n_atts)) != 1)
+		return -1;
+	if (GET(&area->n_isles,sizeof(area->n_isles)) != 1)
+		return -1;
+
+	if (area->n_lines < 0 || area->n_atts < 0
+	    || area->n_lines > (INT_MAX - ALLOC_AMT) / 2
+	    || area->n_atts > (INT_MAX - ALLOC_AMT) / 2)
+		return -1;
 
 	if (area->n_lines)
 	{
@@ -210,7 +228,8 @@ int _dlg_read_area(
 			&area->n_lines_alloc,
 			(char *)area->lines,
 			sizeof(int)) ;
-		fread ((char *)area->lines, sizeof(int), area->n_lines, fd) ;
+		if (fread ((char *)area->lines, sizeof(int), area->n_lines, fd) != static_cast<size_t>(area->n_lines))
+			return -1;
 	}
 	if (area->n_atts)
 	{
@@ -219,7 +238,8 @@ int _dlg_read_area(
 			&area->n_atts_alloc,
 			(char *)area->atts,
 			sizeof(int)) ;
-		fread ((char *)area->atts, sizeof(int), 2 * area->n_atts, fd) ;
+		if (fread ((char *)area->atts, sizeof(int), 2 * area->n_atts, fd) != static_cast<size_t>(2 * area->n_atts))
+			return -1;
 	}
 
 	return 0;
@@ -229,16 +249,31 @@ int _dlg_read_line(
 	struct dlg_line *line ,
 	FILE *fd )
 {
-	GET (&line->start_node,sizeof(line->start_node));
-	GET (&line->end_node,  sizeof(line->end_node));
-	GET (&line->left_area, sizeof(line->left_area));
-	GET (&line->right_area,sizeof(line->right_area));
-	GET (&line->n_coors,   sizeof(line->n_coors));
-	GET (&line->n_atts,    sizeof(line->n_atts));
-	GET (&line->N,         sizeof(line->N));
-	GET (&line->S,         sizeof(line->S));
-	GET (&line->E,         sizeof(line->E));
-	GET (&line->W,         sizeof(line->W));
+	if (GET(&line->start_node,sizeof(line->start_node)) != 1)
+		return -1;
+	if (GET(&line->end_node,  sizeof(line->end_node)) != 1)
+		return -1;
+	if (GET(&line->left_area, sizeof(line->left_area)) != 1)
+		return -1;
+	if (GET(&line->right_area,sizeof(line->right_area)) != 1)
+		return -1;
+	if (GET(&line->n_coors,   sizeof(line->n_coors)) != 1)
+		return -1;
+	if (GET(&line->n_atts,    sizeof(line->n_atts)) != 1)
+		return -1;
+	if (GET(&line->N,         sizeof(line->N)) != 1)
+		return -1;
+	if (GET(&line->S,         sizeof(line->S)) != 1)
+		return -1;
+	if (GET(&line->E,         sizeof(line->E)) != 1)
+		return -1;
+	if (GET(&line->W,         sizeof(line->W)) != 1)
+		return -1;
+
+	if (line->n_coors < 0 || line->n_atts < 0
+	    || line->n_coors > (INT_MAX - ALLOC_AMT) / 2
+	    || line->n_atts > (INT_MAX - ALLOC_AMT) / 2)
+		return -1;
 
 	if (line->n_coors)
 	{
@@ -247,7 +282,8 @@ int _dlg_read_line(
 			&line->n_coors_alloc,
 			(char *)line->coors,
 			sizeof(double)) ;
-		fread ((char *)line->coors, sizeof(double), 2 * line->n_coors, fd) ;
+		if (fread ((char *)line->coors, sizeof(double), 2 * line->n_coors, fd) != static_cast<size_t>(2 * line->n_coors))
+			return -1;
 	}
 	if (line->n_atts)
 	{
@@ -256,7 +292,8 @@ int _dlg_read_line(
 			&line->n_atts_alloc,
 			(char *)line->atts,
 			sizeof(int)) ;
-		fread ((char *)line->atts, sizeof(int), 2 * line->n_atts, fd) ;
+		if (fread ((char *)line->atts, sizeof(int), 2 * line->n_atts, fd) != static_cast<size_t>(2 * line->n_atts))
+			return -1;
 	}
 
 	return 0;

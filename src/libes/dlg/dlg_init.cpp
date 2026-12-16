@@ -17,7 +17,7 @@
 #include <string.h>
 #include "dlg.h"
 
-#define GET(x,y,z) fread(x,y,z,fd)
+#define GET(x,y,z) do { if (fread(x,y,z,fd) != (z)) return -1; } while (0)
 
 int dlg_init (
 	FILE *fd ,
@@ -89,6 +89,9 @@ int dlg_init (
 
 	for (i=0; i<32; i++)
 		dlg->cats.read = 0 ;
+
+	if (dlg->head.num_cats < 1 || dlg->head.num_cats > 32)
+		return -1;
 
 	for (i=0; i<dlg->head.num_cats; i++)
 	{

@@ -2,15 +2,14 @@
 #include "gis.h"
 #include "dlg.h"
 #include "Vect.h"
+#include "local_proto.h"
 
 #define METERS_PER_INCH	0.0254
 
-double greater ();
-double lesser ();
+static double greater(double first, double second);
+static double lesser(double first, double second);
 
-hd_dlg_to_dig (dlg, dig)
-    struct dlg *dlg;
-    struct dig_head *dig;
+void hd_dlg_to_dig(struct dlg *dlg, struct dig_head *dig)
 {
 	G_strncpy (dig->organization, dlg->head.banner, 29);
 	G_strncpy (dig->date, dlg->head.source_date, 19);
@@ -30,31 +29,12 @@ hd_dlg_to_dig (dlg, dig)
 
 }
 
-char *
-G_strncpy (T, F, n)
-    register char *T, *F;
-    register int n;
-{
-    register char *d = T;
-
-    while (n-- && *F)
-        *d++ = *F++;
-    *d = '\0';
-    return (T);
-}
-
-double
-greater (a, b)
-    double a;
-    double b;
+static double greater(double a, double b)
 {
     return (a > b ? a : b);
 }
 
-double
-lesser (a, b)
-    double a;
-    double b;
+static double lesser(double a, double b)
 {
     return (a < b ? a : b);
 }

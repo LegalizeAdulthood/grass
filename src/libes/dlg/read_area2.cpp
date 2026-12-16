@@ -31,8 +31,7 @@ int dlg_read_area (
 
         if (fseek(fd, dlg->area_off[area], 0) != 0)
                 return(-1) ;
-        _dlg_read_area(&dlg->area, fd) ;
-        return(0) ;
+        return _dlg_read_area(&dlg->area, fd);
 }
 
 /*************** END OF FUNCTION "DLG_READ_AREA" ****************/

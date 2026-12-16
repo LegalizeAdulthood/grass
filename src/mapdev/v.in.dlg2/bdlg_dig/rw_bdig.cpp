@@ -3,18 +3,16 @@
 #include <stdio.h>
 #include "Vect.h"
 #include "gis.h"
+#include "local_proto.h"
+#include <vector>
 
 #ifdef OLD_LIB
-write_head_bdig (digit, head)
-	FILE *digit ;
-	struct dig_head *head;
+int write_head_bdig(FILE *digit, struct dig_head *head)
 {
 	return (dig_write_head_binary (digit, head));
 }
 
-read_head_bdig (digit, head)
-	FILE *digit ;
-	struct dig_head *head;
+int read_head_bdig(FILE *digit, struct dig_head *head)
 {
 	return (dig_read_head_binary (digit, head));
 }
@@ -23,13 +21,8 @@ read_head_bdig (digit, head)
 
 /* dig_write_line ()  write a line to bdig file.  */
 
-dig_write_line (Map, Points, x, y, n_coors, type)
-	struct Map_info *Map;
-	struct line_pnts *Points;
-    double *x ;
-    double *y ;
-    int n_coors;
-    int type;
+void dig_write_line(Map_info *Map, line_pnts *Points, double *x,
+                    double *y, int n_coors, int type)
 {
 
 	/* old
@@ -40,19 +33,16 @@ dig_write_line (Map, Points, x, y, n_coors, type)
     if (0 > Vect_copy_xy_to_pnts (Points, x, y, n_coors))
         G_fatal_error ("Out of memory");
 
-    Vect_write_line (Map, type, Points);
+    if (Vect_write_line(Map, type, Points) < 0)
+        G_fatal_error("Could not write DLG geometry");
 
 }
 
 /* dig_write_point ()  create a digit Point line from a single x, y and write
 *  it to bdig file.  */
 
-dig_write_point (Map, Points, x, y, type)
-    struct Map_info  *Map;
-    struct line_pnts *Points;
-    double *x ;
-    double *y ;
-    int type;
+void dig_write_point(Map_info *Map, line_pnts *Points, double *x,
+                     double *y, int type)
 {
 
     int  n_coors ;
@@ -70,34 +60,20 @@ dig_write_point (Map, Points, x, y, type)
     if (0 > Vect_copy_xy_to_pnts (Points, xa, ya, n_coors))
         G_fatal_error ("Out of memory");
 
-    Vect_write_line (Map, type, Points);
+    if (Vect_write_line(Map, type, Points) < 0)
+        G_fatal_error("Could not write DLG geometry");
 }
 
-/* breakout_xy() takes an array of x,y coordinates and  
+/* breakout_xy() takes an array of x,y coordinates and
 *  these are used to avoid allocation of memory everytime  */
-static  double *xarray ;
-static  double *yarray ;
-static  int  n_points = 0 ;
+static std::vector<double> xarray;
+static std::vector<double> yarray;
 
-breakout_xy ( coors, n_coors, x, y)
-    double *coors;
-    int n_coors;
-    double **x,  **y;
+int breakout_xy(double *coors, int n_coors, double **x, double **y)
 {
-    register int fromcnt, tocnt;
-
-    if ( n_points < n_coors )
-    {
-    	if (( xarray = (double *) G_malloc (n_coors * sizeof (double))) == NULL)
-		G_fatal_error ("G_malloc failed\n");
-    	if (( yarray = (double *) G_malloc (n_coors * sizeof (double))) == NULL)
-    	{
-		free (*xarray);
-		G_fatal_error ("G_malloc failed\n");
-    	}
-	n_points = n_coors ;
-    }
-
+    int fromcnt, tocnt;
+    xarray.resize(n_coors);
+    yarray.resize(n_coors);
 
     /* load x and y from coors array */
     fromcnt = tocnt = 0;
@@ -109,8 +85,8 @@ breakout_xy ( coors, n_coors, x, y)
     }
 
     /*  repoint the arg pointers  */
-    *x = xarray ;
-    *y = yarray ;
+    *x = xarray.data();
+    *y = yarray.data();
 
     return (0);
 }

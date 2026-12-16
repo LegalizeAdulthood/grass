@@ -24,6 +24,5 @@ int dlg_read_line (
 	    return (1);
 	if (fseek(fd, dlg->line_off[line], 0) != 0)
 		return(-1) ;
-	_dlg_read_line(&dlg->line, fd) ;
-	return(0) ;
+	return _dlg_read_line(&dlg->line, fd);
 }
