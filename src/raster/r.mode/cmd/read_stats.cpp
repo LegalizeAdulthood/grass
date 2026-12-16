@@ -1,6 +1,8 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include "local_proto.h"
 
-int 
+int
 read_stats (FILE *fd, long *cat1, long *cat2, double *value)
 {
     char buf[1024];
@@ -9,7 +11,7 @@ read_stats (FILE *fd, long *cat1, long *cat2, double *value)
 
     if (sscanf (buf, "%ld %ld %lf", cat1, cat2, value) == 3)
 	    return 1;
-    
+
     fprintf (stderr, "ERROR reading r.stats output\n");
     exit(1);
 }

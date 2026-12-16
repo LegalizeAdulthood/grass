@@ -1,6 +1,7 @@
-#include <unistd.h>
 #include <string.h>
 #include "gis.h"
+#include <cstdlib>
+#include "../../private/zonal_reclass.h"
 #include "local_proto.h"
 
 int main (int argc, char *argv[])
@@ -12,7 +13,6 @@ int main (int argc, char *argv[])
     char *basemap, *base_mapset;
     char *covermap, *cover_mapset;
     char *outmap;
-    char command[1024];
     struct Categories cover_cats;
     FILE *stats, *reclass;
     int first;
@@ -50,19 +50,20 @@ int main (int argc, char *argv[])
 
     if(G_parser(argc,argv))
 	exit(1);
-    
+
     basemap = parm.base->answer;
     covermap = parm.cover->answer;
     outmap = parm.output->answer;
 
-    base_mapset = G_find_cell2 (basemap, "");
+    char any_mapset[] = "";
+    base_mapset = G_find_cell2(basemap, any_mapset);
     if (base_mapset == NULL)
     {
 	fprintf(stderr,"%s: base raster map not found\n", basemap);
 	exit(1);
     }
 
-    cover_mapset = G_find_cell2 (covermap, "");
+    cover_mapset = G_find_cell2(covermap, any_mapset);
     if (cover_mapset == NULL)
     {
 	fprintf(stderr,"%s: cover raster map not found\n", covermap);
@@ -85,18 +86,15 @@ int main (int argc, char *argv[])
 	exit(1);
     }
 
-    strcpy (command, "r.stats -a '");
-    strcat (command, G_fully_qualified_name (basemap, base_mapset));
-    strcat (command, ",");
-    strcat (command, G_fully_qualified_name (covermap, cover_mapset));
-    strcat (command, "'");
-
-    stats = popen (command, "r");
-
-    sprintf (command, "r.reclass i='%s' o='%s'",
-	G_fully_qualified_name (basemap, base_mapset), outmap);
-
-    reclass = popen (command, "w");
+    char *statistics_file = G_tempfile();
+    stats = open_zonal_statistics(argv[0], basemap, base_mapset,
+                                   covermap, cover_mapset, statistics_file);
+    reclass = tmpfile();
+    if (!reclass) {
+        fclose(stats);
+        std::remove(statistics_file);
+        G_fatal_error("Unable to create temporary zonal recoding rules");
+    }
 
     first = 1;
     while (read_stats(stats, &basecat, &covercat, &value))
@@ -127,8 +125,12 @@ int main (int argc, char *argv[])
     }
     write_reclass (reclass, catb, catc, G_get_cat (catc, &cover_cats));
 
-    pclose (stats);
-    pclose (reclass);
-
-    exit(0);
+    const bool complete = !ferror(stats);
+    fclose(stats);
+    std::remove(statistics_file);
+    G_free(statistics_file);
+    G_free_cats(&cover_cats);
+    if (!complete)
+        G_fatal_error("Unable to complete zonal statistics");
+    return apply_zonal_reclass(reclass, basemap, base_mapset, outmap);
 }
