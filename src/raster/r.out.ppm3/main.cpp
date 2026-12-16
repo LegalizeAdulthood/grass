@@ -10,6 +10,11 @@
 #include <stdlib.h>
 
 #include "gis.h"
+#include "config.h"
+#ifdef HAVE_IO_H
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 #define DEF_RED 255
 #define DEF_GRN 255
@@ -18,14 +23,14 @@
 struct band {
 	struct Option *opt;
 	int file;
-	int type;
+	RASTER_MAP_TYPE type;
 	void *array;
 	struct Colors colors;
 	unsigned char *buf;
 	unsigned char *mask;
 };
 
-static char * const color_names[3] = {"red", "green", "blue"};
+static const char *const color_names[3] = {"red", "green", "blue"};
 
 int main(int argc, char **argv)
 {
@@ -88,13 +93,14 @@ int main(int argc, char **argv)
 
 	/* open cell file for reading */
 	for (i = 0; i < 3; i++)
-	{  
+	{
 		/* Get name of layer */
 		char *name = B[i].opt->answer;
 		char *mapset;
 
 		/* Get mapset of layer */
-		mapset = G_find_cell2(name, "");
+		char any_mapset[] = "";
+		mapset = G_find_cell2(name, any_mapset);
 		if(!mapset)
 			G_fatal_error("Couldn't find raster file %s", name);
 
@@ -102,7 +108,7 @@ int main(int argc, char **argv)
 		B[i].type = G_raster_map_type(name, mapset);
 
 		/* Open cell file */
-		if ((B[i].file = G_open_cell_old(name, mapset)) == -1) 
+		if ((B[i].file = G_open_cell_old(name, mapset)) == -1)
 			G_fatal_error("Unable to open cellfile for [%s]", name);
 
 		/* Get color table */
@@ -120,11 +126,16 @@ int main(int argc, char **argv)
 	dummy = (unsigned char *) G_malloc (w.cols);
 
 	/* open PPM file for writing */
-	if(strcmp(ppm_file->answer,"-") == 0)
+	if (strcmp(ppm_file->answer, "-") == 0) {
 		fp = stdout;
+#ifdef HAVE_IO_H
+        if (_setmode(_fileno(fp), _O_BINARY) == -1)
+            G_fatal_error("Cannot switch standard output to binary mode");
+#endif
+    }
 	else
 	{
-		fp = fopen(ppm_file->answer, "w");
+		fp = fopen(ppm_file->answer, "wb");
 		if(!fp)
 			G_fatal_error("Unable to open file [%s]", ppm_file->answer);
 	}
@@ -150,7 +161,7 @@ int main(int argc, char **argv)
 	}
 
 	/* width & height */
-	fprintf(fp,"%d %d\n", w.cols, w.rows); 
+	fprintf(fp,"%d %d\n", w.cols, w.rows);
 
 	/* max intensity val */
 	fprintf(fp,"255\n");
@@ -173,13 +184,13 @@ int main(int argc, char **argv)
 				(i == 0) ? B[i].buf : dummy,
 				(i == 1) ? B[i].buf : dummy,
 				(i == 2) ? B[i].buf : dummy,
-				B[i].mask, 
+				B[i].mask,
 				w.cols, &B[i].colors, B[i].type);
 		}
 
 		for (col = 0; col < w.cols; col++)
 		{
-			if (B[0].mask && B[1].mask && B[2].mask)
+			if (B[0].mask[col] && B[1].mask[col] && B[2].mask[col])
 			{
 				putc(B[0].buf[col], fp);
 				putc(B[1].buf[col], fp);
@@ -194,7 +205,8 @@ int main(int argc, char **argv)
 		}
 	}
 
-	fclose(fp);
+	if (fclose(fp) != 0)
+        G_fatal_error("Unable to finish writing PPM output");
 
 	for (i = 0; i < 3; i++)
 	{
@@ -206,8 +218,8 @@ int main(int argc, char **argv)
 	}
 
 	if(!bequiet->answer)
-		fprintf(stderr,"Done.\n"); 
-    
+		fprintf(stderr,"Done.\n");
+
 	return 0;
 }
 
