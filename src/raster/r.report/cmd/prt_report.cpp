@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <string.h>
 #include "global.h"
 
@@ -5,7 +6,7 @@ int print_report(int unit1,int unit2)
 {
     int ns,nl,nx;
     char num[100];
-    int len, new;
+    int len, changed;
     CELL *cats, *prev;
     int first;
     int i;
@@ -13,7 +14,7 @@ int print_report(int unit1,int unit2)
     int after_header;
     int need_format;
     int with_stats;
-    char *cp;
+    const char *cp;
     int spacing;
     char dot;
 
@@ -107,7 +108,7 @@ int print_report(int unit1,int unit2)
 		layers[nl].nlen = len;
 	}
     }
-                   
+
 /* compute maximum category description lengths */
     len = page_width-2;
     for (i = unit1; i <= unit2; i++)
@@ -122,7 +123,7 @@ int print_report(int unit1,int unit2)
 
     header(unit1, unit2);
     after_header = 1;
-    new = 1;
+    changed = 1;
 
     divider_level = -1;
     for (ns = 0; ns < nstats; ns++)
@@ -130,7 +131,7 @@ int print_report(int unit1,int unit2)
 	int NS;
 	cats  = Gstats[ns].cats;
 
-/* determine the number of lines needed to print the cat labels 
+/* determine the number of lines needed to print the cat labels
  * by pretending to print the labels and counting the number of
  * print calls needed
  */
@@ -150,20 +151,20 @@ int print_report(int unit1,int unit2)
 	    }
 	    if (nunits) i+=nlayers; /* divider lines */
 
-    /* if we don't have enough lines, go to a new page */
+    /* if we don't have enough lines, go to a changed page */
 	    if (nlines <= i+2)
 	    {
 		trailer();
 		header(unit1, unit2);
 		after_header = 1;
-		new = 2;
+		changed = 2;
 	    }
 	}
 
 /* print the report */
 	for (nl = 0; nl < nlayers; nl++)
 	{
-	    if (new || (prev[nl] != cats[nl]))
+	    if (changed || (prev[nl] != cats[nl]))
 	    {
 	    /* divider line between layers */
 
@@ -187,8 +188,8 @@ int print_report(int unit1,int unit2)
 		after_header = 0;
 
 		first = 1;
-		if (!new)
-		    new = 1 ;
+		if (!changed)
+		    changed = 1 ;
 
 		cp = construct_cat_label(nl, cats[nl]);
 
@@ -206,7 +207,7 @@ int print_report(int unit1,int unit2)
 
 		    with_stats = nunits && first;
 		    /*
-		    if (new == 2 && nl != nlayers-1)
+		    if (changed == 2 && nl != nlayers-1)
 			with_stats = 0;
 			*/
 		    if (with_stats)
@@ -214,9 +215,9 @@ int print_report(int unit1,int unit2)
 		    {
 			if (nl != nlayers-1)
 			{
-			    if(new!=2) NS = ns;  /* to memorise total */
+			    if(changed!=2) NS = ns;  /* to memorise total */
 
-/* if new is 2 then the total for this class should be reprinted on the
+/* if changed is 2 then the total for this class should be reprinted on the
 top of the page. So we need to remember ns of total in case we need to
 print it again later*/
 			    spacing = 0;
@@ -234,7 +235,7 @@ print it again later*/
 			dot = ' ';
 		    }
 		    cp = print_label (cp, layers[nl].clen, 1, spacing, dot);
-		    if  (with_stats) 
+		    if  (with_stats)
 		    {
 			for (i = unit1; i <= unit2; i++)
 	                    if(nl != nlayers-1)
@@ -252,7 +253,7 @@ print it again later*/
 		}
 	    }
 	}
-	new = 0;
+	changed = 0;
 	prev = cats;
     }
     /* overall totals */
@@ -290,11 +291,11 @@ int construct_val_str( int nl, CELL *pval, char *str)
 					  &dLow, &dHigh);
        else
        {
-          dLow = (DMAX[nl] - DMIN[nl])/nsteps * 
+          dLow = (DMAX[nl] - DMIN[nl])/nsteps *
               (double) (*pval - 1) + DMIN[nl];
-          dHigh= (DMAX[nl] - DMIN[nl])/nsteps * 
+          dHigh= (DMAX[nl] - DMIN[nl])/nsteps *
               (double) *pval + DMIN[nl];
-       } 
+       }
        sprintf(str1, "%10f", dLow);
        sprintf(str2, "%10f", dHigh);
        G_strip(str1);
@@ -302,7 +303,7 @@ int construct_val_str( int nl, CELL *pval, char *str)
        G_trim_decimal(str1);
        G_trim_decimal(str2);
        sprintf(str, "%s-%s",  str1, str2);
-   } 
+   }
 
     return 0;
 }
@@ -316,7 +317,7 @@ char *construct_cat_label( int nl, CELL cat)
    if(!is_fp[nl] || as_int)
        return G_get_cat (cat,  &layers[nl].labels);
    else /* find or construct the label for
-   	   floating point range to print */
+           floating point range to print */
    {
       if(G_is_c_null_value(&tmp))
 	 return G_store("no data");
@@ -325,9 +326,9 @@ char *construct_cat_label( int nl, CELL cat)
 					  &dLow, &dHigh);
       else
       {
-         dLow = (DMAX[nl] - DMIN[nl])/(double) nsteps * 
+         dLow = (DMAX[nl] - DMIN[nl])/(double) nsteps *
                 (double) (cat - 1) + DMIN[nl];
-         dHigh= (DMAX[nl] - DMIN[nl])/(double) nsteps * 
+         dHigh= (DMAX[nl] - DMIN[nl])/(double) nsteps *
                 (double) cat + DMIN[nl];
          sprintf(str, "from %s to %s", G_get_d_raster_cat(&dLow, &layers[nl].labels), G_get_d_raster_cat(&dHigh, &layers[nl].labels));
          return str;

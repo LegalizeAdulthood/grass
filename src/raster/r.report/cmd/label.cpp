@@ -1,9 +1,9 @@
 #include <string.h>
 #include <stdio.h>
 
-char *print_label (char *s, int len, int pflag, int spacing, int dot)
+const char *print_label (const char *s, int len, int pflag, int spacing, int dot)
 {
-    char *x;
+    const char *x;
     int n;
     int i;
 

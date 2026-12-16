@@ -1,7 +1,7 @@
 #define GLOBAL
 #include "global.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
 	struct GModule *module;
@@ -16,9 +16,8 @@ main (int argc, char *argv[])
 
     G_get_window (&window);
 
-    get_stats();
-
+    if (get_stats(argv[0]))
+        return 1;
     report();
-
-    exit(0);
+    return ferror(stdout) ? 1 : 0;
 }

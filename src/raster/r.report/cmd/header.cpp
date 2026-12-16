@@ -3,7 +3,7 @@
 
 static int page = 0;
 static char *date = NULL;
-static int max(int,int);
+static int max(int a, int b);
 
 static int pbuf(char *buf)
 {
@@ -13,7 +13,7 @@ static int pbuf(char *buf)
     return 0;
 }
 
-int 
+int
 header (int unit1, int unit2)
 {
     int i,k;
@@ -23,10 +23,8 @@ header (int unit1, int unit2)
     char east[50], west[50];
     char ns_res[50], ew_res[50];
     int len1, len2;
-    char *label;
-    char *mask;
-    char *maskinfo();
-    char *print_label();
+    const char *label;
+    const char *mask;
 
     nlines = page_length;
     if (date == NULL)
@@ -96,9 +94,9 @@ header (int unit1, int unit2)
 	label = nlayers > 1 ? "MAPS:" : "MAP:" ;
 	for (i = 0; i < nlayers; i++)
 	{
-		char *title;
-		title = G_get_cats_title (&(layers[i].labels));
-		if (title) G_strip (title);
+		char *stored_title = G_get_cats_title(&layers[i].labels);
+		if (stored_title) G_strip(stored_title);
+		const char *title = stored_title;
 		if (title == NULL || *title == 0)
 			title = "(untitled)";
 		sprintf (buf, "%-*s%*s%s (%s in %s)", len1, label,
@@ -131,8 +129,8 @@ header (int unit1, int unit2)
     return 0;
 }
 
-int 
-divider (char *edge)
+int
+divider(const char *edge)
 {
     int n;
     fprintf (stdout,"%s", edge);
@@ -150,7 +148,7 @@ static int max(int a,int b)
     return a>b?a:b;
 }
 
-int 
+int
 trailer (void)
 {
     divider("+");
@@ -162,7 +160,7 @@ trailer (void)
     return 0;
 }
 
-int 
+int
 newline (void)
 {
     fprintf (stdout,"\n");
@@ -171,8 +169,8 @@ newline (void)
     return 0;
 }
 
-int 
-lcr (char *left, char *center, char *right, char *buf, int n)
+int
+lcr(const char *left, const char *center, const char *right, char *buf, int n)
 {
     int ll, lc, lr;
 

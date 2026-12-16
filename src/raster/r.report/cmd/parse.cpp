@@ -1,5 +1,6 @@
 #include <string.h>
-#include <unistd.h>
+#include <cstdlib>
+#include <string>
 #include "global.h"
 
 int parse_command_line (int argc, char *argv[])
@@ -26,9 +27,9 @@ int parse_command_line (int argc, char *argv[])
 		struct Flag *e;
 		struct Flag *n;
 		struct Flag *N;
-	        struct Flag *i ;   /* use quant rules for fp map, 
+	        struct Flag *i ;   /* use quant rules for fp map,
 				      i.e. read it as int */
-	        struct Flag *C ;   /*  report for fp ranges in Cats file 
+	        struct Flag *C ;   /*  report for fp ranges in Cats file
 				       (fp maps only) */
 
 	} flags;
@@ -54,7 +55,8 @@ int parse_command_line (int argc, char *argv[])
 	parms.nv->type   = TYPE_STRING ;
 	parms.nv->required = NO ;
         parms.nv->multiple   = NO;
-	parms.nv->answer     = "*";
+	char default_nv[] = "*";
+	parms.nv->answer = default_nv;
         parms.nv->description= "string representing no data cell value";
 
 	parms.pl = G_define_option();
@@ -81,7 +83,8 @@ int parse_command_line (int argc, char *argv[])
         parms.nsteps->type   = TYPE_INTEGER;
 	parms.nsteps->required   = NO;
         parms.nsteps->multiple   = NO;
-	parms.nsteps->answer     = "255";
+	char default_nsteps[] = "255";
+	parms.nsteps->answer = default_nsteps;
         parms.nsteps->description= "number of fp subranges to collect stats from";
 
 	flags.h = G_define_flag();
@@ -133,7 +136,7 @@ int parse_command_line (int argc, char *argv[])
 				stats_flag = REPORT_ONLY;
 			else
 			{
-				unlink (stats_file);
+				remove(stats_file);
 				stats_flag = STATS_ONLY;
 			}
 			argc--;
@@ -142,7 +145,7 @@ int parse_command_line (int argc, char *argv[])
 	}
 
 	if (G_parser(argc,argv))
-		exit(0);
+		exit(1);
 
 	use_formfeed = flags.f->answer;
 	with_headers = !flags.h->answer;
@@ -158,11 +161,11 @@ int parse_command_line (int argc, char *argv[])
 	if (parms.units->answers)
 		for (i = 0; parms.units->answers[i]; i++)
 			parse_units (parms.units->answers[i]);
-        
+
 	sscanf(parms.nsteps->answer, "%d", &nsteps);
 	if(nsteps <= 0)
 	{
-	     G_warning("%s: nsteps has to be > 0; using nsteps=255");
+	     G_warning("nsteps has to be > 0; using nsteps=255");
 	     nsteps = 255;
         }
 
@@ -186,7 +189,7 @@ int parse_command_line (int argc, char *argv[])
 		}
 	}
 	if (parms.outfile->answer)
-	{	
+	{
 		if (freopen (parms.outfile->answer, "w", stdout) == NULL)
 		{
 			perror (parms.outfile->answer);
@@ -237,20 +240,19 @@ int parse_units (char *s)
 
 int parse_layer (char *s)
 {
-	char msg[100];
-	char name[200];
+
 	char *mapset;
 	struct FPRange fp_range;
 	int n;
 
-	strcpy (name, s);
-	mapset = G_find_cell2 (name, "");
+	std::string raster(s);
+	char *name = raster.data();
+	char any_mapset[] = "";
+	mapset = G_find_cell(name, any_mapset);
 
 	if (mapset == NULL)
 	{
-		sprintf (msg, "%s: <%s> raster map not found\n", G_program_name(), s);
-		G_fatal_error (msg);
-		exit(1);
+		G_fatal_error("Raster <%s> not found", s);
 	}
 
 	n = nlayers++ ;
@@ -266,21 +268,20 @@ int parse_layer (char *s)
 	{
            if(G_read_fp_range (name, mapset, &fp_range) < 0)
            {
-	     sprintf (msg,"%s: can't read fp range for [%s]",G_program_name(),
-		     name);
-             G_fatal_error (msg);
+	     G_fatal_error("Cannot read floating-point range for <%s>", name);
            }
- 	   G_get_fp_range_min_max (&fp_range, &DMIN[n], &DMAX[n]);
+           G_get_fp_range_min_max (&fp_range, &DMIN[n], &DMAX[n]);
         }
 
 	layers[n].name = G_store (name);
 	layers[n].mapset = mapset;
-	G_read_cats (name, mapset, &layers[n].labels);
+	if (G_read_cats(name, mapset, &layers[n].labels) < 0)
+	    G_init_cats(0, nullptr, &layers[n].labels);
 
     return 0;
 }
 
-int match (char *s, char *key, int min)
+int match(const char *s, const char *key, int min)
 {
 	int len;
 

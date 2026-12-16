@@ -6,7 +6,7 @@
      nl is the layer number (or level)
 */
 
-double 
+double
 area_sum (int *ns, int nl)
 {
     double area;
@@ -30,7 +30,7 @@ area_sum (int *ns, int nl)
     return area;
 }
 
-long 
+long
 count_sum (int *ns, int nl)
 {
     long count;

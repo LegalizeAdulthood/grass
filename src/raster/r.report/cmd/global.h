@@ -38,7 +38,7 @@ GLOBAL UNITS
     int len;
     int dp;
     int eformat;
-    char *label[2];
+    const char *label[2];
 }unit[MAX_UNITS];
 GLOBAL int nunits INIT(0);
 
@@ -65,42 +65,41 @@ GLOBAL DCELL *DMAX INIT(NULL), *DMIN INIT(NULL);
 GLOBAL int maskfd;
 GLOBAL CELL *mask;
 GLOBAL CELL NULL_CELL;
-GLOBAL int (*get_row)();
 /* format.c */
-int format_parms(double, int *, int *, int *, int);
-int scient_format(double, char *, int, int);
-int format_double(double, char *, int, int);
+int format_parms(double value, int *width, int *decimals, int *scientific, int option);
+int scient_format(double value, char *buffer, int width, int decimals);
+int format_double(double value, char *buffer, int width, int decimals);
 /* header.c */
-int header(int, int);
-int divider(char *);
+int header(int first_unit, int last_unit);
+int divider(const char *edge);
 int trailer(void);
 int newline(void);
-int lcr(char *, char *, char *, char *, int);
+int lcr(const char *left, const char *center, const char *right, char *buffer, int width);
 /* label.c */
-char *print_label(char *, int, int, int, int);
+const char *print_label(const char *text, int width, int print, int spacing, int fill);
 /* main.c */
-int main(int, char *[]);
+int main(int argc, char *argv[]);
 /* maskinfo.c */
 char *maskinfo(void);
 /* parse.c */
-int parse_command_line(int, char *[]);
-int parse_units(char *);
-int parse_layer(char *);
-int match(char *, char *, int);
+int parse_command_line(int argc, char *argv[]);
+int parse_units(char *text);
+int parse_layer(char *name);
+int match(const char *text, const char *key, int min);
 /* prt_report.c */
-int print_report(int, int);
-int construct_val_str(int, CELL *, char *);
-char *construct_cat_label(int, CELL);
+int print_report(int first_unit, int last_unit);
+int construct_val_str(int layer, CELL *category, char *text);
+char *construct_cat_label(int layer, CELL category);
 /* prt_unit.c */
-int print_unit(int, int, int);
+int print_unit(int unit_index, int stats_index, int layer);
 /* report.c */
 int report(void);
 /* stats.c */
-int get_stats(void);
+int get_stats(const char *report_program);
 /* sums.c */
-double area_sum(int *, int);
-long count_sum(int *, int);
-int same_cats(int, int, int);
+double area_sum(int *stats_index, int layer);
+long count_sum(int *stats_index, int layer);
+int same_cats(int left, int right, int layer);
 
 GLOBAL char fs[2];
 GLOBAL struct Categories *labels INIT(NULL) ;

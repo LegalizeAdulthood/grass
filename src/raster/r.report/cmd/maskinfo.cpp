@@ -1,9 +1,9 @@
 #include <string.h>
 #include "gis.h"
 
-static char *append(char *, char *);
-static int do_text(char *,long,long);
-static int reclass_text(char *,struct Reclass *,int);
+static char *append(char *result, const char *text);
+static int do_text(char *text, long first, long last);
+static int reclass_text(char *text, struct Reclass *rules, int next);
 
 char *
 maskinfo (void)
@@ -13,12 +13,12 @@ maskinfo (void)
     char text[100];
     int next;
     int first;
-    char *append();
 
     results = NULL;
-    if (G_find_cell ("MASK", G_mapset()) == NULL)
-	return "none" ;
-    if (G_get_reclass ("MASK", G_mapset(), &reclass) <= 0)
+    char mask[] = "MASK";
+    if (G_find_cell(mask, G_mapset()) == nullptr)
+        return G_store("none");
+    if (G_get_reclass(mask, G_mapset(), &reclass) <= 0)
     {
 	sprintf (text, "MASK in %s", G_mapset());
 	return append(results, text);
@@ -58,7 +58,7 @@ static int reclass_text (char *text,struct Reclass *reclass, int next)
     first = -1;
     for (i = next; i < n; i++)
     {
-	if (reclass->table[i])
+	if (reclass->table[i] && !G_is_c_null_value(&reclass->table[i]))
 	{
 	    if (first < 0)
 		first = i;
@@ -93,11 +93,11 @@ static int do_text(char *text,long first,long last)
     return 0;
 }
 
-static char *append ( char *results, char *text)
+static char *append(char *results, const char *text)
 {
     if (results == NULL)
 	return G_store (text);
-    results = G_realloc (results, strlen(results)+strlen(text)+1);
+    results = static_cast<char *>(G_realloc(results, strlen(results) + strlen(text) + 1));
     strcat (results, text);
     return results;
 }
