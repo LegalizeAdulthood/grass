@@ -1,16 +1,18 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <limits>
 #include "gis.h"
 #include "local_proto.h"
 
 static char fs = '\t';
 static struct Categories cats;
 
-int 
+int
 main (int argc, char *argv[])
 {
     char *name;
     char *mapset;
-    char msg[100];
     long x, y;
     double dx;
     RASTER_MAP_TYPE map_type;
@@ -73,23 +75,22 @@ main (int argc, char *argv[])
         else
 	    fs= parm.fs->answer[0];
     }
- 
-    mapset = G_find_cell2 (name,"");
+
+    char any_mapset[] = "";
+    mapset = G_find_cell2(name, any_mapset);
     if (mapset == NULL)
-    {    
-        sprintf(msg, "%s: <%s> raster file not found",G_program_name(),name);
-        G_fatal_error (msg); 
-        exit(1);
+    {
+        G_fatal_error("%s: <%s> raster file not found", G_program_name(), name);
     }
     if (G_read_cats (name, mapset, &cats) < 0)
     {
-        fprintf (stderr, "%s: %s in %s - can't read category file\n", 
+        fprintf (stderr, "%s: %s in %s - can't read category file\n",
 	             G_program_name(), name, mapset);
         exit(1);
     }
 
     map_type = G_raster_map_type(name, mapset);
-/* if no cats requested, use r.describe to get the cats */
+/* Without a list, get the categories from the raster cells. */
     if (parm.cats->answer == NULL)
     {
 	if(map_type==CELL_TYPE)
@@ -115,8 +116,9 @@ main (int argc, char *argv[])
            for (i = 0; parm.cats->answers[i]; i++)
            {
                scan_cats (parm.cats->answers[i], &x, &y);
-               while (x <= y)
-                   print_label (x++);
+               for (; x < y; ++x)
+                   print_label(x);
+               print_label(y);
            }
 	   exit(0);
         }
@@ -137,7 +139,7 @@ main (int argc, char *argv[])
     exit(0);
 }
 
-int 
+int
 print_label (long x)
 {
     char *label;
@@ -148,7 +150,7 @@ print_label (long x)
     return 0;
 }
 
-int 
+int
 print_d_label (double x)
 {
     char *label, tmp[40];
@@ -163,16 +165,20 @@ print_d_label (double x)
     return 0;
 }
 
-int 
+int
 scan_cats (char *s, long *x, long *y)
 {
     char dummy[2];
 
     *dummy = 0;
     if (sscanf (s, "%ld-%ld%1s", x, y, dummy) == 2)
-	return (*dummy == 0 && *x <= *y);
+	return (*dummy == 0 && *x <= *y &&
+                *x >= std::numeric_limits<CELL>::min() &&
+                *y <= std::numeric_limits<CELL>::max());
     *dummy = 0;
-    if (sscanf (s, "%ld%1s", x, dummy) == 1 && *dummy == 0)
+    if (sscanf (s, "%ld%1s", x, dummy) == 1 && *dummy == 0 &&
+        *x >= std::numeric_limits<CELL>::min() &&
+        *x <= std::numeric_limits<CELL>::max())
     {
 	*y = *x;
 	return 1;
@@ -180,7 +186,7 @@ scan_cats (char *s, long *x, long *y)
     return 0;
 }
 
-int 
+int
 scan_vals (char *s, double *x)
 {
     char dummy[10];

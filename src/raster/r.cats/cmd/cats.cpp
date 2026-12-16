@@ -1,4 +1,6 @@
+#include <stdlib.h>
 #include "gis.h"
+#include "local_proto.h"
 
 static struct Cell_stats statf;
 
@@ -29,7 +31,7 @@ int get_cats (char *name, char *mapset)
     {
 	G_percent (row, nrows, 2);
 	if (G_get_c_raster_row_nomask(fd, cell, row) < 0)
-	    exit(0);
+	    G_fatal_error("Cannot read row %d of raster <%s>", row, name);
 	G_update_cell_stats (cell, ncols, &statf);
     }
 /* done */
@@ -41,7 +43,7 @@ int get_cats (char *name, char *mapset)
     return 0;
 }
 
-int 
+int
 next_cat (long *x)
 {
     long count;

@@ -1,8 +1,8 @@
 /* cats.c */
-int get_cats(char *, char *);
-int next_cat(long *);
+int get_cats(char *name, char *mapset);
+int next_cat(long *category);
 /* main.c */
-int print_label(long);
-int print_d_label(double);
-int scan_cats(char *, long *, long *);
-int scan_vals(char *, double *);
+int print_label(long category);
+int print_d_label(double value);
+int scan_cats(char *text, long *first, long *last);
+int scan_vals(char *text, double *value);
