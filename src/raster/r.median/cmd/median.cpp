@@ -1,6 +1,6 @@
 #include "stats.h"
 
-long 
+long
 median (struct stats *stats)
 {
     double total, sum;
@@ -9,7 +9,7 @@ median (struct stats *stats)
     total = 0;
     for (i = 0; i < stats->n; i++)
 	total += stats->area[i];
-    
+
     total /= 2.0;
 
     sum = 0;

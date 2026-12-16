@@ -1,6 +1,8 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include "local_proto.h"
 
-int write_reclass (FILE *fd, long cat1, long cat2, char *label)
+int write_reclass (FILE *fd, long cat1, long cat2, const char *label)
 {
     if (cat1 == 0)
     {
