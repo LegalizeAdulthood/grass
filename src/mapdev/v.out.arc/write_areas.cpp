@@ -1,7 +1,7 @@
 #include "gis.h"
 #include "Vect.h"
-#include "Vect.h"
 #include "gtoa.h"
+#include "v_out_arc.h"
 
 int 
 write_areas (char *name, char *mapset, struct Map_info *map, FILE *lines_file, FILE *points_file, FILE *text_file)

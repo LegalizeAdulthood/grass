@@ -7,6 +7,7 @@ add_subdirectory(v.out.dlg)
 add_subdirectory(v.patch)
 add_subdirectory(v.in.dlg2)
 add_subdirectory(v.in.arc)
+add_subdirectory(v.out.arc)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)

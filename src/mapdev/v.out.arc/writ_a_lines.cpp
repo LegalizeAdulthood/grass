@@ -1,8 +1,7 @@
-#include <unistd.h>
 #include "gis.h"
 #include "Vect.h"
-#include "Vect.h"
 #include "gtoa.h"
+#include "v_out_arc.h"
 
 int write_area_lines (struct Map_info *Map, FILE *ascii)
 {
@@ -62,7 +61,7 @@ int write_area_lines (struct Map_info *Map, FILE *ascii)
            xptr = Points->x;
 		   yptr = Points->y;
 		   while (Points->n_points--)
-			   fprintf(ascii, " %12.2f %12.2f\n", *xptr++, *yptr++);
+			   fprintf(ascii, " %12.2f%c%12.2f\n", *xptr++, separator, *yptr++);
 		   fprintf(ascii,"END\n");
 	    }
     }

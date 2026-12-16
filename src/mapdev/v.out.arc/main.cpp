@@ -15,8 +15,8 @@
 #define MAIN
 #include <stdlib.h>
 #include <stdio.h>
-#include <unistd.h>
 #include <string.h>
+#include <string>
 #include "gis.h"
 #include "Vect.h"
 #include "v_out_arc.h"
@@ -41,20 +41,13 @@ static  int  load_args() ;
 int 
 main (int argc, char **argv)
 {
-	char *progname;
+	const char *progname;
 	/*struct dig_head head;*/
 	struct Map_info Map;
 	int	done=0, ret, coverage;
 	int level;
-	char    full_prefix[1000],
-		command[200],
-		errmsg[200],
-		*mapset,
-		name[1000],
-		dig_filepath[1000],
-		lin_filename[1000],
-		lab_filename[1000],
-		txt_filename[1000];
+	char *mapset;
+
 
 	FILE	*pol_file,
 		*lin_file,
@@ -121,10 +114,8 @@ main (int argc, char **argv)
 			coverage = LINE_TYPE;
 		else
 		{
-			sprintf (errmsg,
-			"%100s: Must specify POLYGON or LINE coverage type.\n",
+			G_fatal_error("%100s: Must specify POLYGON or LINE coverage type.\n",
 					progname);
-			G_fatal_error (errmsg);
 		}
     }
 
@@ -147,15 +138,15 @@ main (int argc, char **argv)
 	}
 	else 
 	{
-	   if (strlen(opt4->answer) > 1) 
+	   if (strlen(opt4->answer) != 1)
 	       G_fatal_error("A separator field must consist of one character only!");
 	   else      separator = *(opt4->answer);
         }
 
-	if ((mapset = G_find_vector2 (dig_name, "")) == NULL)
+	char mapset_search[] = "";
+	if ((mapset = G_find_vector2 (dig_name, mapset_search)) == NULL)
 	{
-		sprintf (errmsg, "Could not find vector file <%s>\n", dig_name);
-		G_fatal_error (errmsg);
+		G_fatal_error("Could not find vector file <%s>\n", dig_name);
 	}
 
 
@@ -178,45 +169,27 @@ main (int argc, char **argv)
 	}
 #endif /*OLD_LIB*/
 
-	strcpy(lin_filename,arc_prefix);
-	if (coverage == POLY_TYPE) /*if POLY, line file is prefix.pol--dks*/
-	{
-	    strcat(lin_filename,".pol");
-	}
-    else                        /*if LINE, file is prefix.lin*/
-	{
-	    strcat(lin_filename,".lin");
-	}
+	/* Polygon arcs use .pol and line coverage uses .lin. */
+	const std::string prefix(arc_prefix);
+	const std::string lin_filename = prefix +
+		(coverage == POLY_TYPE ? ".pol" : ".lin");
+	const std::string lab_filename = prefix + ".lab";
+	const std::string txt_filename = prefix + ".txt";
 
-	strcpy(lab_filename,arc_prefix);
-	strcat(lab_filename,".lab");
+	if ((lin_file = fopen(lin_filename.c_str(), "w")) == nullptr)
+		G_fatal_error("Cannot open ARC/INFO lines file <%s>", lin_filename.c_str());
+	if ((lab_file = fopen(lab_filename.c_str(), "w")) == nullptr)
+		G_fatal_error("Cannot open ARC/INFO label-points file <%s>", lab_filename.c_str());
+	if ((txt_file = fopen(txt_filename.c_str(), "w")) == nullptr)
+		G_fatal_error("Cannot open ARC/INFO label-text file <%s>", txt_filename.c_str());
 
-	strcpy(txt_filename,arc_prefix);
-	strcat(txt_filename,".txt");
-
-	if ( (lin_file = fopen( lin_filename, "w" )) == NULL )
-	{
-		sprintf(errmsg, "Cannot open ARC/INFO lines file <%s>\n", lin_filename) ;
-		G_fatal_error (errmsg);
-	}
-	if ( (lab_file = fopen( lab_filename, "w")) == NULL )
-	{
-		sprintf(errmsg,"Can't open ARC/INFO label-points file <%s>\n",lab_filename);
-		G_fatal_error (errmsg);
-	}
-	if ( (txt_file = fopen( txt_filename, "w")) == NULL )
-	{
-		sprintf(errmsg, "Cannot open ARC/INFO label-text file <%s>\n", txt_filename) ;
-		G_fatal_error (errmsg);
-	}
-	
 	if (coverage == POLY_TYPE)
 	{
 		fprintf (stdout,"ARC Area/Polygon data being created\n");
 		write_areas(dig_name,mapset,&Map,lin_file,lab_file,txt_file);
 		/*dig_P_fini(&Map);*/
-		G_file_name(dig_filepath,"dig",dig_name,mapset);
 		/*
+		G_file_name(dig_filepath,"dig",dig_name,mapset);
 		dig_fp = fopen(dig_filepath,"r");
 		*/
         /*
@@ -232,19 +205,25 @@ main (int argc, char **argv)
 	}
 	Vect_close (&Map);
 
+	const bool line_ok = fclose(lin_file) == 0;
+	const bool label_ok = fclose(lab_file) == 0;
+	const bool text_ok = fclose(txt_file) == 0;
+	if (!line_ok || !label_ok || !text_ok)
+		G_fatal_error("Could not write ARC/INFO coverage <%s>", arc_prefix);
+
 	/* delete new files not written to */
 
 	if (!lin_flg)
 	{
-		unlink (lin_filename);
+		remove(lin_filename.c_str());
 	}
 	if (!lab_flg)
 	{
-		unlink (lab_filename);
+		remove(lab_filename.c_str());
 	}
 	if (!txt_flg)
 	{
-		unlink (txt_filename);
+		remove(txt_filename.c_str());
 	}
 
 	exit(0);

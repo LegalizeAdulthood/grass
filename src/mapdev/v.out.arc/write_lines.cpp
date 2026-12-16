@@ -4,10 +4,9 @@
  * 
  */
 
-#include <unistd.h>
+#include <stdlib.h>
 #include "Vect.h"
 #include "gis.h"
-#include "Vect.h"
 #include "v_out_arc.h"
 #include "gtoa.h"
 
