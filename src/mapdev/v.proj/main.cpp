@@ -1,56 +1,15 @@
-#include <array>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <stdexcept>
 #include <string>
 
-#include "reproject.h"
+#include "vector_coordinate_output.h"
+#include "vector_projection.h"
 #include "vector_interchange.h"
 
 namespace fs = std::filesystem;
 
 namespace {
-
-constexpr std::array<const char *, 3> vector_elements = {"dig_att", "dig_cats", "dig"};
-
-struct VectorStage
-{
-    fs::path mapset;
-    std::string name;
-    std::string final_name;
-    std::array<bool, vector_elements.size()> published = {};
-    bool complete = false;
-
-    ~VectorStage()
-    {
-        std::error_code ignored;
-        for (std::size_t i = 0; i < vector_elements.size(); ++i) {
-            const fs::path element = mapset / vector_elements[i];
-            fs::remove(element / name, ignored);
-            if (!complete && published[i])
-                fs::remove(element / final_name, ignored);
-        }
-    }
-
-    void publish()
-    {
-        /* Make the attribute files available before publishing the vector itself. */
-        for (std::size_t i = 0; i < vector_elements.size(); ++i) {
-            const fs::path element = mapset / vector_elements[i];
-            const fs::path staged = element / name;
-            if (!fs::exists(staged))
-                continue;
-            const fs::path destination = element / final_name;
-            std::error_code error;
-            fs::create_hard_link(staged, destination, error);
-            if (error)
-                fs::copy_file(staged, destination);
-            published[i] = true;
-        }
-        complete = true;
-    }
-};
 
 void require_component(std::string &component)
 {
@@ -78,28 +37,19 @@ void create_region_if_missing(const fs::path &mapset, const dig_head &bounds)
         throw std::runtime_error("Unable to create a region in the output mapset");
 }
 
-void copy_optional_elements(const fs::path &source_mapset, const std::string &input,
-                            VectorStage &stage, VectorProjection &from, VectorProjection &to)
+dig_head projected_header(dig_head &source, const VectorProjection &projection,
+                          const std::string &name)
 {
-    const fs::path attributes = source_mapset / "dig_att" / input;
-    if (fs::exists(attributes)) {
-        fprintf(stderr, "\nCreating attribute file...\n");
-        std::ifstream input_file(attributes);
-        std::unique_ptr<FILE, decltype(&fclose)> output_file(
-            G_fopen_new("dig_att", stage.name.data()), fclose);
-        if (!input_file || !output_file ||
-            !reproject_vector_attributes(input_file, output_file.get(), from, to) ||
-            fclose(output_file.release()) != 0)
-            throw std::runtime_error("Unable to reproject the vector attributes");
-    }
-
-    /* Copy category labels without changing their contents. */
-    const fs::path categories = source_mapset / "dig_cats" / input;
-    if (fs::exists(categories)) {
-        fprintf(stderr, "\nCreating category file...\n");
-        G_make_mapset_element("dig_cats");
-        fs::copy_file(categories, stage.mapset / "dig_cats" / stage.name);
-    }
+    /* Read and write the header information. */
+    dig_head header = {};
+    Vect_copy_head_data(&source, &header);
+    header.plani_zone = projection.zone();
+    G_strncpy(header.your_name, name.c_str(), sizeof(header.your_name) - 1);
+    char month[4];
+    int day, year;
+    if (sscanf(G_date(), "%*s%3s%d%*s%d", month, &day, &year) == 3)
+        snprintf(header.date, sizeof(header.date), "%s %d %d", month, day, year % 100);
+    return header;
 }
 
 int run_projection(const Option &input, const Option &location, const Option &mapset,
@@ -177,26 +127,16 @@ int run_projection(const Option &input, const Option &location, const Option &ma
     input_projection->print_parameters(output_projection);
 
     /* Stage the geometry and attributes before making the output map visible. */
-    const std::unique_ptr<char, decltype(&G_free)> temporary(G_tempfile(), G_free);
-    const std::string staged_name = "vproj-" + fs::path(temporary.get()).filename().string();
-    for (const char *element : vector_elements)
-        if (fs::exists(output_mapset / element / staged_name))
-            throw std::runtime_error("Temporary vector name is already in use");
-
-    VectorStage stage = {output_mapset, staged_name, output_name};
-    Map_info destination = {};
-    if (Vect_open_new(&destination, stage.name.data()) < 1)
-        throw std::runtime_error("Unable to create the staged vector");
-    std::unique_ptr<Map_info, decltype(&Vect_close)> output_vector(&destination, Vect_close);
-
-    fprintf(stderr, "\nCreating dig file...\n");
-    if (!reproject_vector_features(source, destination, *input_projection, output_projection,
-                                   output_name.c_str()) || Vect_close(output_vector.release()) != 0)
-        throw std::runtime_error("Unable to reproject the vector geometry");
+    const VectorCoordinates transform = [&](double &x, double &y) {
+        return input_projection->project_to(output_projection, x, y);
+    };
+    VectorCoordinateOutput stage(output_name);
+    fprintf(stderr, "\nCreating projected vector files...\n");
+    const dig_head metadata = projected_header(source.head, output_projection, output_name);
+    const dig_head bounds = stage.prepare(source, input_mapset, input_name, metadata, transform);
     input_vector.reset();
 
-    copy_optional_elements(input_mapset, input_name, stage, *input_projection, output_projection);
-    create_region_if_missing(output_mapset, destination.head);
+    create_region_if_missing(output_mapset, bounds);
     stage.publish();
 
     /* Run v.support on the new vector only when requested. */

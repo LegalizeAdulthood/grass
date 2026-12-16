@@ -4,3 +4,8 @@ target_vector_interchange(grass-vector-autolabel)
 target_include_directories(grass-vector-autolabel PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(grass-vector-autolabel PRIVATE grass-vect32 grass-dig-atts)
 target_folder(grass-vector-autolabel "Vector")
+
+add_library(grass-vector-coordinate-output STATIC vector_coordinate_output.cpp)
+target_include_directories(grass-vector-coordinate-output PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(grass-vector-coordinate-output PRIVATE grass-gis grass-vect32 grass-dig-atts)
+target_folder(grass-vector-coordinate-output "Vector")
