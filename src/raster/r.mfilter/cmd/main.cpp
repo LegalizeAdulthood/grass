@@ -1,6 +1,7 @@
 #define MAIN
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "filter.h"
 #include "glob.h"
 
@@ -60,7 +61,8 @@ int main (int argc, char *argv[])
     opt4->type       = TYPE_INTEGER;
     opt4->multiple   = NO;
     opt4->required   = NO;
-    opt4->answer     = "1";
+    char default_repeat[] = "1";
+    opt4->answer     = default_repeat;
     opt4->description= "Number of times to repeat the filter" ;
 
     opt5 = G_define_option() ;
@@ -76,7 +78,7 @@ int main (int argc, char *argv[])
     flag1->key         = 'q' ;
     flag1->description = "Quiet" ;
 
-    /* this isn't implemented at all 
+    /* this isn't implemented at all
     flag3 = G_define_flag() ;
     flag3->key         = 'p' ;
     flag3->description = "Preserved edge" ;
@@ -96,12 +98,15 @@ int main (int argc, char *argv[])
     zero_only = flag2->answer;
 
     sscanf (opt4->answer, "%d", &repeat);
+    if (repeat < 1)
+        G_fatal_error("Repeat count must be positive");
     out_name = opt2->answer;
     filt_name = opt3->answer;
 
     in_name = opt1->answer;
 
-    in_mapset = G_find_cell2 (in_name,"");
+    char any_mapset[] = "";
+    in_mapset = G_find_cell2(in_name, any_mapset);
     if (in_mapset == NULL)
     {
         fprintf (stderr, "%s: raster file not found", in_name);
@@ -130,16 +135,16 @@ int main (int argc, char *argv[])
 
     /* make a title for result */
     if (opt5->answer)
-	strcpy (title, opt5->answer);
+	snprintf(title, sizeof(title), "%s", opt5->answer);
     else
     {
         if (*temp == 0)
             strcpy (temp, "unknown filter");
-        sprintf (title, "%s filtered using %s", in_name, temp);
+        snprintf(title, sizeof(title), "%s filtered using %s", in_name, temp);
     }
 
     perform_filter (in_name, in_mapset, out_name, filter, nfilters, repeat);
 
     G_put_cell_title (out_name, title);
-    exit(0);
+    return 0;
 }

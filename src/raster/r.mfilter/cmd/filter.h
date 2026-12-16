@@ -16,14 +16,15 @@ typedef struct
 #define LL 3
 #define LR 4
 
-/* apply.c */
-CELL apply_filter(FILTER *, CELL **);
-/* getfilt.c */
-FILTER *get_filter(char *, int *, char *);
-/* perform.c */
-int perform_filter(char *, char *, char *, FILTER *, int, int);
+/* apply.cpp */
+CELL apply_filter(FILTER *filter, CELL **box);
+/* getfilt.cpp */
+FILTER *get_filter(char *name, int *count, char *title);
+/* perform.cpp */
+int perform_filter(char *input, char *mapset, char *output, FILTER *filter,
+                   int filter_count, int repeat);
 
 #ifdef GRASS_ROWIO_H
-/* execute.c */
-int execute_filter(ROWIO *, int, FILTER *, CELL *);
+/* execute.cpp */
+int execute_filter(ROWIO *cache, int output, FILTER *filter, CELL *cell);
 #endif

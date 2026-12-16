@@ -1,4 +1,4 @@
-int 
+int
 uppercase (char *s)
 {
     for ( ; *s; s++)

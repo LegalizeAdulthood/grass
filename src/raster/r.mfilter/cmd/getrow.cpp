@@ -1,8 +1,6 @@
+#include "gis/gis_fd.h"
 #include "gis.h"
 #include <stdlib.h>
-#include <unistd.h>
-#include <sys/types.h>
-#include <unistd.h>
 #include "glob.h"
 #include "local_proto.h"
 
@@ -15,11 +13,9 @@ int getmaprow (int fd, char *buf, int row, int len)
 
 int getrow (int fd, char *buf, int row, int len)
 {
-    if (direction > 0)
-	lseek (fd, (long) row*len, 0);
-    else
-	lseek (fd, (long) (nrows-row-1)*len, 0);
-    if (read (fd, buf, len) != len)
+    const int file_row = direction > 0 ? row : nrows - row - 1;
+    if (gis_fd_seek(fd, static_cast<std::int64_t>(file_row) * len, SEEK_SET) < 0 ||
+        gis_fd_read(fd, buf, len) != len)
 	G_fatal_error ("error reading temporary file");
     return 1;
 }

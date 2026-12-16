@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis/gis_fd.h"
 #include <fcntl.h>
 #include "rowio.h"
 #include "glob.h"
@@ -8,12 +8,12 @@
 int perform_filter (char *in_name, char *in_mapset, char *out_name,
     FILTER *filter, int nfilters, int repeat)
 {
-    int in;
-    int out;
+    int in = -1;
+    int out = -1;
     int n;
     int pass;
     ROWIO r;
-    char *tmp1, *tmp2;
+    char *tmp1 = nullptr, *tmp2 = nullptr;
     int count;
     int  row;
     CELL *cell;
@@ -48,12 +48,12 @@ fprintf (stderr,"open raster file %s in %s = %d\n", in_name, in_mapset, in);
 		if (in < 0)
 		{
 		    char msg[100];
-		    sprintf (msg, "unable to open raster file [%s] in [%s]",
+		    snprintf(msg, sizeof(msg), "unable to open raster file [%s] in [%s]",
 			in_name, in_mapset);
-		    G_fatal_error (msg);
+		    G_fatal_error("%s", msg);
 		}
-		close(creat(tmp1=G_tempfile(),0666));
-		out = open (tmp1, 2);
+		tmp1 = G_tempfile();
+		out = gis_fd_open(tmp1, O_RDWR | O_CREAT | O_EXCL);
 		if (out < 0)
 		    G_fatal_error ("unable to create a temporary file");
 	    }
@@ -64,8 +64,8 @@ fprintf (stderr,"close raster file\n");
 #endif
 		G_close_cell(in);
 		in = out;
-		close(creat(tmp2=G_tempfile(),0666));
-		out = open (tmp2, 2);
+		tmp2 = G_tempfile();
+		out = gis_fd_open(tmp2, O_RDWR | O_CREAT | O_EXCL);
 		if (out < 0)
 		    G_fatal_error ("unable to create a temporary file");
 	    }
@@ -81,7 +81,8 @@ fprintf (stderr,"swap temp files\n");
 		out = fd;
 	    }
 
-	    rowio_setup (&r, in, filter[n].size, buflen, count?getrow:getmaprow, NULL);
+	    if (rowio_setup(&r, in, filter[n].size, buflen, count ? getrow : getmaprow, nullptr) < 0)
+		G_fatal_error("Unable to cache filter rows");
 
 	    execute_filter (&r, out, &filter[n], cell);
 
@@ -93,7 +94,7 @@ if (!silent) fprintf (stderr,"\n");
     if (count==1)
 	G_close_cell(in);
     else if (count > 1)
-	close(in);
+	gis_fd_close(in);
 
 /* copy final result to output cell file */
     in = out;
@@ -101,27 +102,35 @@ if (!silent) fprintf (stderr,"\n");
     if (out < 0)
     {
 	char msg[100];
-	sprintf (msg, "unable to create raster file [%s] in [%s]",
+	snprintf(msg, sizeof(msg), "unable to create raster file [%s] in [%s]",
 	    out_name, G_mapset());
-	G_fatal_error (msg);
+	G_fatal_error("%s", msg);
     }
 
 if (!silent) fprintf (stderr,"WRITING [%s]\n", out_name);
     for (row=0; row<nrows; row++)
     {
 	getrow (in, (char *)cell, row, buflen);
-	G_put_raster_row (out, cell, CELL_TYPE);
+	if (G_put_raster_row(out, cell, CELL_TYPE) < 0)
+	    G_fatal_error("Error writing filtered raster");
     }
 
 /* remove the temporary files before closing so that the G_close_cell()
    has more disk to work with
 */
 if (!silent) fprintf (stderr,"CREATING SUPPORT FILES\n");
-    if (count > 0)
-	unlink (tmp1);
-    if (count > 1)
-	unlink (tmp2);
-    G_close_cell (out);
+    gis_fd_close(in);
+    if (tmp1) {
+        std::remove(tmp1);
+        G_free(tmp1);
+    }
+    if (tmp2) {
+        std::remove(tmp2);
+        G_free(tmp2);
+    }
+    G_free(cell);
+    if (G_close_cell(out) < 0)
+        G_fatal_error("Error closing filtered raster");
 
     return 0;
 }

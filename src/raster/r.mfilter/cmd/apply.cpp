@@ -5,15 +5,15 @@
  *  filter:    filter to be applied
  *  input:     input buffers
  **************************************************************/
-CELL 
+CELL
 apply_filter (FILTER *filter, CELL **input)
 {
     int **matrix;
     int size;
     int divisor;
     int round;
-    register int r,c;
-    register CELL v;
+    int r,c;
+    CELL v;
 
     size = filter->size;
     divisor = filter->divisor;
@@ -52,6 +52,6 @@ apply_filter (FILTER *filter, CELL **input)
     }
     else
 	v = 0;
-    
+
     return v;
 }

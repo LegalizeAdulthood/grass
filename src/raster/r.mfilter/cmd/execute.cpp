@@ -1,9 +1,9 @@
+#include "gis/gis_fd.h"
 #include "filter.h"
-#include <unistd.h>
 #include "rowio.h"
 #include "glob.h"
 
-int 
+int
 execute_filter (ROWIO *r, int out, FILTER *filter, CELL *cell)
 {
     int i;
@@ -15,7 +15,6 @@ execute_filter (ROWIO *r, int out, FILTER *filter, CELL *cell)
     int dx, dy;
     int mid;
     CELL **bufs, **box, *cp;
-    CELL apply_filter();
 
     size = filter->size;
     mid = size/2;
@@ -59,14 +58,16 @@ fprintf (stdout,"direction %d, dx=%d, dy=%d\n", direction,dx,dy);
     ccount = ncols - (size - 1);
 
 /* rewind output */
-    lseek (out, 0L, 0);
+    if (gis_fd_seek(out, 0, SEEK_SET) < 0)
+        G_fatal_error("Error rewinding temporary file");
 
 /* copy border rows to output */
     row = starty;
     for (i=0; i < mid; i++)
     {
 	cp = (CELL *) rowio_get (r, row);
-	write (out, cp, buflen);
+	if (gis_fd_write(out, cp, buflen) != buflen)
+	    G_fatal_error("Error writing temporary file");
 	row += dy;
     }
 
@@ -114,7 +115,8 @@ if (!silent) G_percent (count, rcount, 2);
 	    *cp++ = bufs[mid][i];
 
 	/* write row */
-	write (out, cell, buflen);
+	if (gis_fd_write(out, cell, buflen) != buflen)
+	    G_fatal_error("Error writing temporary file");
     }
 if (!silent) G_percent (count, rcount, 2);
 
@@ -123,9 +125,12 @@ if (!silent) G_percent (count, rcount, 2);
     for (i=0; i < mid; i++)
     {
 	cp = (CELL *) rowio_get (r, row);
-	write (out, cp, buflen);
+	if (gis_fd_write(out, cp, buflen) != buflen)
+	    G_fatal_error("Error writing temporary file");
 	row += dy;
     }
 
+    G_free(box);
+    G_free(bufs);
     return 0;
 }

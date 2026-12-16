@@ -13,11 +13,11 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
     char label[50];
     int row, col ;
     int n ;
-    int have_divisor ;
-    int have_type ;
-    int have_start ;
+    int have_divisor = 0;
+    int have_type = 0;
+    int have_start = 0;
     int count;
-    char *err ;
+    const char *err;
 
     f = filter = 0 ;
     count = *nfilters = 0 ;
@@ -26,18 +26,18 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
     fd = fopen (name,"r");
     if (!fd)
     {
-    	sprintf (buf,"%s: can't open filter file", name);
-    	G_fatal_error (buf);
+        snprintf(buf, sizeof(buf),"%s: can't open filter file", name);
+        G_fatal_error("%s", buf);
     }
 
     while (fgets (buf, sizeof buf, fd))
     {
-    	G_strip (buf);
-    	if (*buf == '#' || *buf == 0) continue ;
+        G_strip (buf);
+        if (*buf == '#' || *buf == 0) continue ;
 
-    	if (sscanf (buf, "%s %[^\n]", label, temp) == 2)
-    	{
-    	    uppercase (label);
+        if (sscanf (buf, "%49s %99[^\n]", label, temp) == 2)
+        {
+            uppercase (label);
 	        if (strcmp(label,"TITLE")==0)
 	        {
 		        G_strip (temp);
@@ -51,11 +51,11 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
 	{
 	    if (n < 3)
 	    {
-     		ERROR ("illegal filter matrix size specified");
+                ERROR ("illegal filter matrix size specified");
 	    }
 	    if (n%2 == 0)
 	    {
-	    	ERROR ("even filter matrix size specified");
+                ERROR ("even filter matrix size specified");
 	    }
 
 	    count++ ;
@@ -78,27 +78,26 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
 		for (col = 0; col < n; col++)
 		    if (fscanf (fd, "%d", &f->matrix[row][col]) != 1)
 		    {
-	    		ERROR ("illegal filter matrix");
+                        ERROR ("illegal filter matrix");
 		    }
 	    continue ;
 	}
-	if (sscanf (buf, "DIVISOR %d", &n) == 1)
-	if (sscanf (buf, "%s", label) == 1 && strcmp (label,"DIVISOR")==0)
+	if (sscanf (buf, "%49s", label) == 1 && strcmp (label,"DIVISOR")==0)
 	{
 	    if (!filter)
 	    {
-	    	ERROR ("filter file format error");
+                ERROR ("filter file format error");
 	    }
 	    if (have_divisor)
 	    {
-	    	ERROR ("duplicate filter divisor specified");
+                ERROR ("duplicate filter divisor specified");
 	    }
 	    have_divisor = 1;
 	    if (sscanf (buf, "DIVISOR %d", &n) == 1)
 	    {
-	    	f->divisor = n;
-	    	if (n==0) f->dmatrix = f->matrix;
-	    	continue ;
+                f->divisor = n;
+                if (n==0) f->dmatrix = f->matrix;
+                continue ;
 	    }
 	    f->divisor = 0;
 	    f->dmatrix = (int **) G_malloc (f->size * sizeof(int *));
@@ -109,19 +108,19 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
 		for (col = 0; col < f->size; col++)
 		    if (fscanf (fd, "%d", &f->dmatrix[row][col]) != 1)
 		    {
-	    		ERROR ("illegal divisor matrix");
+                        ERROR ("illegal divisor matrix");
 		    }
 	    continue ;
 	}
-	if (sscanf (buf, "TYPE %s", temp) == 1)
+	if (sscanf (buf, "TYPE %99s", temp) == 1)
 	{
 	    if (!filter)
 	    {
-	    	ERROR ("filter file format error");
+                ERROR ("filter file format error");
 	    }
 	    if (have_type)
 	    {
-	    	ERROR ("duplicate filter type specified");
+                ERROR ("duplicate filter type specified");
 	    }
 	    if (strcmp (temp, "P")==0)
 		f->type = PARALLEL;
@@ -129,20 +128,20 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
 		f->type = SEQUENTIAL ;
 	    else
 	    {
-	    	ERROR ("illegal filter type specified");
+                ERROR ("illegal filter type specified");
 	    }
 	    have_type = 1;
 	    continue ;
 	}
-	if (sscanf (buf, "START %s", temp) == 1)
+	if (sscanf (buf, "START %99s", temp) == 1)
 	{
 	    if (!filter)
 	    {
-	    	ERROR ("filter file format error");
+                ERROR ("filter file format error");
 	    }
 	    if (have_start)
 	    {
-	    	ERROR ("duplicate filter start specified");
+                ERROR ("duplicate filter start specified");
 	    }
 	    if (strcmp (temp, "UL") == 0)
 		f->start  = UL ;
@@ -161,7 +160,7 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
 		f->start  = LR ;
 	    else
 	    {
-	    	ERROR ("illegal filter type specified");
+                ERROR ("illegal filter type specified");
 	    }
 	*/
 	    have_start = 1;
@@ -173,13 +172,16 @@ FILTER *get_filter (char *name, int *nfilters, char *title)
 
     if (!filter)
     {
-    	ERROR ("illegal filter file format");
+        ERROR ("illegal filter file format");
     }
 
+    fclose(fd);
     *nfilters = count ;
     return filter;
 
 BAILOUT:
-    sprintf (buf, "%s%s%s", name, *name?": ":"", err);
-    G_fatal_error (buf);
+    snprintf(buf, sizeof(buf), "%s%s%s", name, *name?": ":"", err);
+    fclose(fd);
+    G_fatal_error("%s", buf);
+    return nullptr;
 }
