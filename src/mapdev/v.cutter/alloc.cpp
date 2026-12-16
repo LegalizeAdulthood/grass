@@ -9,7 +9,7 @@
 #include "cutter.h"
 
 /* allocate room for  'num'   struct point_t w/in struct poly_info
-**   returns -1 on out of memory 
+**   returns -1 on out of memory
 */
 int alloc_poly_t (
     struct poly_t *poly,
@@ -17,10 +17,10 @@ int alloc_poly_t (
     int alloc_points  /* Hack, for label.c */
 )
 {
-    register int i;
+    int i;
     int alloced;
-    char *p;
-    char old_num;
+    void *p;
+    int old_num;
 
     old_num = poly->n_polys;
 
@@ -29,14 +29,14 @@ int alloc_poly_t (
 
     alloced = poly->n_alloced;
     /* alloc_space will just return if no space is needed */
-    if(!(p = 
+    if(!(p =
         dig_internal_alloc_space(n_polys, &alloced, 10, (char *) poly->spoly,
         sizeof(struct sub_poly))))
     {
 	return (dig_out_of_memory ());
     }
     poly->spoly = (struct sub_poly *) p;
-    
+
     poly->n_alloced = alloced;
 
     /* initialize each new allocated sub_poly */
@@ -55,22 +55,22 @@ int alloc_poly_t (
 }
 
 
-int 
+int
 alloc_poly_t_lines (struct sub_poly *spoly, int n_lines)
 {
     int alloced;
-    char *p;
+    void *p;
 
     alloced = spoly->n_alloced;
     /* alloc_space will just return if no space is needed */
-    if(!(p = 
+    if(!(p =
         dig_internal_alloc_space(n_lines, &alloced, 20, (char *) spoly->info,
         sizeof(struct poly_info))))
     {
 	return (dig_out_of_memory ());
     }
     spoly->info = (struct poly_info *) p;
-    
+
     spoly->n_alloced = alloced;
 
     return 0;
@@ -79,22 +79,22 @@ alloc_poly_t_lines (struct sub_poly *spoly, int n_lines)
 
 
 /* returns 0 or -1 on out of memory */
-int 
+int
 alloc_intersections (struct intersects *ip, int num)
 {
     int alloced;
-    char *p;
+    void *p;
 
     alloced = ip->n_alloced;
     /* alloc_space will just return if no space is needed */
-    if(!(p = 
+    if(!(p =
         dig_internal_alloc_space(num, &alloced, 20, (char *) ip->points,
         sizeof(struct ipoints))))
     {
 	return (dig_out_of_memory ());
     }
     ip->points = (struct ipoints *) p;
-    
+
     ip->n_alloced = alloced;
 
     return 0;

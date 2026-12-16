@@ -7,22 +7,22 @@
   Added prototypes - Bill Hughes, 1999/06/19
 */
 /* alloc.c */
-int alloc_poly_t(struct poly_t *, int, int);
-int alloc_poly_t_lines(struct sub_poly *, int);
-int alloc_intersections(struct intersects *, int);
+int alloc_poly_t(struct poly_t *poly, int count, int allocate_points);
+int alloc_poly_t_lines(struct sub_poly *polygon, int count);
+int alloc_intersections(struct intersects *points, int count);
 /* area.c */
 int get_area_line_pos_subpoly ( struct Map_info *, int , int , plus_t);
 int get_area_line_pos ( struct Map_info *, int , plus_t);
 plus_t get_next_area_line ( struct Map_info *, plus_t , plus_t);
 plus_t get_prev_area_line ( struct Map_info *, plus_t , plus_t);
 /* array.c */
-int Array_set_chunk_size(int);
-struct array_t *Array_new_struct(int);
-int Array_alloc(struct array_t *, int);
-int Array_destroy(struct array_t *);
+int Array_set_chunk_size(int size);
+struct array_t *Array_new_struct(int size);
+int Array_alloc(struct array_t *array, int count);
+int Array_destroy(struct array_t *array);
 /* bbox.c */
-int line_bboxes_cross (P_LINE *,P_LINE *);
-int area_bboxes_cross (P_AREA *,P_AREA *);
+int line_bboxes_cross(P_LINE *first, P_LINE *second);
+int area_bboxes_cross(P_AREA *first, P_AREA *second);
 /* build.c */
 int build_polys(struct Map_info [2], struct Map_info *, struct t_data *);
 int swap_pointers(void **, void **);
@@ -88,7 +88,7 @@ int intersect_line_table (struct Map_info *, struct Map_info *,
 /* main.c */
 int debugf(char *, ...);
 /* mod.c */
-int ring_mod(int, int);
+int ring_mod(int index, int size);
 /* plane.c */
 int point_to_right_of_segment(struct line_t *, struct point_t *);
 /* point.c */
@@ -107,7 +107,7 @@ int poly_prev_vert(struct poly_t *, struct poly_vert_info *, struct poly_vert_in
 int V2_read_line_poly_order (struct Map_info *,
     struct line_pnts *, int, plus_t);
 /* sort.c */
-int sort_intersections_on_poly ( struct array_p *, struct poly_t *, int);
+int sort_intersections_on_poly(struct array_p *active, struct poly_t *polygon, int code);
 /* table.c */
 struct table_base *build_table(struct Map_info *, struct Map_info *);
 int do_vertex_intersection(void);
@@ -117,10 +117,10 @@ int do_colinear_intersection(void);
 int destroy_table(struct table_base *);
 int draw_tribble(struct tribble *, char *);
 /* theta.c */
-double theta(struct point_t, struct point_t);
+double theta(struct point_t first, struct point_t second);
 /* tools.c */
-int seg_bboxes_cross(struct line_t *, struct line_t *);
-int vertices_touch(struct line_t *, struct line_t *);
+int seg_bboxes_cross(struct line_t *first, struct line_t *second);
+int vertices_touch(struct line_t *first, struct line_t *second);
 /* vertex.c */
 int inter_to_poly_vert (struct t_data *, struct poly_t *, int,
     struct poly_vert_info *);

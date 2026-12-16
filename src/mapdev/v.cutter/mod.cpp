@@ -8,7 +8,7 @@
 
 /*
 **  Attempt to create a modulus function which works
-**   for a ring structure like a polygon, which returns to 
+**   for a ring structure like a polygon, which returns to
 **   its beginning.
 **   thus negative numbers wrap around to high positives
 *
@@ -23,19 +23,14 @@
 **
 **  It turned out to be a little more tricky than I expected
 */
-int 
+int
 ring_mod (int a, int b)
 {
-    if (a >= 0)
-	return a % b;
+    if (b == 0 || b == -1)
+        return 0;
 
-    if (b < 0)		/* not sure what -b means */
-	return a % b;
-
-    a = abs (a) % b;
-
-    if (!a) 
-	return 0;
-    else
-	return b - a;
+    const int remainder = a % b;
+    if (b > 0 && remainder < 0)
+        return remainder + b;
+    return remainder;
 }

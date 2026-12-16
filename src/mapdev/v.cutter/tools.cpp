@@ -10,7 +10,7 @@
 
 #define lessor(a,b) ((a) < (b) ? (a) : (b))
 
-int 
+int
 seg_bboxes_cross (struct line_t *A, struct line_t *B)
 {
     double Ax1,Ax2,Ay1,Ay2;
@@ -33,7 +33,7 @@ seg_bboxes_cross (struct line_t *A, struct line_t *B)
 }
 
 
-int 
+int
 vertices_touch (struct line_t *A, struct line_t *B)
 {
   int ret = 0;

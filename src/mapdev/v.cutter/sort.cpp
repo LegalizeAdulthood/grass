@@ -13,9 +13,9 @@ static struct poly_t *Poly;
 static int Code;		/* Active code */
 
 /*
-**  Code to sort intersections around a polygon 
+**  Code to sort intersections around a polygon
 **
-** Note that a, b have nothing to do with map A, map B.  In fact both 
+** Note that a, b have nothing to do with map A, map B.  In fact both
 **  intersections will be on same map, same poly.
 **
 ** Sort Criteria:
@@ -27,7 +27,8 @@ static int Code;		/* Active code */
 */
 static int inter_compare (const void *aa, const void *bb)		/* ==ISLE== */
 {
-  struct t_data * const *a = aa, * const *b = bb;
+  struct t_data *const *a = static_cast<struct t_data *const *>(aa);
+  struct t_data *const *b = static_cast<struct t_data *const *>(bb);
   int line;
   int segment;
   int pos;
@@ -43,18 +44,21 @@ static int inter_compare (const void *aa, const void *bb)		/* ==ISLE== */
 /*DEBUG*/    fprintf (stderr, "inter_compare  a->in_out == b->in_out (%d,%d,%d) (%d,%d,%d)  %d\n", (*a)->i[Code].poly, (*a)->i[Code].line, (*a)->i[Code].segment, (*b)->i[Code].poly, (*b)->i[Code].line, (*b)->i[Code].segment, (*a)->in_out);
 
 
+    if ((*a)->in_out == (*b)->in_out)
+        return 0;
+
     if (Code == A_CODE)
     {
 	if ((*a)->in_out == OUT)
 	  return -1;
-	else 
+	else
 	  return 1;
     }
     else		/* for B_CODE have to reverse in_out flag */
     {
 	if ((*a)->in_out == IN)
 	  return -1;
-	else 
+	else
 	  return 1;
     }
   }
@@ -66,7 +70,7 @@ static int inter_compare (const void *aa, const void *bb)		/* ==ISLE== */
   /* sort by higher line number */
   if ((*a)->i[Code].line != (*b)->i[Code].line)
     return (*a)->i[Code].line - (*b)->i[Code].line;
-  
+
 
   /* else line_a == line_b */
   /* sort by higher segment w/in line */
@@ -78,7 +82,7 @@ static int inter_compare (const void *aa, const void *bb)		/* ==ISLE== */
   /* sort by distance from vertex w/in segment */
   line    = (*a)->i[Code].line;
   segment = (*a)->i[Code].segment;
-  
+
   P = &(Poly->spoly[(*a)->i[Code].subpoly]);
 
 
@@ -93,7 +97,7 @@ static int inter_compare (const void *aa, const void *bb)		/* ==ISLE== */
   bdist   = x2dist * x2dist + y2dist * y2dist;
 
 #ifdef FOO
-/*DEBUG*/ 
+/*DEBUG*/
 if (Code == A_CODE)
 {
     if ((*a)->i[Code].line == 0 && (*a)->i[Code].segment == 2)
@@ -105,7 +109,7 @@ if (Code == A_CODE)
 }
 #endif
 
-/*DEBUG*/ 
+/*DEBUG*/
   if (adist == bdist)
   {
 /*DEBUG*/    debugf ("inter_compare Points are the same (%d,%d,%d) (%d,%d,%d)\n", (*a)->i[Code].poly, (*a)->i[Code].line, (*a)->i[Code].segment, (*b)->i[Code].poly, (*b)->i[Code].line, (*b)->i[Code].segment);

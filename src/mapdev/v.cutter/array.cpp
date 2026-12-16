@@ -14,7 +14,7 @@
 /*
 **  Routines to provide easy interface to create and manage arrays.
 **
-**  
+**
 ** Array_new_struct (size)
 **      Create new token for array.
 **

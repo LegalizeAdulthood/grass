@@ -18,7 +18,7 @@
 **   less prone to exceptions.
 */
 
-double 
+double
 theta (struct point_t p1, struct point_t p2)
 {
     double dx, dy;
