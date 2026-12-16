@@ -6,12 +6,12 @@
  * This code is in the public domain. Specifically, we give to the public
  * domain all rights for future licensing of the source code, all resale
  * rights, and all publishing rights.
- * 
+ *
  * We ask, but do not require, that the following message be included in
  * all derived works:
- *     "Portions developed at the US Army Construction Engineering 
+ *     "Portions developed at the US Army Construction Engineering
  *     Research Laboratories, Champaign, Illinois."
- * 
+ *
  * USACERL GIVES NO WARRANTY, EXPRESSED OR IMPLIED,
  * FOR THE SOFTWARE AND/OR DOCUMENTATION PROVIDED, INCLUDING, WITHOUT
  * LIMITATION, WARRANTY OF MERCHANTABILITY AND WARRANTY OF FITNESS FOR A
@@ -22,21 +22,24 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include <unistd.h>
+#include <filesystem>
+#include <string>
+#include <system_error>
+#include "config.h"
+#include "gis.h"
 
 #include "rom_proto.h"
 
 
 #ifndef USE_PPM
 /*******************************************************/
-void write_ycc(tr, tg, tb, nrows, ncols, y_rows, y_cols, filename)
-char *tr, *tg, *tb, *filename;
-int nrows, ncols, *y_rows, *y_cols;
+void write_ycc(char *tr, char *tg, char *tb, int nrows, int ncols,
+               int *y_rows, int *y_cols, const char *filename)
 {
-register int x, y;
-register unsigned char *dy0, *dy1;
-register unsigned char *dcr, *dcb;
-register unsigned char src0[6], src1[6];
+int x, y;
+unsigned char *dy0, *dy1;
+unsigned char *dcr, *dcb;
+unsigned char src0[6], src1[6];
 static int rows, cols;
 static int  first = 1;
 static float  mult299[256], mult587[256], mult114[256];
@@ -51,9 +54,11 @@ FILE *ofp;
     /* 16-pixel align */
     *y_rows &= ~0x0f;
     *y_cols &= ~0x0f;
+    if (*y_rows <= 0 || *y_cols <= 0)
+        G_fatal_error("MPEG image width and height must each have at least 16 pixels");
 
     if(first){
-        register int index;
+        int index;
 
 	rows = *y_rows;
 	cols = *y_cols;
@@ -84,9 +89,9 @@ FILE *ofp;
 	    fprintf(stderr,"Out of memory\n");
 	    exit(0);
 	}
-	
+
         first = 0;
-  
+
     }
 
     if(*y_rows != rows || *y_cols != cols){
@@ -101,7 +106,7 @@ FILE *ofp;
 	dcb = &cb[(cols/2)*(y / 2)];
 
 	for ( x = 0; x < cols-1; x += 2, dy0 += 2, dy1 += 2, dcr++, dcb++) {
-	    
+
 	    src0[0] = tr[y * ncols + x];
 	    src0[1] = tg[y * ncols + x];
 	    src0[2] = tb[y * ncols + x];
@@ -160,7 +165,7 @@ FILE *ofp;
 
 	}
     }
-    
+
     if(NULL == (ofp = fopen(filename,"wb"))){
 	fprintf(stderr,"Unable to open output file\n");
 	exit (0);
@@ -174,18 +179,18 @@ FILE *ofp;
     for(y=0; y < rows/2; y++)
         fwrite(cr+((y/2)*cols), 1, cols/2, ofp);
 
-    fclose(ofp);
+    if (fclose(ofp) != 0)
+        G_fatal_error("Unable to finish writing temporary frame <%s>", filename);
 
 
 }
 #endif
 
 /*******************************************************/
-void write_ppm(tr, tg, tb, nrows, ncols, y_rows, y_cols, filename)
-char *tr, *tg, *tb, *filename;
-int nrows, ncols, *y_rows, *y_cols;
+void write_ppm(char *tr, char *tg, char *tb, int nrows, int ncols,
+               int *y_rows, int *y_cols, const char *filename)
 {
-register int x, y;
+int x, y;
 static int rows, cols;
 static int  first = 1;
 FILE *ofp;
@@ -196,6 +201,8 @@ FILE *ofp;
     /* 16-pixel align */
     *y_rows &= ~0x0f;
     *y_cols &= ~0x0f;
+    if (*y_rows <= 0 || *y_cols <= 0)
+        G_fatal_error("MPEG image width and height must each have at least 16 pixels");
 
     if(first){
 	rows = *y_rows;
@@ -208,7 +215,7 @@ FILE *ofp;
 	exit (0);
     }
 
-    if(NULL == (ofp = fopen(filename,"w"))){
+    if(NULL == (ofp = fopen(filename,"wb"))){
 	fprintf(stderr,"Unable to open output file\n");
 	exit (0);
     }
@@ -231,39 +238,24 @@ FILE *ofp;
 	tg+=(ncols-cols);
 	tb+=(ncols-cols);
     }
-    
-    fclose(ofp);
+
+    if (fclose(ofp) != 0)
+        G_fatal_error("Unable to finish writing temporary frame <%s>", filename);
 
 }
 
 
 
 /*******************************************************/
-void write_params(mpfilename, yfiles, outfile, 
-		  frames, quality, y_rows, y_cols, fly)
-char *mpfilename, *outfile;
-char *yfiles[];
-int frames, quality, y_cols, y_rows, fly;
+void write_params(const char *parameters, char *files[], const char *outfile,
+                  int frames, int quality, int y_rows, int y_cols, bool fly)
 {
-FILE *fp;
-char buf[1000], dir[1000], *enddir;
-int i, dirlen=0;
+    FILE *fp = fopen(parameters, "w");
+    if (!fp)
+        G_fatal_error("Unable to create MPEG parameter file");
+    const std::filesystem::path directory = fly ? std::filesystem::path() :
+        std::filesystem::path(files[0]).parent_path();
 
-
-    if(NULL == (fp = fopen(mpfilename, "w"))){
-	sprintf(buf, "Unable to create temporary files.");
-	G_fatal_error(buf);
-    }
-    
-    if(!fly){
-	strcpy(dir, yfiles[0]);
-	enddir = strrchr(dir, '/');
-	if(enddir){
-	    *enddir = '\0';
-	    dirlen = strlen(dir)+1;
-	}
-    }
-    
     switch(quality){
 	case 1:
 	    fprintf(fp, "PATTERN         IBPB\n");
@@ -284,17 +276,17 @@ int i, dirlen=0;
     fprintf(fp, "OUTPUT          %s\n", outfile);
     fprintf(fp, "\n");
     if(!fly)
-	fprintf(fp, "INPUT_DIR       %s\n", dir);
+	fprintf(fp, "INPUT_DIR       %s\n", directory.generic_string().c_str());
     else
 	fprintf(fp, "INPUT_DIR       %s\n", "in=");
     fprintf(fp, "INPUT\n");
 
     if(!fly)
-	for (i=0; i<frames; i++)
-	    fprintf(fp, "%s\n", yfiles[i]+dirlen);
+	for (int i = 0; i < frames; ++i)
+	    fprintf(fp, "%s\n", std::filesystem::path(files[i]).filename().string().c_str());
     else
-	for (i=0; i<frames; i++)
-	    fprintf(fp, "%s\n", yfiles[i]);
+	for (int i = 0; i < frames; ++i)
+	    fprintf(fp, "%s\n", files[i]);
 
     fprintf(fp, "END_INPUT\n");
 
@@ -314,8 +306,13 @@ int i, dirlen=0;
 
     if(!fly)
 	fprintf(fp, "INPUT_CONVERT   *\n");
-    else
-	fprintf(fp, "INPUT_CONVERT   r.out.ppm -q * out=-\n");
+    else {
+#ifdef HAVE_SPAWNVP
+        fprintf(fp, "INPUT_CONVERT   r.out.ppm -q \"*\" out=-\n");
+#else
+        fprintf(fp, "INPUT_CONVERT   r.out.ppm -q '*' out=-\n");
+#endif
+    }
     fprintf(fp, "GOP_SIZE        30\n");
     fprintf(fp, "SLICES_PER_FRAME  1\n");
     fprintf(fp, "\n");
@@ -355,24 +352,21 @@ int i, dirlen=0;
     fprintf(fp, "\n");
     fprintf(fp, "REFERENCE_FRAME DECODED\n");
 
-    fclose(fp);
+    if (fclose(fp) != 0)
+        G_fatal_error("Unable to finish writing MPEG parameter file");
 
 }
 
 
 /*******************************************************/
-void clean_files(file, files, num)
-char *file, *files[];
-int num;
+void clean_files(char *file, char *files[], int count)
 {
-char cmd[1000];
-int i;
-
-    sprintf(cmd, "\\rm %s", file);
-    G_system(cmd);
-    for(i=0; i<num; i++){
-	sprintf(cmd, "\\rm %s", files[i]);
-	G_system(cmd);
+    std::error_code error;
+    std::filesystem::remove(file, error);
+    G_free(file);
+    for (int index = 0; index < count; ++index) {
+        std::filesystem::remove(files[index], error);
+        G_free(files[index]);
     }
 }
 
