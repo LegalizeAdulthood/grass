@@ -10,7 +10,7 @@ void draw_a_cell(int, int, int);
 void draw_a_burning_cell(int, int);
 void display_close(void);
 /* fixHa.c */
-struct costHa *fixHa(long, struct costHa *, long);
+void fixHa(long go_pos, struct costHa *heap, long heap_len);
 /* get_minHa.c */
 void get_minHa(struct costHa *, struct costHa *, long);
 /* insert2Ha.c */

@@ -10,14 +10,14 @@
 #include "costHa.h"
 #include "local_proto.h"
 
-struct costHa *
+void
 fixHa(long go_pos, struct costHa *heap, long heap_len)
 {
 	long            vacant, smaller_child;
 
-	if (heap_len == 0) 
+	if (heap_len == 0)
                 return;
-        
+
         vacant = go_pos;
 	while (2 * vacant <= heap_len) {
 		smaller_child = 2 * vacant;

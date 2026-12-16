@@ -2,15 +2,15 @@
  *
  *	select_linksB.c		in ~/r.spread
  *
- *	function to select cell links for elliptical spread and to put 
+ *	function to select cell links for elliptical spread and to put
  *	the destinated cell of a link in a simple linked list of type
- *	cell_ptrHa. 
+ *	cell_ptrHa.
  *
- *	The selection rule is: cells in an enlarged spread ellipse 
- *	centered at the current spread cell. The apogee is 1 cell plus 
- *	the integer number of cells of the ratio of the maximum rate 
+ *	The selection rule is: cells in an enlarged spread ellipse
+ *	centered at the current spread cell. The apogee is 1 cell plus
+ *	the integer number of cells of the ratio of the maximum rate
  *	of spread (ROS) to the base (perpendicular to the max) ROS.
- *	
+ *
  *	By Jianping Xu, Rutgers University.
  *	06/22/93
  *
@@ -62,13 +62,13 @@ for (col=0; col<ncols; col++)
 #endif
 
 	ros_max = DATA(map_max, pres_cell->row, pres_cell->col);
-        ros_base= DATA(map_base,pres_cell->row, pres_cell->col); 
-        dir     = DATA(map_dir, pres_cell->row, pres_cell->col); 
+        ros_base= DATA(map_base,pres_cell->row, pres_cell->col);
+        dir     = DATA(map_dir, pres_cell->row, pres_cell->col);
 
 	dir_angle = dir % 360 * PI / 180;
 	sin_dir_angle = sin(dir_angle);
 	cos_dir_angle = cos(dir_angle);
- 
+
 	/* identifies a rectangular just enclosing the ellipse,
 	 * thus avoiding redundant work in selection */
 
@@ -145,11 +145,11 @@ printf("(%d, %d) max=%d base=%d dir=%d least=%d n=%d s=%d e=%d w=%d\n",row, col,
 			/*the (square) distance to this cell*/
 			distance = (float) (row - pres_cell->row) * (row - pres_cell->row) + (col - pres_cell->col) * (col - pres_cell->col);
 
-			/*applies the selection rule*/ 
+			/*applies the selection rule*/
 			if (distance > polar_len)
 				continue;
 
 			insert2Ha(&front_cell, &rear_cell, (float) angle, row, col);
-		}	
+		}
 	}
 }

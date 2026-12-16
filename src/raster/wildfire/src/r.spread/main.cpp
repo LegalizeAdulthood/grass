@@ -1,22 +1,22 @@
 /**********************************************************************
  *
  *      This is the main program for simulating ellptical spread.
- *                  
+ *
  *      It
  *      1) determines the earliest time a phenomenon REACHES to a
  *         map cell, NOT the time that cell is EXHAUSTED.
  *      3) If a cell is spread barrier, a no-data value is assigned
  *         to it.
- *      
+ *
  *      Author:
- *         Jianping Xu 
+ *         Jianping Xu
  *         Center for Remote Sensing and Spatial Analysis (CRSSA)
  *         Rutgers University.
  *
  *********************************************************************/
 
 /* 11/2000: I removed all the \n \t \b \g \h's from the parameter
- * definitions, as they caused problems with the xml-parser 
+ * definitions, as they caused problems with the xml-parser
  * output.
  * andreas.lange@rhein-main.de
  *
@@ -28,12 +28,15 @@
 #include <math.h>
 #include <stdlib.h>
 #include <sys/types.h>
-#include <unistd.h>
+#include <random>
+#include <cstring>
 #include "gis.h"
 #include "cmd_line.h"
 #include "costHa.h"
 #include "cell_ptrHa.h"
 #include "local_proto.h"
+
+static char any_mapset[] = "";
 
 #define DATA(map, r, c)		(map)[(r) * ncols + (c)]
 
@@ -41,7 +44,7 @@
 
 CELL	range_min, range_max;
 CELL 	*cell;
-CELL	*x_cell; 
+CELL	*x_cell;
 CELL	*y_cell;
 
 CELL	*map_max;
@@ -53,18 +56,18 @@ CELL	*map_mois;
 float	*map_out;
 CELL	*map_x_out;
 CELL	*map_y_out;
-CELL	*map_visit; 
+CELL	*map_visit;
 
 char	buf[400];
 
 float 	zero = 0.0;
-float	neg = -2.0; 
+float	neg = -2.0;
 /*float	PI = 3.14159; */
 
 int	BARRIER = 0;
 int	max_fd, dir_fd, base_fd, start_fd;
 int	spotdist_fd, velocity_fd, mois_fd;
-int	cum_fd, x_fd, y_fd;  
+int	cum_fd, x_fd, y_fd;
 int	nrows, ncols;
 
 long	heap_len;
@@ -75,18 +78,18 @@ struct Range 	range;
 struct costHa 	*heap;
 
 
-int 
+int
 main (int argc, char *argv[])
 {
 	int col, row, srows, scols;
-         
+
 	float ros, cost,
-        xstep_len, rrow, rcol, rstart_row, rstart_col, angle, 
+        xstep_len, rrow, rcol, rstart_row, rstart_col, angle,
 	dir_angle, cos_dir_angle, sin_dir_angle, cos_angle, sin_angle;
 
-	struct Cell_head cum_cellhd;            
+	struct Cell_head cum_cellhd;
 
-        struct cell_ptrHa *to_cell, *old_to_cell, 
+        struct cell_ptrHa *to_cell, *old_to_cell,
         *front_cell = NULL, *rear_cell = NULL;
 
 	struct Colors colors;
@@ -94,14 +97,13 @@ main (int argc, char *argv[])
 	struct start_pt *pres_start_pt, *new_start_pt;
 
 
-	double west, north;	
-	double G_row_to_northing(), G_col_to_easting();
+	double west, north;
 
 	struct {
-		struct Option 	*max, *dir, *base, *start, 
-				*spotdist, *velocity, *mois, 
-				*least, *comp_dens, *init_time, 
-				*time_lag, *backdrop, 
+		struct Option 	*max, *dir, *base, *start,
+				*spotdist, *velocity, *mois,
+				*least, *comp_dens, *init_time,
+				*time_lag, *backdrop,
 				*out, *x_out, *y_out;
 	} parm;
         struct {
@@ -112,7 +114,7 @@ main (int argc, char *argv[])
 	/* initialize access to database and create temporary files */
 
 	G_gisinit (argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -123,9 +125,9 @@ main (int argc, char *argv[])
 	"to contain backlink UTM coordinates for tracing spread paths. (GRASS "
 	"Raster/Display Program)";
 
-	parm.max = G_define_option() ;        
-	parm.max->key        = "max" ;        
-	parm.max->type       = TYPE_STRING ;  
+	parm.max = G_define_option() ;
+	parm.max->key        = "max" ;
+	parm.max->type       = TYPE_STRING ;
 	parm.max->required   = YES ;
 	parm.max->gisprompt  = "old,cell,raster" ;
 	parm.max->description= "Name of raster map containing MAX rate of spread (ROS) (cm/min)" ;
@@ -235,12 +237,16 @@ main (int argc, char *argv[])
 	if (G_parser(argc, argv))
 		exit(-1);
 
-	srand(getpid()); 
+	srand(std::random_device{}());
 
 	verbose = flag.verbose->answer;
 	display = flag.display->answer;
+#ifndef GRASS_SPREAD_DISPLAY
+	if (display)
+		G_fatal_error("Live drawing requires a GRASS display backend");
+#endif
 	spotting = flag.spotting->answer;
-	
+
 	max_layer = parm.max->answer;
 	dir_layer = parm.dir->answer;
 	base_layer = parm.base->answer;
@@ -271,10 +277,10 @@ main (int argc, char *argv[])
                 {       fprintf(stderr, "Illegal computing density <%s>\n",                                     parm.comp_dens->answer);
                         G_usage();
                         exit(1);
-                } 
+                }
         } else
         {       comp_dens = 0.5;
-        } 
+        }
         /*Check the given initial time and simulation time lag, assign the default if needed*/
         if (parm.init_time->answer)
         {       init_time = atoi (parm.init_time->answer);
@@ -293,18 +299,18 @@ main (int argc, char *argv[])
                 {       fprintf(stderr, "Illegal simulating time lag <%s>\n",                               parm.time_lag->answer);
                         G_usage();
                         exit(1);
-                } 
+                }
         } else
         {       time_lag = 99999;
-        }       
-            
+        }
+
 	/*  Get database window parameters  */
 
 	if(G_get_window (&window) < 0) {
 		sprintf (buf,"can't read current window parameters");
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
-	} 
+	}
 
 	/*  find number of rows and columns in window    */
 
@@ -317,133 +323,135 @@ main (int argc, char *argv[])
 	window.ew_res = 100*window.ew_res;
 
 	/* Initialize display screens */
+#ifdef GRASS_SPREAD_DISPLAY
 	if (display)
-		display_init ();	
+		display_init ();
+#endif
 
-	/*  Check if input layers exists in data base  */   
-	
-        if (G_find_cell2 (max_layer, "")  == NULL) {
+	/*  Check if input layers exists in data base  */
+
+        if (G_find_cell2 (max_layer, any_mapset)  == NULL) {
 		sprintf(buf, "%s - not found", max_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
-	}  
+	}
 
-        if (G_find_cell2 (dir_layer, "")  == NULL) {
+        if (G_find_cell2 (dir_layer, any_mapset)  == NULL) {
 		sprintf(buf, "%s - not found", dir_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
         }
 
-        if (G_find_cell2 (base_layer, "")  == NULL) {
+        if (G_find_cell2 (base_layer, any_mapset)  == NULL) {
 		sprintf(buf, "%s - not found", base_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
-        }	
+        }
 
-        if (G_find_cell2 (start_layer, "")  == NULL) {
+        if (G_find_cell2 (start_layer, any_mapset)  == NULL) {
 		sprintf(buf, "%s - not found", start_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
-        }	
+        }
 
 	if (spotting) {
-        	if (G_find_cell2 (spotdist_layer, "")  == NULL) {
+                if (G_find_cell2 (spotdist_layer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", spotdist_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-		}	
-        	if (G_find_cell2 (velocity_layer, "")  == NULL) {
+		}
+                if (G_find_cell2 (velocity_layer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", velocity_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-		}	
-        	if (G_find_cell2 (mois_layer, "")  == NULL) {
+		}
+                if (G_find_cell2 (mois_layer, any_mapset)  == NULL) {
 			sprintf(buf, "%s - not found", mois_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
-		}	
-        }	
+		}
+        }
 
 
 	/*  Check if specified output layer names ARE LEGAL or EXISTS   */
 
 	if (G_legal_filename (out_layer) < 0) {
 		sprintf(buf, "%s - illegal name", out_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
         if (G_find_cell2 (out_layer, G_mapset())) {
                 sprintf(buf, "%s - exits in Mapset <%s>, select another name", out_layer, G_mapset());
-                G_fatal_error (buf);
+                G_fatal_error("%s", buf);
                 exit(1);
         }
 
 	if (x_out) {
 		if (G_legal_filename (x_out_layer) < 0) {
 			sprintf(buf, "%s - illegal name", x_out_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
-        	if (G_find_cell2 (x_out_layer, G_mapset())) {
-                	sprintf(buf, "%s - exits in Mapset <%s>, select another name", x_out_layer, G_mapset());
-                	G_fatal_error (buf);
-                	exit(1);
-        	}
+                if (G_find_cell2 (x_out_layer, G_mapset())) {
+                        sprintf(buf, "%s - exits in Mapset <%s>, select another name", x_out_layer, G_mapset());
+                        G_fatal_error("%s", buf);
+                        exit(1);
+                }
 	}
 
 	if (y_out) {
 		if (G_legal_filename (y_out_layer) < 0) {
 			sprintf(buf, "%s - illegal name", y_out_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
-        	if (G_find_cell2 (y_out_layer, G_mapset())) {
-            	    sprintf(buf, "%s - exits in Mapset <%s>, select another name", y_out_layer, G_mapset());
-             	   G_fatal_error (buf);
-              	  exit(1);
-        	}
+                if (G_find_cell2 (y_out_layer, G_mapset())) {
+                    sprintf(buf, "%s - exits in Mapset <%s>, select another name", y_out_layer, G_mapset());
+                   G_fatal_error("%s", buf);
+                  exit(1);
+                }
 	}
 
 	/*  Open input cell layers for reading  */
 
-	max_fd = G_open_cell_old(max_layer, G_find_cell2 (max_layer,""));
+	max_fd = G_open_cell_old(max_layer, G_find_cell2 (max_layer,any_mapset));
 	if (max_fd < 0) {
 		sprintf (buf, "%s - can't open raster file", max_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
-        dir_fd = G_open_cell_old(dir_layer, G_find_cell2 (dir_layer,""));
+        dir_fd = G_open_cell_old(dir_layer, G_find_cell2 (dir_layer,any_mapset));
 	if (dir_fd < 0) {
 		sprintf (buf, "%s - can't open raster file", dir_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
-        base_fd = G_open_cell_old(base_layer, G_find_cell2 (base_layer,""));
+        base_fd = G_open_cell_old(base_layer, G_find_cell2 (base_layer,any_mapset));
 	if (base_fd < 0) {
 		sprintf (buf, "%s - can't open raster file", base_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
 	if (spotting) {
-        	spotdist_fd = G_open_cell_old(spotdist_layer, G_find_cell2 (spotdist_layer,""));
+                spotdist_fd = G_open_cell_old(spotdist_layer, G_find_cell2 (spotdist_layer,any_mapset));
 		if (spotdist_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", spotdist_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
-        	velocity_fd = G_open_cell_old(velocity_layer, G_find_cell2 (velocity_layer,""));
+                velocity_fd = G_open_cell_old(velocity_layer, G_find_cell2 (velocity_layer,any_mapset));
 		if (velocity_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", velocity_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
-        	mois_fd = G_open_cell_old(mois_layer, G_find_cell2 (mois_layer,""));
+                mois_fd = G_open_cell_old(mois_layer, G_find_cell2 (mois_layer,any_mapset));
 		if (mois_fd < 0) {
 			sprintf (buf, "%s - can't open raster file", mois_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
@@ -466,7 +474,7 @@ main (int argc, char *argv[])
 	}
 	if (x_out) map_x_out = (CELL *) calloc (nrows*ncols + 1, sizeof(CELL));
 	if (y_out) map_y_out = (CELL *) calloc (nrows*ncols + 1, sizeof(CELL));
-	
+
 
 	/*   Write the input layers in the map "arrays"  */
 
@@ -508,13 +516,13 @@ main (int argc, char *argv[])
 
 
 	/*   Scan the START layer searching for starting points.
- 	 *   Create an array of starting points (min_heap) ordered by costs.
+         *   Create an array of starting points (min_heap) ordered by costs.
 	 */
 
-        start_fd = G_open_cell_old(start_layer, G_find_cell2 (start_layer,""));
+        start_fd = G_open_cell_old(start_layer, G_find_cell2 (start_layer,any_mapset));
 	if (start_fd < 0) {
 		sprintf (buf, "%s - can't open raster file", start_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
@@ -540,7 +548,7 @@ printf ("Done\n");
 #ifdef DEBUG
 printf ("Spreading ...");
 #endif
-	spread ();      
+	spread ();
 #ifdef DEBUG
 printf ("Done\n");
 #endif
@@ -559,33 +567,35 @@ printf ("Done\n");
 	/* copy maps in ram to output maps */
 	ram2out ();
 
-	free(map_max); 
-	free(map_dir); 
-	free(map_base); 
-	free(map_out); 
+	free(map_max);
+	free(map_dir);
+	free(map_base);
+	free(map_out);
 	free(map_visit);
 	if (x_out)	free(map_x_out);
 	if (y_out)	free(map_y_out);
-	if (spotting) { free(map_spotdist); 
-			free(map_mois); 
-			free(map_velocity); 
+	if (spotting) { free(map_spotdist);
+			free(map_mois);
+			free(map_velocity);
 	}
-	
-	G_close_cell(max_fd);	
+
+	G_close_cell(max_fd);
         G_close_cell(dir_fd);
         G_close_cell(base_fd);
 	G_close_cell(start_fd);
 	G_close_cell(cum_fd);
 	if (x_out)	G_close_cell(x_fd);
 	if (y_out)	G_close_cell(y_fd);
-	if (spotting) { G_close_cell(spotdist_fd); 
+	if (spotting) { G_close_cell(spotdist_fd);
 			G_close_cell(velocity_fd);
-			G_close_cell(mois_fd); 
-	} 
+			G_close_cell(mois_fd);
+	}
 
 	/* close graphics */
+#ifdef GRASS_SPREAD_DISPLAY
 	if (display)
 		display_close ();
+#endif
 
         exit(0);
-} 
+}

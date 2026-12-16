@@ -9,15 +9,15 @@
 /*                                                             */
 /***************************************************************/
 
-#include "gis.h" 
+#include "gis.h"
 #include "cell_ptrHa.h"
 #include "local_proto.h"
 
 void
 insert2Ha(struct cell_ptrHa **front_cell,
           struct cell_ptrHa **rear_cell,
-          float angle, int row, int col) 
-     
+          float angle, int row, int col)
+
 {
 	struct cell_ptrHa *temp_cell, *temp_cell2;
 
@@ -33,12 +33,12 @@ insert2Ha(struct cell_ptrHa **front_cell,
                 *rear_cell = temp_cell;
 		temp_cell->next = NULL;
 	}
-        else 
-        { 
- 		temp_cell2 = *rear_cell;
+        else
+        {
+                temp_cell2 = *rear_cell;
 		temp_cell2->next = temp_cell;
-               	*rear_cell = temp_cell;
-               	temp_cell->next = NULL; 
+                *rear_cell = temp_cell;
+                temp_cell->next = NULL;
 	}
         return;
 }

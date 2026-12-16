@@ -47,7 +47,7 @@ void collect_ori (int start_fd)
 	extern CELL	min, max;
 	extern CELL 	*cell;
 	extern CELL	*map_base, *map_x_out, *map_y_out, *map_visit;
-	extern float	*map_out; 
+	extern float	*map_out;
 	extern char	buf[];
 	extern float	neg, zero;
 	extern int	BARRIER;
@@ -65,20 +65,22 @@ void collect_ori (int start_fd)
 			if (*(cell+col) > 0) {
                                 /*Check if starting sources legally ?*/
 		                if (DATA(map_base, row, col) <= 0) {
-			                sprintf (buf, "can't start from a BARRIER at cell (%d,%d), request ignored\n", col, row); 
-   	                		G_warning (buf);
-		                	continue;
+			                sprintf (buf, "can't start from a BARRIER at cell (%d,%d), request ignored\n", col, row);
+                                        G_warning (buf);
+                                        continue;
 				}
-			
-				DATA(map_out, row, col) = (float)init_time;	
-				insertHa((float)init_time, zero, row, col, heap, &heap_len); 
+
+				DATA(map_out, row, col) = (float)init_time;
+				insertHa((float)init_time, zero, row, col, heap, &heap_len);
                                 /*mark it to avoid redundant computing*/
                                 DATA(map_visit, row, col) = 1;
 				if (x_out)	DATA(map_x_out, row, col) = col;
-				if (y_out)	DATA(map_y_out, row, col) = row; 
-/*DEBUG printf("\norigin: row=%d col=%d\n", row, col);*/				
-				if (display)	
+				if (y_out)	DATA(map_y_out, row, col) = row;
+/*DEBUG printf("\norigin: row=%d col=%d\n", row, col);*/
+#ifdef GRASS_SPREAD_DISPLAY
+				if (display)
 					draw_a_burning_cell (row, col);
+#endif
 			} else {
                                 DATA(map_out, row, col) = neg;
 				DATA(map_visit, row, col) = BARRIER;

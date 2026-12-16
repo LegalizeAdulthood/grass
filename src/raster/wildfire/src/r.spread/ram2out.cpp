@@ -11,12 +11,11 @@ ram2out (void)
 {
 	extern CELL 	*cell, *x_cell, *y_cell;
 	extern CELL	*map_x_out, *map_y_out;
-	extern float	*map_out; 
+	extern float	*map_out;
 	extern int	cum_fd, x_fd, y_fd;
 	extern int	nrows, ncols;
 	extern struct 	Cell_head window;
 	double		north, west;
-	double		G_row_to_northing (), G_col_to_easting ();
 	int		row, col;
 
 	north = G_row_to_northing (0.5, &window);

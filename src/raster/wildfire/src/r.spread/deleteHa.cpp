@@ -1,10 +1,10 @@
 /***********************************************************
  *
  *                 deleteHa.c (for spread)
- *  This routine is to delete a cell in a heap. 
- *  It 1) searches the cell backward and sequentially from 
- *        the heap (if not found, returns a error message), 
- *     2) overwrites that cell and calls fixH routine to 
+ *  This routine is to delete a cell in a heap.
+ *  It 1) searches the cell backward and sequentially from
+ *        the heap (if not found, returns a error message),
+ *     2) overwrites that cell and calls fixH routine to
  *        restore a heap order.
  *
  ************************************************************/
@@ -15,7 +15,7 @@
 #include "local_proto.h"
 
 void
-deleteHa(float old_min_cost, int row, int col, 
+deleteHa(float old_min_cost, int row, int col,
         struct costHa * heap, long *heap_len)
 {
 	/* struct costHa  *fixHa(); */
