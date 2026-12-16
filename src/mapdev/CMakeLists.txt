@@ -35,6 +35,7 @@ add_subdirectory(v.spag)
 add_subdirectory(v.cutter)
 add_subdirectory(v.extract)
 add_subdirectory(v.reclass)
+add_subdirectory(v.db.reclass)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
