@@ -30,6 +30,10 @@
       "description": "Build PNG raster import and export",
       "dependencies": [ "libpng" ]
     },
+    "raster-shape": {
+      "description": "Build Shapefile raster import",
+      "dependencies": [ "shapelib" ]
+    },
     "readline": {
       "description": "Enable line editing in the map calculator",
       "dependencies": [ "readline" ]
