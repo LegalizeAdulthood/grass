@@ -1,43 +1,47 @@
 /* Written by Dave Gerdes USA-CERL  Fall 1990
 */
 #include <string.h>
+#include <algorithm>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+#include <string>
+#include <vector>
 #include "gis.h"
 
-int do_rgb(int, FILE *, CELL *, char *, int, int);
-int targahead_rgb(FILE *, int, int);
-int targatail_rgb(FILE *);
-int do_lut(int, FILE *, CELL *, char *, int, int);
-int targahead_lut(FILE *, int, int);
-int targatail_lut(FILE *);
-int fwrite_short(register FILE *, int);
-int fwrite_long(register FILE *, int);
-int targa_extension(FILE *, struct Cell_head *);
-int parse_command_line(int, char **, char **, char **);
+static int do_rgb(int fd, FILE *output, int nrows, int ncols);
+static int targahead_rgb(FILE *output, int nrows, int ncols);
+static int targatail_rgb(FILE *output);
+static int do_lut(int fd, FILE *output, CELL *cell, int nrows, int ncols);
+static int targahead_lut(FILE *output, int nrows, int ncols);
+static int targatail_lut(FILE *output);
+static int fwrite_short(FILE *output, uint16_t value);
+static int fwrite_long(FILE *output, uint32_t value);
+static int targa_extension(FILE *output, const struct Cell_head *window);
+static int parse_command_line(int argc, char **argv, char **input, std::string &output);
 
-struct Colors Colors;
-
-long Ext_offset;
+static struct Colors Colors;
+static uint32_t Ext_offset;
 
 int main (int argc,char *argv[])
 {
-    CELL *cell;
     struct Cell_head Window;
     struct GModule *module;
-    char *colr;
-    char *in, *mapset, *outfile;
+    char *in, *mapset;
+    std::string outfile;
     FILE *fp;
     int cf;
     int nrows, ncols;
     int lut;
 
     G_gisinit (argv[0]);
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
     "Exports a GRASS raster file to a 24bit TGA file";
 
-    parse_command_line (argc, argv, &in, &outfile);
+    parse_command_line(argc, argv, &in, outfile);
 
     /*
     **  Color LUT,  NOT yet implemented
@@ -45,7 +49,8 @@ int main (int argc,char *argv[])
     lut = 0;
 
 
-    mapset = G_find_cell (in,"");
+    char any_mapset[] = "";
+    mapset = G_find_cell(in, any_mapset);
     if (mapset == NULL)
     {
 	fprintf (stderr, "%s: %s: cellfile not found\n", argv[0], in);
@@ -59,63 +64,63 @@ int main (int argc,char *argv[])
     if (0 > G_read_colors (in, mapset, &Colors))
 	exit (1);
 
-    if (NULL == (fp = fopen (outfile, "w")))
-	fprintf (stderr, "Cannot open file '%s' for output\n", outfile),exit(1);
-
-
-
-    cell = G_allocate_cell_buf();
-    colr = (char *) G_allocate_cell_buf();
-
-    G_get_window (&Window);
+    if (G_get_window(&Window) < 0)
+        G_fatal_error("Unable to read the current region");
     nrows = G_window_rows();
     ncols = G_window_cols();
+    if (nrows <= 0 || ncols <= 0 || nrows > 65535 || ncols > 65535)
+        G_fatal_error("TGA dimensions must be between 1 and 65535 pixels");
+    const uint64_t pixel_end = 18 + static_cast<uint64_t>(nrows) * ncols * 3;
+    if (pixel_end > std::numeric_limits<uint32_t>::max())
+        G_fatal_error("TGA image is too large for its extension offset");
+    Ext_offset = static_cast<uint32_t>(pixel_end);
 
+    fp = fopen(outfile.c_str(), "wb");
+    if (!fp)
+        G_fatal_error("Cannot open file '%s' for output", outfile.c_str());
 
 /*    if (!lut || Colors.max-Colors.min > 1024)  Colors struct changed */
     if (!lut)
     {
 	targahead_rgb (fp, nrows, ncols);
-	do_rgb (cf, fp, cell, colr, nrows, ncols);
+	do_rgb(cf, fp, nrows, ncols);
 	targa_extension (fp, &Window);
 	targatail_rgb (fp);
     }
     else
     {
 	targahead_lut (fp, nrows, ncols);
-	do_lut (cf, fp, cell, colr, nrows, ncols);
+	std::vector<CELL> cell(ncols);
+        do_lut(cf, fp, cell.data(), nrows, ncols);
 	targa_extension (fp, &Window);
 	targatail_lut (fp);
     }
 
-    fclose (fp);
-    G_close_cell (cf);
-
-    exit(0);
+    if (fclose(fp) != 0)
+        G_fatal_error("Unable to finish writing TGA output");
+    G_free_colors(&Colors);
+    G_close_cell(cf);
+    return 0;
 }
 
-int 
-do_rgb (int cf, FILE *fp, CELL *cell, char *colr, int nrows, int ncols)
+int
+do_rgb(int cf, FILE *fp, int nrows, int ncols)
 {
-    int row, col;
-    char cbuf[3];
-    int r,g,b;
-
-
-    /*for (row = 0; row < nrows; row++)*/
-    for (row = nrows-1; row >= 0; row--)
-    {
-	if (G_get_map_row (cf, cell, row) < 0)
-	    exit(1);
-	for (col = 0; col < ncols; col++)
-	{
-	    G_get_color (cell[col], &r, &g, &b, &Colors);
-	    /*cbuf[0] = r; cbuf[1] = g; cbuf[2] = b;*/
-	    cbuf[0] = b; cbuf[1] = g; cbuf[2] = r;
-	    fwrite (cbuf, 1, 3, fp);
-	}
+    std::vector<DCELL> cells(ncols);
+    /* for (row = 0; row < nrows; row++) */
+    for (int row = nrows - 1; row >= 0; --row) {
+        if (G_get_d_raster_row(cf, cells.data(), row) < 0)
+            G_fatal_error("Unable to read raster row %d", row + 1);
+        for (DCELL &sample : cells) {
+            int red, green, blue;
+            G_get_d_raster_color(&sample, &red, &green, &blue, &Colors);
+            /* cbuf[0] = r; cbuf[1] = g; cbuf[2] = b; */
+            const unsigned char pixel[] = {static_cast<unsigned char>(blue),
+                static_cast<unsigned char>(green), static_cast<unsigned char>(red)};
+            if (fwrite(pixel, 1, sizeof(pixel), fp) != sizeof(pixel))
+                G_fatal_error("Unable to write TGA pixel data");
+        }
     }
-
     return 0;
 }
 
@@ -123,7 +128,7 @@ do_rgb (int cf, FILE *fp, CELL *cell, char *colr, int nrows, int ncols)
 
 static char Zero = 0;
 
-int 
+int
 targahead_rgb (FILE *fp, int nrows, int ncols)
 {
     char c;
@@ -156,7 +161,7 @@ targahead_rgb (FILE *fp, int nrows, int ncols)
     /* c = 0x20; */			/* Image Descriptor   5.6 */
     /*c = 0x30;*/			/* Image Descriptor   5.6 */
     c = 0x00;				/* Image Descriptor   5.6 */
-    fwrite (&c, 1, 1, fp);		/*     origin top left */	
+    fwrite (&c, 1, 1, fp);		/*     origin bottom left */
 
     /* Field 6   Image ID  (not used) */
 
@@ -172,7 +177,7 @@ targahead_rgb (FILE *fp, int nrows, int ncols)
 */
 int targatail_rgb (FILE *fp)
 {
-    char *s = "TRUEVISION-XFILE.";
+    const char *s = "TRUEVISION-XFILE.";
 
     /* Field 28   Extension Area Offset      4 bytes */
     fwrite_long (fp, Ext_offset);	/* set in targa_extension() */
@@ -184,7 +189,7 @@ int targatail_rgb (FILE *fp)
     return 0;
 }
 
-int do_lut (int cf, FILE *fp, CELL *cell, char *colr, int nrows, int ncols)
+int do_lut(int cf, FILE *fp, CELL *cell, int nrows, int ncols)
 {
     int row, col;
 
@@ -232,7 +237,7 @@ int targahead_lut (FILE *fp, int nrows, int ncols)
     c = 24;
     fwrite (&c, 1, 1, fp);		/* Pixel Depth */
     c = 0x20;				/* Image Descriptor */
-    fwrite (&c, 1, 1, fp);		/*     origin top left */	
+    fwrite (&c, 1, 1, fp);		/*     origin top left */
 
     /* Field 6   Image ID  (not used) */
 
@@ -254,7 +259,7 @@ int targatail_lut (FILE *fp)
 /*
 **  force  little-endian write for intell compatible format
 */
-int fwrite_short (register FILE *fp, int val)
+int fwrite_short(FILE *fp, uint16_t val)
 {
     unsigned char c;
 
@@ -266,11 +271,11 @@ int fwrite_short (register FILE *fp, int val)
     return 0;
 }
 
-int 
-fwrite_long (register FILE *fp, int val)
+int
+fwrite_long(FILE *fp, uint32_t val)
 {
     unsigned char c;
-    register int i;
+    int i;
 
     for (i = 0 ; i < 4 ; i++)
     {
@@ -281,20 +286,19 @@ fwrite_long (register FILE *fp, int val)
     return 0;
 }
 
-int 
-targa_extension (FILE *fp, struct Cell_head *Window)
+int
+targa_extension(FILE *fp, const struct Cell_head *Window)
 {
     char buffer[500];
     int i;
 
-    Ext_offset = ftell (fp);
-
     /* Field 10  Extension Size   2 bytes */
-    fwrite_short (fp, 494);		/* 494 bytes for version 2.0 tga */
+    fwrite_short(fp, 495);            /* 495 bytes for version 2.0 TGA */
 
     /* Field 11  Image Author Name */
-    sprintf (buffer, "%41s", G_whoami());
-    fwrite (buffer, 1, 42, fp);		/* 41 chars plus NULL */
+    char author[41]{};
+    snprintf(author, sizeof(author), "%s", G_whoami());
+    fwrite(author, 1, sizeof(author), fp);  /* 40 chars plus NULL */
 
     /* Field 12  Author Comments  324 Bytes */
     /* Note later fields depend on buffer being full of zeros */
@@ -310,9 +314,10 @@ targa_extension (FILE *fp, struct Cell_head *Window)
 
     /* Field 15   Job Time         6 bytes */
 /**/fwrite (buffer, 1, 6, fp);		       /* (not used here) */
-    
+
     /* Field 16   Software ID     41 Bytes */
-    fwrite ("Cell2tga  USA-CERL  GRASS               ", 1, 41, fp);
+    const char software[41] = "Cell2tga  USA-CERL  GRASS";
+    fwrite(software, 1, sizeof(software), fp);
 
     /* Field 17   Software Version  3 bytes */
     fwrite_short (fp, 100);			/* Version 1.00 */
@@ -322,8 +327,8 @@ targa_extension (FILE *fp, struct Cell_head *Window)
 /**/fwrite (buffer, 1, 4, fp);			/* Black */
 
     /* Field 19  Pixel Aspect Ratio 4 bytes */
-    fwrite_short (fp, (short) Window->ew_res);	/* this is the only reason I */
-    fwrite_short (fp, (short) Window->ns_res);    /* went through all this crap */
+    fwrite_short(fp, static_cast<uint16_t>(std::clamp(Window->ew_res, 0.0, 65535.0)));	/* this is the only reason I */
+    fwrite_short(fp, static_cast<uint16_t>(std::clamp(Window->ns_res, 0.0, 65535.0)));    /* went through all this crap */
 
     /* Field 20   Gamma Value     4 bytes */
 /**/fwrite (buffer, 1, 4, fp);			/* not used */
@@ -354,11 +359,10 @@ targa_extension (FILE *fp, struct Cell_head *Window)
 #define KEY2 "output"
 
 
-int 
-parse_command_line (int argc, char **argv, char **in, char **outfile)
+int
+parse_command_line(int argc, char **argv, char **in, std::string &outfile)
 {
     struct Option *rast, *tga;
-    static char strbuf[500];
 
     rast = G_define_option ();
     rast->key 		= KEY1;
@@ -379,13 +383,6 @@ parse_command_line (int argc, char **argv, char **in, char **outfile)
 	exit (-1);
 
     *in = rast->answer;
-    *outfile = tga->answer;
-
-    if (!(*outfile))
-    {
-	sprintf (strbuf, "%s.tga", *in);
-	*outfile = strbuf;
-    }
-
-    return (0);
+    outfile = tga->answer ? tga->answer : std::string(*in) + ".tga";
+    return 0;
 }
