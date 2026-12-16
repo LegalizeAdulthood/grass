@@ -47,7 +47,7 @@ int test_for_intersection (
      double ax1, double ay1, double ax2, double ay2,
      double bx1, double by1, double bx2, double by2)
 {
-    register double d, d1, d2;
+    double d, d1, d2;
     double t;
 
     d  = D;
@@ -89,7 +89,7 @@ int test_for_intersection (
 
 int find_intersection (double ax1, double ay1, double ax2, double ay2, double bx1, double by1, double bx2, double by2, double *x, double *y)
 {
-    register double d, r1,r2;
+    double d, r1,r2;
     double t;
 
     d  = D;		/* Xproduct of vectors */
@@ -175,7 +175,7 @@ int find_intersection (double ax1, double ay1, double ax2, double ay2, double bx
         if ( (bx1 > ax1) && (bx2 > ax1) && (bx1 > ax2) && (bx2 > ax2)  )
             return 0;
         if ( (bx1 < ax1) && (bx2 < ax1) && (bx1 < ax2) && (bx2 < ax2)  )
-            return 0; 
+            return 0;
 
     /* there is overlap */
 

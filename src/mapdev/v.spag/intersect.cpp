@@ -1,5 +1,5 @@
 #include <math.h>
-#include "Vect.h"
+#include "gis.h"
 #include "Vect.h"
 #include "local_proto.h"
 
@@ -47,7 +47,7 @@ int intersect (struct Map_info *Map, int ident_only)
 		    break;
 	    }
 	}
-    }    
+    }
 
     if (ident_only)	/* 4.1 */
 	return 0;
@@ -122,14 +122,14 @@ int cross_lines (struct Map_info *Map, int A, int B)
 #ifdef DEBUG2
   debugf ( "		Segments  (%d, %d)\n", a, b);
 #endif
-	    if 
+	    if
 	    (
 	      /* for now, ignore co-linear */
 	      ((BPoints.x[b-1]==APoints.x[a] && BPoints.x[b]==APoints.x[a-1]) &&
 	      (BPoints.y[b-1]==APoints.y[a] && BPoints.y[b]==APoints.y[a-1])) ||
 	      ((BPoints.x[b-1]==APoints.x[a-1] && BPoints.x[b]==APoints.x[a]) &&
 	      (BPoints.y[b-1]==APoints.y[a-1] && BPoints.y[b]==APoints.y[a]))
-	    ) 
+	    )
 	    {
 #ifdef DEBUG2
   debugf ( "CHECKPOINT A  colinear\n");
@@ -141,7 +141,7 @@ int cross_lines (struct Map_info *Map, int A, int B)
 #endif
 
 	    if ((ret = find_intersection (
-		APoints.x[a-1], APoints.y[a-1], APoints.x[a], APoints.y[a], 
+		APoints.x[a-1], APoints.y[a-1], APoints.x[a], APoints.y[a],
 		BPoints.x[b-1], BPoints.y[b-1], BPoints.x[b], BPoints.y[b],
 		&X, &Y)))
 	    {
@@ -176,7 +176,7 @@ int cross_lines (struct Map_info *Map, int A, int B)
 		else
 		    B_node = 0;
 
-		if (A_node || B_node) 
+		if (A_node || B_node)
 		{
 		    if (A_node && B_node)
 		    {
@@ -193,7 +193,7 @@ int cross_lines (struct Map_info *Map, int A, int B)
   debugf ( "Breaking B at A Node\n");
 #endif
 			debug_graphic (Map, A, B, X, Y);
-			break_lines_at_segs_w_point (Map, X, Y, B, b, 
+			break_lines_at_segs_w_point (Map, X, Y, B, b,
 			    &BPoints, 0, 0, NULL, 1);
 		    }
 		    else if (!A_node)
@@ -202,7 +202,7 @@ int cross_lines (struct Map_info *Map, int A, int B)
   debugf ( "Breaking A at B Node\n");
 #endif
 			debug_graphic (Map, A, B, X, Y);
-			break_lines_at_segs_w_point (Map, X, Y, A, a, 
+			break_lines_at_segs_w_point (Map, X, Y, A, a,
 			    &APoints, 0, 0, NULL, 1);
 		    }
 
@@ -216,7 +216,7 @@ int cross_lines (struct Map_info *Map, int A, int B)
  debugf ( "BREAKING  A AND (possibly) B (%15.15lf,%15.15lf)\n", X, Y);
 #endif
 		debug_graphic (Map, A, B, X, Y);
-		break_lines_at_segs_w_point (Map, X, Y, A, a, 
+		break_lines_at_segs_w_point (Map, X, Y, A, a,
 		    &APoints, B, b, &BPoints, 0);
 		return (1);
 	    }
@@ -253,7 +253,7 @@ int Same_lines (struct Map_info *Map, int A, int B)
 #ifdef FOO 		/* already checked this above */
     /* if Nodes don't match up */
     if  ( ! ( (Aline->N1 == Bline->N1 && Aline->N2 == Bline->N2) ||
-              (Aline->N1 == Bline->N2 && Aline->N2 == Bline->N1) ) 
+              (Aline->N1 == Bline->N2 && Aline->N2 == Bline->N1) )
 	)
     {
 #ifdef DEBUG2
@@ -291,7 +291,7 @@ int Same_lines (struct Map_info *Map, int A, int B)
 	/* first try b forwards */
 	for (a = 0 ; a < APoints.n_points ; a++)
 	{
-	    if (APoints.x[a] != BPoints.x[a] || 
+	    if (APoints.x[a] != BPoints.x[a] ||
 		APoints.y[a] != BPoints.y[a])
 	    {
 		same = 0;
@@ -304,7 +304,7 @@ int Same_lines (struct Map_info *Map, int A, int B)
 	    same = 1;
 	    for (a = 0 ; a < APoints.n_points ; a++)
 	    {
-		if (APoints.x[a] != BPoints.x[endB-a] || 
+		if (APoints.x[a] != BPoints.x[endB-a] ||
 		    APoints.y[a] != BPoints.y[endB-a])
 		{
 		    same = 0;
@@ -325,17 +325,16 @@ int Same_lines (struct Map_info *Map, int A, int B)
 }
 
 #ifdef FOO
-too_small (Line, Points)
-    Pline *Line;
-    struct line_pnts *Points;
+int too_small(P_LINE *Line, struct line_pnts *Points)
 {
     if (Line->type & DOT)	/* dont test SITES */
 	return (0);
-    if (Points.n_points > 2)	/* TODO, now only 1 segment lines */
+    if (Points->n_points > 2)	/* TODO, now only 1 segment lines */
 	return (0);
     if (Line->N1 == Line->N2)	/* Same node?  too small */
 	return (1);
-    
+    return 0;
+
 }
 #endif
 
@@ -347,7 +346,7 @@ too_small (Line, Points)
 **   overshoots
 */
 
-int 
+int
 clean_lines (struct Map_info *Map, double thresh)
 {
     int A;
@@ -367,13 +366,14 @@ clean_lines (struct Map_info *Map, double thresh)
         Aline = &(Map->Line[A]);
         if (!LINE_ALIVE (Aline))
             continue;
-        if (!(Aline->type  & LINE|AREA))
+        if (!(Aline->type & (LINE | AREA)))
             continue;
 
         if (Aline->N1 == Aline->N2 || Map->Node[Aline->N1].n_lines == 1
 	       			   || Map->Node[Aline->N2].n_lines == 1 )
 	{
-	    V1_read_line (Map, &APoints, Aline->offset);
+	    if (V1_read_line(Map, &APoints, Aline->offset) < 0)
+		return -1;
 	    if (APoints.n_points <= 2)
 	    {
 		if ((len = line_length (&APoints)) < thresh)
@@ -392,10 +392,10 @@ clean_lines (struct Map_info *Map, double thresh)
 
 /* returns negative number on error   */
 
-double 
+double
 line_length (struct line_pnts *Points)
 {
-    register int i, n_points;
+    int i, n_points;
     double *ux, *uy, dist;
 
     n_points = Points->n_points;

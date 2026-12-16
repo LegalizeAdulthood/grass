@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include "Vect.h"
+#include "gis.h"
 #include "Vect.h"
 #include "local_proto.h"
 
@@ -66,7 +66,7 @@ int debug_graphic (struct Map_info *map,int A,int B,double X,double Y)
 		case '\r':
 		case '\n':
 		    goto done;
-		default: 
+		default:
 		    break;
 	    }
 	}
@@ -86,11 +86,11 @@ int g_set_window (double N, double S, double E, double W)
     return 0;
 }
 
-int 
+int
 g_reset_window (void)
 {
     /*
-    sprintf (buf, "Gwindow nsres=%f ewres=%f n=%f s=%f e=%f w=%f", 
+    sprintf (buf, "Gwindow nsres=%f ewres=%f n=%f s=%f e=%f w=%f",
 	(Sn-Ss)/100., (Se-Sw)/100., Sn, Ss, Se, Sw);
     system (buf);
     */
@@ -116,8 +116,8 @@ int g_graph_line (struct Map_info *map, int A, int B, double x, double y)
 {
     FILE *fp;
     int loop, i, line;
-   
-    if (NULL == (fp = popen ("Dmapgraph", "w")))
+
+    if (NULL == (fp = G_popen("Dmapgraph", "w")))
     {
 	fprintf (stderr, "popen failed\n");
 	return 1;
@@ -147,12 +147,12 @@ int g_graph_line (struct Map_info *map, int A, int B, double x, double y)
 	    fprintf (fp, "draw %f %f\n", Points.x[i], Points.y[i]);
 	    fprintf (fp, "icon o 1 %f %f\n", Points.x[i], Points.y[i]);
 	}
-	fprintf (fp, "icon x 2 %f %f\n", Points.x[Points.n_points-1], Points.y[Points.n_points]);
+	fprintf (fp, "icon x 2 %f %f\n", Points.x[Points.n_points-1], Points.y[Points.n_points-1]);
     }
     fprintf (fp, "color yellow\n");
     /*fprintf (fp, "icon x 4 %f %f\n", x, y);*/
     fprintf (fp, "icon 0 1 %f %f\n", x, y);
-    pclose (fp);
+    G_pclose(fp);
 
     return 0;
 }

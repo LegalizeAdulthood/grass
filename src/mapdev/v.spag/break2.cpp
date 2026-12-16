@@ -1,9 +1,12 @@
-#include <unistd.h>
+#include <chrono>
+#include <cstdlib>
+#include <thread>
+#include "gis.h"
 #include "Vect.h"
 #include "local_proto.h"
 
-static int _do_break_line(struct Map_info *,struct line_pnts *,
-                          int,char,struct new_node *);
+static int _do_break_line(struct Map_info *map, struct line_pnts *points,
+                          int label, char type, struct new_node *node);
 
     /*
     static struct line_pnts Points;
@@ -48,7 +51,7 @@ int break_line_at_seg_w_point (
 {
     struct new_node node;
     char type;
-    register int i;
+    int i;
     P_LINE *Line;
     int n_points;
     int label;
@@ -56,7 +59,7 @@ int break_line_at_seg_w_point (
     int line1, line2;
 
     /* segment  ranges from 1 -> */
-    
+
 
     if (first_time)
     {
@@ -103,8 +106,8 @@ int break_line_at_seg_w_point (
 	NPoints.x[i] = Points->x[i];
 	NPoints.y[i] = Points->y[i];
     }
-    NPoints.x[n_points-1] = ux ; 
-    NPoints.y[n_points-1] = uy ; 
+    NPoints.x[n_points-1] = ux ;
+    NPoints.y[n_points-1] = uy ;
     NPoints.n_points = n_points;
 #ifdef DEBUG
  debugf ("calling 1st _do_break\n");
@@ -139,11 +142,11 @@ int break_line_at_seg_w_point (
     if (0 > dig_alloc_points (&NPoints, n_points))
     {
 	fprintf (stderr, "Out of memory.  Failed");
-	sleep (1);
+	std::this_thread::sleep_for(std::chrono::seconds(1));
 	return (-1);
     }
-    NPoints.x[0] = ux ; 
-    NPoints.y[0] = uy ; 
+    NPoints.x[0] = ux ;
+    NPoints.y[0] = uy ;
     NPoints.n_points = n_points;
     for (i = 1 ; i < n_points ; i++)
     {
@@ -171,7 +174,7 @@ int break_line_at_seg_w_point (
 
 /*
 **  This routine is for breaking a line with itself
-**  
+**
 **  If one line intersects itself, then
 **  Three lines will form:
 
@@ -201,7 +204,7 @@ int break_line_at_segs_w_point (
 {
     struct new_node node;
     char type;
-    register int i;
+    int i;
     P_LINE *Line;
     int n_points;
     int label;
@@ -209,7 +212,7 @@ int break_line_at_segs_w_point (
     int line1, line2;
 
     /* segment  ranges from 1 -> */
-    
+
 
     if (first_time)
     {
@@ -256,8 +259,8 @@ int break_line_at_segs_w_point (
 	NPoints.x[i] = Points->x[i];
 	NPoints.y[i] = Points->y[i];
     }
-    NPoints.x[n_points-1] = ux ; 
-    NPoints.y[n_points-1] = uy ; 
+    NPoints.x[n_points-1] = ux ;
+    NPoints.y[n_points-1] = uy ;
     NPoints.n_points = n_points;
 #ifdef DEBUG
  debugf ("calling 1st _do_break\n");
@@ -295,13 +298,13 @@ int break_line_at_segs_w_point (
     if (0 > dig_alloc_points (&NPoints, n_points))
     {
 	fprintf (stderr, "Out of memory.  Failed");
-	sleep (1);
+	std::this_thread::sleep_for(std::chrono::seconds(1));
 	return (-1);
     }
-    NPoints.x[0] = ux ; 
-    NPoints.y[0] = uy ; 
-    NPoints.x[n_points-1] = ux ; 
-    NPoints.y[n_points-1] = uy ; 
+    NPoints.x[0] = ux ;
+    NPoints.y[0] = uy ;
+    NPoints.x[n_points-1] = ux ;
+    NPoints.y[n_points-1] = uy ;
     NPoints.n_points = n_points;
     for (i = 1 ; i < n_points-1 ; i++)
     {
@@ -328,11 +331,11 @@ int break_line_at_segs_w_point (
     if (0 > dig_alloc_points (&NPoints, n_points))
     {
 	fprintf (stderr, "Out of memory.  Failed");
-	sleep (1);
+	std::this_thread::sleep_for(std::chrono::seconds(1));
 	return (-1);
     }
-    NPoints.x[0] = ux ; 
-    NPoints.y[0] = uy ; 
+    NPoints.x[0] = ux ;
+    NPoints.y[0] = uy ;
     NPoints.n_points = n_points;
     for (i = 1 ; i < n_points ; i++)
     {
@@ -405,10 +408,10 @@ int local_check_dist (
     double uy,
     double *dist)
 {
-    register int i;
-    register double distance;
-    register double new_dist;
-    register int n_points;
+    int i;
+    double distance;
+    double new_dist;
+    int n_points;
     int segment;
 
 
@@ -433,7 +436,7 @@ int local_check_dist (
         new_dist= dig_distance2_point_to_line(ux, uy, points->x[i],points->y[i],
                 points->x[i+1], points->y[i+1]);
 	if (! ((ux == points->x[0] && uy == points->y[0]) ||
-		     (points->x[points->n_points-1] && uy == 
+		     (points->x[points->n_points-1] && uy ==
 		     points->y[points->n_points-1])))
 	    if (new_dist < distance)
 	    {

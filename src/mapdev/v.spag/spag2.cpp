@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <stdio.h>
+#include "gis.h"
 #include "Vect.h"
 #include "local_proto.h"
 
@@ -69,7 +70,7 @@ int spagetti (
 
 struct nearness {
     struct vertex *ptr;
-    double x;	
+    double x;
     double y;
 };
 
@@ -96,18 +97,19 @@ struct vertex {
     int link_cnt;
     int link_alloc;
 };
-static int build_relations(struct vertex *, struct vertex *);
-static int add_near(struct vertex *, struct vertex *, int, double, double);
-static int load_line (struct Map_info *, P_LINE *, struct vertex *);
-static int Link(struct vertex *, struct vertex *, int);
-static int free_line(struct vertex *);
-static int debug_interact(struct vertex *, struct vertex *);
-static int get_window(struct vertex *, int, double *, double *, double *, double *);
-static int is_a_node(struct vertex *);
-static int graph_line (FILE *, struct vertex *);
-static int graph_hits (FILE *, struct vertex *);
+static int build_relations(struct vertex *first, struct vertex *second);
+static int add_near(struct vertex *first, struct vertex *second, int direction, double x, double y);
+static int load_line(struct Map_info *map, P_LINE *line, struct vertex *head);
+static int Link(struct vertex *host, struct vertex *link, int direction);
+static int free_line(struct vertex *head);
+static int debug_interact(struct vertex *first, struct vertex *second);
+static int get_window(struct vertex *vertex, int extend, double *north, double *south,
+                      double *east, double *west);
+static int is_a_node(struct vertex *vertex);
+static int graph_line(FILE *output, struct vertex *vertex);
+static int graph_hits(FILE *output, struct vertex *vertex);
 
-int 
+int
 process_lines (struct Map_info *Map, int A, int B)
 {
     P_LINE *Aline, *Bline;
@@ -150,9 +152,9 @@ process_lines (struct Map_info *Map, int A, int B)
   |   |  |     |     |    |     |
   |   |  |     |     |    |     - Point A3
   |   |  |     |     |    - Segment A3
-  |   |  |     |     - Point A2   
-  |   |  |     - Segment A2    
-  |   |  - Point A1    
+  |   |  |     |     - Point A2
+  |   |  |     - Segment A2
+  |   |  - Point A1
   |   - Segment A1
   - Point A0
 */
@@ -172,12 +174,12 @@ static int build_relations (struct vertex *Ahead, struct vertex *Bhead)
     double dist;
     int cnt = 0;
 
-    Acur = Ahead;  
+    Acur = Ahead;
 
     while (Acur->link[TO] != NULL)
     {
 	Acur = Acur->link[TO];
-	Bcur = Bhead->link[TO]; 	/* start w/ 2nd point */  /* TODO */  
+	Bcur = Bhead->link[TO]; 	/* start w/ 2nd point */  /* TODO */
 			    /* watch for overstepping */
 	while (Bcur->link[TO] != NULL)
 	{
@@ -185,7 +187,7 @@ static int build_relations (struct vertex *Ahead, struct vertex *Bhead)
 
 	    /* test  A pointing to Bseg */
 	    x = Acur->x; y = Acur->y;
-	    dist = dig_xy_distance2_point_to_line (&x, &y, 
+	    dist = dig_xy_distance2_point_to_line (&x, &y,
 		    Bcur->link[FROM]->x, Bcur->link[FROM]->y, Bcur->x, Bcur->y);
 	    if (Threshold2 >= dist)
 	    {
@@ -195,13 +197,13 @@ static int build_relations (struct vertex *Ahead, struct vertex *Bhead)
 		    cnt ++;
 		}
 	    }
-		
+
 
 	    if (!first)
 	    {
 		/* test B pointing to Aseg */
 		x = Bcur->x; y = Bcur->y;
-		dist = dig_xy_distance2_point_to_line (&x, &y, 
+		dist = dig_xy_distance2_point_to_line (&x, &y,
 			Acur->link[FROM]->x, Acur->link[FROM]->y, Acur->x, Acur->y);
 		if (Threshold2 >= dist)
 		{
@@ -214,7 +216,7 @@ static int build_relations (struct vertex *Ahead, struct vertex *Bhead)
 
 		/* test Blink[FROM] pointing to Aseg */
 		x = Bcur->link[FROM]->x; y = Bcur->link[FROM]->y;
-		dist = dig_xy_distance2_point_to_line (&x, &y, 
+		dist = dig_xy_distance2_point_to_line (&x, &y,
 			Acur->link[FROM]->x, Acur->link[FROM]->y, Acur->x, Acur->y);
 		if (Threshold2 >= dist)
 		{
@@ -245,7 +247,7 @@ static int add_near (
     int dir,
     double x,double y)
 {
-    char *p;
+    void *p;
     int alloced, num;
     struct nearness *N;
 
@@ -267,12 +269,12 @@ static int add_near (
     N->x = x;
     N->y = y;
 
-    A->hit[dir].cnt++; 
+    A->hit[dir].cnt++;
     return 0;
 }
 
 
-/* 
+/*
 ** given P_LINE *,  read in the line and build a doubly linked
 ** list of struct vertex that represents that line, 1 elem per vertice.
 */
@@ -325,7 +327,7 @@ static int load_line (
 static int Link (struct vertex *host, struct vertex *link, int dir)
 {
     int alloced, num;
-    char *p;
+    void *p;
 
     num = host->link_cnt + 1;
     alloced = host->link_alloc;
@@ -366,7 +368,7 @@ static int free_line (struct vertex *Head)
 
     while (Head->link[TO] != NULL)
 	Head = Head->link[TO];
-    
+
     while (Head->link[FROM] != NULL)
     {
 	for (i = 0 ; i < 2 ; i++)
@@ -397,7 +399,7 @@ int bboxes_cross (P_LINE *Aline,P_LINE *Bline)
 	return 0;
     if (Aline->S > Bline->N)
 	return 0;
-    
+
     return 1;
 }
 
@@ -444,48 +446,48 @@ static int debug_interact (struct vertex *Ahead, struct vertex *Bhead)
 		case 'f':   /* chose left */
 		    system ("Dchoose full_screen");
 		    break;
-		case 'r':   /* chose right */ 
-		    system ("Dchoose right"); 
+		case 'r':   /* chose right */
+		    system ("Dchoose right");
 		    break;
 		case 'a':   /* draw line A */
-		    if (NULL == (fp = popen ("Dmapgraph", "w")))
+		    if (NULL == (fp = G_popen("Dmapgraph", "w")))
 		    {
 			fprintf (stderr, "popen failed\n");
 			break;
 		    }
 		    fprintf (fp, "color gray\n");
-		    graph_line (fp, Ahead); 
-		    pclose (fp);
+		    graph_line (fp, Ahead);
+		    G_pclose(fp);
 		    break;
 		case 'b':   /* draw line B */
-		    if (NULL == (fp = popen ("Dmapgraph", "w")))
+		    if (NULL == (fp = G_popen("Dmapgraph", "w")))
 		    {
 			fprintf (stderr, "popen failed\n");
 			break;
 		    }
 		    fprintf (fp, "color blue\n");
-		    graph_line (fp, Bhead); 
-		    pclose (fp);
+		    graph_line (fp, Bhead);
+		    G_pclose(fp);
 		    break;
 		case 'A':   /* draw line A connectins */
-		    if (NULL == (fp = popen ("Dmapgraph", "w")))
+		    if (NULL == (fp = G_popen("Dmapgraph", "w")))
 		    {
 			fprintf (stderr, "popen failed\n");
 			break;
 		    }
 		    fprintf (fp, "color red\n");
-		    graph_hits (fp, Ahead); 
-		    pclose (fp);
+		    graph_hits (fp, Ahead);
+		    G_pclose(fp);
 		    break;
 		case 'B':   /* draw line B connectins */
-		    if (NULL == (fp = popen ("Dmapgraph", "w")))
+		    if (NULL == (fp = G_popen("Dmapgraph", "w")))
 		    {
 			fprintf (stderr, "popen failed\n");
 			break;
 		    }
 		    fprintf (fp, "color yellow\n");
-		    graph_hits (fp, Bhead); 
-		    pclose (fp);
+		    graph_hits (fp, Bhead);
+		    G_pclose(fp);
 		    break;
 		case 'n':  /* Dnew */
 		    system ("d.window");
@@ -500,7 +502,7 @@ static int debug_interact (struct vertex *Ahead, struct vertex *Bhead)
 		case 'Q':  /* exit */
 		    exit (0);
 		    break;
-		default: 
+		default:
 		    break;
 	    }
 	}
@@ -524,7 +526,7 @@ int reset_window (void)
 {
     char buf[200];
 
-    sprintf (buf, "Gwindow nsres=%f ewres=%f n=%f s=%f e=%f w=%f", 
+    sprintf (buf, "Gwindow nsres=%f ewres=%f n=%f s=%f e=%f w=%f",
 	(Sn-Ss)/100., (Se-Sw)/100., Sn, Ss, Se, Sw);
 /*DEBUG*/    fprintf (stderr, "%s\n", buf);
     system (buf);
