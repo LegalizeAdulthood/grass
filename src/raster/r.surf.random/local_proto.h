@@ -1,4 +1,2 @@
-/* rand1.c */
-float rand1(int);
-/* randsurf.c */
-int randsurf(char *, int, int);
+/* randsurf.cpp */
+int randsurf(char *output, int minimum, int maximum, bool integer);

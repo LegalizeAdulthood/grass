@@ -7,10 +7,12 @@
 
 /* %W% %G% */
 #include <stdlib.h>
+#include <limits>
+#include <cstdlib>
 #include "gis.h"
 #include "local_proto.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
 
@@ -18,7 +20,7 @@ main (int argc, char *argv[])
 
 	struct GModule *module;
     struct Option 	*out;		/* Structures required for the G_parser()	*/
-   					/* call. These can be filled with the		*/
+                                        /* call. These can be filled with the		*/
     struct Option	*min;		/* various defaults, mandatory paramters	*/
 					/* etc. for the GRASS user interface.		*/
     struct Option	*max;
@@ -51,12 +53,18 @@ main (int argc, char *argv[])
     min->key		= "min";
     min->description	= "Minimum random value";
     min->type		= TYPE_INTEGER;
-    min->answer		= "0";
+    char default_min[] = "0";
+    min->answer = default_min;
 
     max->key		= "max";
     max->description	= "Maximum random value";
     max->type		= TYPE_INTEGER;
-    max->answer		= "100";
+    char default_max[] = "100";
+    max->answer = default_max;
+
+    Flag *integer = G_define_flag();
+    integer->key = 'i';
+    integer->description = "Generate integer cell values";
 
     if (G_parser(argc,argv))
 	exit(-1);		/*	Returns a 0 if sucessful		*/
@@ -65,15 +73,16 @@ main (int argc, char *argv[])
 
     /****** CHECK THE CELL FILE (OUT) DOES NOT ALREADY EXIST******/
 
-    if (G_legal_filename(out->answer)=='\0')
+    if (G_legal_filename(out->answer) < 0)
     {
 	char err[256];
 	sprintf(err,"Illegal file name. Please try another.");
-	G_fatal_error(err);
+	G_fatal_error("%s", err);
     }
     else
     {
-	if (G_find_cell(out->answer,"") !=NULL)
+        char any_mapset[] = "";
+	if (G_find_cell(out->answer, any_mapset) !=NULL)
 	{
 	    G_fatal_error("Raster map [%s] already exists.\nPlease try another.",out->answer);
 	}
@@ -82,7 +91,13 @@ main (int argc, char *argv[])
 
     /****** CREATE THE RANDOM CELL FILE  ******/
 
-    randsurf(out->answer,atoi(min->answer),atoi(max->answer));
+    const int lower = std::atoi(min->answer);
+    const int upper = std::atoi(max->answer);
+    if (lower > upper)
+        G_fatal_error("Minimum must be less than or equal to maximum");
+    if (integer->answer && lower == std::numeric_limits<CELL>::min())
+        G_fatal_error("Minimum cannot equal the NULL cell representation");
+    randsurf(out->answer, lower, upper, integer->answer);
 
     return 0;
 }
