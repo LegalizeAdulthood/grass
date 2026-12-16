@@ -2,12 +2,12 @@
  */
 
 #include <stdlib.h>
-#include <strings.h>
+#include <string>
+#include <cstring>
 #include "gis.h"
 #include "site.h"
 
 typedef int FILEDESC;
-double atof();
 
 
 int main(int argc, char *argv[])
@@ -16,14 +16,14 @@ int main(int argc, char *argv[])
 	struct GModule *module;
     struct Option 	*rast, *sites, *lab;
     struct Flag 	*attr, *dim;
-    char		*cellmap, *sitesmap;
-    FILEDESC    	cellfile = (FILEDESC) NULL;
+    char *cellmap;
+    FILEDESC    	cellfile = -1;
     FILE                *sitesfile = NULL;
-    CELL		*cellbuf; 
-    FCELL		*fcellbuf; 
-    DCELL		*dcellbuf; 
+    CELL		*cellbuf;
+    FCELL		*fcellbuf;
+    DCELL		*dcellbuf;
     char 		errbuf[100];
-    int			row, col; 
+    int			row, col;
     struct Cell_head    w;
 
     int                 mtype;
@@ -36,7 +36,7 @@ int main(int argc, char *argv[])
     module->description =
 		"Converts point data in a GRASS raster map "
 		"layer into a GRASS site_lists file.";
-					        
+
     attr = G_define_flag ();
     attr->key = 'a';
     attr->description = "Output as decimal attribute rather than cat";
@@ -64,31 +64,33 @@ int main(int argc, char *argv[])
     lab->type                   = TYPE_STRING;
     lab->required               = NO;
     lab->description            = "Label for site values";
-    lab->answer                 = "No Label";
+    char default_label[] = "No Label";
+    lab->answer                 = default_label;
 
     if (G_parser (argc, argv))
 	exit (-1);
 
-    cellmap = G_find_file2 ("cell", rast->answer, "");
+    char any_mapset[] = "";
+    cellmap = G_find_cell2(rast->answer, any_mapset);
     if(!cellmap){
-	sprintf(errbuf,"Couldn't find raster file %s", rast->answer);
-	G_fatal_error(errbuf);
+	snprintf(errbuf, sizeof(errbuf),"Couldn't find raster file %s", rast->answer);
+	G_fatal_error("%s", errbuf);
     }
 
     mtype = G_raster_map_type(rast->answer, cellmap);
 
     if ((cellfile = G_open_cell_old(rast->answer, cellmap)) == -1)
     {
-	sprintf(errbuf,"Not able to open cellfile for [%s]", rast->answer);
-	G_fatal_error(errbuf);
+	snprintf(errbuf, sizeof(errbuf),"Not able to open cellfile for [%s]", rast->answer);
+	G_fatal_error("%s", errbuf);
     }
- 
+
     if ((sitesfile = G_fopen_sites_new(sites->answer)) == NULL)
     {
-	sprintf(errbuf,"Not able to open sitesfile for [%s]", sites->answer);
-	G_fatal_error(errbuf);
+	snprintf(errbuf, sizeof(errbuf),"Not able to open sitesfile for [%s]", sites->answer);
+	G_fatal_error("%s", errbuf);
     }
-    
+
     G_get_set_window (&w);
 
     if(NULL == (s = G_site_new_struct(mtype,2,0,0)))
@@ -110,12 +112,12 @@ int main(int argc, char *argv[])
 	shead.name = G_store(sites->answer);
 	shead.desc = G_store(G_recreate_command());
 	if(1 == G_read_raster_timestamp (rast->answer, cellmap, &ts))
-/* 
+/*
  * changed Sep 1999 bb - should only write timestamp if original raster
- * had a timestamp 
+ * had a timestamp
 */
 /*
-	datetime_set_type (&dt, DATETIME_ABSOLUTE, DATETIME_YEAR, 
+	datetime_set_type (&dt, DATETIME_ABSOLUTE, DATETIME_YEAR,
 			   DATETIME_SECOND, 0);
 	datetime_get_local_time (&dt);
         datetime_get_local_timezone (&tz);
@@ -123,24 +125,24 @@ int main(int argc, char *argv[])
 	G_set_timestamp (&ts, &dt);
 */
 	shead.time = &ts;
-	else 
+	else
 	    shead.time = (struct TimeStamp*)NULL;
 
 	shead.form = shead.labels = shead.stime = (char *)NULL;
 
 	if(attr->answer){
 	    shead.form = G_store("||%");
-	    sprintf(buf,"Easting|Northing|%%%s",lab->answer);
+	    snprintf(buf, sizeof(buf),"Easting|Northing|%%%s",lab->answer);
 	    shead.labels = G_store(buf);
 	}
 	else if (dim->answer){
 	    shead.form = G_store("|||");
-	    sprintf(buf,"Easting|Northing|%s|",lab->answer );
+	    snprintf(buf, sizeof(buf),"Easting|Northing|%s|",lab->answer );
 	    shead.labels = G_store(buf);
 	}
 	else{
 	    shead.form = G_store("||#");
-	    sprintf(buf,"Easting|Northing|#%s",lab->answer );
+	    snprintf(buf, sizeof(buf),"Easting|Northing|#%s",lab->answer );
 	    shead.labels = G_store(buf);
 	}
 
@@ -163,7 +165,7 @@ int main(int argc, char *argv[])
 	    dcellbuf = G_allocate_d_raster_buf();
 	    break;
     }
-    
+
     {
 	double east, north;
 
@@ -172,21 +174,24 @@ int main(int argc, char *argv[])
 	    G_percent(row, w.rows - 1, 2);
 
 	    if(attr->answer){
-		sa->north = G_row_to_northing((double)(row +.5), &w); 
+		sa->north = G_row_to_northing((double)(row +.5), &w);
 		switch (mtype){
 		    case  CELL_TYPE:
-			 G_get_c_raster_row(cellfile,cellbuf,row);
+			 if (G_get_c_raster_row(cellfile, cellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		    case  FCELL_TYPE:
-			 G_get_f_raster_row(cellfile,fcellbuf,row);
+			 if (G_get_f_raster_row(cellfile, fcellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		    case  DCELL_TYPE:
-			 G_get_d_raster_row(cellfile,dcellbuf,row);
+			 if (G_get_d_raster_row(cellfile, dcellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		}
 
 		for(col=0; col < w.cols; col++){
-		    sa->east = G_col_to_easting((double)(col +.5), &w); 
+		    sa->east = G_col_to_easting((double)(col +.5), &w);
 		    switch (mtype){
 			case  CELL_TYPE:
 			    if (G_is_c_null_value (cellbuf+col)) continue;
@@ -201,26 +206,30 @@ int main(int argc, char *argv[])
 			    sa->dbl_att[0] = dcellbuf[col];
 			    break;
 		    }
-		    G_site_put(sitesfile, sa);
+		    if (G_site_put(sitesfile, sa) < 0)
+		        G_fatal_error("Error writing site list");
 		}
 	    }
 
 	    else if (dim->answer){
-		sd->north = G_row_to_northing((double)(row +.5), &w); 
+		sd->north = G_row_to_northing((double)(row +.5), &w);
 		switch (mtype){
 		    case  CELL_TYPE:
-			 G_get_c_raster_row(cellfile,cellbuf,row);
+			 if (G_get_c_raster_row(cellfile, cellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		    case  FCELL_TYPE:
-			 G_get_f_raster_row(cellfile,fcellbuf,row);
+			 if (G_get_f_raster_row(cellfile, fcellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		    case  DCELL_TYPE:
-			 G_get_d_raster_row(cellfile,dcellbuf,row);
+			 if (G_get_d_raster_row(cellfile, dcellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		}
 
 		for(col=0; col < w.cols; col++){
-		    sd->east = G_col_to_easting((double)(col +.5), &w); 
+		    sd->east = G_col_to_easting((double)(col +.5), &w);
 		    switch (mtype){
 			case  CELL_TYPE:
 			    if (G_is_c_null_value (cellbuf+col)) continue;
@@ -235,26 +244,30 @@ int main(int argc, char *argv[])
 			    sd->dim[0] = dcellbuf[col];
 			    break;
 		    }
-		    G_site_put(sitesfile, sd);
+		    if (G_site_put(sitesfile, sd) < 0)
+		        G_fatal_error("Error writing site list");
 		}
 	    }
 
 	    else{
-		s->north = G_row_to_northing((double)(row +.5), &w); 
+		s->north = G_row_to_northing((double)(row +.5), &w);
 		switch (mtype){
 		    case  CELL_TYPE:
-			 G_get_c_raster_row(cellfile,cellbuf,row);
+			 if (G_get_c_raster_row(cellfile, cellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		    case  FCELL_TYPE:
-			 G_get_f_raster_row(cellfile,fcellbuf,row);
+			 if (G_get_f_raster_row(cellfile, fcellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		    case  DCELL_TYPE:
-			 G_get_d_raster_row(cellfile,dcellbuf,row);
+			 if (G_get_d_raster_row(cellfile, dcellbuf, row) < 0)
+			     G_fatal_error("Error reading raster row %d", row + 1);
 			break;
 		}
 
 		for(col=0; col < w.cols; col++){
-		    s->east = G_col_to_easting((double)(col +.5), &w); 
+		    s->east = G_col_to_easting((double)(col +.5), &w);
 		    switch (mtype){
 			case  CELL_TYPE:
 			    if (G_is_c_null_value (cellbuf+col)) continue;
@@ -269,7 +282,8 @@ int main(int argc, char *argv[])
 			    s->dcat = dcellbuf[col];
 			    break;
 		    }
-		    G_site_put(sitesfile, s);
+		    if (G_site_put(sitesfile, s) < 0)
+		        G_fatal_error("Error writing site list");
 		}
 	    }
 
@@ -291,13 +305,9 @@ int main(int argc, char *argv[])
     G_site_free_struct (sa);
     G_site_free_struct (sd);
     G_close_cell(cellfile);
-    fclose(sitesfile);
-    
-    return(1);
+    if (fclose(sitesfile) != 0)
+        G_fatal_error("Error closing site list");
+
+    return 0;
 
 }
-
-
-
-
-
