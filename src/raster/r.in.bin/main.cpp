@@ -10,8 +10,10 @@
  */
 
 #include <stdlib.h>
-#include <unistd.h>
-#include <sys/stat.h>
+#include <cinttypes>
+#include <filesystem>
+#include <limits>
+#include <string.h>
 #include "gis.h"
 #include "gmt_grd.h"
 
@@ -23,7 +25,7 @@ static double nul_val ;
 static void
 SwabShort(uint16* wp)
 {
-	register char* cp = (char*) wp;
+	char* cp = (char*) wp;
 	int t;
 
 	t = cp[1]; cp[1] = cp[0]; cp[0] = t;
@@ -32,7 +34,7 @@ SwabShort(uint16* wp)
 static void
 SwabLong(uint32* lp)
 {
-	register char* cp = (char*) lp;
+	char* cp = (char*) lp;
 	int t;
 
 	t = cp[3]; cp[3] = cp[0]; cp[0] = t;
@@ -48,7 +50,7 @@ SwabFloat(float* fp)
 static void
 SwabDouble(double *dp)
 {
-	register char* cp = (char*) dp;
+	char* cp = (char*) dp;
 	int t;
 
 	t = cp[7]; cp[7] = cp[0]; cp[0] = t;
@@ -64,7 +66,7 @@ int main (int argc, char *argv[])
 	char *title;
 	FILE *fd;
 	int cf;
-	struct Cell_head cellhd;
+	struct Cell_head cellhd{};
 	CELL *cell;
 	FCELL *fcell;
 	DCELL *dcell;
@@ -76,15 +78,13 @@ int main (int argc, char *argv[])
 	int no_coord=0, no_dim=0;
 	void *x_v;
 	char *x_c;
-	short *x_s;
-	int *x_i;
+	std::int16_t *x_s;
+	std::int32_t *x_i;
 	float *x_f;
 	double *x_d;
-	struct stat fileinfo;
-	int FILE_SIZE;
-	char *err;
+		char *err;
 	char dummy[2];
-	struct GRD_HEADER header;
+	struct GRD_HEADER header{};
 	struct
 	{
 		struct Option *input, *output, *title, *bytes,
@@ -103,7 +103,7 @@ int main (int argc, char *argv[])
 	int swapFlag;
 
 	G_gisinit (argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -203,9 +203,9 @@ int main (int argc, char *argv[])
 		exit(1);
 	input = parm.input->answer;
 	output = parm.output->answer;
-	if(title = parm.title->answer)
+	if ((title = parm.title->answer) != nullptr)
 		G_strip (title);
-	
+
 	if (flag.f->answer)
 		bytes = 4;
 	else if (flag.d->answer)
@@ -213,8 +213,8 @@ int main (int argc, char *argv[])
 	else
 		if (sscanf(parm.bytes->answer,"%d%1s",&bytes, dummy) != 1)
 			return 1;
-	if (bytes <= 0)
-		return 1;
+	if (!flag.d->answer && bytes != 1 && bytes != 2 && bytes != 4)
+		G_fatal_error("Expected one, two, or four bytes per integer cell");
 	sflag = flag.s->answer;
 
 	swap = 0;
@@ -237,6 +237,8 @@ int main (int argc, char *argv[])
 	cellhd.proj = G_projection();
 
 	if (!flag.gmt_hd->answer) { /* NO GMT header */
+		if ((parm.rows->answer != nullptr) != (parm.cols->answer != nullptr))
+			G_fatal_error("Provide both rows and columns");
 
 		/* Check for optional parameters */
 		if (!parm.north->answer && !parm.south->answer && !parm.east->answer && !parm.west->answer) {
@@ -254,8 +256,8 @@ int main (int argc, char *argv[])
 		if (no_dim == 1 && no_coord == 1) {
 			char msg[100];
 			sprintf (msg, "Missing parameters ...\nMust provide at least [north= south= east= west=] OR [r=	 c=]\n" );
-			G_fatal_error (msg);
-		} 
+			G_fatal_error("%s", msg);
+		}
 /* CASE 1 - All parameters supplied */
         if (no_coord == 0 && no_dim == 0) { /* Get all parmameters */
 	if (!parm.north->answer || !parm.south->answer || !parm.west->answer || !parm.east->answer)
@@ -302,10 +304,10 @@ int main (int argc, char *argv[])
 		}
 
 
-	if (parm.anull->answer !=NULL) 
+	if (parm.anull->answer !=NULL)
 		sscanf(parm.anull->answer, "%lf", &nul_val);
-	
-	fd = fopen (input, "r");
+
+	fd = fopen(input, "rb");
 	if (fd == NULL)
 	{
 		perror (input);
@@ -315,29 +317,29 @@ int main (int argc, char *argv[])
 
 	/* Read binary GMT style header */
 	if (flag.gmt_hd->answer) {
-		fread(&header.nx, sizeof(int), 1, fd);
-		fread(&header.ny, sizeof(int), 1, fd);
-		fread(&header.node_offset, sizeof(int), 1, fd);
-		if(swapFlag == 0)
-			fread(&header.node_offset, sizeof(int), 1, fd);
+		if (fread(&header.nx, sizeof(int), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.ny, sizeof(int), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.node_offset, sizeof(int), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (swapFlag == 0 && fread(&header.node_offset, sizeof(int), 1, fd) != 1)
+			G_fatal_error("Truncated GMT header");
 
-		fread(&header.x_min, sizeof(double), 1, fd);
-		fread(&header.x_max, sizeof(double), 1, fd);
-		fread(&header.y_min, sizeof(double), 1, fd);
-		fread(&header.y_max, sizeof(double), 1, fd);
-		fread(&header.z_min, sizeof(double), 1, fd);
-		fread(&header.z_max, sizeof(double), 1, fd);
-		fread(&header.x_inc, sizeof(double), 1, fd);
-		fread(&header.y_inc, sizeof(double), 1, fd);
-		fread(&header.z_scale_factor, sizeof(double), 1, fd);
-		fread(&header.z_add_offset, sizeof(double), 1, fd);
+		if (fread(&header.x_min, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.x_max, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.y_min, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.y_max, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.z_min, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.z_max, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.x_inc, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.y_inc, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.z_scale_factor, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.z_add_offset, sizeof(double), 1, fd) != 1) G_fatal_error("Truncated GMT header");
 
-		fread(&header.x_units, sizeof(char[GRD_UNIT_LEN]), 1, fd);
-		fread(&header.y_units, sizeof(char[GRD_UNIT_LEN]), 1, fd);
-		fread(&header.z_units, sizeof(char[GRD_UNIT_LEN]), 1, fd);
-		fread(&header.title, sizeof(char[GRD_TITLE_LEN]), 1, fd);
-		fread(&header.command, sizeof(char[GRD_COMMAND_LEN]), 1, fd);
-		fread(&header.remark, sizeof(char[GRD_REMARK_LEN]), 1, fd);
+		if (fread(&header.x_units, sizeof(char[GRD_UNIT_LEN]), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.y_units, sizeof(char[GRD_UNIT_LEN]), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.z_units, sizeof(char[GRD_UNIT_LEN]), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.title, sizeof(char[GRD_TITLE_LEN]), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.command, sizeof(char[GRD_COMMAND_LEN]), 1, fd) != 1) G_fatal_error("Truncated GMT header");
+		if (fread(&header.remark, sizeof(char[GRD_REMARK_LEN]), 1, fd) != 1) G_fatal_error("Truncated GMT header");
 
 		cellhd.cols = header.nx;
 		cellhd.rows = header.ny;
@@ -359,21 +361,23 @@ int main (int argc, char *argv[])
 			SwabDouble(&cellhd.ew_res);
 			SwabDouble(&cellhd.ns_res);
 		}
-		
+
+		nrows = cellhd.rows;
+		ncols = cellhd.cols;
 		/* Adjust Cell Header to match resolution */
-		if (err = G_adjust_Cell_head (&cellhd, 0, 0)) {
+		if ((err = G_adjust_Cell_head(&cellhd, 0, 0)) != nullptr) {
 			fprintf(stderr, "%s\n", err);
 			return 1;
 		}
-	nrows = header.ny;
-	ncols = header.nx;
 	grass_nrows = cellhd.rows;
 	grass_ncols = cellhd.cols;
 	}
 
 	if (!flag.gmt_hd->answer) {
+		if (cellhd.rows <= 0 || cellhd.cols <= 0)
+			G_fatal_error("Raster dimensions must be positive");
 		/* Adjust Cell Header to New Values */
-		if (err = G_adjust_Cell_head (&cellhd, 1, 1)) {
+		if ((err = G_adjust_Cell_head(&cellhd, 1, 1)) != nullptr) {
 			fprintf(stderr, "%s\n", err);
 			return 1;
 		}
@@ -395,64 +399,46 @@ int main (int argc, char *argv[])
 		exit(1);
 	}
 
-	/* Find File Size in Byte and Check against byte size */
-	if (stat(input, &fileinfo) < 0) {
-		perror("fstat");
-		exit(1);
-	}
-	FILE_SIZE = fileinfo.st_size;
+	/* Check the size against the binary raster and optional GMT header. */
+	std::error_code file_error;
+	const std::uintmax_t file_size = std::filesystem::file_size(input, file_error);
+	const std::uintmax_t header_size = flag.gmt_hd->answer ? (swapFlag ? 892 : 896) : 0;
+	if (file_error)
+		G_fatal_error("Cannot determine input file size: %s", file_error.message().c_str());
+	if (nrows <= 0 || ncols <= 0 || grass_nrows > nrows || grass_ncols > ncols ||
+	    ncols > std::numeric_limits<int>::max() / bytes)
+		G_fatal_error("Raster dimensions do not match the input header");
+	const std::uintmax_t row_bytes = static_cast<std::uintmax_t>(ncols) * bytes;
+	if (file_size < header_size ||
+	    (file_size - header_size) % row_bytes != 0 ||
+	    (file_size - header_size) / row_bytes != static_cast<std::uintmax_t>(nrows))
+		G_fatal_error("File size %" PRIuMAX " does not match the raster dimensions and sample size", file_size);
 
-	if (flag.gmt_hd->answer) {
-		if(swapFlag == 0) {
-			if (FILE_SIZE != (896 + (ncols*nrows*bytes))) {
-				fprintf(stderr, "Bytes do not match File size\n");
-				fprintf(stderr, "File Size %d ... Total Bytes %d\n", FILE_SIZE, 896 + (ncols*nrows*bytes) );
-				fprintf(stderr, "Try bytes=%d or adjusting input parameters\n", (FILE_SIZE-896) / (ncols*nrows) );
-				exit(1);
-			} 
-		} else {
-			if (FILE_SIZE != (892 + (ncols*nrows*bytes))) {
-				fprintf(stderr, "Bytes do not match File size\n");
-				fprintf(stderr, "File Size %d ... Total Bytes %d\n", FILE_SIZE, 892 + (ncols*nrows*bytes) );
-				fprintf(stderr, "Try bytes=%d or adjusting input parameters\n", (FILE_SIZE-892) / (ncols*nrows) );
-				exit(1);
-			}
-		}
-	} else {
-		/* No Header */
-		if (FILE_SIZE != (ncols*nrows*bytes)) {
-			fprintf(stderr, "Bytes do not match File size\n");
-			fprintf(stderr, "File Size %d ... Total Bytes %d\n", FILE_SIZE, ncols*nrows*bytes);
-			fprintf(stderr, "Try bytes=%d or adjusting input parameters\n", FILE_SIZE/(ncols*nrows) );
-			exit(1);
-		}
-	}
-
-	if (flag.f->answer) { 
+	if (flag.f->answer) {
 		map_type = FCELL_TYPE;
 		fcell = G_allocate_f_raster_buf();
-	} else if (flag.d->answer) { 
+	} else if (flag.d->answer) {
 		map_type = DCELL_TYPE;
 		dcell = G_allocate_d_raster_buf();
 	} else {
 		cell = G_allocate_c_raster_buf();
 		map_type = CELL_TYPE;
 	}
-	
+
 	cf = G_open_raster_new(output, map_type);
 	if (cf < 0)
 	{
 		char msg[100];
 		sprintf (msg, "unable to create raster map %s", output);
-		G_fatal_error (msg);
+		G_fatal_error("%s", msg);
 		exit(1);
 	}
 
 	x_v = G_malloc(ncols * bytes);
 	x_f = (float *) x_v;
 	x_d = (double *) x_v;
-	x_i = (int *)   x_v;
-	x_s = (short *) x_v;
+	x_i = static_cast<std::int32_t *>(x_v);
+	x_s = static_cast<std::int16_t *>(x_v);
 	x_c = (char *)  x_v;
 
 	if( cellhd.proj == PROJECTION_LL && cellhd.ew_res/cellhd.ns_res > 10. ) /* TODO: find a reasonable value */
@@ -466,7 +452,7 @@ int main (int argc, char *argv[])
 			char msg[100];
 			G_unopen_cell (cf);
 			sprintf (msg, "Conversion failed at row %d\n", row);
-			G_fatal_error (msg);
+			G_fatal_error("%s", msg);
 			exit(1);
 		}
 
@@ -490,39 +476,47 @@ int main (int argc, char *argv[])
 			} else if(bytes == 2) {
 				/* Import 2 byte Short */
 				if (swap)
-					SwabShort(&x_s[col]);
+					SwabShort(reinterpret_cast<uint16 *>(&x_s[col]));
 				cell[col] = (CELL) x_s[col] ;
 			} else {
 				/* Import 4 byte Int */
 				if (swap)
-					SwabLong(&x_i[col]);
+					SwabLong(reinterpret_cast<uint32 *>(&x_i[col]));
 				cell[col] = (CELL) x_i[col] ;
 			}
 			if(parm.anull->answer) {
 				if(flag.f->answer) {
 					if (fcell[col] == (float)nul_val)
 						G_set_f_null_value(&fcell[col], 1);
+				} else if (flag.d->answer) {
+					if (dcell[col] == nul_val)
+						G_set_d_null_value(&dcell[col], 1);
 				} else {
-					if (cell[col] == (int)nul_val)
+					if (static_cast<double>(cell[col]) == nul_val)
 						G_set_c_null_value(&cell[col], 1);
 				}
 			}
 		}
 
-		if (flag.f->answer)
-			G_put_f_raster_row(cf, fcell);
-		else if (flag.d->answer)
-			G_put_d_raster_row(cf, dcell);
-		else
-			G_put_c_raster_row(cf, cell);
+		const int written = flag.f->answer ? G_put_f_raster_row(cf, fcell) :
+		                    flag.d->answer ? G_put_d_raster_row(cf, dcell) :
+		                                     G_put_c_raster_row(cf, cell);
+		if (written < 0) {
+			G_unopen_cell(cf);
+			G_fatal_error("Cannot write raster row %d", row);
+		}
 
 		G_percent(row + 1, nrows, 2);
 	}
 	fprintf (stderr, "CREATING SUPPORT FILES FOR %s\n", output);
-	G_close_cell (cf);
+	fclose(fd);
+	G_free(x_v);
+	G_free(flag.f->answer ? static_cast<void *>(fcell) :
+	       flag.d->answer ? static_cast<void *>(dcell) : static_cast<void *>(cell));
+	if (G_close_cell(cf) < 0)
+		return 1;
 	if (title)
 		G_put_cell_title (output, title);
 
 	return (0);
 }
-

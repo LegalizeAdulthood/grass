@@ -10,7 +10,13 @@
  *   $Id$
  */
 
-#include <stdio.h>
+#include <cstdio>
+#include <string>
+#include <fcntl.h>
+#include <config.h>
+#ifdef HAVE_IO_H
+#include <io.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include "gis.h"
@@ -22,19 +28,18 @@ int main(int argc, char *argv[])
 {
     void *raster, *ptr;
     RASTER_MAP_TYPE out_type, map_type;
-    char *name; 
-    char *outfile; 
+    char *name;
+    char *outfile;
     char *mapset;
-    char errbuf[100];
     int null_str = 0;
-    char cell_buf[300], buf[128];
+    char buf[128];
     int fd;
     int row,col;
     int nrows, ncols, i;
     short number_i;
     int do_stdout = 0;
     FILE *fp;
-    struct GRD_HEADER header;
+    struct GRD_HEADER header{};
     struct FPRange range;
     DCELL Z_MIN, Z_MAX;
 
@@ -106,9 +111,9 @@ int main(int argc, char *argv[])
     flag.swap->description = "Byte Swap output";
 
     if (G_parser(argc, argv))
-       	exit (1);
+        exit (1);
 
-    sscanf(parm.null->answer, "%d", &null_str);    
+    sscanf(parm.null->answer, "%d", &null_str);
     name = parm.input->answer;
     outfile =  parm.output->answer;
 
@@ -120,36 +125,34 @@ int main(int argc, char *argv[])
 	} else {
 */
 	if((strcmp("-", outfile)) == 0)
-	do_stdout = 1; 
+	do_stdout = 1;
 
     G_get_window (&region);
 
-    mapset = G_find_cell2 (name, "");
+    char any_mapset[] = "";
+    mapset = G_find_cell(name, any_mapset);
 
+    if (!mapset)
+        G_fatal_error("Raster <%s> not found", name);
     map_type = G_raster_map_type(name, mapset);
     if(!flag.int_out->answer)
 	 out_type = map_type;
     else out_type = CELL_TYPE;
 
-    if (mapset == NULL)
-    {
-        char msg[100];	
-		
-	sprintf (msg, "%s: <%s> cellfile not found\n", G_program_name(), name);
-		G_fatal_error (msg);
-        exit(1);
-    }
-
-    fd = G_open_cell_old (name, mapset);
-    if (fd < 0)
-    	exit(1);
 
 /* open bin file for writing */
-     if(do_stdout) fp = stdout;
-     else if(NULL == (fp = fopen(outfile, "w"))) {
-       sprintf(errbuf,"Not able to open file for [%s]", outfile);
-       G_fatal_error(errbuf);
-     }
+    if (do_stdout) {
+        fp = stdout;
+#ifdef HAVE_IO_H
+        if (_setmode(_fileno(stdout), _O_BINARY) == -1)
+            G_fatal_error("Cannot set standard output to binary mode");
+#endif
+    }
+    else {
+        fp = fopen(outfile, "wb");
+        if (!fp)
+            G_fatal_error("Cannot open output file <%s>", outfile);
+    }
 
 
 /* Check Endian State of Host Computer*/
@@ -199,7 +202,7 @@ TIFFSwabDouble((double *)&header.x_inc);
 TIFFSwabDouble((double *)&header.y_inc);
 TIFFSwabDouble((double *)&header.z_scale_factor);
 TIFFSwabDouble((double *)&header.z_add_offset);
-} 
+}
 
 if(region.proj == PROJECTION_LL) {
 strcpy(header.x_units, "degrees");
@@ -209,45 +212,35 @@ strcpy(header.x_units, "Meters");
 strcpy(header.y_units, "Meters");
 }
 strcpy(header.z_units, "elevation");
-strcpy(header.title, name);
-strcpy(header.command, "r.out.bin -h input=");
-strcat(header.command, name);
-strcat(header.command, " output=");
-strcat(header.command, outfile);
-if(flag.swap->answer)
-TIFFSwabLong((uint32 *)&null_str);
+snprintf(header.title, sizeof(header.title), "%s", name);
+snprintf(header.command, sizeof(header.command),
+         "r.out.bin -h input=%s output=%s", name, outfile);
 sprintf(buf, "%d", null_str);
 strcpy(header.remark, buf);
 strcat(header.remark, " used for NULL");
 }
 
-/* Write out BIL support files compatible with 
-* Arc-View 
+/* Write out BIL support files compatible with
+* Arc-View
 */
 if(flag.BIL_hd->answer) {
-char out_tmp1[100], out_tmp2[100];
+const std::string out_tmp1 = std::string(outfile) + ".hdr";
+const std::string out_tmp2 = std::string(outfile) + ".wld";
 FILE *fp_1, *fp_2;
 
-strcpy(out_tmp1, outfile);
-strcat(out_tmp1, ".hdr");
-strcpy(out_tmp2, outfile);
-strcat(out_tmp2, ".wld");
-
 /* Open Header File */
-if(NULL == (fp_1 = fopen(out_tmp1, "w"))) {
-sprintf(errbuf,"Not able to open file for [%s]", out_tmp1);
-G_fatal_error(errbuf);
+if(NULL == (fp_1 = fopen(out_tmp1.c_str(), "w"))) {
+G_fatal_error("Cannot open output file <%s>", out_tmp1.c_str());
 }
 
 /* Open World File */
-if(NULL == (fp_2 = fopen(out_tmp2, "w"))) {
-sprintf(errbuf,"Not able to open file for [%s]", out_tmp2);
-G_fatal_error(errbuf);
+if(NULL == (fp_2 = fopen(out_tmp2.c_str(), "w"))) {
+G_fatal_error("Cannot open output file <%s>", out_tmp2.c_str());
 }
 
 fprintf(stderr, "Creating BIL support files ...\n");
-fprintf(stderr, "Header File = %s\n", out_tmp1);
-fprintf(stderr, "World File = %s\n", out_tmp2);
+fprintf(stderr, "Header File = %s\n", out_tmp1.c_str());
+fprintf(stderr, "World File = %s\n", out_tmp2.c_str());
 
 fprintf(fp_1, "nrows %d\n", region.rows);
 fprintf(fp_1, "ncols %d\n", region.cols);
@@ -270,7 +263,7 @@ else
 fprintf(fp_1, "skipbytes 896\n"); /* Pad size of struct - big endian*/
 } else
 fprintf(fp_1, "skipbytes 0\n");
-fprintf(fp_1, "nodata %f\n", null_str);
+fprintf(fp_1, "nodata %d\n", null_str);
 
 fclose (fp_1);
 
@@ -318,17 +311,17 @@ fclose(fp_2);
     ncols = G_window_cols();
 
 if(out_type == CELL_TYPE) {
-fprintf(stderr, "Exporting Raster as integer values (bytes=%d)\n", sizeof(short));
+fprintf(stderr, "Exporting Raster as integer values (bytes=%zu)\n", sizeof(short));
 	if(flag.gmt_hd->answer)
 	fprintf(stderr, "Writing GMT integer format ID=2\n");
 }
 if(out_type == FCELL_TYPE) {
-fprintf(stderr, "Exporting Raster as floating values (bytes=%d)\n", sizeof(float));
+fprintf(stderr, "Exporting Raster as floating values (bytes=%zu)\n", sizeof(float));
 	if(flag.gmt_hd->answer)
 	fprintf(stderr, "Writing GMT float format ID=1\n");
 }
 if(out_type == DCELL_TYPE)
-fprintf(stderr, "Exporting Raster as double values(bytes=%d)\n", sizeof(double));
+fprintf(stderr, "Exporting Raster as double values(bytes=%zu)\n", sizeof(double));
 
 fprintf(stderr, "Using the Current Region settings ...\n");
 fprintf(stderr, "north=%f\n", region.north);
@@ -339,7 +332,7 @@ fprintf(stderr, "r=%d\n", region.rows);
 fprintf(stderr, "c=%d\n\n", region.cols);
 
 fprintf(stderr, "Percent complete: ");
-    
+
     fd = G_open_cell_old (name, mapset);
     if (fd < 0)
         exit(1);
@@ -349,8 +342,8 @@ fprintf(stderr, "Percent complete: ");
 	if (G_get_raster_row(fd, raster, row, out_type) < 0)
              exit(1);
 		G_percent(row, nrows, 2);
-        for (col = 0, ptr = raster; col < ncols; col++, 
-		       ptr = G_incr_void_ptr(ptr, G_raster_size(out_type))) 
+        for (col = 0, ptr = raster; col < ncols; col++,
+		       ptr = G_incr_void_ptr(ptr, G_raster_size(out_type)))
         {
            if(!G_is_null_value(ptr, out_type))
 	   {
@@ -399,7 +392,10 @@ fprintf(stderr, "Percent complete: ");
         }
     }
     G_close_cell(fd);
-    fclose(fp);
+    G_free(raster);
+    const bool failed = ferror(fp) != 0;
+    if (fclose(fp) != 0 || failed)
+        G_fatal_error("Cannot write binary output");
 	fprintf(stderr, "\nDone !\n");
     exit(0);
 }
@@ -413,7 +409,7 @@ int set_type( char *str, RASTER_MAP_TYPE *out_type)
    if(*ch != '%')
    {
         sprintf(msg, "wrong format: %s", str);
-        G_fatal_error(msg);
+        G_fatal_error("%s", msg);
    }
    while (*(++ch));
    ch--;
@@ -426,5 +422,4 @@ int set_type( char *str, RASTER_MAP_TYPE *out_type)
    */
 
     return 0;
-}       
-
+}
