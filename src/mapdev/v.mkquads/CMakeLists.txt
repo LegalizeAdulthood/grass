@@ -8,3 +8,7 @@ target_link_libraries(grass-quadrangle-geometry
     PUBLIC grass-geographic-quads
     PRIVATE grass-vect32 grass-gis)
 target_folder(grass-quadrangle-geometry "Vector")
+
+add_library(grass-quadrangle-outputs STATIC quad_points.cpp wind_quads.cpp)
+target_link_libraries(grass-quadrangle-outputs PUBLIC grass-geographic-quads PRIVATE grass-gis)
+target_folder(grass-quadrangle-outputs "Vector")
