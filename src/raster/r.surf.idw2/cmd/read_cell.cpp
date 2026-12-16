@@ -1,4 +1,5 @@
-#include <unistd.h>
+#include <cstdlib>
+#include <cmath>
 #include "gis.h"
 #include "local_proto.h"
 
@@ -11,7 +12,8 @@ int read_cell (char *name)
     double z,north;
     char *mapset;
 
-    mapset = G_find_cell (name,"");
+    char any_mapset[] = "";
+    mapset = G_find_cell(name, any_mapset);
     if (mapset == NULL)
     {
 	fprintf (stderr, "%s: %s - map not found\n", G_program_name(), name);
@@ -36,16 +38,17 @@ int read_cell (char *name)
 
     fprintf (stderr, "Reading raster map <%s> ...", name);
 
-    north = window.north - window.ns_res/2.0;
     for (row = 0; row < window.rows; row++)
     {
 	G_percent (row, window.rows, 1);
-	north += window.ns_res;
+	north = G_row_to_northing(row + .5, &window);
 	if (G_get_map_row_nomask (fd, cell, row) < 0)
 	    exit(1);
-	for (col = 0; col < window.cols; col++)
-	    if (z = cell[col])
-		newpoint(z,window.west+(col+.5)*window.ew_res,north);
+	for (col = 0; col < window.cols; col++) {
+	    z = cell[col];
+	    if (z != 0)
+		newpoint(z, G_col_to_easting(col + .5, &window), north);
+	}
     }
     G_percent (row, window.rows, 1);
 

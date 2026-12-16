@@ -1,4 +1,5 @@
-#include <unistd.h>
+#include <cstdlib>
+#include <cmath>
 #include "gis.h"
 #include "local_proto.h"
 
@@ -17,7 +18,7 @@ struct Point
 struct Point *points = NULL;
 struct Point *list;
 
-int 
+int
 main (int argc, char *argv[])
 {
     int fd, maskfd;
@@ -40,7 +41,7 @@ main (int argc, char *argv[])
     module = G_define_module();
     module->description =
 		"Surface generation program.";
-					        
+
     parm.input = G_define_option() ;
     parm.input->key        = "input" ;
     parm.input->type       = TYPE_STRING ;
@@ -61,7 +62,8 @@ main (int argc, char *argv[])
     parm.npoints->type       = TYPE_INTEGER ;
     parm.npoints->required   = NO ;
     parm.npoints->description="Number of interpolation points";
-    parm.npoints->answer = "12";
+    char default_points[] = "12";
+    parm.npoints->answer = default_points;
 
     if (G_parser(argc, argv))
         exit(1);
@@ -71,10 +73,10 @@ main (int argc, char *argv[])
     {
          char msg[256];
          sprintf(msg,"lat/long databases not supported by r.surf.idw2.\nUse r.surf.idw instead!");
-         G_fatal_error (msg);
+         G_fatal_error("%s", msg);
          exit(1);
     }
-                            
+
     if (G_legal_filename(parm.output->answer) < 0)
     {
 	fprintf (stderr, "%s=%s - illegal name\n", parm.output->key, parm.output->answer);
@@ -84,7 +86,7 @@ main (int argc, char *argv[])
 
     if(sscanf(parm.npoints->answer,"%d", &search_points) != 1 || search_points<1)
     {
-	fprintf (stderr, "%s=%s - illegal number of interpolation points\n", 
+	fprintf (stderr, "%s=%s - illegal number of interpolation points\n",
 		parm.npoints->key, parm.npoints->answer);
 	G_usage();
 	exit(1);
@@ -122,7 +124,6 @@ main (int argc, char *argv[])
     fprintf (stderr, "Interpolating raster map <%s> ... %d rows ... ",
 	parm.output->answer, window.rows);
 
-    north = window.north - window.ns_res/2.0;
     for (row = 0; row < window.rows; row++)
     {
         fprintf (stderr, "%-10d\b\b\b\b\b\b\b\b\b\b", window.rows-row);
@@ -132,7 +133,7 @@ main (int argc, char *argv[])
 	    if(G_get_map_row(maskfd, mask, row) < 0)
 		exit(1);
 	}
-	north += window.ns_res;
+	north = G_row_to_northing(row + .5, &window);
 	east = window.west - window.ew_res/2.0;
 	for (col = 0; col < window.cols; col++)
 	{
@@ -184,7 +185,8 @@ main (int argc, char *argv[])
 	    sum2 = 0.0;
 	    for (n = 0; n < nsearch; n++)
 	    {
-		if(dist = list[n].dist)
+		dist = list[n].dist;
+	if (dist != 0)
 		{
 		    sum1 += list[n].z / dist;
 		    sum2 += 1.0/dist;
@@ -196,18 +198,22 @@ main (int argc, char *argv[])
 		    break;
 		}
 	    }
-	    cell[col] = (CELL) (sum1/sum2 + 0.5);
+	    cell[col] = static_cast<CELL>(std::round(sum1 / sum2));
 	}
-	G_put_raster_row (fd, cell, CELL_TYPE);
+	if (G_put_raster_row(fd, cell, CELL_TYPE) < 0)
+	    G_fatal_error("Unable to write interpolated raster row");
     }
     G_free(points);
     G_free(cell);
-    G_close_cell(fd);
+    G_free(mask);
+    G_free(list);
+    if (G_close_cell(fd) < 0)
+        G_fatal_error("Unable to close interpolated raster");
     fprintf (stderr, "done          \n");
-    exit(0);
+    return 0;
 }
 
-int 
+int
 newpoint (double z, double east, double north)
 {
     if (npoints_alloc <= npoints)
