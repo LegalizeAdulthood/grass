@@ -2,7 +2,7 @@
     algorithm described in the "Analysis of Thinning Algorithms Using
     Mathematical Morphology" by Ben-Kwei Jang and Ronald T. Chin
     (Transactions on pattern analysis and machine intellegence, vol. 12,
-     NO 6, JUNE 1990)  
+     NO 6, JUNE 1990)
 
      Olga Waupotitsch, USA CERL, jan, 1993
 
@@ -13,28 +13,24 @@
 /*  algorithm B */
 
 #include <stdio.h>
-#include <unistd.h>
 #include "gis.h"
 #include "local_proto.h"
 
 #define LEFT 1
 #define RIGHT 2
 
-#define true 1
-#define false 0
 #define MAX_PASSES    10
 #define DELETED_PIX   9999
 
 extern char *error_prefix;
-static char* work_file_name;
 static int n_rows, n_cols, pad_size;
 static int box_right, box_left, box_top, box_bottom;
 
 int thin_lines (void)
 {
    int j, i, col, deleted, row;
-   CELL *row_buf, *new_med, *med, *bottom, *top, *get_a_row();
-   char W, N_W, Templ[8], N_Templ[8];
+   CELL *row_buf, *new_med, *med, *bottom, *top;
+   unsigned char W, N_W, Templ[8], N_Templ[8];
 
 	map_size(&n_rows,&n_cols,&pad_size);
 	box_right = box_bottom = 0;
@@ -42,7 +38,7 @@ int thin_lines (void)
 	box_top = n_rows;
 	bottom = get_a_row(pad_size - 1);
 	for (row = pad_size; row < n_rows - pad_size; row++)
-	{					
+	{
 		top = bottom;			/* line above the one we're changing */
 		bottom = get_a_row(row);		/* line we're working on now */
 		for  (col = pad_size; col < n_cols - pad_size; col++)
@@ -64,8 +60,7 @@ int thin_lines (void)
 	if (box_right < box_left || box_bottom < box_top)
 	{
 		fprintf(stderr,"%s: could not find bounding box for lines\n",error_prefix);
-		unlink(work_file_name);
-		exit(-1);				/* no bounding box found */
+		return -1;				/* no bounding box found */
 	}
 	fprintf(stdout,"Bounding box:  l = %d, r = %d, t = %d, b = %d\n",box_left,box_right,box_top,box_bottom);
 /*
@@ -108,12 +103,12 @@ int thin_lines (void)
 	for(i=0;i<n_cols;i++) new_med[i] = 0;
         row_buf = (CELL *) G_malloc(sizeof(CELL)*(n_cols));
 	for(i=0;i<n_cols;i++) row_buf[i] = 0;
-	  
+
 	   deleted = 1;
 	   i = 1;
 	   while((deleted>0)&&(i<=30))  /* it must be done in <= 30 pathes */
 	   {
-	      fprintf(stdout, "   Path number %d\n", i); 
+	      fprintf(stdout, "   Path number %d\n", i);
 	      i++;
 	      deleted = 0;
 	      for(j=1;j<=4;j++)
@@ -127,16 +122,16 @@ int thin_lines (void)
 		   top = get_a_row(box_top-1);
 	           med = get_a_row(box_top);
 
-  	           for (row = box_top; row <= box_bottom; row++)
+                   for (row = box_top; row <= box_bottom; row++)
 	           {
-        	        for (col = box_left; col <= box_right; col++)
+                        for (col = box_left; col <= box_right; col++)
 		            new_med[col] = med[col];
-	      	        bottom = get_a_row(row + 1);
+                        bottom = get_a_row(row + 1);
 		        for (col = box_left; col <= box_right; col++)
 		        {
 		            if (med[col])		/* if pixel is not blank */
 		            {
-		  	       W = encode_neighbours(top, med, bottom, col, 1);
+                               W = encode_neighbours(top, med, bottom, col, 1);
 			       /* current window */
 			       N_W = encode_neighbours(top, med, bottom, col, -1);
 			       /* negated window */
@@ -149,7 +144,7 @@ int thin_lines (void)
 			          deleted++;
 			          new_med[col] = 0;
                                }
-	
+
 		            }    /* end blank pixel */
 		        }    /* end col loop */
 
@@ -165,6 +160,8 @@ int thin_lines (void)
               } /* j-loop */
 	      fprintf (stdout,"        Deleted %d  pixels \n", deleted);
         } /* while delete >0 */
+	G_free(new_med);
+	G_free(row_buf);
 	fprintf(stdout, "thinning completed successfully.\n");
 
 	return 0;
@@ -173,10 +170,10 @@ int thin_lines (void)
 
 /* encode_neighbours- return neighborhood information for pixel at (middle,col) */
 
-char 
+unsigned char
 encode_neighbours (CELL *top, CELL *middle, CELL *bottom, int col, int neg)
 {
-        char T;
+        unsigned char T;
 
 	T = 0;
 	if (neg>0)
@@ -189,7 +186,7 @@ encode_neighbours (CELL *top, CELL *middle, CELL *bottom, int col, int neg)
 	return (T);
 }
 
-int 
+int
 print_bin (
 /* prints out the char in binary code */
     int T
@@ -202,5 +199,3 @@ print_bin (
 
    return 0;
 }
-
-

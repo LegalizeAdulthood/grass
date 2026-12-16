@@ -1,4 +1,4 @@
-/* 
+/*
  * $Id$ */
 
 /* Line thinning program */
@@ -29,7 +29,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include <math.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -37,6 +36,8 @@
 #include <fcntl.h>
 #include "gis.h"
 #include "rowio.h"
+#include "gis/gis_fd.h"
+#include "local_proto.h"
 
 #define PAD 2
 #define MAX_ROW 7
@@ -44,38 +45,62 @@
 /*extern int errno; */ /* included #include <errno.h> instead 1/2000*/
 extern char *error_prefix;
 static int n_rows, n_cols;
-static int work_file;
+static int work_file = -1;
 static char *work_file_name;
 static ROWIO row_io;
+static bool cache_ready = false;
+
+void discard_work_file()
+{
+    if (cache_ready) {
+        rowio_release(&row_io);
+        cache_ready = false;
+    }
+    if (work_file >= 0) {
+        gis_fd_close(work_file);
+        work_file = -1;
+    }
+    if (work_file_name) {
+        std::remove(work_file_name);
+        G_free(work_file_name);
+        work_file_name = nullptr;
+    }
+}
 
 CELL *
 get_a_row (int row)
 {
-	char *rowio_get();
-
 	if (row < 0 || row >= n_rows)
 		return(NULL);
-	return((CELL *) rowio_get(&row_io,row));
+	CELL *buffer = reinterpret_cast<CELL *>(rowio_get(&row_io, row));
+	if (!buffer) {
+	    discard_work_file();
+	    G_fatal_error("Error reading thinning work file");
+	}
+	return buffer;
 }
 
 int put_a_row( int row, CELL *buf)
 {
 	/* rowio.h defines this withe 2nd argument as char * */
-	rowio_put(&row_io,(char *)buf,row);
+	if (rowio_put(&row_io, reinterpret_cast<char *>(buf), row) == 0) {
+	    discard_work_file();
+	    G_fatal_error("Error writing thinning work file");
+	}
 
 	return 0;
 }
 
 int read_row (int file, char *buf, int row, int buf_len)
 {
-	lseek(file,(long) row * buf_len,0);
-	return(read(file,buf,buf_len) == buf_len);
+	return gis_fd_seek(file, static_cast<std::int64_t>(row) * buf_len, SEEK_SET) >= 0 &&
+	       gis_fd_read(file, buf, buf_len) == buf_len;
 }
 
 int write_row (int file, char *buf, int row, int buf_len)
 {
-	lseek(file,(long) row * buf_len,0);
-	return(write(file,buf,buf_len) == buf_len);
+	return gis_fd_seek(file, static_cast<std::int64_t>(row) * buf_len, SEEK_SET) >= 0 &&
+	       gis_fd_write(file, buf, buf_len) == buf_len;
 }
 
 int open_file (char *name)
@@ -83,21 +108,22 @@ int open_file (char *name)
 	char *mapset;
 	int cell_file, buf_len;
 	int i, row, col;
-	char cell[100];
+	char cell[256];
 	CELL *buf;
 
 	/* open cell file */
-	strcpy (cell, name);
-	if ((mapset = G_find_cell2(cell,"")) == NULL)
+	snprintf(cell, sizeof(cell), "%s", name);
+	char any_mapset[] = "";
+	if ((mapset = G_find_cell2(cell, any_mapset)) == NULL)
 	{
 		fprintf(stderr,"%s:  open_file:  cell file %s not found\n",error_prefix,name);
-	        unlink(work_file_name);
+	        discard_work_file();
 		exit(-1);
 	}
 	if ((cell_file = G_open_cell_old(cell,mapset)) < 0)
 	{
 		fprintf(stderr,"%s:  open_file:  could not open cell file %s in %s\n",error_prefix,cell,mapset);
-	        unlink(work_file_name);
+	        discard_work_file();
 		exit(-1);
 	}
 	n_rows = G_window_rows();
@@ -108,12 +134,11 @@ int open_file (char *name)
 	work_file_name = G_tempfile();
 
 	/* create the file and then open it for read and write */
-	close(creat(work_file_name,0666));
-	if ((work_file = open(work_file_name,2)) < 0)
+	if ((work_file = gis_fd_open(work_file_name, O_RDWR | O_CREAT | O_EXCL)) < 0)
 	{
 		fprintf(stderr,"%s:  open_file:  could not create temporary file %s\n",error_prefix,work_file_name);
 		fprintf(stderr,"errno = %d\n",errno);
-	        unlink(work_file_name);
+	        discard_work_file();
 		exit(-1);
 	}
 	buf = (CELL *) G_malloc(buf_len = n_cols * sizeof(CELL));
@@ -121,10 +146,10 @@ int open_file (char *name)
 		buf[col] = 0;
 	for (i = 0; i < PAD; i++)
 	{
-		if (write(work_file,buf,buf_len) != buf_len)
+		if (gis_fd_write(work_file, buf, buf_len) != buf_len)
 		{
 			fprintf(stderr,"%s:  open_file:  error writing temporary file\n",error_prefix);
-	                unlink(work_file_name);
+	                discard_work_file();
 			exit(-1);
 		}
 	}
@@ -133,13 +158,13 @@ int open_file (char *name)
 		if (G_get_map_row(cell_file,buf + PAD,row) < 0)
 		{
 			fprintf(stderr,"%s:  open_file:  error reading from %s in %s\n",error_prefix,cell,mapset);
-	                unlink(work_file_name);
+	                discard_work_file();
 			exit(-1);
 		}
-		if (write(work_file,buf,buf_len) != buf_len)
+		if (gis_fd_write(work_file, buf, buf_len) != buf_len)
 		{
 			fprintf(stderr,"%s:  open_file:  error writing temporary file\n",error_prefix);
-	                unlink(work_file_name);
+	                discard_work_file();
 			exit(-1);
 		}
 	}
@@ -147,32 +172,36 @@ int open_file (char *name)
 		buf[col] = 0;
 	for (i = 0; i < PAD; i++)
 	{
-		if (write(work_file,buf,buf_len) != buf_len)
+		if (gis_fd_write(work_file, buf, buf_len) != buf_len)
 		{
 			fprintf(stderr,"%s:  open_file:  error writing temporary file\n",error_prefix);
-	                unlink(work_file_name);
+	                discard_work_file();
 			exit(-1);
 		}
 	}
 	n_rows += (PAD << 1);
 	G_free(buf);
 	G_close_cell(cell_file);
-	rowio_setup(&row_io,work_file,MAX_ROW,n_cols*sizeof(CELL),read_row,write_row);
+	if (rowio_setup(&row_io, work_file, MAX_ROW, buf_len, read_row, write_row) < 0) {
+	    discard_work_file();
+	    G_fatal_error("Unable to cache thinning rows");
+	}
+	cache_ready = true;
 
 	return 0;
 }
 
-int 
+int
 close_file (char *name)
 {
 	int cell_file, row, k;
 	int row_count, col_count, col;
-	CELL *get_a_row(), *buf;
+	CELL *buf;
 
 	if ((cell_file = G_open_cell_new(name)) < 0)
 	{
 		fprintf(stderr,"%s:  close_cell:  could not open output file %s\n",error_prefix,name);
-	        unlink(work_file_name);
+	        discard_work_file();
 		exit(-1);
 	}
 	row_count = n_rows - (PAD << 1);
@@ -187,18 +216,17 @@ close_file (char *name)
 		  if (buf[col] == 0)
 			G_set_null_value(&buf[col],1,CELL_TYPE);
 		}
-		G_put_raster_row(cell_file,buf + PAD, CELL_TYPE);
+		if (G_put_raster_row(cell_file, buf + PAD, CELL_TYPE) < 0) {
+		    discard_work_file();
+		    G_fatal_error("Error writing thinned raster row");
+		}
 	}
-	G_close_cell(cell_file);
-	rowio_flush(&row_io);
-	close(rowio_fileno(&row_io));
-	rowio_release(&row_io); 
-	unlink(work_file_name);
-
-	return 0;
+	const int status = G_close_cell(cell_file);
+	discard_work_file();
+	return status;
 }
 
-int 
+int
 map_size (int *r, int *c, int *p)
 {
 	*r = n_rows;

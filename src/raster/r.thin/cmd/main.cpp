@@ -13,13 +13,13 @@
 /* January - February 1988 */
 
 #include <stdio.h>
-#include <unistd.h>
+#include <cstdlib>
 #include "gis.h"
 #include "local_proto.h"
 
 char *error_prefix;
 
-int 
+int
 main (int argc, char *argv[])
 {
 	char *input, *output;
@@ -27,12 +27,13 @@ main (int argc, char *argv[])
 	struct Option *opt1, *opt2;
 
 	G_gisinit(argv[0]);
+    error_prefix = G_program_name();
 
     module = G_define_module();
     module->description =
 		"Thins non-zero cells that denote linear "
 		"features in a raster map layer.";
-					        
+
 	opt1 = G_define_option() ;
 	opt1->key        = "input" ;
 	opt1->type       = TYPE_STRING ;
@@ -54,8 +55,11 @@ main (int argc, char *argv[])
 	output = opt2->answer;
 
 	open_file(input);
-	thin_lines();
-	close_file(output);
-	exit(0);
+	if (thin_lines() < 0) {
+	    discard_work_file();
+	    return 1;
+	}
+	if (close_file(output) < 0)
+	    return 1;
+	return 0;
 }
-

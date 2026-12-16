@@ -1,12 +1,14 @@
-/* io.c */
-CELL *get_a_row(int);
-int put_a_row(int, CELL *);
-int read_row(int, char *, int, int);
-int write_row(int, char *, int, int);
-int open_file(char *);
-int close_file(char *);
-int map_size(int *, int *, int *);
-/* thin_lines.c */
+/* io.cpp */
+CELL *get_a_row(int row);
+int put_a_row(int row, CELL *buffer);
+int read_row(int file, char *buffer, int row, int size);
+int write_row(int file, char *buffer, int row, int size);
+int open_file(char *name);
+int close_file(char *name);
+void discard_work_file();
+int map_size(int *rows, int *cols, int *padding);
+/* thin_lines.cpp */
 int thin_lines(void);
-char encode_neighbours(CELL *, CELL *, CELL *, int, int);
-int print_bin(int);
+unsigned char encode_neighbours(CELL *top, CELL *middle, CELL *bottom,
+                                int col, int neg);
+int print_bin(int value);
