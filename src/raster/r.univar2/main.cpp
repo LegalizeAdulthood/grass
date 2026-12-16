@@ -1,4 +1,4 @@
-/* $Id$ 
+/* $Id$
  * r.univar
  *
  *  Calculates univariate statistics from the non-null cells of a GRASS raster map
@@ -14,31 +14,17 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <vector>
 #include "gis.h"
 
 
 int main(int argc, char *argv[]) {
 
-    unsigned int row,col;        /* counters */
-    unsigned int rows,cols;      /*  totals  */
-
-    int val_i;		/* for misc use */
-    float val_f;	/* for misc use */
-    double val_d;	/* for misc use */
-    int first = TRUE;   /* min/max init flag */
-
-    unsigned int n = 0;
-    double sum = 0.;
-    double sumsq = 0.;
-    double min = 0.0/0.0; /* init as nan */
-    double max = 0.0/0.0; /* init as nan */
-    double mean, stdev, var_coef;
-    double variance;
-
     char *infile, *mapset;
-    void *raster_row, *ptr;
-    RASTER_MAP_TYPE map_type;
     struct Cell_head region;
     int fd;
 
@@ -81,7 +67,8 @@ int main(int argc, char *argv[]) {
 
     infile = inputfile->answer;
 
-    mapset = G_find_cell2 (infile, "");
+    char any_mapset[] = "";
+    mapset = G_find_cell2(infile, any_mapset);
     if (mapset == NULL) {
 	G_fatal_error("raster <%s> not found\n", infile);
     }
@@ -90,110 +77,62 @@ int main(int argc, char *argv[]) {
     if (fd < 0)
 	G_fatal_error("unable to open <%s>\n", infile);
 
-    map_type = G_raster_map_type(infile, mapset);
+    if (G_get_window(&region) < 0)
+        G_fatal_error("Unable to read the current region");
+    const int rows = region.rows;
+    const int cols = region.cols;
+    std::vector<DCELL> cells(cols);
 
-    G_get_window (&region);
-    rows = region.rows;
-    cols = region.cols;
-
-    raster_row = G_calloc(G_window_cols()+1, G_raster_size(map_type));
-
-    if( ! (quiet->answer || shell_style->answer) ) {
-	fprintf(stderr, "\nProcessing .. ");
-	fflush(stderr);
+    const bool progress = !quiet->answer && !shell_style->answer;
+    if (progress) {
+        fprintf(stderr, "\nProcessing .. ");
+        fflush(stderr);
     }
 
-    for(row = 0; row<rows; row++) {
-	if (G_get_raster_row(fd, raster_row, row, map_type) < 0)
-	    G_fatal_error("reading map");
-
-	ptr = raster_row;
-
-	for(col=0; col<cols; col++) {
-
-	    if(G_is_null_value(ptr, map_type)) {
-		ptr = G_incr_void_ptr(ptr, G_raster_size(map_type));
-		continue;
-	    }
-
-	    n++;
-
-	    if(map_type == CELL_TYPE) {
-		val_i = *((CELL *) ptr);
-
-		sum += val_i;
-		sumsq += (val_i*val_i);
-
-		if(first) {
-		    max = val_i;
-		    min = val_i;
-		    first = FALSE;
-		}
-		else {
-		    if(val_i > max)
-			max = val_i;
-		    if(val_i < min)
-			min = val_i;
-		}
-	    }
-	    else if(map_type == FCELL_TYPE) {
-		val_f = *((FCELL *) ptr);
-
-		sum += val_f;
-		sumsq += (val_f*val_f);
-
-		if(first) {
-		    max = val_f;
-		    min = val_f;
-		    first = FALSE;
-		}
-		else {
-		    if(val_f > max)
-			max = val_f;
-		    if(val_f < min)
-			min = val_f;
-		}
-	    }
-	    else if(map_type == DCELL_TYPE) {
-		val_d = *((DCELL *) ptr);
-
-		sum += val_d;
-		sumsq += val_d*val_d;
-
-		if(first) {
-		    max = val_d;
-		    min = val_d;
-		    first = FALSE;
-		}
-		else {
-		    if(val_d > max)
-			max = val_d;
-		    if(val_d < min)
-			min = val_d;
-		}
-	    }
-	    ptr = G_incr_void_ptr(ptr, G_raster_size(map_type));
-	}
-	if( ! (quiet->answer || shell_style->answer) )
-	    G_percent(row, rows, 2);
+    uint64_t n = 0;
+    double min = std::numeric_limits<double>::quiet_NaN();
+    double max = std::numeric_limits<double>::quiet_NaN();
+    double mean = 0.0;
+    double squared_deviations = 0.0;
+    for (int row = 0; row < rows; ++row) {
+        if (G_get_d_raster_row(fd, cells.data(), row) < 0)
+            G_fatal_error("Unable to read raster row %d", row + 1);
+        for (DCELL value : cells) {
+            if (G_is_d_null_value(&value))
+                continue;
+            if (n == 0)
+                min = max = value;
+            else {
+                min = std::min(min, value);
+                max = std::max(max, value);
+            }
+            ++n;
+            const double difference = value - mean;
+            mean += difference / n;
+            squared_deviations += difference * (value - mean);
+        }
+        if (progress)
+            G_percent(row, rows, 2);
     }
-    if( ! (quiet->answer || shell_style->answer) )
-	G_percent(row, rows, 2);  /* finish it off */
+    if (progress)
+        G_percent(rows, rows, 2);  /* finish it off */
+    G_close_cell(fd);
 
-    /* all these calculations get promoted to doubles, so any DIV0 becomes nan */
-    mean = sum/n;
-    variance = (sumsq - sum*sum/n)/n;
-    stdev = sqrt(variance);
-    var_coef = (stdev/mean)*100;  /* perhaps stdev/fabs(mean) ? */
-
+    /* Empty input has undefined floating-point statistics. */
+    if (n == 0)
+        mean = std::numeric_limits<double>::quiet_NaN();
+    const double variance = n ? squared_deviations / n :
+        std::numeric_limits<double>::quiet_NaN();
+    const double stdev = std::sqrt(variance);
+    const double var_coef = (stdev / mean) * 100;  /* perhaps stdev/fabs(mean) ? */
 
     if( ! (quiet->answer || shell_style->answer) ) {
-	fprintf(stdout, "\ntotal null and non-null cells: %d\n\n", rows * cols);
+	fprintf(stdout, "\ntotal null and non-null cells: %llu\n\n", static_cast<unsigned long long>(rows) * cols);
 	fprintf(stdout, "Of the non-null cells:\n----------------------\n");
     }
 
     if(shell_style->answer) {
-    	fprintf(stdout, "n=%d\n", n);
+        fprintf(stdout, "n=%llu\n", static_cast<unsigned long long>(n));
 	fprintf(stdout, "min=%g\n", min);
 	fprintf(stdout, "max=%g\n", max);
 	fprintf(stdout, "range=%g\n", max - min);
@@ -203,7 +142,7 @@ int main(int argc, char *argv[]) {
 	fprintf(stdout, "coeff_var=%g\n", var_coef);
     }
     else {
-	fprintf(stdout, "n: %d\n", n);
+	fprintf(stdout, "n: %llu\n", static_cast<unsigned long long>(n));
 	fprintf(stdout, "minimum: %g\n", min);
 	fprintf(stdout, "maximum: %g\n", max);
 	fprintf(stdout, "range: %g\n", max - min);
@@ -224,5 +163,5 @@ int main(int argc, char *argv[]) {
     if( ! ( quiet->answer || shell_style->answer) )
 	fprintf(stdout, "\n");
 
-    return 0;
+    return fflush(stdout) == 0 ? 0 : 1;
 }
