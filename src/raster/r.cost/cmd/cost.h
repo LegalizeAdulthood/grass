@@ -1,8 +1,8 @@
 /***************************************************************/
 /*                                                             */
-/*        cost.h    in   ~/src/Gcost                           */  
+/*        cost.h    in   ~/src/Gcost                           */
 /*                                                             */
-/*      This header file defines the data structure of a       */  
+/*      This header file defines the data structure of a       */
 /*      point structure containing various attributes of       */
 /*      a grid cell.                                           */
 /*                                                             */
@@ -17,12 +17,12 @@ struct cost{
     struct cost *above;
 };
 
-/* btree.c */
+/* btree.cpp */
 struct cost *insert(double, int, int);
 struct cost *find(double, int, int);
 struct cost *get_lowest(void);
-int show(struct cost *);
+int show(struct cost *cell);
 int show_all();
-int delete(struct cost *);
-int check(char *, struct cost *);
+int delete_cost(struct cost *cell);
+int check(char *, struct cost *cell);
 /***************************************************************/

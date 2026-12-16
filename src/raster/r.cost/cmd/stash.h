@@ -21,14 +21,14 @@ struct start_pt{
 
 #ifdef MAIN
 
-    struct variables 
+    struct variables
     {
         char *alias;
         int position;
-    } 
+    }
 
     variables [] = {
- 
+
          {"output",CUM_COST_LAYER},
          {"input",COST_LAYER},
          {"coor",START_PT}
@@ -38,8 +38,8 @@ struct start_pt{
     char cost_layer[64];
     struct start_pt *head_start_pt = NULL;
     struct start_pt *head_end_pt = NULL;
- 
-#else 
+
+#else
 
     extern char cum_cost_layer[];
     extern char cost_layer[];
@@ -51,5 +51,4 @@ struct start_pt{
 int process_answers(char **, struct start_pt **, struct start_pt **);
 int time_to_stop(int, int);
 
-/****************END OF "GCOST_CMD_LINE.H"**********************/ 
-
+/****************END OF "GCOST_CMD_LINE.H"**********************/

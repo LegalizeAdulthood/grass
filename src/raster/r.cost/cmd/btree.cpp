@@ -1,4 +1,4 @@
-/* These routines manage the list of grid-cell candidates for 
+/* These routines manage the list of grid-cell candidates for
  * visiting to calculate distances to surrounding cells.
  * A binary tree (btree) approach is used.  Components are
  * sorted by distance.
@@ -6,7 +6,7 @@
  * insert ()
  *   inserts a new row-col with its distance value into the btree
  *
- * delete()
+ * delete_cost()
  *   deletes (if possible) a row-col entry in the tree
  *
  * get_lowest()
@@ -141,7 +141,7 @@ get_lowest (void)
 fprintf(stderr, "Deleting %d\n", next_cell) ;
 show_all() ;
 */
-		delete(next_cell) ;
+		delete_cost(next_cell) ;
 /*
 fprintf(stderr, "Deleted %d\n", next_cell) ;
 show_all() ;
@@ -152,7 +152,7 @@ show_all() ;
 	return(next_cell) ;
 }
 
-int delete(struct cost *delete_cell)
+int delete_cost(struct cost *delete_cell)
 {
 	if (delete_cell == NULL)
 	{
@@ -160,16 +160,16 @@ int delete(struct cost *delete_cell)
 		return 0;
 	}
 /*
-       \      \      \      \   
-     1  X   4  X   7  X   10 X  
-       N N    / N    N \    / \ 
-
-         /      /      /      / 
-     2  X   5  X   8  X   11 X  
+       \      \      \      \
+     1  X   4  X   7  X   10 X
        N N    / N    N \    / \
-						   
-        N      N      N      N  
-     3  X   6  X   9  X   12 X  
+
+         /      /      /      /
+     2  X   5  X   8  X   11 X
+       N N    / N    N \    / \
+
+        N      N      N      N
+     3  X   6  X   9  X   12 X
        N N    / N    N \    / \
 */
 
@@ -247,16 +247,16 @@ int delete(struct cost *delete_cell)
 	}
 /*
  * At this point we are left with 10,11,12 which can be expanded
- *    \   
- *  10 X         X          X   
- *    / \       / \        / \  
+ *    \
+ *  10 X         X          X
+ *    / \       / \        / \
  *          A  O   -   B  -   O     C ALL OTHERS
  *      /     / N            N \
- *  11 X  
+ *  11 X
  *    / \
  *
- *     N  
- *  12 X  
+ *     N
+ *  12 X
  *    / \
  */
 

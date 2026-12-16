@@ -1,9 +1,9 @@
 /* -*-c-basic-offset: 4;-*-
- *  Chained memory allocator 
+ *  Chained memory allocator
  *  memory.h
  *
- *  Pierre de Mouveaux (pmx)  
- *  pmx@audiovu.com  - 10 april 2000.  
+ *  Pierre de Mouveaux (pmx)
+ *  pmx@audiovu.com  - 10 april 2000.
  *
  *  Used in GRASS 5.0 r.cost module
  *
@@ -15,10 +15,9 @@
 
 #include "cost.h"
 
-int  allocate(); 
+int  allocate();
 int  release();
 struct 	cost* get();
 int  give(struct cost* p);
 
 #endif /* __R_COST_MEMORY__ */
-
