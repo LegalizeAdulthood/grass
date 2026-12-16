@@ -1,5 +1,5 @@
-#ifndef lint 
-	static char *SCCSid= "@(#)readcell.c	v1.5 - 25 Jun 1995 	-emes-";
+#ifndef lint
+	static const char *SCCSid= "@(#)readcell.c	v1.5 - 25 Jun 1995 	-emes-";
 #endif
 /*
  * readcell.c - reads an entire cell layer into a buffer
@@ -16,11 +16,11 @@ int 	fdi)			/* handle of input layer		 */
  FCELL	**ibuffer;		/* buffer that holds the input map	 */
  int 	nrows;			/* rows of input layer			 */
  int	row;			/* counter				 */
-	
-	
+
+
 	nrows = G_window_rows();
 
-	ibuffer = (FCELL **) G_malloc(sizeof(FCELL **) * nrows);
+	ibuffer = (FCELL **) G_malloc(sizeof(FCELL *) * nrows);
 
 	fprintf(stderr,"Allocating memory and reading input map... ");
 	G_percent(0, nrows, 5);

@@ -3,23 +3,28 @@
 #ifndef R_PROJ_H
 #define R_PROJ_H
 
-typedef void (*func)(FCELL **, void *, int, double *, double *, struct Cell_head *);
+typedef void (*func)(FCELL **buffer, void *value, int type,
+                                    double *col, double *row, struct Cell_head *region);
 
 struct menu
 {
     func method;	/* routine to interpolate new value	 */
-    char *name;  	/* method name				 */
-    char *text;		/* menu display - full description	 */
+    const char *name;  	/* method name				 */
+    const char *text;		/* menu display - full description	 */
 };
 
-extern void bordwalk(struct Cell_head *, struct Cell_head *, struct pj_info *, struct pj_info *);
-extern FCELL **readcell(int);
+extern void bordwalk(struct Cell_head *from, struct Cell_head *to,
+                     struct pj_info *source, struct pj_info *target);
+extern FCELL **readcell(int fd);
 /* declare resampling methods */
-/* bilinear.c */
-extern void p_bilinear(FCELL **, void *, int, double *, double *, struct Cell_head *);
-/* cubic.c */
-extern void p_cubic(FCELL **, void *, int, double *, double *, struct Cell_head *);
-/* nearest.c */
-extern void p_nearest(FCELL **, void *, int, double *, double *, struct Cell_head *);
+/* bilinear.cpp */
+extern void p_bilinear(FCELL **buffer, void *value, int type,
+                                    double *col, double *row, struct Cell_head *region);
+/* cubic.cpp */
+extern void p_cubic(FCELL **buffer, void *value, int type,
+                                    double *col, double *row, struct Cell_head *region);
+/* nearest.cpp */
+extern void p_nearest(FCELL **buffer, void *value, int type,
+                                    double *col, double *row, struct Cell_head *region);
 
 #endif

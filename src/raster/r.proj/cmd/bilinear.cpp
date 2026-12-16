@@ -1,5 +1,5 @@
 #ifndef lint
-static char *SCCSid = "@(#)bilinear.c	v1.5 - 27 Jun 1995 	-emes-";
+static const char *SCCSid = "@(#)bilinear.c	v1.5 - 27 Jun 1995 	-emes-";
 #endif
 
 /*
@@ -20,7 +20,7 @@ static char *SCCSid = "@(#)bilinear.c	v1.5 - 27 Jun 1995 	-emes-";
 #include "local_proto.h"
 
 
-void 
+void
 p_bilinear (
     FCELL **ibuffer,			 /* input buffer		 */
     void *obufptr,			 /* ptr in output buffer         */
@@ -50,7 +50,7 @@ p_bilinear (
    col_idx are not used as floats anywhere, so why declare them as such).
    but changing them requires changes in function declarations and
    r.proj.h as well, so go for the easy test below first).
-   13.12.2001 
+   13.12.2001
    */	row = (int) (*row_idx);
 	col = (int) (*col_idx);
 
@@ -76,27 +76,27 @@ p_bilinear (
 	y2 = (row2 >= cellhd->rows) ? row1 : row2;
 
  /* check for NULL value - if a single pixel is NULL,		*/
- /* fill it with neighbor value					*/				
+ /* fill it with neighbor value					*/
 	if (G_is_f_null_value(&ibuffer[y1][x1])){
 		y1 = row;
 		x1 = col;
 	}
-	
+
 	if (G_is_f_null_value(&ibuffer[y1][x2])){
 		y1 = row;
 		x2 = col;
-	} 
-	
+	}
+
 	if (G_is_f_null_value(&ibuffer[y2][x1])){
 		y2 = row;
 		x1 = col;
-	}   
-	 
+	}
+
 	if (G_is_f_null_value(&ibuffer[y2][x2])) {
 		y2 = row;
 		x2 = col;
 	}
-		
+
  /* do the interpolation	 */
 	t = *col_idx - col1;
 	u = *row_idx - row1;

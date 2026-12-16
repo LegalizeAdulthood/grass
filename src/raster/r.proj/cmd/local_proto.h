@@ -1,2 +1,2 @@
-/* readcell.c */
-FCELL **readcell(int);
+/* readcell.cpp */
+FCELL **readcell(int fd);

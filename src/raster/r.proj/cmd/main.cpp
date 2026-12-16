@@ -32,23 +32,23 @@
 *		 Dept. of Geography
 *		 emes@geo0.geog.uni-heidelberg.de
 *
-* 		 (With the help of a lot of existing GRASS sources, in 
-*		  particular v.proj) 
+* 		 (With the help of a lot of existing GRASS sources, in
+*		  particular v.proj)
 *
 * Changes
 *		 Morten Hulden <morten@ngb.se>, Aug 2000:
 *		 - aborts if input map is outside current location.
-*		 - can handle projections (conic, azimuthal etc) where 
-*		 part of the map may fall into areas where south is 
+*		 - can handle projections (conic, azimuthal etc) where
+*		 part of the map may fall into areas where south is
 *		 upward and east is leftward.
 *		 - avoids passing location edge coordinates to PROJ
 *		 (they may be invalid in some projections).
 *		 - output map will be clipped to borders of the current region.
-*		 - output map cell edges and centers will coinside with those 
+*		 - output map cell edges and centers will coinside with those
 *		 of the current region.
 *		 - output map resolution (unless changed explicitly) will
 *		 match (exactly) the resolution of the current region.
-*		 - if the input map is smaller than the current region, the 
+*		 - if the input map is smaller than the current region, the
 *		 output map will only cover the overlapping area.
 *                - if the input map is larger than the current region, only the
 *		 needed amount of memory will be allocated for the projection
@@ -57,13 +57,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
+#include <cmath>
 #include "gis.h"
 #include "gprojects.h"
+#include "gis/gis_terminal.h"
 #include "r.proj.h"
 
 /* modify this table to add new methods */
-struct menu menu[] = {
+static const struct menu menu[] = {
 	{ p_nearest,	"nearest",	"nearest neighbor" },
 	{ p_bilinear,	"bilinear",	"bilinear" },
 	{ p_cubic,	"cubic",	"cubic convolution" },
@@ -76,8 +77,8 @@ int main (int argc, char **argv)
 {
 	char     *mapname,		 /* ptr to name of output layer	 */
 	         *setname,		 /* ptr to name of input mapset	 */
-	         *ipolname,		 /* name of interpolation method */
 	          errbuf[256];		 /* buffer for error messages	 */
+	const char *ipolname; /* name of interpolation method */
 
 	int       fdi,			 /* input map file descriptor	 */
 	          fdo,			 /* output map file descriptor	 */
@@ -105,7 +106,7 @@ int main (int argc, char **argv)
 		  ieast, iwest;
 
 	struct Colors colr;		 /* Input map colour table       */
-   
+
 	struct pj_info iproj,		 /* input map proj parameters	 */
 	          oproj;		 /* output map proj parameters	 */
 
@@ -125,7 +126,7 @@ int main (int argc, char **argv)
                  *outmap,		 /* name of output layer	 */
 	         *indbase,		 /* name of input database	 */
 	         *interpol,		 /* interpolation method:
- 					    nearest neighbor, bilinear, cubic */
+                                            nearest neighbor, bilinear, cubic */
 		 *res;			 /* resolution of target map     */
 		  struct Cell_head incellhd,	 /* cell header of input map	 */
 	          outcellhd;		 /* and output map		 */
@@ -174,7 +175,8 @@ int main (int argc, char **argv)
 	interpol->key = "method";
 	interpol->type = TYPE_STRING;
 	interpol->required = NO;
-	interpol->answer = "nearest";
+	static char default_interpol[] = "nearest";
+	interpol->answer = default_interpol;
 	interpol->options = ipolname;
 	interpol->description = "interpolation method to use";
 
@@ -243,7 +245,7 @@ int main (int argc, char **argv)
 	/* if requested, list the raster files in source location - MN 5/2001*/
 	if (list->answer)
 	{
-		if (isatty(0))  /* check if on command line */
+		if (gis_isatty(0))  /* check if on command line */
 			fprintf(stderr, "Checking location %s, mapset %s:\n",
 				inlocation->answer, setname);
 		G_list_element ("cell", "raster", setname, 0);
@@ -254,9 +256,9 @@ int main (int argc, char **argv)
 		G_fatal_error("Input map [%s] in location [%s] in mapset [%s] not found.",
 			      inmap->answer, inlocation->answer, setname);
 
-	/* Read input map colour table */   
+	/* Read input map colour table */
 	have_colors = G_read_colors(inmap->answer, setname, &colr);
-   
+
 	/* Get projection info for input mapset */
 	if ((in_proj_info = G_get_projinfo()) == NULL)
 		G_fatal_error("Can't get projection info of input map");
@@ -266,11 +268,11 @@ int main (int argc, char **argv)
 
 	if (pj_get_kv(&iproj, in_proj_info, in_unit_info) < 0)
 		G_fatal_error("Can't get projection key values of input map");
-   
-        G_free_key_value( in_proj_info );	   
+
+        G_free_key_value( in_proj_info );
         G_free_key_value( in_unit_info );
-        G_free_key_value( out_proj_info );	   
-        G_free_key_value( out_unit_info );	   
+        G_free_key_value( out_proj_info );
+        G_free_key_value( out_unit_info );
         pj_print_proj_params(&iproj, &oproj);
 
 	/* this call causes r.proj to read the entire map into memeory */
@@ -341,8 +343,12 @@ int main (int argc, char **argv)
 	}
 #endif
 
-	if (res->answer != NULL)   /* set user defined resolution */
-		outcellhd.ns_res = outcellhd.ew_res = atof(res->answer);
+	if (res->answer != NULL) {   /* set user defined resolution */
+		const double resolution = atof(res->answer);
+		if (!std::isfinite(resolution) || resolution <= 0)
+		    G_fatal_error("Output resolution must be positive and finite");
+		outcellhd.ns_res = outcellhd.ew_res = resolution;
+	}
 
 	G_adjust_Cell_head(&outcellhd, 0, 0);
 	G_set_window(&outcellhd);
@@ -372,6 +378,8 @@ int main (int argc, char **argv)
 	G_switch_env();
 	G_set_window(&incellhd);
 	fdi = G_open_cell_old(inmap->answer, setname);
+	if (fdi < 0)
+	    G_fatal_error("Unable to open input raster");
 	ibuffer = (FCELL **) readcell(fdi);
 	G_close_cell(fdi);
 
@@ -390,6 +398,8 @@ int main (int argc, char **argv)
 		obuffer = (FCELL *) G_allocate_raster_buf(cell_type);
 	}
 
+	if (fdo < 0)
+	    G_fatal_error("Unable to create projected raster");
 	cell_size = G_raster_size(cell_type);
 
 	xcoord1 = xcoord2 = outcellhd.west + (outcellhd.ew_res / 2);	/**/
@@ -415,8 +425,11 @@ int main (int argc, char **argv)
 				row_idx = (incellhd.north - ycoord1) / incellhd.ns_res;
 
 				/* and resample data point		 */
-				interpolate(ibuffer, obufptr, cell_type,
-					    &col_idx, &row_idx, &incellhd);
+                if (row_idx >= 0 && row_idx < incellhd.rows &&
+                    col_idx >= 0 && col_idx < incellhd.cols)
+                    interpolate(ibuffer, obufptr, cell_type, &col_idx, &row_idx, &incellhd);
+                else
+                    G_set_null_value(obufptr, 1, cell_type);
 			}
 
 			obufptr = G_incr_void_ptr(obufptr, cell_size);
@@ -428,20 +441,25 @@ int main (int argc, char **argv)
 		if (G_put_raster_row(fdo, obuffer, cell_type) < 0)
 			G_fatal_error("error writing output map");
 
-		xcoord1 = xcoord2 = outcellhd.west;
+		xcoord1 = xcoord2 = outcellhd.west + outcellhd.ew_res / 2;
 		ycoord2 -= outcellhd.ns_res;
 		ycoord1 = ycoord2;
 		G_percent(row, outcellhd.rows - 1, 2);
 	}
 
-	G_close_cell(fdo);
-   
+	if (G_close_cell(fdo) < 0)
+	    G_fatal_error("Unable to close projected raster");
+	for (int input_row = 0; input_row < incellhd.rows; ++input_row)
+	    G_free(ibuffer[input_row]);
+	G_free(ibuffer);
+	G_free(obuffer);
+
 	if(have_colors > 0)
-	{    
+	{
 		G_write_colors(mapname, G_mapset(), &colr);
 		G_free_colors(&colr);
 	}
-   
+
 	return 0;		/* OK */
 }
 
@@ -454,7 +472,7 @@ static char *make_ipol_list(void)
 	for (i = 0; menu[i].name; i++)
 		size += strlen(menu[i].name) + 1;
 
-	buf = G_malloc(size);
+	buf = static_cast<char *>(G_malloc(size));
 	*buf = '\0';
 
 	for (i = 0; menu[i].name; i++)
@@ -465,4 +483,3 @@ static char *make_ipol_list(void)
 
 	return buf;
 }
-
