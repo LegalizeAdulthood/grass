@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <vector>
 #include "gis.h"
 #include "dtedgis.h"
 
@@ -10,18 +11,16 @@
  *  wrote it the slow, precise way.  The DTED may be read
  *  several times, depending on the value of BLOCK_ROWS and
  *  the number of rows in the file.  The latest version of
- *  GRASS didn't support random writing, although earlier 
+ *  GRASS didn't support random writing, although earlier
  *  versions did - so we avoid it here.
 */
 
 int do_read_write (FILE *dtedfp, int grassfd,
     int nrows, int ncols, int quiet, char *ebuf, int pole_flag)
 {
-    CELL *cell;
-    register int row,col,i,j;
-    dted_d *write_block, *dbuf, val;
+    int row, col, i, j;
     int brow, erow, cacherows;
-    int pole_skip;
+    int pole_skip = -1;
 
     /* see get_header for explanation */
     switch(pole_flag){
@@ -30,30 +29,17 @@ int do_read_write (FILE *dtedfp, int grassfd,
 	    nrows++;
 	    break;
 	case SOUTH_POLE:
-	    pole_skip = nrows-1;  /* GRASS row to leave out */
+	    pole_skip = nrows;  /* GRASS row to leave out */
 	    nrows++;
 	    break;
 	default:
 	    break;
     }
-    
-    /* allocate one GRASS row */
-    cell = G_allocate_cell_buf();
 
-    /* allocate a block of dted_d to hold a "ribbon" of
-       2s complement data values */
-    if(NULL == (write_block = 
-	(dted_d *)malloc(BLOCK_ROWS*ncols*sizeof(dted_d)))){
-	sprintf(ebuf,"Unable to allocate buffer\n");
-	return(-2);
-    }
-
-    /* allocate a block of dted_d to hold data from a single record */ 
-    if(NULL == (dbuf = 
-	(dted_d *)malloc(nrows*sizeof(dted_d)))){
-	sprintf(ebuf,"Unable to allocate buffer\n");
-	return(-2);
-    }
+    /* Allocate one GRASS row, a cached ribbon, and one DTED column. */
+    std::vector<CELL> cell(ncols);
+    std::vector<dted_d> write_block(static_cast<size_t>(BLOCK_ROWS) * ncols);
+    std::vector<dted_d> dbuf(nrows);
 
     if (!quiet) fprintf(stderr, "Percent Complete: ");
 
@@ -71,13 +57,13 @@ int do_read_write (FILE *dtedfp, int grassfd,
 		    brow = (nrows <= BLOCK_ROWS? 0: nrows-BLOCK_ROWS);
 		}
 		cacherows = erow - brow +1;
-		fseek(dtedfp,FIRST_REC,SEEK_SET);
+		if (fseek(dtedfp, FIRST_REC, SEEK_SET) != 0) {
+		    sprintf(ebuf, "Cannot seek to the first DTED record");
+		    return -1;
+		}
 		for (col = 0; col < ncols; col++){
-		    if(col != read_record(dtedfp, nrows, dbuf)){
+		    if(col != read_record(dtedfp, nrows, dbuf.data())){
 			sprintf(ebuf,"Read error column %d\n", col);
-			free(write_block);
-			free(dbuf);
-			free(cell);
 			return (-1);
 		    }
 		    i = (col*BLOCK_ROWS)+(BLOCK_ROWS-cacherows);
@@ -91,27 +77,20 @@ int do_read_write (FILE *dtedfp, int grassfd,
 	    /* copy values from data block to current row, converting
 	       dted nulls to GRASS nulls */
 	    for (col = 0; col < ncols; col++){
-		val=write_block[(col*BLOCK_ROWS)+
+		const dted_d val = write_block[(col*BLOCK_ROWS)+
 				(BLOCK_ROWS-1-(row%BLOCK_ROWS))];
 		if(val == DTED_NULL)
-		    G_set_c_null_value ((cell+col), 1);
+		    G_set_c_null_value(&cell[col], 1);
 		else
 		    cell[col] = val;
 	    }
 
-	    if (G_put_raster_row(grassfd, cell, CELL_TYPE) < 0 ){
+	    if (G_put_raster_row(grassfd, cell.data(), CELL_TYPE) < 0 ){
 		sprintf(ebuf, "Can't write new raster row!!");
-		free(write_block);
-		free(dbuf);
-		free(cell);
 		return(-1);
 	    }
     }
     if(!quiet) G_percent(row,nrows, 5);
-
-    free(write_block);
-    free(dbuf);
-    free(cell);
 
     return(1);
 }
