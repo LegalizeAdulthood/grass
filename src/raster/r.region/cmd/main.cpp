@@ -5,7 +5,7 @@
  * AUTHOR(S):	Glynn Clements
  *		based upon g.region
  * PURPOSE:	Set the boundary definitions for a raster map.
- * 
+ *
  * COPYRIGHT:	(C) 2002 by the GRASS Development Team
  *
  *		This program is free software under the GPL (>=v2)
@@ -18,9 +18,9 @@
 #include "gis.h"
 #include "Vect.h"
 
-static int nsew(const char *,const char *,const char *,const char *);
-static void die(struct Option *);
-static char *llinfo(const char *,const char *,int);
+static int nsew(const char *value, const char *a, const char *b, const char *c);
+static void die(struct Option *option);
+static const char *llinfo(const char *message, const char *format, int projection);
 
 int main (int argc, char *argv[])
 {
@@ -31,7 +31,11 @@ int main (int argc, char *argv[])
 	char *name;
 	char *mapset;
 	char *err;
-	int projection;
+	char current_element[] = "";
+	char current_window[] = "WIND";
+	char any_mapset[] = "";
+	char windows[] = "windows";
+	char views[] = "3d.view";
 
 	struct GModule *module;
 	struct {
@@ -56,13 +60,11 @@ int main (int argc, char *argv[])
 	 * if current region not valid, set it from default
 	 * note: G_get_default_window() dies upon error
 	 */
-	if (G_internal_get_window (&window, "", "WIND", G_mapset()) != NULL)
+	if (G_internal_get_window(&window, current_element, current_window, G_mapset()) != NULL)
 	{
 		G_get_default_window (&window);
 		G_put_window (&window);
 	}
-
-	projection = window.proj;
 
 	/* flags */
 
@@ -160,13 +162,15 @@ int main (int argc, char *argv[])
 	if (G_parser(argc,argv))
 		exit(1);
 
-	name = parm.map->answer;
-
-	mapset = G_find_cell2(name, "");
+	char *raster = parm.map->answer;
+	mapset = G_find_cell(raster, G_mapset());
 	if (!mapset)
-		G_fatal_error("raster map <%s> not found", name);
-	if (G_get_cellhd(name, mapset, &cellhd) < 0)
-		G_fatal_error("can't read header for <%s> in <%s>", name, mapset);
+		G_fatal_error("Raster <%s> not found in the current mapset", raster);
+	char base_name[512], base_mapset[512];
+	if (G_is_reclass(raster, mapset, base_name, base_mapset) > 0)
+		G_fatal_error("Raster <%s> is a reclass of <%s@%s>", raster, base_name, base_mapset);
+	if (G_get_cellhd(raster, mapset, &cellhd) < 0)
+		G_fatal_error("Can't read header for <%s> in <%s>", raster, mapset);
 
 	G_copy(&window, &cellhd, sizeof(window));
 
@@ -176,30 +180,26 @@ int main (int argc, char *argv[])
 	if (flag.cur->answer)
 		G_get_window(&window);
 
-	if (name = parm.region->answer)	/* region= */
+	if ((name = parm.region->answer) != 0)	/* region= */
 	{
-		mapset = G_find_file("windows", name, "");
+		mapset = G_find_file(windows, name, any_mapset);
 		if (!mapset)
 			G_fatal_error("region <%s> not found", name);
-		if (G_internal_get_window(&window, "windows", name, mapset) != NULL)
+		if (G_internal_get_window(&window, windows, name, mapset) != NULL)
 			G_fatal_error("can't read region <%s> in <%s>", name, mapset);
 	}
 
-	if (name = parm.view->answer)	/* 3dview= */
+	if ((name = parm.view->answer) != 0)	/* 3dview= */
 	{
 		struct G_3dview v;
-		FILE *fp;
 		int ret;
-		
-		mapset = G_find_file2("3d.view", name, "");
+
+		mapset = G_find_file2(views, name, any_mapset);
 		if (!mapset)
 			G_fatal_error("3dview file <%s> not found", name);
 
 		G_3dview_warning(0); /* suppress boundary mismatch warning */
 
-		fp = G_fopen_old("3d.view",name,mapset);
-		if (!fp)
-			G_fatal_error("can't open 3dview file <%s> in <%s>", name, mapset);
 
 		ret = G_get_3dview(name, mapset, &v);
 		if (ret < 0)
@@ -207,29 +207,28 @@ int main (int argc, char *argv[])
 		if (ret == 0)
 			G_fatal_error("Old 3dview file. Region not found in <%s> in <%s>", name, mapset);
 
-		 
+
 		window.north	= v.vwin.north;
 		window.south	= v.vwin.south;
 		window.west	= v.vwin.west;
 		window.east	= v.vwin.east;
 
-		fclose(fp);
 
 	}
 
-	if (name = parm.raster->answer)	/* raster= */
+	if ((name = parm.raster->answer) != 0)	/* raster= */
 	{
-		mapset = G_find_cell2(name, "");
+		mapset = G_find_cell2(name, any_mapset);
 		if (!mapset)
 			G_fatal_error("raster map <%s> not found", name);
 		if (G_get_cellhd(name, mapset, &window) < 0)
 			G_fatal_error("can't read header for <%s> in <%s>", name, mapset);
 	}
 
-	if (name = parm.vect->answer)	/* vect= */
+	if ((name = parm.vect->answer) != 0)	/* vect= */
 	{
 		struct Map_info Map;
-		mapset = G_find_vector2(name, "");
+		mapset = G_find_vector2(name, any_mapset);
 		if (!mapset)
 			G_fatal_error("vector map <%s> not found", name);
 
@@ -247,9 +246,9 @@ int main (int argc, char *argv[])
 		Vect_close(&Map);
 	}
 
-	if (value = parm.north->answer)	/* n= */
+	if ((value = parm.north->answer) != 0)	/* n= */
 	{
-		if (i = nsew(value, "n+", "n-", "s+"))
+		if ((i = nsew(value, "n+", "n-", "s+")) != 0)
 		{
 			if (!G_scan_resolution(value+2, &x, window.proj))
 				die(parm.north);
@@ -272,9 +271,9 @@ int main (int argc, char *argv[])
 			die(parm.north);
 	}
 
-	if (value = parm.south->answer)	/* s= */
+	if ((value = parm.south->answer) != 0)	/* s= */
 	{
-		if (i = nsew(value, "s+", "s-", "n-"))
+		if ((i = nsew(value, "s+", "s-", "n-")) != 0)
 		{
 			if (!G_scan_resolution(value+2, &x, window.proj))
 				die(parm.south);
@@ -297,9 +296,9 @@ int main (int argc, char *argv[])
 			die(parm.south);
 	}
 
-	if (value = parm.east->answer)	/* e= */
+	if ((value = parm.east->answer) != 0)	/* e= */
 	{
-		if (i = nsew(value, "e+", "e-", "w+"))
+		if ((i = nsew(value, "e+", "e-", "w+")) != 0)
 		{
 			if (!G_scan_resolution(value+2, &x, window.proj))
 				die(parm.east);
@@ -322,9 +321,9 @@ int main (int argc, char *argv[])
 			die(parm.east);
 	}
 
-	if (value = parm.west->answer)	/* w= */
+	if ((value = parm.west->answer) != 0)	/* w= */
 	{
-		if (i = nsew(value, "w+", "w-", "e-"))
+		if ((i = nsew(value, "w+", "w-", "e-")) != 0)
 		{
 			if (!G_scan_resolution(value+2, &x, window.proj))
 				die(parm.west);
@@ -347,31 +346,33 @@ int main (int argc, char *argv[])
 			die(parm.west);
 	}
 
-	if (name = parm.align->answer)	/* align= */
+	if ((name = parm.align->answer) != 0)	/* align= */
 	{
 		struct Cell_head temp_window;
 
-		mapset = G_find_cell2(name, "");
+		mapset = G_find_cell2(name, any_mapset);
 		if (!mapset)
 			G_fatal_error("raster map <%s> not found", name);
 		if (G_get_cellhd(name, mapset, &temp_window) < 0)
 			G_fatal_error("can't read header for <%s> in <%s>", name, mapset);
-		if (err = G_align_window(&window, &temp_window))
+		if ((err = G_align_window(&window, &temp_window)) != 0)
 			G_fatal_error("%s in %s: %s", name, mapset, err);
 	}
 
 	window.rows = cellhd.rows;
 	window.cols = cellhd.cols;
 
-	if (err = G_adjust_Cell_head(&window, 1, 1))
+	if ((err = G_adjust_Cell_head(&window, 1, 1)) != 0)
 		G_fatal_error("invalid region: %s", err);
 
 	cellhd.north	= window.north;
 	cellhd.south	= window.south;
 	cellhd.east	= window.east;
 	cellhd.west	= window.west;
+	cellhd.ns_res = window.ns_res;
+	cellhd.ew_res = window.ew_res;
 
-	if (G_put_cellhd(parm.map->answer, &cellhd) < 0)
+	if (G_put_cellhd(raster, &cellhd) < 0)
 		G_fatal_error("unable to update boundaries");
 
 	return 0;
@@ -390,13 +391,12 @@ static int nsew(const char *value, const char *a, const char *b, const char *c)
 	return 0;
 }
 
-static char *llinfo(const char *msg, const char *llformat, int proj)
+static const char *llinfo(const char *msg, const char *llformat, int proj)
 {
 	char buf[256];
 	if (proj != PROJECTION_LL)
-		return (char *) msg;
+		return msg;
 
 	sprintf(buf, "%s (format %s)", msg, llformat);
 	return G_store(buf);
 }
-
