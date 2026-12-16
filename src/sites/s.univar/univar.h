@@ -1,8 +1,6 @@
-struct zstruct
-{
-  double x, y, z;
-};
-typedef struct zstruct Z;
+#pragma once
+
+#include "readsites.h"
 
 /* univariate statistics structure */
 struct ustruct
@@ -12,8 +10,8 @@ struct ustruct
 };
 typedef struct ustruct UNIV;
 
-int dblcompare();
-double median ();
-double firstquartile ();
-double thirdquartile ();
-UNIV univariate();
+int dblcompare(const void *left, const void *right);
+double median(const double values[], int count);
+double firstquartile(const double values[], int count);
+double thirdquartile(const double values[], int count);
+UNIV univariate(Z *sites, int nsites, int verbose, int field);

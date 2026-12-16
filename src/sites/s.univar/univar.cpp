@@ -65,22 +65,21 @@ UNIV univariate (Z *z, int nsites, int verbose, int field)
   return stats;
 }
 
-int dblcompare (i, j)
-  double *i, *j;
+int dblcompare (const void *left, const void *right)
 
 /* \verb|qsort()| comparison function for an array of doubles. */
 {
-  if (*i - *j < 0)
+  const double i = *static_cast<const double *>(left);
+  const double j = *static_cast<const double *>(right);
+  if (i - j < 0)
     return -1;
-  else if (*i - *j > 0)
+  else if (i - j > 0)
     return 1;
   else
     return 0;
 }
 
-double median (arr, n)
-  double arr[];
-  int n;
+double median (const double arr[], int n)
 
 /*
  * Returns the median of a sorted array ({\tt arr}) of {\tt n} doubles.
@@ -99,9 +98,7 @@ double median (arr, n)
     return (arr[(int) ((n - 1) / 2)]);
 }
 
-double firstquartile (arr, n)
-  double arr[];
-  int n;
+double firstquartile (const double arr[], int n)
 
 /*
  * Returns the first quartile of a sorted array ({\tt arr}) of {\tt n}
@@ -120,9 +117,7 @@ double firstquartile (arr, n)
     return (arr[(int) ((n - 1) / 4)]);
 }
 
-double thirdquartile (arr, n)
-  double arr[];
-  int n;
+double thirdquartile (const double arr[], int n)
 
 /*
  * Returns the third quartile of a sorted array ({\tt arr}) of {\tt n}

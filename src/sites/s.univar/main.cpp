@@ -1,7 +1,7 @@
 /*-s.univar
 ** Copyright (c) 1993-1995. James Darrell McCauley
 **
-** Author: James Darrell McCauley 
+** Author: James Darrell McCauley
 **         mccauley@ecn.purdue.edu
 **
 ** Permission to use, copy, modify, and distribute this software and its
@@ -17,7 +17,7 @@
 ** v5.0 <25 Jun 1995> use new sites API (jdm)
 **/
 
-#pragma ident "s.univar v 5.0B <25 Jun 1995>; Copyright (c) 1993-1995. James Darrell McCauley"
+/* s.univar v 5.0B <25 Jun 1995>, Copyright (c) 1993-1995. James Darrell McCauley */
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -31,7 +31,7 @@ struct Cell_head window;
 int main ( int argc, char **argv)
 {
   char *mapset, *sitefile, errmsg[200];
-  int all, verbose, field, nsites, scriptstyle, zcmp ();
+  int all, verbose, field, nsites, scriptstyle;
   Z *z;
   FILE *fdsite;
   UNIV stats;
@@ -45,13 +45,13 @@ int main ( int argc, char **argv)
   } parm;
   extern struct Cell_head window;
   struct GModule *module;
-  
+
   G_gisinit (argv[0]);
 
   module = G_define_module();
-  module->description =        
+  module->description =
                   "Univariate statistics for a GRASS sites list.";
-                  
+
   parm.input = G_define_option ();
   parm.input->key = "sites";
   parm.input->type = TYPE_STRING;
@@ -101,7 +101,7 @@ int main ( int argc, char **argv)
     sprintf (errmsg, "Decimal attribute field 0 doesn't exist.");
     G_fatal_error (errmsg);
   }
-  
+
   if (!all)
     G_get_window (&window);
   else
@@ -119,6 +119,7 @@ int main ( int argc, char **argv)
     G_fatal_error ("No sites found in sites file [%s]", sitefile);
 
   stats = univariate (z, nsites, verbose, field);
+  G_free(z);
 
   if (scriptstyle)
   {
