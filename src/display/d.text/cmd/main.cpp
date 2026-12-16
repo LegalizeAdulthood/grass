@@ -32,13 +32,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "config.h"
+#ifdef HAVE_UNISTD_H
 #include <unistd.h>
+#elif defined(HAVE_IO_H)
+#include <io.h>
+#endif
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
 #include "colors.h"
 
-int 
+int
 main (int argc, char **argv)
 {
         char *cmd_ptr, *max_buff ;
@@ -112,11 +117,21 @@ main (int argc, char **argv)
 	if(opt3->answer && opt4->answer)
 		G_fatal_error("Please choose only one placement method");
 
-
-	if (isatty(0))
+#ifdef HAVE_UNISTD_H
+        const bool interactive = isatty(0) != 0;
+#elif defined(HAVE_IO_H)
+        const bool interactive = _isatty(0) != 0;
+#else
+        const bool interactive = false;
+#endif
+        if (interactive)
 		fprintf (stdout,"\nPlease enter text instructions.  Enter EOF (ctrl-d) on last line to quit\n") ;
 
         sscanf(opt1->answer,"%f",&size);
+
+	/* Open monitor window */
+        if (R_open_driver() != 0)
+		G_fatal_error ("No graphics device selected");
 
 	/* Parse and select text color */
 	if(sscanf(opt2->answer, "%d:%d:%d", &R, &G, &B) == 3) {
@@ -135,9 +150,6 @@ main (int argc, char **argv)
 		G_fatal_error("[%s]: No such color", opt2->answer);
 
 
-	/* Open monitor window */
-        if (R_open_driver() != 0)
-		G_fatal_error ("No graphics device selected");
 
         if (D_get_cur_wind(window_name))
                 G_fatal_error("No current window") ;
@@ -169,7 +181,7 @@ main (int argc, char **argv)
 		cur_dot_row = t+(int)((b-t)*(100.-y)/100.);
 		cur_dot_column = l+(int)((r-l)*x/100.);
 	}
-	
+
         R_text_size(tsize, tsize) ;
 
 	if(flag_b->answer)
@@ -233,8 +245,8 @@ main (int argc, char **argv)
         R_text_size(5, 5) ;
 
 	fclose(wind_file);
-	
-	max_buff = G_malloc(strlen(wind_file_name)+strlen(G_recreate_command())+4);
+
+	max_buff = static_cast<char *>(G_malloc(strlen(wind_file_name)+strlen(G_recreate_command())+4));
 	sprintf(max_buff, "%s < %s", G_recreate_command(), wind_file_name);
 	D_add_to_list(max_buff);
 	G_free(max_buff);

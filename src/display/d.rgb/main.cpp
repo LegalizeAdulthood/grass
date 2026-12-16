@@ -1,5 +1,6 @@
 #include <string.h>
 #include <stdio.h>
+#include <cstdlib>
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
@@ -12,7 +13,7 @@ struct band {
 	struct Colors colors;
 };
 
-static char * const color_names[3] = {"red", "green", "blue"};
+static const char * const color_names[3] = {"red", "green", "blue"};
 
 int main(int argc, char **argv)
 {
