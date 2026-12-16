@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "gis.h"
 #include "local_proto.h"
 

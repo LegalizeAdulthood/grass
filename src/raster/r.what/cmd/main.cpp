@@ -2,7 +2,8 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
+#include <cmath>
+#include "gis/gis_terminal.h"
 #include <string.h>
 #include "gis.h"
 #include "local_proto.h"
@@ -18,8 +19,8 @@ struct order {
     DCELL dvalue[NFILES];
 };
 
-static int by_row(const void *, const void *);
-static int by_point(const void *, const void *);
+static int by_row(const void *left, const void *right);
+static int by_point(const void *left, const void *right);
 
 static int tty;
 
@@ -40,7 +41,7 @@ int main(int argc,char *argv[])
   int row_in_window, in_window;
   double east, north;
   int line;
-  char buffer[1024];
+  char buffer[1024] = {};
   char **ptr;
   struct Option *opt1, *opt2, *opt3, *opt4;
   struct Flag *flag1, *flag2, *flag3;
@@ -56,10 +57,10 @@ int main(int argc,char *argv[])
   int debug;
   char tmp_buf[500], *null_str;
   struct GModule *module;
-  
+
 
   G_gisinit (argv[0]);
-  
+
   /* Set description */
   module              = G_define_module();
   module->description = ""\
@@ -79,13 +80,15 @@ int main(int argc,char *argv[])
   opt2->required   = NO ;
   opt2->multiple   = NO ;
   opt2->description= "Size of point cache" ;
-  opt2->answer     = "500";
+  char default_cache[] = "500";
+  opt2->answer     = default_cache;
 
   opt3 = G_define_option() ;
   opt3->key        = "null";
   opt3->type       = TYPE_STRING;
   opt3->required   = NO;
-  opt3->answer     = "*";
+  char default_null[] = "*";
+  opt3->answer     = default_null;
   opt3->description= "Char string to represent no data cell" ;
 
   opt4 = G_define_option() ;
@@ -111,7 +114,7 @@ int main(int argc,char *argv[])
   if (G_parser(argc, argv))
       exit(-1);
 
-  tty = isatty (0);
+  tty = gis_isatty(0);
 
   projection = G_projection();
 
@@ -124,11 +127,11 @@ int main(int argc,char *argv[])
     Cache_size = atoi (opt2->answer);
 
   null_str = opt3->answer;
-  
+
   if (Cache_size < 1) Cache_size = 1;
 
   cache = (struct order *) G_malloc (sizeof (struct order) * Cache_size);
-  
+
 
   /* note this is not kosher */
   withcats = flag1->answer;
@@ -136,8 +139,9 @@ int main(int argc,char *argv[])
 
   ptr = opt1->answers;
   for (; *ptr != NULL; ptr++)
-  { 
-      char name[100];
+  {
+      char name[256];
+      char any_mapset[] = "";
 
       if (nfiles >= NFILES)
       {
@@ -146,8 +150,8 @@ int main(int argc,char *argv[])
 	  exit(1);
       }
 
-      strcpy (name, *ptr);
-      if(NULL == (mapset = G_find_cell2 (name, "")))
+      snprintf(name, sizeof(name), "%s", *ptr);
+      if(NULL == (mapset = G_find_cell2 (name, any_mapset)))
 	  die (name, " - not found");
       if(0 > (fd[nfiles] = G_open_cell_old (name, mapset)))
 	  die ("can't open", name);
@@ -156,7 +160,7 @@ int main(int argc,char *argv[])
       if(flag3->answer) out_type[nfiles] = CELL_TYPE;
 
       if (withcats && G_read_cats (name, mapset, &cats[nfiles]) < 0)
-  	     die (name, " - can't read category file");
+             die (name, " - can't read category file");
       nfiles++;
   }
 
@@ -208,11 +212,12 @@ int main(int argc,char *argv[])
 	  {
 	    *(cache[point_cnt].lab_buf) = *(cache[point_cnt].east_buf) = *(cache[point_cnt].north_buf) = 0;
 	    if(!opt4->answers)
-	        sscanf (buffer, "%s %s %[^\n]", cache[point_cnt].east_buf, cache[point_cnt].north_buf, cache[point_cnt].lab_buf);
+	        sscanf (buffer, "%255s %255s %255[^\n]", cache[point_cnt].east_buf, cache[point_cnt].north_buf, cache[point_cnt].lab_buf);
 	    else
 	    {
-		strcpy(cache[point_cnt].east_buf, opt4->answers[j++]);
-		strcpy(cache[point_cnt].north_buf, opt4->answers[j++]);
+		snprintf(cache[point_cnt].east_buf, sizeof(cache[point_cnt].east_buf), "%s", opt4->answers[j++]);
+		if (opt4->answers[j])
+		    snprintf(cache[point_cnt].north_buf, sizeof(cache[point_cnt].north_buf), "%s", opt4->answers[j++]);
 	    }
 	    if (*(cache[point_cnt].east_buf) == 0)
 	      continue;        /* skip blank lines */
@@ -241,8 +246,10 @@ int main(int argc,char *argv[])
 	    if (drow == window.rows) drow--;
 	    if (dcol == window.cols) dcol--;
 
-	    cache[point_cnt].row = (int) drow;
-	    cache[point_cnt].col = (int) dcol;
+	    cache[point_cnt].row = drow >= 0 && drow < window.rows
+		? static_cast<int>(drow) : -1;
+	    cache[point_cnt].col = dcol >= 0 && dcol < window.cols
+		? static_cast<int>(dcol) : -1;
 	    cache[point_cnt].point = point_cnt;
 	    point_cnt++;
 	  }
@@ -255,16 +262,16 @@ int main(int argc,char *argv[])
 
     /* extract data from files and store in cache */
 
-    cur_row = -99;
+    cur_row = -2;
 
     for (point = 0 ; point < point_cnt ; point++)
     {
       row_in_window = 1;
       in_window = 1;
       if (cache[point].row < 0 || cache[point].row >= window.rows)
-	row_in_window = in_window = 0; 
+	row_in_window = in_window = 0;
       if (cache[point].col < 0 || cache[point].col >= window.cols)
-	in_window = 0; 
+	in_window = 0;
 
       if (!in_window)
       {
@@ -281,14 +288,14 @@ int main(int argc,char *argv[])
 	    for (i = 0; i < nfiles; i++)
 	    {
 	      if (G_get_c_raster_row (fd[i], cell[i], cache[point].row) < 0)
-	          die (argv[i+1], " - can't read");
-               
+	          die (opt1->answers[i], " - cannot read");
+
 	      if(out_type[i] != CELL_TYPE)
 	      {
 	        if (G_get_d_raster_row (fd[i], dcell[i], cache[point].row) < 0)
-		    die (argv[i+1], " - can't read");
+		    die (opt1->answers[i], " - cannot read");
               }
-            }	
+            }
 
 	  cur_row = cache[point].row;
       }
@@ -325,7 +332,7 @@ int main(int argc,char *argv[])
 #endif
 
 
-      fprintf (stdout,"%s|%s|%s", cache[point].east_buf, cache[point].north_buf, 
+      fprintf (stdout,"%s|%s|%s", cache[point].east_buf, cache[point].north_buf,
 		    cache[point].lab_buf);
 
       for (i = 0; i < nfiles; i++)
@@ -357,7 +364,7 @@ int main(int argc,char *argv[])
     }
 
     if (debug & !tty)
-	fprintf (stderr, "Cache  Hit: %6d  Miss: %6d\n", 
+	fprintf (stderr, "Cache  Hit: %6d  Miss: %6d\n",
 	    cache_hit, cache_miss);
 
     cache_hit_tot += cache_hit;
@@ -365,13 +372,22 @@ int main(int argc,char *argv[])
     cache_hit = cache_miss = 0;
   }
     if (debug & !tty)
-	fprintf (stderr, "Total:    Cache  Hit: %6d  Miss: %6d\n", 
+	fprintf (stderr, "Total:    Cache  Hit: %6d  Miss: %6d\n",
 	    cache_hit_tot, cache_miss_tot);
-  exit(0);
+  for (i = 0; i < nfiles; ++i) {
+    G_close_cell(fd[i]);
+    G_free(cell[i]);
+    if (out_type[i] != CELL_TYPE)
+      G_free(dcell[i]);
+    if (withcats)
+      G_free_cats(&cats[i]);
+  }
+  G_free(cache);
+  return 0;
 }
 
-int 
-oops (int line, char *buf, char *msg)
+int
+oops (int line, const char *buf, const char *msg)
 {
     static int first = 1;
     if (!tty)
@@ -393,7 +409,8 @@ oops (int line, char *buf, char *msg)
 /* for qsort,  order list by row */
 static int by_row (const void *ii, const void *jj)
 {
-  const struct order *i = ii, *j = jj;
+  const order *i = static_cast<const order *>(ii);
+  const order *j = static_cast<const order *>(jj);
   return i->row - j->row;
 }
 
@@ -401,6 +418,7 @@ static int by_row (const void *ii, const void *jj)
 /* for qsort,  order list by point */
 static int by_point (const void *ii, const void *jj)
 {
-  const struct order *i = ii, *j = jj;
+  const order *i = static_cast<const order *>(ii);
+  const order *j = static_cast<const order *>(jj);
   return i->point - j->point;
 }
