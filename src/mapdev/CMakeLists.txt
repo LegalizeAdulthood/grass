@@ -47,6 +47,7 @@ add_subdirectory(v.random)
 add_subdirectory(v.proj)
 add_subdirectory(v.transform)
 add_subdirectory(v.from.3)
+add_subdirectory(v.timestamp)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
