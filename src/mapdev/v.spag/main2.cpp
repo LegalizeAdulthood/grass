@@ -5,6 +5,7 @@
 #include <string.h>
 #include    <stdio.h>
 #include <stdlib.h>
+#include <string>
 #include    "gis.h"
 #include "Vect.h"
 #include    "vbuildlib.h"
@@ -37,20 +38,20 @@ static	char  *name = NULL ;
 static  int do_islands = 1; /*ISLE*/
 
 
-double dig_unit_conversion ();
+double dig_unit_conversion(void);
 static	int   snapped = 0 ;
 static int ident_only = 0;
 
 int main (int argc, char **argv)
 {
     double    val;
-    char buf[1024];
+    char buf[1024] = {};
     int tot_atts;
 
     FILE    *fp_plus ;
 
-    struct Map_info Map ;
-    struct Plus_head Plus ;
+    struct Map_info Map = {};
+    struct Plus_head Plus = {};
     char *file_name;
 
 
@@ -79,7 +80,7 @@ int main (int argc, char **argv)
     map->gisprompt		= "old,dig,vector";
     map->description		= "vector file name";
 
-    
+
     s_val = G_define_option();
     s_val->key			= "threshold";
     s_val->type			= TYPE_DOUBLE;
@@ -93,11 +94,11 @@ int main (int argc, char **argv)
 
     s_flag = G_define_flag();
     s_flag->key = 's';
-    s_flag->description = "Snap nodes"; 
+    s_flag->description = "Snap nodes";
 
     p_flag = G_define_flag();
     p_flag->key = 'p';
-    p_flag->description = "Prompt user for threshold"; 
+    p_flag->description = "Prompt user for threshold";
 
 
     if (G_parser (argc, argv))
@@ -105,7 +106,8 @@ int main (int argc, char **argv)
 
     file_name = map->answer;
 
-    if (snap_ok = s_flag->answer)
+    snap_ok = s_flag->answer;
+    if (snap_ok)
     {
 	if (s_val->answer != NULL)
 	    snap_val = atof(s_val->answer);
@@ -126,6 +128,14 @@ int main (int argc, char **argv)
         exit (-1);
     }
 /*****************************COMMAND PARSER******************************/
+    char search_mapset[] = "";
+    const char *source_mapset = G_find_vector2(file_name, search_mapset);
+    if (!source_mapset || std::string(source_mapset) != G_mapset())
+        G_fatal_error("Vector map <%s> must exist in the current mapset", file_name);
+    std::string local_name = file_name;
+    local_name = local_name.substr(0, local_name.find('@'));
+    file_name = local_name.data();
+
 /*  init Map structure and show header info  */
     init_plus_struct(&Plus) ;
     init_map_struct(&Map) ;
@@ -145,7 +155,7 @@ int main (int argc, char **argv)
 
     {
 #ifdef DEBUG
-    debugf ("MAIN:scale %d  unit %f\n", Map.head.orig_scale, dig_unit_conversion ());
+    debugf ("MAIN:scale %ld  unit %f\n", Map.head.orig_scale, dig_unit_conversion ());
 #endif
 	Map.snap_thresh = THRESH_FUDGE * Map.head.orig_scale * dig_unit_conversion();
 #ifdef DEBUG
@@ -153,13 +163,13 @@ int main (int argc, char **argv)
 #endif
 	Map.head.map_thresh = Map.snap_thresh;
     }
-    
+
     if (snap_ok)
     {
 	if (snap_val == 0.0)
-	    Map.snap_thresh = Map.head.map_thresh; 
+	    Map.snap_thresh = Map.head.map_thresh;
 	else
-	    Map.snap_thresh = snap_val; 
+	    Map.snap_thresh = snap_val;
     }
     else
 	Map.snap_thresh = 0.0;
@@ -168,7 +178,8 @@ int main (int argc, char **argv)
     {
 	fprintf (stdout,"Enter snapping threshold [default=%7.2f]: ", Map.snap_thresh);
 	fflush (stdout);
-	fgets (buf,1024,stdin); 
+	if (!fgets(buf, sizeof(buf), stdin))
+	    return 1;
 
 	dig_rmcr (buf);  G_squeeze (buf);
 	if (strlen (buf) && (val = atof (buf)) > 0.0)
@@ -196,7 +207,7 @@ int main (int argc, char **argv)
 
 
     /* check to see if it is efficient to load entire file into memory.
-    ** This needs to be tuned.  Our concerns are: 
+    ** This needs to be tuned.  Our concerns are:
     **        Are there any area lines?
     **        Area there many more line lines than area lines?
     **        Is the file too big?
@@ -204,7 +215,7 @@ int main (int argc, char **argv)
     */
 #ifdef MEMORY_IO	/* not yet upgraded for 4.0 */
 #ifndef RAM_OFF
-    if(RAM_OK && Map.n_alines && 
+    if(RAM_OK && Map.n_alines &&
       (Map.n_alines / (Map.n_llines+.5) > 1.5 || Map.n_lines < 2000))
     if (dig_Mem_load_file (Map.digit, &memptr) >= 0)
         fprintf (stdout,"    Using RAM file\n");
@@ -241,7 +252,8 @@ int main (int argc, char **argv)
     if (!ident_only)
     {
 	fprintf (stdout,"    Cleaning lines less than thresh\n");
-	clean_lines (&Map, Map.snap_thresh);
+	if (clean_lines(&Map, Map.snap_thresh) < 0)
+	    G_fatal_error("Could not inspect short vector lines");
     }
 
     fprintf (stdout, "Identical lines check");
@@ -249,14 +261,17 @@ int main (int argc, char **argv)
 	fprintf (stdout,"  and   Line intersections");
     fprintf (stdout, "\n");
 
-    intersect (&Map, ident_only);
+    if (intersect(&Map, ident_only) < 0)
+        G_fatal_error("Could not process vector intersections");
 
     if (!ident_only)
     {
-	clean_lines (&Map, Map.snap_thresh);
+	if (clean_lines(&Map, Map.snap_thresh) < 0)
+	    G_fatal_error("Could not inspect short vector lines");
     }
 
-    compress (&Map, 1);
+    if (compress(&Map, 1) < 0)
+        G_fatal_error("Could not compact vector topology");
 
     fprintf (stdout,"    Building areas\n");
     build_all_areas (&Map, NULL);
@@ -301,7 +316,7 @@ int main (int argc, char **argv)
     if (do_islands) /*ISLE*/
 	Plus.all_isles = 1;
     else
-	Plus.all_isles = 0; 
+	Plus.all_isles = 0;
 
 
 /*==========================================*/
@@ -333,17 +348,17 @@ int main (int argc, char **argv)
     update_head_from_ext (&(Map.head));
     Vect_write_head_binary (&Map, &(Map.head));
 
-    fclose(Map.dig_fp) ;
-    fclose(Map.att_fp) ;
+    const bool geometry_ok = fclose(Map.dig_fp) == 0;
+    const bool attributes_ok = fclose(Map.att_fp) == 0;
+    const bool topology_ok = fclose(fp_plus) == 0;
+    if (!geometry_ok || !attributes_ok || !topology_ok)
+        G_fatal_error("Could not finish the vector map files");
 
-
-    fclose(fp_plus) ;
-
-    exit (0);
+    return 0;
 }
 
 #include <stdarg.h>
-int debugf (char *format, ...)
+int debugf (const char *format, ...)
 {
     va_list a;
 
