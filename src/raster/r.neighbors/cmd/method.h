@@ -1,28 +1,28 @@
-typedef int (*ifunc)();
-typedef DCELL (*cfunc)();
+typedef int (*ifunc)(void);
+typedef DCELL (*cfunc)(DCELL *values, int count, RASTER_MAP_TYPE type);
 struct menu
 {
     cfunc method;	/* routine to compute new value */
     ifunc cat_names;	/* routine to make category names */
     int copycolr;	/* flag if color table can be copied */
-    char *name;  	/* method name */
-    char *text;		/* menu display - full description */
+    const char *name;  	/* method name */
+    const char *text;		/* menu display - full description */
 };
 #ifdef MAIN
 #define NO_CATS 0
 
 
 /* declare all methods here */
-    DCELL c_ave(register DCELL *, int, RASTER_MAP_TYPE);
-    DCELL c_divr(DCELL *, register int, RASTER_MAP_TYPE);
-    DCELL c_intr(register DCELL *, register int, RASTER_MAP_TYPE);
-    DCELL c_max(register DCELL *, register int, RASTER_MAP_TYPE);
-    DCELL c_median(DCELL *, register int, RASTER_MAP_TYPE);
-    DCELL c_min(register DCELL *, register int, RASTER_MAP_TYPE);
-    DCELL c_mode(DCELL *, register int, RASTER_MAP_TYPE);
-    DCELL c_stddev(register DCELL *, int, RASTER_MAP_TYPE);
-    DCELL c_sum(register DCELL *, int, RASTER_MAP_TYPE);
-    DCELL c_var(register DCELL *, int, RASTER_MAP_TYPE);
+    DCELL c_ave(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_divr(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_intr(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_max(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_median(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_min(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_mode(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_stddev(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_sum(DCELL *values, int count, RASTER_MAP_TYPE type);
+    DCELL c_var(DCELL *values, int count, RASTER_MAP_TYPE type);
 
 /* declare all category name routines here */
 /* note: these routines must not read from the tty */

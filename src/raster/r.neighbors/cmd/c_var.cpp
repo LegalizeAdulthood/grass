@@ -1,14 +1,14 @@
 #include "gis.h"
 
 double d_var (
-    register DCELL *values,
+    DCELL *values,
     int n,
     RASTER_MAP_TYPE map_type)
 {
-    register double ave;
-    register double sum;
+    double ave;
+    double sum;
     double d;
-    register int i;
+    int i;
 
     if (n == 0) return 0;
     ave = 0;
@@ -31,7 +31,7 @@ double d_var (
 
 DCELL
 c_var(
-    register DCELL *values,
+    DCELL *values,
     int n,
     RASTER_MAP_TYPE map_type)
 {

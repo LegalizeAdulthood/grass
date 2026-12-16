@@ -4,7 +4,7 @@
 
 DCELL c_mode (
     DCELL *values,
-    register int n,
+    int n,
     RASTER_MAP_TYPE map_type)
 {
     DCELL center;

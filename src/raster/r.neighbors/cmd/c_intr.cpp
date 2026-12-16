@@ -2,12 +2,12 @@
 #include "ncb.h"
 
 DCELL c_intr (
-    register DCELL *values,
-    register int n,
+    DCELL *values,
+    int n,
     RASTER_MAP_TYPE map_type)
 {
-    register int count;
-    register int diff;
+    int count;
+    int diff;
     DCELL center;
     DCELL no_data;
 

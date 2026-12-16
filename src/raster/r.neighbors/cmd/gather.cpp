@@ -20,7 +20,7 @@ int gather (DCELL *values,int offset)
 
     for (row = 0; row < ncb.nsize; row++)
     {
-	c = ncb.buf[row] + offset; 
+	c = ncb.buf[row] + offset;
 	for (col = 0; col < ncb.nsize; col++, c++)
 	{
 	    if (G_is_d_null_value(c))

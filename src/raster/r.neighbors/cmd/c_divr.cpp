@@ -3,11 +3,11 @@
 
 DCELL c_divr (
     DCELL *values,
-    register int n,
+    int n,
     RASTER_MAP_TYPE map_type)
 {
     DCELL count;
-    register DCELL prev;
+    DCELL prev;
 
 /* sort the array of values, then count differences */
 
@@ -16,7 +16,7 @@ DCELL c_divr (
     prev = *values;
     while (n-- > 0)
     {
-	if(G_is_d_null_value(values)) 
+	if(G_is_d_null_value(values))
 	{
 	    continue;
 	    values++;

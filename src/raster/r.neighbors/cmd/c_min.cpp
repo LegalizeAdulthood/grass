@@ -2,11 +2,11 @@
 
 DCELL
 c_min (
-    register DCELL *values,
-    register int n,
+    DCELL *values,
+    int n,
     RASTER_MAP_TYPE map_type)
 {
-    register DCELL min;
+    DCELL min;
 
     min = *values++;
     while (--n > 0)

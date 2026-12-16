@@ -1,6 +1,7 @@
 #include <string.h>
 #include <stdlib.h>
-#include <unistd.h>
+#include <string>
+#include <vector>
 #include "gis.h"
 #define MAIN
 #include "ncb.h"
@@ -45,7 +46,7 @@ int main (int argc, char *argv[])
 		struct Flag *quiet, *align;
 	} flag;
 
-	DCELL *values;   /* list of neighborhood values */
+	std::vector<DCELL> values;   /* list of neighborhood values */
 
 	G_gisinit (argv[0]);
 
@@ -74,15 +75,13 @@ int main (int argc, char *argv[])
 	parm.method->key        = "method" ;
 	parm.method->type       = TYPE_STRING ;
 	parm.method->required   = YES ;
-	p = parm.method->options  = G_malloc(1024);
-	for (n = 0; menu[n].name; n++)
-	{
+	std::string methods;
+	for (n = 0; menu[n].name; ++n) {
 		if (n)
-			strcat (p, ",");
-		else
-			*p = 0;
-		strcat (p, menu[n].name);
+			methods += ',';
+		methods += menu[n].name;
 	}
+	parm.method->options = methods.c_str();
 	parm.method->description= "Neighborhood operation" ;
 
 	parm.size = G_define_option() ;
@@ -111,7 +110,8 @@ int main (int argc, char *argv[])
 		exit(1);
 
 	p = ncb.oldcell.name = parm.input->answer;
-	if(NULL == (ncb.oldcell.mapset = G_find_cell2(p,"")))
+	char any_mapset[] = "";
+	if (nullptr == (ncb.oldcell.mapset = G_find_cell2(p, any_mapset)))
 	{
 		fprintf (stderr, "%s: <%s> raster file not found\n",
 		    G_program_name(), p);
@@ -141,20 +141,16 @@ int main (int argc, char *argv[])
 	/* open cell files */
 	if ((in_fd = G_open_cell_old (ncb.oldcell.name, ncb.oldcell.mapset)) < 0)
 	{
-		char msg[200];
-		sprintf(msg,"can't open cell file <%s> in mapset %s\n",
-			ncb.oldcell.name, ncb.oldcell.mapset);
-		G_fatal_error (msg);
-		exit(-1);
+		G_fatal_error("Unable to open raster <%s>", ncb.oldcell.name);
 	}
 
 	map_type = G_raster_map_type(ncb.oldcell.name, ncb.oldcell.mapset);
 
 	/* get the method */
-	for (method = 0; p = menu[method].name; method++)
-		if (strcmp(p, parm.method->answer) == 0)
+	for (method = 0; menu[method].name; method++)
+		if (strcmp(menu[method].name, parm.method->answer) == 0)
 			break;
-	if (!p)
+	if (!menu[method].name)
 	{
 		fprintf (stderr, "<%s=%s> unknown %s\n",
 		    parm.method->key, parm.method->answer, parm.method->key);
@@ -177,15 +173,15 @@ int main (int argc, char *argv[])
 
 	/* allocate the cell buffers */
 	allocate_bufs ();
-	values = (DCELL *) G_malloc (ncb.nsize * ncb.nsize * sizeof (DCELL));
+	values.resize(ncb.nsize * ncb.nsize);
 	result = G_allocate_raster_buf (map_type);
 
 
 	/* get title, initialize the category and stat info */
 	if (parm.title->answer)
-		strcpy (ncb.title, parm.title->answer);
+		snprintf(ncb.title, sizeof(ncb.title), "%s", parm.title->answer);
 	else
-		sprintf (ncb.title,"%dx%d neighborhood: %s of %s",
+		snprintf(ncb.title, sizeof(ncb.title), "%dx%d neighborhood: %s of %s",
 		    ncb.nsize, ncb.nsize, menu[method].name, ncb.oldcell.name);
 
 
@@ -198,17 +194,13 @@ int main (int argc, char *argv[])
 	/* establish the newvalue routine */
 	newvalue = menu[method].method;
 
-	/* open cell file */
-	in_fd = G_open_cell_old (ncb.oldcell.name, ncb.oldcell.mapset);
-	if (in_fd < 0)
-		exit(1);
-
 	/*open the new cellfile */
 	out_fd = G_open_raster_new (ncb.newcell.name, map_type);
 	if (out_fd < 0)
 		exit(1);
 
-	if (verbose = !flag.quiet->answer)
+	verbose = !flag.quiet->answer;
+	if (verbose)
 		fprintf (stderr, "Percent complete ... ");
 	ncb.changed = 0;
 	for (row = 0; row < nrows; row++)
@@ -220,34 +212,43 @@ int main (int argc, char *argv[])
 		rp = result;
 		for (col = 0; col < ncols; col++)
 		{
-			n = gather (values, col);
+			n = gather(values.data(), col);
 			if (n < 0)
 			    G_set_null_value(rp, 1, map_type);
 			else
 			{
-			    DCELL out_val = newvalue (values, n, map_type);
+			    DCELL out_val = newvalue(values.data(), n, map_type);
 			    G_set_raster_value_d(rp, out_val, map_type);
 			}
 			rp = G_incr_void_ptr(rp, G_raster_size(map_type));
 			ncb.center++;
 		}
-		G_put_raster_row (out_fd, result, map_type);
+		if (G_put_raster_row(out_fd, result, map_type) < 0)
+			G_fatal_error("Unable to write neighborhood row %d", row + 1);
 	}
 	if (verbose)
 		G_percent (row, nrows, 2);
 
-	G_close_cell (out_fd);
+	if (G_close_cell(out_fd) < 0)
+		G_fatal_error("Unable to close output raster");
 	G_close_cell (in_fd);
 
 	/* put out category info */
 	null_cats () ;
-	if (cat_names = menu[method].cat_names)
+	cat_names = menu[method].cat_names;
+	if (cat_names)
 		cat_names();
 
 	G_write_cats (ncb.newcell.name, &ncb.cats);
 
-	if(copycolr)
-		G_write_colors (ncb.newcell.name, ncb.newcell.mapset, &colr);
-
-	exit(0);
+	G_free_cats(&ncb.cats);
+	if (copycolr) {
+		G_write_colors(ncb.newcell.name, ncb.newcell.mapset, &colr);
+		G_free_colors(&colr);
+	}
+	for (int index = 0; index < ncb.nsize; ++index)
+		G_free(ncb.buf[index]);
+	G_free(ncb.buf);
+	G_free(result);
+	return 0;
 }

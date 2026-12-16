@@ -1,12 +1,12 @@
 #include "gis.h"
 
-DCELL c_ave (
-    register DCELL *values,
+DCELL c_sum (
+    DCELL *values,
     int n,
     RASTER_MAP_TYPE map_type)
 {
-    register double sum;
-    register int i;
+    double sum;
+    int i;
 
     if(n==0) return 0;
     sum = 0.0;
@@ -21,5 +21,5 @@ DCELL c_ave (
     }
 
 
-    return (CELL_TYPE == map_type? (DCELL)(sum/n + .5): (DCELL)(sum/n));
+    return sum;
 }

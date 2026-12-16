@@ -4,11 +4,11 @@
 
 DCELL c_median (
     DCELL *values,
-    register int n,
+    int n,
     RASTER_MAP_TYPE map_type)
 {
     DCELL median;
-    register int i;
+    int i;
 
 /* sort the array of values, then get median */
     sort_cell (values, n, 1);

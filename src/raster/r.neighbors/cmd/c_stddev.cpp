@@ -3,7 +3,7 @@
 #include "local_proto.h"
 
 DCELL c_stddev (
-    register DCELL *values,
+    DCELL *values,
     int n,
     RASTER_MAP_TYPE map_type)
 {

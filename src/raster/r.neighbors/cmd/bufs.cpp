@@ -12,9 +12,9 @@
 int allocate_bufs (void)
 {
     int i;
-    int bufsize;
+    size_t bufsize;
 
-    bufsize = (G_window_cols() + 2 * ncb.nsize) * sizeof (DCELL);
+    bufsize = (static_cast<size_t>(G_window_cols()) + 2 * ncb.nsize) * sizeof (DCELL);
 
     ncb.buf   = (DCELL **) G_malloc (ncb.nsize * sizeof(DCELL *));
     for (i = 0; i < ncb.nsize; i++)
@@ -35,7 +35,7 @@ int rotate_bufs (void)
 
     for (i = 1; i < ncb.nsize; i++)
 	ncb.buf[i-1] = ncb.buf[i];
-    
+
     ncb.buf[ncb.nsize-1] = temp;
 
     return 0;

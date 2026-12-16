@@ -1,11 +1,11 @@
-/* bufs.c */
+/* bufs.cpp */
 int allocate_bufs(void);
 int rotate_bufs(void);
-/* c_var.c */
-double d_var(register DCELL *, int, RASTER_MAP_TYPE);
-/* gather */
-int gather (DCELL *,int);
-/* readcell.c */
-int readcell(int, int, int, int);
-/* sort_cell.c */
-int sort_cell (DCELL *,int,int);
+/* c_var.cpp */
+double d_var(DCELL *values, int count, RASTER_MAP_TYPE type);
+/* gather.cpp */
+int gather(DCELL *values, int offset);
+/* readcell.cpp */
+int readcell(int fd, int row, int rows, int cols);
+/* sort_cell.cpp */
+int sort_cell(DCELL *values, int count, int order);
