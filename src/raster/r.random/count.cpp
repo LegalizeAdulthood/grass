@@ -1,7 +1,6 @@
 #include <limits.h>
 #include <float.h>
 #include <math.h>
-#include <unistd.h>
 #include "gis.h"
 #include "local_proto.h"
 
@@ -21,7 +20,7 @@ void get_stats (struct rr_state *theState)
         G_fatal_error("%s: unable to open raster file <%s>",
                 G_program_name(), theState->inraster);
 
-    theState->buf.type = 
+    theState->buf.type =
         G_raster_map_type (theState->inraster, theState->mapset);
     theState->buf.data.v = G_allocate_raster_buf (theState->buf.type);
 
@@ -31,11 +30,11 @@ void get_stats (struct rr_state *theState)
     theState->nulls.data.v = (void *) G_malloc (G_raster_size (theState->nulls.type));
     theState->min.data.v  = (void *) G_malloc (G_raster_size (theState->min.type));
     theState->max.data.v  = (void *) G_malloc (G_raster_size (theState->max.type));
-    
+
     nrows = G_window_rows();
     ncols = G_window_cols();
 
-    theState->nCells = nrows * ncols;
+    theState->nCells = static_cast<long>(nrows) * ncols;
     theState->nNulls = 0;
     set_min (NULL, 0, &theState->min);
     set_max (NULL, 0, &theState->max);
@@ -44,9 +43,9 @@ void get_stats (struct rr_state *theState)
         fprintf(stderr, "Collecting Stats ... ");
     for (row = 0; row < nrows; row++)
     {
-        if (G_get_raster_row(theState->fd_old, theState->buf.data.v, 
+        if (G_get_raster_row(theState->fd_old, theState->buf.data.v,
                             row, theState->buf.type) < 0) {
-            G_fatal_error ("%s: Failed to read entire raster", 
+            G_fatal_error ("%s: Failed to read entire raster",
                     G_program_name());
         }
 
@@ -61,23 +60,24 @@ void get_stats (struct rr_state *theState)
                 set_max(&theState->buf, col, &theState->max);
             }
         } /* for (col ... ) */
-        
+
         if (theState->verbose)
             G_percent(row, nrows, 2);
-        
+
     } /* for (row ... ) */
-        
+
     if (theState->verbose)
         G_percent(1, 1, 1);
 
-    /* rewind the in raster file descriptor for later use */
-    lseek(theState->fd_old, 0, SEEK_SET);
+    /* Raster rows are accessed by index when sampling starts. */
 
     /* Set the NULL value replacement */
     switch (theState->nulls.type)
     {
         case CELL_TYPE:
-            *theState->nulls.data.c = *theState->min.data.c - 1; break;
+            *theState->nulls.data.c = *theState->min.data.c > INT_MIN + 1 ?
+                *theState->min.data.c - 1 : *theState->max.data.c + (*theState->max.data.c < INT_MAX);
+            break;
         case FCELL_TYPE:
             *theState->nulls.data.f = floor(*theState->min.data.f - 1); break;
         case DCELL_TYPE:
@@ -126,11 +126,11 @@ void set_max(struct RASTER_MAP_PTR *from, int col, struct RASTER_MAP_PTR *to)
         switch (to->type)
         {
             case CELL_TYPE:
-                *to->data.c = INT_MIN; break;
+                *to->data.c = INT_MIN + 1; break;
             case FCELL_TYPE:
-                *to->data.f = FLT_MIN; break;
+                *to->data.f = -FLT_MAX; break;
             case DCELL_TYPE:
-                *to->data.d = DBL_MIN; break;
+                *to->data.d = -DBL_MAX; break;
         }
     }
     else

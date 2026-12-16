@@ -1,8 +1,10 @@
+#include <cstdlib>
+#include <string>
 #include "gis.h"
 #include "site.h"
 #include "local_proto.h"
 
-void cpvalue (struct RASTER_MAP_PTR *from, int fcol, 
+void cpvalue (struct RASTER_MAP_PTR *from, int fcol,
         struct RASTER_MAP_PTR *to, int tcol);
 double cell_as_dbl(struct RASTER_MAP_PTR *buf, int col);
 void set_to_null (struct RASTER_MAP_PTR *buf, int col);
@@ -13,10 +15,10 @@ int execute_random (struct rr_state *theState)
     long nc;
     struct Cell_head window;
     int nrows, ncols, row, col;
-    int infd, outfd;
-    FILE *sitefd;
+    int infd, outfd = -1;
+    FILE *sitefd = nullptr;
     char msg[256];
-    Site *mysite;
+    Site *mysite = nullptr;
     Site_head site_info;
 
     G_get_window (&window);
@@ -28,9 +30,9 @@ int execute_random (struct rr_state *theState)
     infd = theState->fd_old;
     if (infd < 0)
     {
-        sprintf (msg, "%s: unable to open raster file [%s]", G_program_name(),
+        snprintf(msg, sizeof(msg), "%s: unable to open raster file [%s]", G_program_name(),
                 theState->inraster);
-        G_fatal_error (msg);
+        G_fatal_error("%s", msg);
         exit(1);
     }
     if (theState->outraster != NULL)
@@ -38,9 +40,9 @@ int execute_random (struct rr_state *theState)
         outfd = G_open_raster_new (theState->outraster, theState->buf.type);
         if (outfd < 0)
         {
-            sprintf (msg, "%s: unable to create raster file [%s]", 
+            snprintf(msg, sizeof(msg), "%s: unable to create raster file [%s]",
                 G_program_name(), theState->outraster);
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
         }
         theState->fd_new = outfd;
@@ -51,9 +53,9 @@ int execute_random (struct rr_state *theState)
         sitefd = G_sites_open_new (theState->outsites);
         if (sitefd == NULL)
         {
-            sprintf (msg, "%s: unable to create site file [%s]",
+            snprintf(msg, sizeof(msg), "%s: unable to create site file [%s]",
                 G_program_name() , theState->outsites);
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
         }
         else
@@ -63,15 +65,12 @@ int execute_random (struct rr_state *theState)
             site_info.labels=NULL;
             site_info.time=NULL;
             site_info.stime=NULL;
-            site_info.name=(char *)G_malloc(80*sizeof(char));
-            site_info.desc=(char *)G_malloc(80*sizeof(char));
-            if (site_info.desc==NULL || site_info.name==NULL)
-              G_fatal_error("memory allocation error");
-            sprintf (site_info.desc, 
-                     "Random sites from [%s in %s]", 
-                     theState->inraster, theState->mapset);
-            sprintf (site_info.name, "%s", theState->outsites);
-            G_site_put_head (sitefd, &site_info);
+            site_info.name = theState->outsites;
+            const std::string description = std::string("Random sites from [") +
+                theState->inraster + " in " + theState->mapset + ']';
+            site_info.desc = G_store(description.c_str());
+            G_site_put_head(sitefd, &site_info);
+            G_free(site_info.desc);
         }
     }
 
@@ -89,16 +88,16 @@ int execute_random (struct rr_state *theState)
     }
 
     init_rand();
-    nc = (theState->use_nulls) ? theState->nCells : 
+    nc = (theState->use_nulls) ? theState->nCells :
             theState->nCells - theState->nNulls ;
     nt = theState->nRand;
     for (row = 0; row < nrows && nt ; row++)
     {
         if (G_get_raster_row (infd, theState->buf.data.v, row, theState->buf.type) < 0)
         {
-            sprintf (msg, "%s: can't read raster file [%s]",
+            snprintf(msg, sizeof(msg), "%s: can't read raster file [%s]",
                 G_program_name(), theState->inraster);
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
         }
 
@@ -107,7 +106,7 @@ int execute_random (struct rr_state *theState)
             if (!theState->use_nulls && is_null_value(theState->buf, col))
                 continue;
 
-            if (make_rand() % nc < nt)
+            if (make_rand(nc) < nt)
             {
                 nt--;
                 if (is_null_value(theState->buf, col))
@@ -118,7 +117,8 @@ int execute_random (struct rr_state *theState)
                     mysite->north = window.north - (row + .5) * window.ns_res;
                     mysite->east  = window.west  + (col + .5) * window.ew_res;
                     mysite->dbl_att[0] = cell_as_dbl(&theState->buf, col);
-                    G_site_put (sitefd, mysite);
+                    if (G_site_put(sitefd, mysite) < 0)
+                        G_fatal_error("Error writing sample site");
                 }
                 G_percent ((theState->nRand - nt), theState->nRand, 2);
             }
@@ -132,7 +132,8 @@ int execute_random (struct rr_state *theState)
                 set_to_null(&theState->buf, col++);
 
         if (theState->outraster)
-            G_put_raster_row(outfd, theState->buf.data.v, theState->buf.type);
+            if (G_put_raster_row(outfd, theState->buf.data.v, theState->buf.type) < 0)
+                G_fatal_error("Error writing sampled raster row");
     }
 
     /* Catch any remaining rows in the window*/
@@ -140,27 +141,31 @@ int execute_random (struct rr_state *theState)
     {
         for ( col = 0 ; col < ncols; col++)
             set_to_null(&theState->buf, col);
-        
+
         for ( ; row < nrows ; row++)
-            G_put_raster_row(outfd, theState->buf.data.v, theState->buf.type);
+            if (G_put_raster_row(outfd, theState->buf.data.v, theState->buf.type) < 0)
+                G_fatal_error("Error writing sampled raster row");
     }
-            
+
     if (nt > 0)
-        G_warning("%s: Only created %d random sites",
+        G_warning("%s: Only created %ld random sites",
                 G_program_name(), theState->nRand - nt);
 
     /* close files */
     G_close_cell(infd);
-    if (theState->outsites)
-        fclose (sitefd);
-    if (theState->outraster)
-        G_close_cell(outfd);
+    if (sitefd) {
+        G_site_free_struct(mysite);
+        if (fclose(sitefd) != 0)
+            G_fatal_error("Error closing sample site list");
+    }
+    if (outfd >= 0 && G_close_cell(outfd) < 0)
+        G_fatal_error("Error closing sampled raster");
 
     return 0;
 } /* execute_random() */
 
 
-void cpvalue (struct RASTER_MAP_PTR *from, int fcol, 
+void cpvalue (struct RASTER_MAP_PTR *from, int fcol,
         struct RASTER_MAP_PTR *to, int tcol)
 {
     switch (from->type)
@@ -185,6 +190,8 @@ double cell_as_dbl(struct RASTER_MAP_PTR *buf, int col)
         case DCELL_TYPE:
             return (double) buf->data.d[col];
     }
+    G_fatal_error("Unsupported raster map type");
+    return 0;
 }
 
 
@@ -202,9 +209,7 @@ void set_to_null (struct RASTER_MAP_PTR *buf, int col)
 }
 
 int
-is_null_value(buf, col)
-    struct  RASTER_MAP_PTR buf;
-    int     col;
+is_null_value(struct RASTER_MAP_PTR buf, int col)
 {
     switch(buf.type)
     {

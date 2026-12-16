@@ -1,24 +1,22 @@
+#include <cstdlib>
+#include <cmath>
 #include "gis.h"
 #include "local_proto.h"
 
-static int has_percent(char *);
+static int has_percent(const char *text);
 
 void
-do_info_exit(struct rr_state *);
+do_info_exit(struct rr_state *state);
 
-int 
+int
 main (int argc, char *argv[])
 {
-    int i;
     short percent;
     double percentage;
     long targets;
     long count;
-    int zero, verbose;
-    char *mapset;
-    CELL cat_zero;
     char msg[100];
-    struct rr_state  myState;
+    struct rr_state myState{};
 
     struct GModule *module;
     struct
@@ -76,19 +74,20 @@ main (int argc, char *argv[])
     flag.info = G_define_flag() ;
     flag.info->key         = 'i' ;
     flag.info->description = "Report information about input raster and exit";
-    
+
 
     if (G_parser(argc, argv) != 0)
         exit(1);
-    
+
     /* Set some state variables */
     myState.verbose   = (flag.quiet->answer) ? 0 : 1;
     myState.use_nulls = flag.zero->answer;
     myState.inraster  = parm.input->answer;
     myState.outraster = parm.raster->answer;
     myState.outsites  = parm.sites->answer;
-    
-    myState.mapset = G_find_cell (myState.inraster, "");
+
+    char any_mapset[] = "";
+    myState.mapset = G_find_cell(myState.inraster, any_mapset);
     if (myState.mapset == NULL)
     {
 	G_fatal_error ("%s: <%s> raster file not found",
@@ -105,7 +104,7 @@ main (int argc, char *argv[])
 	G_fatal_error ("\nNote: one (or both) of %s and %s must be specified\n",
 		parm.raster->key, parm.sites->key);
     }
-    
+
     if (myState.outraster)
     {
         if (G_legal_filename (myState.outraster) < 0)
@@ -128,7 +127,7 @@ main (int argc, char *argv[])
             G_fatal_error( "%s: <%s> illegal file name",
                 G_program_name(), myState.outsites);
         }
-        if (G_find_file ("sites", myState.outsites, G_mapset()) != NULL)
+        if (G_find_file ("site_lists", myState.outsites, G_mapset()) != NULL)
         {
             G_fatal_error("%s: Sites files <%s> exists!",
                     G_program_name(), myState.outsites);
@@ -140,7 +139,7 @@ main (int argc, char *argv[])
     if (percent)
     {
 	if (sscanf (parm.npoints->answer, "%lf", &percentage) != 1
-	|| percentage <= 0.0 || percentage > 100.0)
+	|| !std::isfinite(percentage) || percentage <= 0.0 || percentage > 100.0)
 	{
 	    G_fatal_error ( "<%s=%s> invalid percentage\n",
 		parm.npoints->key, parm.npoints->answer);
@@ -156,42 +155,46 @@ main (int argc, char *argv[])
 	}
     }
 
-    count = (myState.use_nulls) ? myState.nCells : 
+    count = (myState.use_nulls) ? myState.nCells :
         myState.nCells - myState.nNulls;
-    
+
     if (percent)
     {
-	myState.nRand = (int) (count * percentage / 100.0 +.5);
+	myState.nRand = static_cast<long>(count * (percentage / 100.0) + .5);
     }
-    else 
+    else
     {
         if (targets > count)
         {
-            sprintf (msg,
+            snprintf(msg, sizeof(msg),
                 "%s: There aren't %ld %scells in the current region",
-                    G_program_name(), targets, zero?"":"non-zero ");
-            G_fatal_error (msg);
+                    G_program_name(), targets, myState.use_nulls ? "" : "non-NULL ");
+            G_fatal_error("%s", msg);
         }
         if (targets <= 0)
         {
-            sprintf (msg,
+            snprintf(msg, sizeof(msg),
                 "%s: There aren't any valid locations in the current region",
                 G_program_name());
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
         }
         myState.nRand = targets;
     }
 
     execute_random (&myState);
-    
+
     if (myState.outraster)
 	make_support (&myState, percent);
 
+    G_free(myState.buf.data.v);
+    G_free(myState.min.data.v);
+    G_free(myState.max.data.v);
+    G_free(myState.nulls.data.v);
     return 0;
 }
 
-static int has_percent(char *s)
+static int has_percent(const char *s)
 {
     while (*s)
 	if (*s++ == '%')
@@ -204,8 +207,8 @@ do_info_exit(struct rr_state *myState)
 {
     fprintf (stdout,
             "Raster:      %s@%s\n"
-            "Cell Count:  %d\n"
-            "Null Cells:  %d\n\n",
+            "Cell Count:  %ld\n"
+            "Null Cells:  %ld\n\n",
             myState->inraster, myState->mapset,
             myState->nCells, myState->nNulls);
     exit(0);

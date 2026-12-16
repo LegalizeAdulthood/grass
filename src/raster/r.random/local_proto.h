@@ -26,16 +26,14 @@ struct rr_state {
 };
 
 
-/* count.c */
+/* count.cpp */
 void
-get_stats(struct rr_state *);
-/* creat_rand.c */
-long make_rand(void);
+get_stats(struct rr_state *state);
+/* creat_rand.cpp */
+long make_rand(long count);
 void init_rand(void);
-long make_rand(void);
-void init_rand(void);
-/* random.c */
-int execute_random(struct rr_state *);
-/* support.c */
-int make_support (struct rr_state *, int );
+/* random.cpp */
+int execute_random(struct rr_state *state);
+/* support.cpp */
+int make_support(struct rr_state *state, int percent);
 /* vim: set softtabstop=4 shiftwidth=4 expandtab: */
