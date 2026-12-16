@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstring>
 #include "gis.h"
 
 int main (int argc, char *argv[])
@@ -14,7 +16,7 @@ int main (int argc, char *argv[])
 	module = G_define_module();
     module->description =
 		"Print/add/remove a timestamp for a raster map.";
-				        
+
     map = G_define_option();
     map->key = "map";
     map->required = YES;
@@ -36,10 +38,8 @@ int main (int argc, char *argv[])
 
     modify = date->answer != NULL;
 
-    if (modify)
-	mapset = G_find_cell(name,G_mapset());
-    else
-	mapset = G_find_cell(name,"");
+    char any_mapset[] = "";
+    mapset = G_find_cell(name, modify ? G_mapset() : any_mapset);
     if(mapset == NULL)
     {
 	fprintf (stderr, "map <%s> not found %s\n", name,
@@ -51,22 +51,19 @@ int main (int argc, char *argv[])
     {
 	if (G_read_raster_timestamp(name, mapset, &ts) == 1)
 	{
-	    G_write_timestamp_stream(stdout, &ts);
-	    exit(0);
+	    return G_write_timestamp_stream(stdout, &ts) < 0 ? 1 : 0;
 	}
 	else
 	    exit(1);
     }
     if (strcmp(date->answer,"none") == 0)
     {
-	G_remove_raster_timestamp(name);
-	exit(0);
+	return G_remove_raster_timestamp(name) < 0 ? 1 : 0;
     }
-    
+
     if(1 == G_scan_timestamp (&ts, date->answer))
     {
-	G_write_raster_timestamp(name, &ts);
-	exit(0);
+	return G_write_raster_timestamp(name, &ts) < 0 ? 1 : 0;
     }
     else
  	G_fatal_error("Invalid timestamp");
