@@ -1,7 +1,7 @@
 #include "Gwater.h"
 #define BIGNEG	-9999999
 
-int 
+int
 overland_cells (int row, int col, CELL basin_num, CELL haf_num, CELL *hih_ele)
 {
     int r, rr, c, cc;

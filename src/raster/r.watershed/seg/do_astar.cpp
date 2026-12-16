@@ -1,11 +1,10 @@
-#include <unistd.h>
 #include "Gwater.h"
+#include <cstdlib>
 
 int do_astar (void)
 {
     POINT	point;
     int		doer, count;
-    double 	get_slope();
     SHORT	upr, upc, r, c, ct_dir;
     CELL	work_val, alt_val, alt_up, asp_up, wat_val;
     CELL	in_val, drain_val;
@@ -39,7 +38,7 @@ while (first_astar != -1) {
 	        bseg_get (&worked, &work_val, upr, upc);
 	        if (!work_val) {
 		    cseg_get (&asp, &asp_up, upr, upc);
-		    if (asp_up < -1) { 
+		    if (asp_up < -1) {
 			drain_val = drain[upr - r + 1][upc - c + 1];
 		        cseg_put (&asp, &drain_val, upr, upc);
 		        cseg_get (&wat, &wat_val, r, c);
@@ -63,13 +62,13 @@ fprintf (stdout,"\n");
     return 0;
 }
 
-int 
+int
 add_pt (SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe)
 {
     int		p;
     CELL	check_ele;
     POINT	point, new_point;
-    double	slp_value, get_slope();
+    double	slp_value;
 
 if (nxt_avail_pt == do_points) {
 	G_fatal_error ("problem w/ astar algorithm");
@@ -115,7 +114,7 @@ if (nxt_avail_pt == do_points) {
     return 0;
 }
 
-double 
+double
 get_slope (SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe)
 {
     double slope;
@@ -124,14 +123,14 @@ get_slope (SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe)
 	slope = (ele - downe) / window.ew_res;
     else if (c == downc)
 	slope = (ele - downe) / window.ns_res;
-    else 
+    else
 	slope = (ele - downe) / diag;
     if (slope < MIN_SLOPE)
 	return (MIN_SLOPE);
     return (slope);
 }
 
-int 
+int
 replace ( /* ele was in there */
     SHORT upr,
     SHORT upc,

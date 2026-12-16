@@ -1,6 +1,6 @@
 #include "Gwater.h"
 
-int 
+int
 sg_factor (void)
 {
     int		r, c;
@@ -38,7 +38,7 @@ sg_factor (void)
     return 0;
 }
 
-int 
+int
 len_slp_equ (double slope_length, double sin_theta, double S, int r, int c)
 {
 	double 	rill, s_l_exp, 	/* m				*/

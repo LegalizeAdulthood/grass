@@ -1,7 +1,6 @@
 #include "Gwater.h"
-#include <unistd.h>
-    
-int 
+
+int
 close_array_seg (void)
 {
     struct Colors colors;
@@ -32,9 +31,9 @@ close_array_seg (void)
 	        for (rd=90+incr; rd<=255; rd += 30) {
 		    for (bl=90+incr; bl<=255; bl += 40) {
 		        flag = 1;
-		        while (flag) { 
+		        while (flag) {
 			    G_get_color(r,&red,&green,&blue, &colors);
-			    if((blue*.11 + red*.30 + green*.59) < 100) { 
+			    if((blue*.11 + red*.30 + green*.59) < 100) {
 				G_set_color(r, rd, gr, bl, &colors);
 			        flag = 0;
 		            }

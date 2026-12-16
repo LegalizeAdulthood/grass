@@ -1,3 +1,5 @@
+#pragma once
+
 /* program to map out drainage basin structure  */
 /* this one uses the A * search algorithm   	*/
 /* written by Chuck Ehlschlaeger        	*/
@@ -26,7 +28,7 @@
 #define TST(a)		(fprintf (stderr, "%e\n", (double) (a)))
 
 #define POINT       struct points
-POINT   
+POINT
 {
     SHORT       r, c, downr, downc;
     int		nxt;
@@ -59,8 +61,8 @@ GLOBAL DSEG     slp, s_l, s_g, l_s, ril;
 GLOBAL CELL	one, zero;
 GLOBAL double	ril_value, dzero;
 GLOBAL SHORT    sides;
-GLOBAL SHORT	drain[3][3]	DRAINVAR; 
-GLOBAL SHORT	updrain[3][3]	UPDRAINVAR; 
+GLOBAL SHORT	drain[3][3]	DRAINVAR;
+GLOBAL SHORT	updrain[3][3]	UPDRAINVAR;
 GLOBAL SHORT	nextdr[8]	NEXTDRVAR;
 GLOBAL SHORT	nextdc[8]	NEXTDCVAR;
 GLOBAL char     ele_name[40], *ele_mapset, pit_name[40], *pit_mapset;
@@ -82,32 +84,32 @@ int close_maps(void);
 /* close_maps2.c */
 int close_array_seg(void);
 /* def_basin.c */
-CELL def_basin(int, int, CELL, double, CELL);
+CELL def_basin(int row, int col, CELL basin_num, double stream_length, CELL old_elev);
 /* do_astar.c */
 int do_astar(void);
-int add_pt(SHORT, SHORT, SHORT, SHORT, CELL, CELL);
-double get_slope(SHORT, SHORT, SHORT, SHORT, CELL, CELL);
+int add_pt(SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe);
+double get_slope(SHORT r, SHORT c, SHORT downr, SHORT downc, CELL ele, CELL downe);
 int replace(SHORT, SHORT, SHORT, SHORT);
 /* do_cum.c */
 int do_cum(void);
 /* find_pour.c */
 int find_pourpts(void);
 /* haf_side.c */
-int haf_basin_side(SHORT, SHORT, SHORT);
+int haf_basin_side(SHORT updir, SHORT downdir, SHORT thisdir);
 /* init_vars.c */
-int init_vars(int, char *[]);
-int do_legal(char *);
-char *do_exist(char *);
+int init_vars(int argc, char *argv[]);
+int do_legal(char *file_name);
+char *do_exist(char *file_name);
 /* no_stream.c */
-int no_stream(int, int, CELL, double, CELL);
+int no_stream(int row, int col, CELL basin_num, double stream_length, CELL old_elev);
 /* over_cells.c */
-int overland_cells(int, int, CELL, CELL, CELL *);
+int overland_cells(int row, int col, CELL basin_num, CELL haf_num, CELL *hih_ele);
 /* sg_factor.c */
 int sg_factor(void);
-int len_slp_equ(double, double, double, int, int);
+int len_slp_equ(double slope_length, double sin_theta, double S, int r, int c);
 /* slope_len.c */
-int slope_length(SHORT, SHORT, SHORT, SHORT);
+int slope_length(SHORT r, SHORT c, SHORT dr, SHORT dc);
 /* split_str.c */
-CELL split_stream(int, int, int [], int [], int, CELL, double, CELL);
+CELL split_stream(int row, int col, int new_r[], int new_c[], int ct, CELL basin_num, double stream_length, CELL old_elev);
 /* usage.c */
-int usage(char *);
+int usage(char *me);

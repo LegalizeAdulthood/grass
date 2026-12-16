@@ -37,7 +37,7 @@ int find_pourpts (void)
                 {
                     stream_length = .5 * window.ns_res;
                 }
-                else    
+                else
                 {
                     stream_length = 0.0;
                 }

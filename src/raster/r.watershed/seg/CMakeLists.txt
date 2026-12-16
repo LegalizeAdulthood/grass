@@ -27,3 +27,27 @@ target_include_directories(grass-r-watershed-storage PRIVATE
     "${PROJECT_SOURCE_DIR}/src/libes/gis/private")
 target_link_libraries(grass-r-watershed-storage PUBLIC grass-gis grass-segment)
 target_folder(grass-r-watershed-storage "Raster")
+
+add_executable(grass-r-watershed-seg
+    close_maps.cpp
+    close_maps2.cpp
+    def_basin.cpp
+    do_astar.cpp
+    do_cum.cpp
+    find_pour.cpp
+    haf_side.cpp
+    init_vars.cpp
+    main.cpp
+    no_stream.cpp
+    over_cells.cpp
+    sg_factor.cpp
+    slope_len.cpp
+    split_str.cpp
+    usage.cpp
+)
+target_link_libraries(grass-r-watershed-seg PRIVATE
+    grass-r-watershed-storage grass-linkm)
+set_target_properties(grass-r-watershed-seg PROPERTIES
+    OUTPUT_NAME seg
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/water")
+target_folder(grass-r-watershed-seg "Raster")

@@ -1,7 +1,6 @@
 #include "Gwater.h"
-#include <unistd.h>
 
-int 
+int
 do_cum (void)
 {
     SHORT	r, c, dr, dc;
@@ -18,7 +17,7 @@ while (first_cum != -1) {
 	killer = first_cum;
 	seg_get (&astar_pts, (char *) &point, 0, killer);
 	first_cum = point.nxt;
-        if ((dr = point.downr) > -1) { 
+        if ((dr = point.downr) > -1) {
 		r = point.r;
                 c = point.c;
                 dc = point.downc;
@@ -40,7 +39,7 @@ while (first_cum != -1) {
 		cseg_put (&wat, &valued, dr, dc);
 		bseg_get (&swale, &is_swale, r, c);
 		if (is_swale || ABS(valued) >= threshold) {
-			bseg_put (&swale, &one, dr, dc); 
+			bseg_put (&swale, &one, dr, dc);
 		} else {
 			if (er_flag && !is_swale)
 				slope_length (r, c, dr, dc);

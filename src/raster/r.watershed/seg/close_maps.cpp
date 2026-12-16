@@ -1,7 +1,6 @@
 #include "Gwater.h"
-#include <unistd.h>
 
-int 
+int
 close_maps (void)
 {
     struct Colors colors;

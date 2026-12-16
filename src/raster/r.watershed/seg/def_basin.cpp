@@ -1,6 +1,6 @@
 #include "Gwater.h"
 
-CELL 
+CELL
 def_basin (int row, int col, CELL basin_num, double stream_length, CELL old_elev)
 {
     int		r, rr, c, cc, ct, new_r[9], new_c[9];
@@ -22,7 +22,7 @@ def_basin (int row, int col, CELL basin_num, double stream_length, CELL old_elev
 			value = -value;
                     if (value  == drain[rr][cc]) {
 			bseg_get (&swale, &value, r, c);
-                        if (value) { 
+                        if (value) {
 			    new_r[++ct] = r;
                             new_c[ct] = c;
                         }
@@ -39,7 +39,7 @@ def_basin (int row, int col, CELL basin_num, double stream_length, CELL old_elev
 			    basin_num, stream_length, old_elev);
             return (basin_num);
         }
-	oldupdir = drain[row-new_r[1]+1][col-new_c[1]+1]; 
+	oldupdir = drain[row-new_r[1]+1][col-new_c[1]+1];
 	cseg_get (&asp, &downdir, row, col);
 	if (downdir < 0)
 	    downdir = -downdir;
@@ -53,12 +53,12 @@ def_basin (int row, int col, CELL basin_num, double stream_length, CELL old_elev
 		    switch (haf_basin_side (oldupdir, (SHORT) downdir, thisdir))
 		    {
 			case LEFT:
-			    overland_cells (r,c, basin_num, basin_num-1, 
+			    overland_cells (r,c, basin_num, basin_num-1,
 						&new_elev);
 			    leftflag++;
 			    break;
 			case RITE:
-			    overland_cells (r,c, basin_num, basin_num, 
+			    overland_cells (r,c, basin_num, basin_num,
 						&new_elev);
 			    riteflag++;
 			    break;
@@ -78,7 +78,7 @@ def_basin (int row, int col, CELL basin_num, double stream_length, CELL old_elev
 	    		stream_length += diag;
 		else if (new_r[1] != row)
 	    		stream_length += window.ns_res;
-		else    
+		else
 	    		stream_length += window.ew_res;
 	} else /* sides == 4 */ {
 		if (asp_value == 2 || asp_value == 6) {

@@ -1,6 +1,6 @@
 #include "Gwater.h"
 
-int 
+int
 no_stream (int row, int col, CELL basin_num, double stream_length, CELL old_elev)
 {
     int 	r, rr, c, cc, uprow = 0, upcol = 0;
@@ -12,8 +12,8 @@ no_stream (int row, int col, CELL basin_num, double stream_length, CELL old_elev
         max_drain = -1;
         for (r=row-1, rr=0; r<=row+1; r++, rr++) {
             for (c=col-1, cc=0; c<=col+1; c++, cc++) {
-                if (r>=0 && c>=0 && r<nrows && c<ncols) { 
-		    
+                if (r>=0 && c>=0 && r<nrows && c<ncols) {
+
 		    cseg_get (&asp, &aspect, r, c);
                     if (aspect == drain[rr][cc]) {
 			cseg_get (&wat, &value, r, c);
@@ -61,14 +61,14 @@ no_stream (int row, int col, CELL basin_num, double stream_length, CELL old_elev
 		      cseg_get (&asp, &aspect, r, c);
 		      if (aspect == drain[rr][cc]) {
 			thisdir = updrain[rr][cc];
-		        if (haf_basin_side (updir, 
+		        if (haf_basin_side (updir,
 				(SHORT) downdir, thisdir) == RITE)
 		        {
-		            overland_cells (r, c, basin_num, basin_num, 
+		            overland_cells (r, c, basin_num, basin_num,
 				&new_ele);
 		            riteflag++;
 		        } else {
-		            overland_cells (r, c, basin_num, basin_num-1, 
+		            overland_cells (r, c, basin_num, basin_num-1,
 				&new_ele);
 		            leftflag++;
 	                }

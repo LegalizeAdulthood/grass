@@ -6,9 +6,9 @@ int slope_length (SHORT r, SHORT c, SHORT dr, SHORT dc)
     double	res, top_ls, bot_ls;
 
     if (sides == 8) {
-    	if (r == dr) res = window.ns_res;
-    	else if (c == dc) res = window.ew_res;
-    	else res = diag;
+        if (r == dr) res = window.ns_res;
+        else if (c == dc) res = window.ew_res;
+        else res = diag;
     } else /* sides == 4 */ {
 	cseg_get (&asp, &asp_value, dr, dc);
 	if (r == dr) {
@@ -30,8 +30,8 @@ int slope_length (SHORT r, SHORT c, SHORT dr, SHORT dc)
     cseg_get (&alt, &top_alt, r, c);
     cseg_get (&alt, &bot_alt, dr, dc);
     if (top_alt > bot_alt) {
-    	    dseg_get (&s_l, &bot_ls, dr, dc); 
-    	    if (top_ls > bot_ls) {
+            dseg_get (&s_l, &bot_ls, dr, dc);
+            if (top_ls > bot_ls) {
 		    bot_ls = top_ls + res;
 		    dseg_put (&s_l, &bot_ls, dr, dc);
 		    cseg_get (&r_h, &ridge, r, c);

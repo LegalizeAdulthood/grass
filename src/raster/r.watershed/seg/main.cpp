@@ -1,13 +1,11 @@
 #define MAIN
 #include "Gwater.h"
-#include <unistd.h>
+#include <cstdlib>
 #undef MAIN
 
-int 
+int
 main (int argc, char *argv[])
 {
-    extern FILE *fopen();
-
     one = 1;
     zero = 0;
     dzero = 0.0;
@@ -20,10 +18,10 @@ main (int argc, char *argv[])
     }
     if (bas_thres <= 0)
     {
-    	fprintf (stdout,"\nSECTION %d beginning: Closing Maps.\n", tot_parts);
+        fprintf (stdout,"\nSECTION %d beginning: Closing Maps.\n", tot_parts);
         close_maps ();
     }
-    else    
+    else
     {
         if (arm_flag)
 	{
@@ -31,10 +29,10 @@ main (int argc, char *argv[])
 	}
 	cseg_open (&bas, SROW, SCOL, 4);
 	cseg_open (&haf, SROW, SCOL, 4);
-    	fprintf (stdout,"\nSECTION %d beginning: Watershed determination.\n", 
+        fprintf (stdout,"\nSECTION %d beginning: Watershed determination.\n",
 			tot_parts - 1);
 	find_pourpts ();
-    	fprintf (stdout,"\nSECTION %d beginning: Closing Maps.\n", tot_parts);
+        fprintf (stdout,"\nSECTION %d beginning: Closing Maps.\n", tot_parts);
 	close_array_seg ();
     }
     exit (0);
