@@ -44,6 +44,7 @@ add_subdirectory(v.cadlabel)
 add_subdirectory(v.mkgrid)
 add_subdirectory(v.mkquads)
 add_subdirectory(v.random)
+add_subdirectory(v.proj)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
