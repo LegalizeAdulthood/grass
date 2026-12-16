@@ -39,11 +39,29 @@
  *
  */
 
-#include  <stdio.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include  <string.h>
 #include  "gis.h"
 #include  "Vect.h"
 #include "v_in_arc.inter.h"
+
+static bool read_prompt(char *text, int capacity)
+{
+    if (!fgets(text, capacity, stdin))
+        return false;
+
+    const size_t end = strcspn(text, "\r\n");
+    if (text[end] == '\0' && end == static_cast<size_t>(capacity - 1)) {
+        int c;
+        do {
+            c = fgetc(stdin);
+        } while (c != '\n' && c != EOF);
+        G_fatal_error("Input line is too long");
+    }
+    text[end] = '\0';
+    return true;
+}
 
 int main (int argc, char **argv)
 {
@@ -59,24 +77,24 @@ int main (int argc, char **argv)
 	FILE  *lines_file;
 	char  pts_filename[80] ;     /* ungenerate format point-labels file */
 
-	FILE  *pts_file;
+	FILE  *pts_file = nullptr;
 	char  txt_filename[80] ;     /* label-text file */
 
-	FILE  *txt_file;
+	FILE  *txt_file = nullptr;
 	char  dig_filename[80] ;     /* GRASS vector (dig) file */
 
 	char  dig_filepath[80] ;
 	FILE  *dig_file;
 	char  atts_filename[80] ;     /* GRASS vector (dig_atts) file */
 
-	char  atts_filepath[80] ;
 	FILE  *atts_file;
 	char  *tmp_name;
 	FILE  *tmp_file;
 
 	struct Map_info  VectMap;
 
-	G_gisinit("ARC/INFO Generate Format Import");
+	char title[] = "ARC/INFO Generate Format Import";
+	G_gisinit(title);
 
 	if (argc != 2)
 	{                 /* get name for grass vector file from user */
@@ -84,8 +102,11 @@ int main (int argc, char **argv)
 		    "binary vector") ;
 		if ( ! mapset) exit(0) ;
 	}
-	else 
+	else {
+		if (strlen(argv[1]) >= sizeof(dig_filename))
+			G_fatal_error("Vector name is too long");
 		strcpy(dig_filename,argv[1]);
+	}
 
 	do {
 
@@ -97,8 +118,8 @@ int main (int argc, char **argv)
 		fprintf (stdout,"Enter \"polygon(area)\" or \"line\"\n");
 		fprintf (stdout,"Hit RETURN to cancel request\n");
 		fprintf (stdout,"> ");
-		fgets(tmpbuf,80,stdin);
-		tmpbuf[strlen(tmpbuf)-1]='\0';
+		if (!read_prompt(tmpbuf, sizeof(tmpbuf)))
+			return 0;
                 
 		cov_type[0] = '\0';
 		if (strcmp(tmpbuf,"polygon") == 0) strcat(cov_type,"polygon");
@@ -119,8 +140,8 @@ int main (int argc, char **argv)
 				fprintf (stdout,"Do you want a neatline ?\n");
 				fprintf (stdout,"Enter \"yes\" or \"no\"\n");
 				fprintf (stdout,"> ");
-				fgets(tmpbuf,80,stdin);
-                                tmpbuf[strlen(tmpbuf)-1]='\0';
+				if (!read_prompt(tmpbuf, sizeof(tmpbuf)))
+					return 0;
 			}      while (strcmp(tmpbuf,"yes")!=0 && strcmp(tmpbuf,"no")!=0);
 			if (strcmp(tmpbuf,"yes")==0)
 				neatline = 1;
@@ -133,8 +154,8 @@ int main (int argc, char **argv)
 				fprintf (stdout,"option of the ARC/INFO Ungenerate command\n");
 				fprintf (stdout,"Hit RETURN to cancel request\n");
 				fprintf (stdout,"> ");
-				fgets(lines_filename,80,stdin);
-                                lines_filename[strlen(lines_filename)-1]='\0';
+				if (!read_prompt(lines_filename, sizeof(lines_filename)))
+					return 0;
 				if (strcmp(lines_filename,"") == 0)
 					exit(0);
 				else 
@@ -157,8 +178,8 @@ int main (int argc, char **argv)
 				fprintf (stdout,"option of the ARC/INFO Ungenerate command\n");
 				fprintf (stdout,"Hit RETURN if there is no such file\n");
 				fprintf (stdout,"> ");
-				fgets(pts_filename,80,stdin);
-                                pts_filename[strlen(pts_filename)-1]='\0';
+				if (!read_prompt(pts_filename, sizeof(pts_filename)))
+					return 0;
 				if (strcmp(pts_filename,"") == 0)
 				{
 					pts_file = NULL;
@@ -187,8 +208,8 @@ int main (int argc, char **argv)
 					fprintf (stdout,"label-point ID numbers with text label strings\n");
 					fprintf (stdout,"Hit RETURN if there is no such file\n");
 					fprintf (stdout,"> ");
-					fgets(txt_filename,80,stdin);
-                                        txt_filename[strlen(txt_filename)-1]='\0';
+					if (!read_prompt(txt_filename, sizeof(txt_filename)))
+						return 0;
 					if (strcmp(txt_filename,"") == 0)
 					{
 						txt_file = NULL;
@@ -234,8 +255,8 @@ int main (int argc, char **argv)
 				fprintf (stdout,"option of the ARC/INFO Ungenerate command\n");
 				fprintf (stdout,"Hit RETURN to cancel request\n");
 				fprintf (stdout,"> ");
-				fgets(lines_filename,80,stdin);
-                                lines_filename[strlen(lines_filename)-1]='\0';
+				if (!read_prompt(lines_filename, sizeof(lines_filename)))
+					return 0;
 				if (strcmp(lines_filename,"") == 0)
 					exit(0);
 				else 
@@ -258,8 +279,8 @@ int main (int argc, char **argv)
 				fprintf (stdout,"line ID numbers with text label strings\n");
 				fprintf (stdout,"Hit RETURN if there is no such file\n");
 				fprintf (stdout,"> ");
-				fgets(txt_filename,80,stdin);
-                                txt_filename[strlen(txt_filename)-1]='\0';
+				if (!read_prompt(txt_filename, sizeof(txt_filename)))
+					return 0;
 				if (strcmp(txt_filename,"") == 0)
 				{
 					pts_file = NULL;
@@ -311,11 +332,9 @@ if ((dig_file=fopen(dig_filepath,"w"))==NULL)
 	}
 
 	/* open a new GRASS dig_atts file */
-	G_make_mapset_element("dig_att") ;
-	G_file_name(atts_filepath,"dig_att",dig_filename,G_mapset()) ;
-	if ((atts_file=fopen(atts_filepath,"w"))==NULL)
+	if ((atts_file=G_fopen_new("dig_att",dig_filename))==NULL)
 	{
-		fprintf (stdout,"Not able to open dig_atts file <%s>\n",atts_filepath);
+		fprintf (stdout,"Not able to open dig_atts file for <%s>\n",dig_filename);
 		exit(-1);
 	}
 

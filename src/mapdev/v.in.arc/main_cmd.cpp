@@ -33,6 +33,7 @@
  */
 
 #include <stdlib.h>
+#include <string.h>
 #include  <stdio.h>
 #include  "gis.h"
 #include  "AtoG.h"
@@ -50,7 +51,6 @@ static char *dig_fname = NULL;    /* GRASS vector (dig) file */
 int 
 main (int argc, char **argv)
 {
-	FILE  *fopen();
 	int   neatline=0;
 	int idcol, catcol, attcol;
 	int   errflag;
@@ -214,7 +214,7 @@ main (int argc, char **argv)
 		if (pts_fname != NULL && *pts_fname)
 			if ((pts_file = fopen( pts_fname, "r")) == NULL)
 			{
-				fprintf(stderr, "Cannot open ARC/INFO points file <%s>\n", lines_fname);
+				fprintf(stderr, "Cannot open ARC/INFO points file <%s>\n", pts_fname);
 				exit (-1);
 			}
 	}
@@ -263,7 +263,7 @@ main (int argc, char **argv)
 		attcol = atoi (attcolopt->answer);
 
 	if (need_colspecs)
-	   if (idcol == 0 | catcol == 0)
+	   if (idcol == 0 || catcol == 0)
 		   G_fatal_error ("Must specify ID and Category Column (idcol and catcol) for ARC-INFO text-label file");
 
 	/*************SETUP: vector side**************/

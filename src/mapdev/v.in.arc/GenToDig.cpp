@@ -42,10 +42,9 @@
  *
  */
 
-#include "config.h"
-
 #include <string.h>
-#include <limits.h>
+#include <algorithm>
+#include <vector>
 
 #include "gis.h"
 #include "Vect.h"
@@ -78,14 +77,12 @@ GenToDig (int type, FILE *ascii, struct Map_info *VectMap, int neatline, char *f
 	char   inbuf[1024];
 	char   tmpbuf[1024];
 	char   tmp[1024];
-	char   *G_whoami();
-	char   *G_date();
 	int    id;
 	int    done=0;
 	int    almost_done=0;
 	int    itmp;
 	int    vertex_count=0;
-	int    vertex_max= INT_MIN;
+	int    vertex_max=0;
 	int    n_points=0;
 	int    n_dig_lines=0;
 	int    day, yr;
@@ -96,11 +93,9 @@ GenToDig (int type, FILE *ascii, struct Map_info *VectMap, int neatline, char *f
 	double ymin, 
 	ymax;
 	int    first=1;
-	double *xarray,
-	*yarray,
-	*x, *y;
+	double *x, *y;
 
-	struct dig_head head;
+	struct dig_head head = {};
 	struct line_pnts *Points;
 
 	Points = Vect_new_line_struct();
@@ -109,7 +104,10 @@ GenToDig (int type, FILE *ascii, struct Map_info *VectMap, int neatline, char *f
  * and max number of vertices in a line
  */
 	do {
-		if (!fgets(inbuf,1024,ascii)) return (-1);
+		if (!fgets(inbuf,1024,ascii)) {
+			Vect_destroy_line_struct(Points);
+			return -1;
+		}
 		strcpy(tmpbuf, inbuf);
 		if ((strcmp(G_squeeze(inbuf),"END") == 0) && almost_done)
 			done = 1;
@@ -148,6 +146,10 @@ GenToDig (int type, FILE *ascii, struct Map_info *VectMap, int neatline, char *f
                 }
 	/*DEBUG*//*fprintf (stderr, "inbuf:  %s\n", inbuf);*/
 	}while (!done);
+	if (first || vertex_max == 0) {
+		Vect_destroy_line_struct(Points);
+		return -1;
+	}
 	rewind(ascii);
 
  /*DEBUG*//* fprintf (stderr, "xmax %f xmin %f ymax %f ymin %f\n",
@@ -155,14 +157,14 @@ GenToDig (int type, FILE *ascii, struct Map_info *VectMap, int neatline, char *f
 
 	/* build a dig header from the min and max information */
 	G_strncpy (date, G_date(), 24);
-	sscanf(date,"%*s%s%d%*s%d",mon,&day,&yr);
+	sscanf(date,"%*s%3s%d%*s%d",mon,&day,&yr);
 	if (yr < 2000) yr = yr - 1900;
 	else yr = yr - 2000;
 	sprintf(date,"%s %d %d",mon,day,yr);
 	strcpy(head.organization," ");
 	strcpy(head.date,date);
-	strcpy(head.your_name,G_whoami());
-	strcpy(head.map_name,filename);
+	G_strncpy(head.your_name,G_whoami(),sizeof(head.your_name) - 1);
+	G_strncpy(head.map_name,filename,sizeof(head.map_name) - 1);
 	strcpy (head.source_date, "");
 	strcpy(head.line_3,"Created by v.in.arc");
 	head.orig_scale = 0;
@@ -179,8 +181,10 @@ GenToDig (int type, FILE *ascii, struct Map_info *VectMap, int neatline, char *f
 	/* write the dig header to the binary file */
 	/*obsolete: dig_write_head_binary(binary, &head); */
 
-	xarray = (double *) dig_falloc(vertex_max, sizeof(double)) ;
-	yarray = (double *) dig_falloc(vertex_max, sizeof(double)) ;
+	const int capacity = std::max(vertex_max, neatline ? 5 : 0);
+	std::vector<double> eastings(capacity), northings(capacity);
+	double *xarray = eastings.data();
+	double *yarray = northings.data();
 
 	if (neatline)
 	{

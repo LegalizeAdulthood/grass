@@ -1,9 +1,13 @@
-/* L_labs_cmd.c (cmd-line version of GenToLabelledDigLines.c--dks) 
+/* update by W. Droege 12/99
+ * by Werner Droege <Werner.Droege@mailbox.tu-dresden.de>
+ * and Alex Shevlakov <sixote@yahoo.com>
+ */
+   
+/* GenToLabelledDigLines.c 
  *
  * function defined:
  *
- * GenToLabelledDigLines(lin_file,txt_file,dig_file,atts_file,cats_filename,
- *        catcol, attcol /new-2/91, dks/) 
+ * GenToLabelledDigLines(lin_file,txt_file,dig_file,atts_file,cats_filename) 
  *
  * NOTES: 
  *
@@ -22,16 +26,18 @@
  *
  */
 
+#include <stdlib.h>
 #include <string.h>
-#include "gis.h"
 #include "Vect.h"
-#include "v_in_arc.cmd.h"
+#include "dig_atts.h"
+#include "gis.h"
+#include "v_in_arc.inter.h"
 
 int 
-GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct Map_info *VectMap, char *cats_filename, int idcol, int catcol, int attcol)
+GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct Map_info *VectMap, char *cats_filename)
 {
 	double *xarray, *yarray, *x, *y;
-	int   id;
+	int   i, id;
 	int   done=0;
 	int   almost_done=0;
 	double xtmp, ytmp, xtmp1, ytmp1;
@@ -48,7 +54,7 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 	int   n_points=0;
 	int   n_dig_lines=0;
 	int   type = LINE;
-	char  tmp[1024], tmpbuf[1024];
+	char  tmpbuf[1024], tmp[1024];
 	int   CatStat;
 	int   CatNum;
 	int   NumCats;
@@ -59,9 +65,8 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 	CatCol;
 	char  AttText[512];
 	char  txtbuf[512];
-	char  *G_whoami();
 
-	struct dig_head head;
+	struct dig_head head = {};
 	struct line_pnts *Points;
 
 #ifdef DEBUG
@@ -70,33 +75,30 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 
 	AttText[0]=0;
 
-    Points = Vect_new_line_struct ();
+    Points = Vect_new_line_struct();
 
 	/* count the columns in the text_file */
 	rewind(txt_file);
 	/*skip header: 2 fgets here to match GenToLabelledDigLines; */
-	/*formerly was buggy here with only one fgets--2-91 dks */
+	/*foremerly was buggy here with only one fgets--2-91 dks */
 	if (!fgets(txtbuf,512,txt_file)) return (-1);
 	if (!fgets(txtbuf,512,txt_file)) return (-1);
 	NumCols = CountColumns(txtbuf);
 	NumLines = CountLines(txt_file);
 
-	/******EXPUNGED FUNCTION call (by Glen??)
-
- * determine which column in the txt_file is the line ID
+	/* determine which column in the txt_file is the line ID
  * number.  this is done by looking for the second column in the
  * file that has a 1 on the 1st line, 2 on the 2nd line, 3 on the
  * 3rd line, and so on...
-
-	rewind(txt_file);
-	if ((IDCol=FindIDColumn(txt_file)) < 0)
-	   {
-	   fprintf (stdout,"\n\nThe LABEL-TEXT file has been scanned.\n");
-	   fprintf (stdout,"There is not enough information in the file to assign\n");
-	   fprintf (stdout,"to create GRASS attribute and category files\n");
-	   return(-1);
-	   }
-******/
+rewind(txt_file);
+if ((IDCol=FindIDColumn(txt_file)) < 0)
+   {
+   fprintf (stdout,"\n\nThe LABEL-TEXT file has been scanned.\n");
+   fprintf (stdout,"There is not enough information in the file to assign\n");
+   fprintf (stdout,"to create GRASS attribute and category files\n");
+   return(-1);
+   }
+*/
 
 	/*dks: changed reportage of cols from NumCols-1 to NumCols*/
 	/* tell the user how many columns were found in the txt_file */
@@ -105,7 +107,7 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 
 	if (NumCols == 2)
 	{
-		IDCol = 1;  /*I added this, but what do i know?--dks*/
+		IDCol = 1;
 		CatCol = 2;
 		AttCol = -1;
 		fprintf (stdout,"\nBecause there are only 2 columns, column 2 is assumned to be\n");
@@ -118,33 +120,73 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 	}
 	else
 	{
-		IDCol = idcol;
-		if (IDCol<1 || IDCol>NumCols)
+		/* ask the user which column to use for GRASS category values,
+    * this column must contain integers only.
+    */
+		fprintf (stdout,"\nColumn headers of the LABEL-TEXT file:\n");
+		rewind(txt_file);
+		if (!fgets(txtbuf,512,txt_file)) return (-1);
+		fprintf(stderr,"%s",txtbuf);
+		fprintf (stdout,"\nHere are the first three lines :\n");
+		for (done = 0; done <= 2; done++)
 		{
-			fprintf(stderr, "\nInvalid number specified for textfile ID column.\n");
-			fprintf (stderr, "Re-enter or use interactive version of v.in.arc.\n");
-			exit(-1);
+			if (!fgets(txtbuf,512,txt_file)) return (-1);
+			fprintf(stderr,"%s",txtbuf);
 		}
-		CatCol = catcol;
-		if (CatCol<1 || CatCol>NumCols)
-		{
-			fprintf(stderr, "\nInvalid number specified for textfile Category column.\n");
-			fprintf (stderr, "Re-enter or use interactive version of v.in.arc.\n");
-			exit(-1);
-		}
-		if (attcol == 0)
-			AttCol = -1;
-		else 
-		{
-			AttCol = attcol;
-			if (AttCol<1 || AttCol>NumCols)
-
+		done=0;
+		do {
+			fprintf (stdout,"\nEnter the number of the column that should be used\n");
+			fprintf (stdout,"for line IDs (probably the column with -ID) : ");
+			if (!fgets(txtbuf, sizeof(txtbuf), stdin)) return -1;
+			IDCol = atoi(txtbuf);
+			if (IDCol<1 || IDCol>NumCols)
+				fprintf (stdout,"That is not a valid column number, please try again\n");
+			else
 			{
-				fprintf(stderr, "\nInvalid number specified for textfile Attribute column.\n");
-				fprintf (stderr, "Re-enter or use interactive version of v.in.arc.\n");
-				exit(-1);
+				fprintf (stdout,"<%d>\n",IDCol);
+				done=1;
 			}
-		}
+		}   while (!done);
+
+		/* ask the user which column to use for GRASS category values */
+		done=0;
+		do {
+			fprintf (stdout,"\nEnter the number of the column that should be used\n");
+			fprintf (stdout,"for GRASS category values: ");
+			if (!fgets(txtbuf, sizeof(txtbuf), stdin)) return -1;
+			CatCol = atoi(txtbuf);
+			if (CatCol<1 || CatCol>NumCols)
+				fprintf (stdout,"That is not a valid column number, please try again\n");
+			else
+			{
+				fprintf (stdout,"<%d>\n",CatCol);
+				done=1;
+			}
+		}   while (!done);
+
+		/* ask the user which column to use for GRASS attribute text */
+		done=0;
+		do {
+			fprintf (stdout,"\nEnter the number of the column that should be used\n");
+			fprintf (stdout,"for GRASS attribute text [<CR> for none]: ");
+			if (!fgets(txtbuf, sizeof(txtbuf), stdin)) return -1;
+			if (strspn(txtbuf, " \t\r\n") != strlen(txtbuf))
+			{
+				AttCol = atoi(txtbuf);
+				if (AttCol<1 || AttCol>NumCols)
+					fprintf (stdout,"That is not a valid column number, please try again\n");
+				else
+				{
+					fprintf (stdout,"<%d>\n",AttCol);
+					done=1;
+				}
+			}
+			else
+			{
+				AttCol = -1;
+				done = 1;
+			}
+		}   while (!done);
 	}
 
 	G_init_cats(0,"",&new_cats);
@@ -170,9 +212,9 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
                 }
 		else
 		{
-		    process_inp(tmpbuf);
-		    if (sscanf(tmpbuf,"%lf %lf",&xtmp,&ytmp)==2)
-		    {
+		   process_inp(tmpbuf);
+		   if (sscanf(tmpbuf,"%lf %lf",&xtmp,&ytmp)==2)
+		   {
 			if (first==1)
 			{
 				xmax=xmin=xtmp;
@@ -183,28 +225,34 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 			if (xtmp < xmin) xmin=xtmp;
 			if (ytmp > ymax) ymax=ytmp;
 			if (ytmp < ymin) ymin=ytmp;
+/*DEBUG*/ /*fprintf (stderr, "xmax %f xmin %f ymax %f ymin %f\n",
+				   xmax, xmin, ymax, ymin); */
+
 			vertex_count++;
 			almost_done = 0;
-		    }
-	    	    else if (sscanf(tmpbuf,"%d",&itmp)==1)
-		    {
+		   }
+		   else if (sscanf(tmpbuf,"%d",&itmp)==1)
+	   	   {
 			vertex_count = 0;
-                    }
-		}
+		   }
+                }
 	}while (!done);
+/*DEBUG*//* fprintf (stderr, "xmax %f xmin %f ymax %f ymin %f\n",
+				   xmax, xmin, ymax, ymin);*/
+
 	rewind(lin_file);
 
 	/* build a dig header from the min and max information */
 	G_strncpy (date, G_date(), 24);
-	sscanf(date,"%*s%s%d%*s%d",mon,&day,&yr);
+	sscanf(date,"%*s%3s%d%*s%d",mon,&day,&yr);
 	if (yr < 2000) yr = yr - 1900;
 	else yr = yr - 2000;
 	sprintf(date,"%s %d %d",mon,day,yr);
 	strcpy(head.organization," ");
 	strcpy(head.date,date);
-	strcpy(head.your_name,G_whoami());
-	strcpy(head.map_name,cats_filename);
-	strcpy(head.line_3,"Created by v.in.arc (arc-grass)");
+	G_strncpy(head.your_name,G_whoami(),sizeof(head.your_name) - 1);
+	G_strncpy(head.map_name,cats_filename,sizeof(head.map_name) - 1);
+	strcpy(head.line_3,"Created by import.to.vect(arc-grass)");
 	head.orig_scale = 1;
 	head.W = xmin;
 	head.E = xmax;
@@ -217,25 +265,24 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 	head.plani_zone = 0;
 
 	/* write the dig header to the dig_file */
-	/* obsolete: dig_write_head_binary(dig_file, &head); */
+	/*obsolete: dig_write_head_binary(dig_file, &head);*/
 
-	/*DEBUG*/ /*fprintf (stderr, "just before copy_head: W  %f E %f\n", head.W, head.E); */
 	Vect_copy_head_data (&head, &(VectMap->head));
-	/*DEBUG*/ /*fprintf (stderr, "just after copy_head: W  %f E %f\n", VectMap->head.W, VectMap->head.E); */
 
-	xarray = (double *) dig_falloc(vertex_max, sizeof(double)) ;
+
 	yarray = (double *) dig_falloc(vertex_max, sizeof(double)) ;
+	xarray = (double *) dig_falloc(vertex_max, sizeof(double)) ;
 
 	done = 0;
 	do {
 		/* read until next line id (or and END marker) is found */
 		do {
 			if (!fgets(inbuf,1024,lin_file)) return (-1);
-		        strcpy(tmp, inbuf);
+			strcpy(tmp, inbuf);
 			sscanf(inbuf,"%s",tmpbuf);
 			if (strcmp(G_squeeze(tmpbuf),"END")==0)
 				done = 1;
-                        process_inp(tmp);
+			process_inp(tmp);
 		}   while (sscanf(tmp,"%d",&id)!=1 && !done);
 
 		if (!done)
@@ -256,7 +303,7 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 			do {
 				if (!fgets(inbuf,1024,lin_file)) return (-1);
 				sscanf(inbuf,"%s",tmpbuf);
-				strcpy(tmp,inbuf);
+				strcpy(tmp, inbuf);
 				if (strcmp(G_squeeze(tmpbuf),"END")==0)
 					almost_done=1;
                                 else
@@ -295,10 +342,13 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 				n_dig_lines++;
 			/*	dig_Write_line(dig_file,(char)type,xarray,yarray,n_points);*/
 
-				if (0 > Vect_copy_xy_to_pnts (Points, xarray, yarray, n_points))
-					G_fatal_error ("Out of memory");
+               for(i=0;i<n_points;i++)
 
-				Vect_write_line (VectMap, type, Points);
+               if (0 > Vect_copy_xy_to_pnts (Points, xarray, yarray, n_points))
+                    G_fatal_error ("Out of memory");
+
+                Vect_write_line (VectMap, type, Points);
+
 			}
 
 			/* set the attribute string in the category structure */
@@ -307,12 +357,14 @@ GenToLabelledDigLines (FILE *lin_file, FILE *txt_file, FILE *atts_file, struct M
 		}
 	}while (!done);
 
+
 	sprintf(tmpbuf,"Arc/Info Lines for %s",cats_filename);
 	G_set_cats_title(tmpbuf,&new_cats);
 	if (G_write_vector_cats(cats_filename,&new_cats) != 1)
 		G_fatal_error("Do_line_labs: writing dig_cats file");
 
-	Vect_destroy_line_struct (Points);
+    Vect_destroy_line_struct (Points);
+
 	if (n_dig_lines > 0)
 		return(0);             /* normal exit */
 	else

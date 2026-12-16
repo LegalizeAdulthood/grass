@@ -147,7 +147,7 @@ int GenToDigAreaLabels (FILE *pts_file, FILE *txt_file, FILE *atts_file,
        do {
             fprintf (stdout,"\nEnter the number of the column that should be used\n");
             fprintf (stdout,"for line IDs (probably the column with -ID) : ");
-            fgets(txtbuf,512,stdin);
+            if (!fgets(txtbuf, sizeof(txtbuf), stdin)) return -1;
             IDCol = atoi(txtbuf);
             if (IDCol<1 || IDCol>NumCols)
                 fprintf (stdout,"That is not a valid column number, please try again\n");
@@ -162,7 +162,7 @@ int GenToDigAreaLabels (FILE *pts_file, FILE *txt_file, FILE *atts_file,
 		do {
 			fprintf (stdout,"\nEnter the number of the column that should be used \n");
 			fprintf (stdout,"for GRASS category values: ");
-			fgets(txtbuf,512,stdin);
+			if (!fgets(txtbuf, sizeof(txtbuf), stdin)) return -1;
 			if (strlen(txtbuf) == 0) exit(-1);
 			CatCol = atoi(txtbuf);
 			if (CatCol<1 || CatCol>NumCols)
@@ -179,8 +179,8 @@ int GenToDigAreaLabels (FILE *pts_file, FILE *txt_file, FILE *atts_file,
 		do {
 			fprintf (stdout,"\nEnter the number of the column that should be used\n");
 			fprintf (stdout,"for GRASS attribute text [<CR> for none]: ");
-			fgets(txtbuf,512,stdin);
-			if (strlen(txtbuf) > 0)
+			if (!fgets(txtbuf, sizeof(txtbuf), stdin)) return -1;
+			if (strspn(txtbuf, " \t\r\n") != strlen(txtbuf))
 			{
 				AttCol = atoi(txtbuf);
 				if (AttCol<1 || AttCol>NumCols)
@@ -214,7 +214,7 @@ int GenToDigAreaLabels (FILE *pts_file, FILE *txt_file, FILE *atts_file,
 	while (!done)
 	{
 		/* read a line */
-		if (!fgets(inbuf,1024,pts_file)) return (-1);
+		if (!fgets(inbuf,sizeof(inbuf),pts_file)) return (-1);
 		strcpy(tmpbuf, inbuf);
 		if (strcmp(G_squeeze(tmpbuf),"END") == 0)
 		{

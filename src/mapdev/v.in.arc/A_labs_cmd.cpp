@@ -52,6 +52,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "gis.h"
 #include "Vect.h"
 #include "dig_atts.h"
@@ -171,7 +172,7 @@ int GenToDigAreaLabels (FILE *pts_file, FILE *txt_file, FILE *atts_file,
 	while (!done)
 	{
 		/* read a line */
-		if (!fgets(inbuf,1024,pts_file)) return (-1);
+		if (!fgets(inbuf,sizeof(inbuf),pts_file)) return (-1);
 		strcpy(tmpbuf, inbuf);
 		if (strcmp(G_squeeze(tmpbuf),"END") == 0)
 		{

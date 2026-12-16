@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gis.h"
-#include "AtoG.h"
+#include "v_in_arc.h"
 
 int FindAttAndCat (
     FILE *fp,      /* text file */

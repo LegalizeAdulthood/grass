@@ -29,7 +29,8 @@
  *
  */
 
-#include "stdio.h"
+#include <stdio.h>
+#include <string.h>
 #include "Vect.h"
 #include "v_in_arc.inter.h"
 

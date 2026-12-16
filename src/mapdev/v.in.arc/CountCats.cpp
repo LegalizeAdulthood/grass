@@ -7,7 +7,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include "AtoG.h"
+#include "v_in_arc.h"
 
 int CountCats (FILE *fp, int col)
 /* 

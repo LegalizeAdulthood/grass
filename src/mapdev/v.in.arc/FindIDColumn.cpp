@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "AtoG.h"
+#include "v_in_arc.h"
 
 /*main()
 {
@@ -42,7 +42,7 @@ rewind(fp); /*this rewind is inappropriate. means fuinction only works if
 			  stuff*/
 
 if (fgets(colbuf,512,fp)==NULL) return(-6);  /* skip header record */
-if (fgets(colbuf,512,fp)==NULL);
+if (fgets(colbuf,512,fp)==NULL) return(-6);
 if ((ColCount=CountColumns(colbuf)) < 2) return(-1);
 
 /* find next column with number 1 */
@@ -55,9 +55,9 @@ while (col<=ColCount && col!=IDCol)
    }
 
 /* Make sure that same column in line 2 has the number 2 */
-if (fgets(colbuf,512,fp)==NULL) return(-7);
+const bool has_second_line = fgets(colbuf,512,fp) != nullptr;
 rewind(fp);
-if (txtbuf == NULL) 
+if (!has_second_line)
    return(IDCol);         /* A-OK, there is no second line */
 else 
    {
