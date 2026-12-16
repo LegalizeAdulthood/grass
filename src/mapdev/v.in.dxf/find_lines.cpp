@@ -24,6 +24,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <limits>
 #include "dxf2vect.h"
 
 int dxf_find_lines (FILE *dxf_file)
@@ -139,8 +140,8 @@ int dxf_find_lines (FILE *dxf_file)
     xinfo = (double *) G_malloc (ARR_INCR * sizeof (double));
     yinfo = (double *) G_malloc (ARR_INCR * sizeof (double));
     ARR_MAX = ARR_INCR;
-    n = e = DBL_MIN;
-    w = s = DBL_MAX;
+    n = e = std::numeric_limits<double>::lowest();
+    w = s = std::numeric_limits<double>::max();
     dxf_fgets (dxf_line, 256, dxf_file);
     while (feof (dxf_file) == 0)
     {

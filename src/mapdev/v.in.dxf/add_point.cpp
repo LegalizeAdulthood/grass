@@ -77,7 +77,7 @@ int dxf_add_point (FILE *dxf_file)
 	    }
 	    /* PRINTS OUT THE POLYLINE VERTEX DATA TO FILE DESIGNATED AS layer_fd */
 	    xinfo[1] = xinfo[0];
-	    yinfo[1] = yinfo[1];
+	    yinfo[1] = yinfo[0];
 	    /* FOR BINARY FILES */
 	    if(!ascii_flag->answer)
 	    {

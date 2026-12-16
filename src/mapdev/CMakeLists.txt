@@ -11,6 +11,7 @@ add_subdirectory(v.out.arc)
 add_subdirectory(v.in.arc.poly)
 add_subdirectory(v.in.atlas)
 add_subdirectory(v.out.atlas)
+add_subdirectory(v.in.dxf)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)

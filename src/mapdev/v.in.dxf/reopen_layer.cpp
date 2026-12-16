@@ -4,26 +4,26 @@
 */
 
 #include "dxf2vect.h"
+#include <stdlib.h>
 
 #define DEBUG 
 
 int 
 dxf_reopen_layer (int type, int cl_count, int o_count)
 {
-    char	filename[300];
 	FILE *fp;
 
-    sprintf (filename, "%s.%s", base_name, closed_layers[cl_count].name);
+    std::string filename = std::string(base_name) + "." + closed_layers[cl_count].name;
 
     if (type == DXF_ASCII)
     {
 		if(!ascii_flag->answer) /* FOR USE IN BINARY FILE */
-			fp = G_fopen_append ("dig", filename);
+			fp = dxf_open_binary_layer(filename.data(), "ab");
 		else
-			fp = G_fopen_append ("dig_ascii", filename);
+			fp = G_fopen_append ("dig_ascii", filename.data());
     }
     else
-		fp = G_fopen_append ("dig_att",filename);
+		fp = G_fopen_append ("dig_att",filename.data());
 
     if (fp == NULL)
     {

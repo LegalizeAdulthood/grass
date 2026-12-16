@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "Vect.h"
 #include "dxf2vect.h"
 
@@ -38,13 +39,17 @@ dxf_make_header (DXF_DIG *Layer)
 		if (getenv("GRASS_ORGANIZATION"))  /* added MN 5/2001 */
 		{
 		  organization=(char *)getenv("GRASS_ORGANIZATION");
-		  sprintf(dxf_head.organization, "%s", organization);
+		  G_strncpy(dxf_head.organization, organization,
+                            sizeof(dxf_head.organization) - 1);
 		}
 		else
 		  strcpy(dxf_head.organization, "GRASS Development Team") ;
-		strcpy(dxf_head.date,date);
-		strcpy(dxf_head.your_name,name);
-		strcpy(dxf_head.map_name,dxf_file);
+		G_strncpy(dxf_head.date, date ? date : "",
+                          sizeof(dxf_head.date) - 1);
+		G_strncpy(dxf_head.your_name, name ? name : "",
+                          sizeof(dxf_head.your_name) - 1);
+		G_strncpy(dxf_head.map_name, dxf_file ? dxf_file : "",
+                          sizeof(dxf_head.map_name) - 1);
 		dxf_head.source_date[0] = 0;
 		dxf_head.line_3[0] = 0;
 		/*strcpy(dxf_head.source_date, );  MAP DATE

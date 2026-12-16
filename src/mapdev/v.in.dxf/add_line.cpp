@@ -77,7 +77,7 @@ int dxf_add_line (FILE *dxf_file)
 	if(xflag == 1  && yflag ==1)
 	{
 	    dxf_check_ext (xinfo[arr_size],yinfo[arr_size]);
-	    if ((arr_size) == ARR_MAX) 
+	    if (arr_size + 1 >= ARR_MAX)
 	    {
 		ARR_MAX += ARR_INCR;
 		xinfo = (double *) G_realloc (xinfo, ARR_MAX * sizeof (double));

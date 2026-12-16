@@ -18,6 +18,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+#include <filesystem>
+#include <string>
 #include "dxf2vect.h"
 #include "gis.h"
 
@@ -40,7 +42,6 @@ int
 main (int argc, char *argv[])
 {
     FILE *dxf_fp;
-    char *p;
     int i;
     int count, list;
     struct Option *old_opt, *line_opt, *labl_opt, *prefix_opt;
@@ -158,7 +159,10 @@ main (int argc, char *argv[])
     */
 
     fseek(dxf_fp,0L,2);
-    file_size = ftell(dxf_fp);
+    const long length = ftell(dxf_fp);
+    if (length <= 0)
+        G_fatal_error("DXF input is empty or unreadable");
+    file_size = static_cast<unsigned long>(length);
     rewind(dxf_fp);
     fprintf(stderr,"\nCONVERSION OF %s TO DIG FILE:  ",dxf_file);
     if (file_size < 500000)
@@ -173,20 +177,11 @@ main (int argc, char *argv[])
     ** the prefix for all layers that are created to avoid layer name
     ** conflicts between dxf files
     */
-    if (out_name != NULL)
-	strcpy (base_name, out_name);
-    else
-    {
-	p = G_rindex (dxf_file, '/');
-	if (p == NULL)
-	    p = dxf_file;
-	else
-	    p++;
-	strcpy (base_name, p);
-	if (NULL != (p = G_rindex (base_name, '.')))
-	    if (p != base_name)
-		*p = '\0';  /* knock off any suffix */
-    }
+    const std::string prefix = out_name ? std::string(out_name)
+        : std::filesystem::path(dxf_file).stem().string(); /* knock off any suffix */
+    if (prefix.empty() || prefix.size() >= sizeof(base_name))
+        G_fatal_error("DXF output prefix is empty or too long");
+    strcpy(base_name, prefix.c_str());
 
     dxf_init_chars ();
     dxf_find_lines (dxf_fp);
@@ -210,6 +205,9 @@ main (int argc, char *argv[])
 	dxf_add_boundaries ();
     */
     dxf_add_extents (); /*extents of map calculated as points were read in*/
+    Vect_destroy_line_struct(Points);
+    G_free(xinfo);
+    G_free(yinfo);
 
     exit (0);
 }
@@ -231,6 +229,8 @@ add_layer (char *str, char *list[][2], int *num)
 {
     char buf[200], *buf_p, *p = NULL;
 
+    if (*num >= MAX_ALLOC || strlen(str) >= sizeof(buf))
+        G_fatal_error("Too many DXF layer entries or a layer name is too long");
     strcpy (buf, str);
     G_squeeze (buf);
     p = G_index (buf, ':');

@@ -119,7 +119,7 @@ make_arc (
 	    yinfo[arr_size] = radius*sin(alpha) + centery;
 	    /*dxf_check_ext(pt_array[arr_size].x,pt_array[arr_size].y);*/
 	    theta-= RSTEP;
-	    if (arr_size == ARR_MAX)
+	    if (arr_size + 1 >= ARR_MAX)
 	    {
 		ARR_MAX+= ARR_INCR;
 	        xinfo = (double *) G_realloc(xinfo, ARR_MAX * sizeof (double));
@@ -138,7 +138,7 @@ make_arc (
 	    yinfo[arr_size] = radius*sin(alpha) + centery;
 	    /*dxf_check_ext(pt_array[arr_size].x,pt_array[arr_size].y);*/
 	    theta+= RSTEP;
-	    if (arr_size == ARR_MAX)
+	    if (arr_size + 1 >= ARR_MAX)
 	    {
 		ARR_MAX+= ARR_INCR;
 	        xinfo = (double *) G_realloc(xinfo, ARR_MAX * sizeof (double));
@@ -152,7 +152,7 @@ make_arc (
     xinfo[arr_size] = radius*cos(alpha) + centerx;
     yinfo[arr_size] = radius*sin(alpha) + centery;
     /*dxf_check_ext(pt_array[arr_size].x,pt_array[arr_size].y);*/
-    if (arr_size == ARR_MAX)
+    if (arr_size + 1 >= ARR_MAX)
     {
 	ARR_MAX+= ARR_INCR;
 	xinfo = (double *) G_realloc(xinfo, ARR_MAX * sizeof (double));

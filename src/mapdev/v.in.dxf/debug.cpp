@@ -18,7 +18,7 @@ debuginit (void)
     return 0;
 }
 
-int debugf (char *format, ...)
+int debugf (const char *format, ...)
 {
     va_list a;
 

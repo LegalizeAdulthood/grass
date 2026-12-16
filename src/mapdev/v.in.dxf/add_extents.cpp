@@ -1,11 +1,11 @@
 /* 1/28/98 change from Jacques Bouchard <bouchard@onera.fr> */
 
 #include "dxf2vect.h"
+#include <stdlib.h>
 
 int dxf_add_extents (void)
 {
     int		count;
-    char	filename[300];
     FILE    *fp;
 
     if(!ascii_flag->answer) /* FOR USE IN BINARY FILE */
@@ -28,12 +28,12 @@ int dxf_add_extents (void)
          * However, G_fopen_modify should be used to update header infomation
          * which is located starting part of a file.
          */ 
-	sprintf (filename, "%s.%s", base_name, layers[count].name);
+	std::string filename = std::string(base_name) + "." + layers[count].name;
 
 	if(!ascii_flag->answer) /* FOR USE IN BINARY FILE */
 	{
 	    fclose(layers[count].Map->dig_fp);
-	    layers[count].Map->dig_fp = G_fopen_modify ("dig", filename);
+	    layers[count].Map->dig_fp = dxf_open_binary_layer(filename.data(), "r+b");
 
 	    if (layers[count].Map->dig_fp == NULL)
 	    {
@@ -44,7 +44,7 @@ int dxf_add_extents (void)
 	else
 	{
 	    fclose(layers[count].fd);
-	    layers[count].fd = G_fopen_modify ("dig_ascii", filename);
+	    layers[count].fd = G_fopen_modify ("dig_ascii", filename.data());
 
 	    if (layers[count].fd == NULL)
 	    {
@@ -86,21 +86,21 @@ int dxf_add_extents (void)
 #ifdef DEBUG
 	fprintf(stderr,"open_layers %s\n",closed_layers[count].name);
 #endif
-	sprintf (filename, "%s.%s", base_name, closed_layers[count].name);
+	std::string filename = std::string(base_name) + "." + closed_layers[count].name;
 
 	/* temporarily reopen file */
 	if(!ascii_flag->answer) /* FOR USE IN BINARY FILE */
 	{
-	    fp = G_fopen_modify ("dig", filename);
+	    fp = dxf_open_binary_layer(filename.data(), "r+b");
 	    closed_layers[count].Map->dig_fp = fp;
 	}
 	else
-	    fp = G_fopen_modify ("dig_ascii", filename);
+	    fp = G_fopen_modify ("dig_ascii", filename.data());
 
 
 	if (fp == NULL)
 	{
-	    fprintf(stderr,"error: unable to open dig file %s\n",filename);
+	    fprintf(stderr,"error: unable to open dig file %s\n",filename.data());
 	    exit (-1);
 	}
 
