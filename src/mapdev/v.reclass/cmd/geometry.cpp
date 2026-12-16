@@ -62,80 +62,111 @@ static bool write_category(FILE *attributes, const P_ATT &attribute, CELL catego
                      attribute.x, attribute.y, category) >= 0;
 }
 
-static bool reclass_areas(Map_info &source, Map_info &output, FILE *attributes,
-                          line_pnts *points, const std::vector<ReclassRule> &rules,
-                          bool dissolve)
+struct ReclassAreas
 {
+    std::vector<CELL> categories;
+    std::vector<int> parents;
+};
+
+static ReclassAreas classify_areas(const Map_info &source,
+                                   const std::function<CELL(CELL)> &lookup,
+                                   const ReclassGeometryOptions &options)
+{
+    ReclassAreas areas;
+    if (!(options.types & AREA))
+        return areas;
+
     const std::size_t count = static_cast<std::size_t>(source.n_areas) + 1;
-    std::vector<CELL> categories(count);
-    std::vector<int> parents(count);
-    std::iota(parents.begin(), parents.end(), 0);
+    areas.categories.resize(count);
+    areas.parents.resize(count);
+    std::iota(areas.parents.begin(), areas.parents.end(), 0);
 
     /* Compare the category of each labeled area to the conversion list. */
     for (int area = 1; area <= source.n_areas; ++area) {
         const P_AREA &polygon = source.Area[area];
         if (polygon.alive && polygon.att > 0)
-            categories[area] = reclass_category(rules, source.Att[polygon.att].cat);
+            areas.categories[area] = lookup(source.Att[polygon.att].cat);
     }
+    return areas;
+}
 
-    /* --------------------- Lines Section ------------------------------- */
-    /* Cycle through all lines, skipping anything other than area lines. */
-    for (int index = 1; index <= source.n_lines; ++index) {
-        G_percent(index, source.n_lines, 10);
-        const P_LINE &line = source.Line[index];
-        if (line.type != AREA)
-            continue;
+static bool keep_boundary(const Map_info &source, const P_LINE &line,
+                          ReclassAreas &areas, const ReclassGeometryOptions &options)
+{
+    /* Get the areas and mapped categories to the left and right. */
+    const int left = adjoining_area(source, line.left);
+    const int right = adjoining_area(source, line.right);
+    const CELL left_category = areas.categories[left];
+    const CELL right_category = areas.categories[right];
 
-        /* Get the areas and mapped categories to the left and right. */
-        if (dissolve) {
-            const int left = adjoining_area(source, line.left);
-            const int right = adjoining_area(source, line.right);
-            if (categories[left] == categories[right]) {
-                const int left_root = find_component(parents, left);
-                const int right_root = find_component(parents, right);
-                parents[left_root] = right_root;
-                continue;
-            }
-        }
+    if (!options.keep_unmapped_boundaries && !left_category && !right_category)
+        return false;
 
-        /* Create this line. */
-        if (!copy_feature(source, output, points, line))
-            return false;
-    }
-
-    /* --------------------- Attributes Section -------------------------- */
-    /* Cycle through all areas, keeping one label per dissolved region. */
-    for (int area = 1; area <= source.n_areas; ++area) {
-        if (categories[area] && find_component(parents, area) == area &&
-            !write_category(attributes, source.Att[source.Area[area].att], categories[area]))
-            return false;
+    if (options.dissolve && left_category == right_category) {
+        const int left_root = find_component(areas.parents, left);
+        const int right_root = find_component(areas.parents, right);
+        areas.parents[left_root] = right_root;
+        return false;
     }
     return true;
 }
 
-static bool reclass_lines(Map_info &source, Map_info &output, FILE *attributes,
-                          line_pnts *points, const std::vector<ReclassRule> &rules)
+static int write_features(Map_info &source, Map_info &output, FILE *attributes,
+                          line_pnts *points, const std::function<CELL(CELL)> &lookup,
+                          const ReclassGeometryOptions &options)
 {
-    /* Cycle through all lines, skipping area boundaries. */
+    ReclassAreas areas = classify_areas(source, lookup, options);
+    int written = 0;
+
+    /* --------------------- Lines Section ------------------------------- */
+    /* Cycle through all lines, keeping the requested feature types. */
     for (int index = 1; index <= source.n_lines; ++index) {
         G_percent(index, source.n_lines, 10);
         const P_LINE &line = source.Line[index];
-        if ((line.type != LINE && line.type != DOT) || line.att <= 0)
+        if (!(line.type & options.types))
+            continue;
+
+        if (line.type == AREA) {
+            if (!keep_boundary(source, line, areas, options))
+                continue;
+
+            /* Create this line. */
+            if (!copy_feature(source, output, points, line))
+                return -1;
+            continue;
+        }
+
+        if (line.att <= 0)
             continue;
 
         /* Get the category and compare to the conversion list. */
         const P_ATT &attribute = source.Att[line.att];
-        const CELL category = reclass_category(rules, attribute.cat);
-        if (category && (!copy_feature(source, output, points, line) ||
-                         !write_category(attributes, attribute, category)))
-            return false;
+        const CELL category = lookup(attribute.cat);
+        if (!category)
+            continue;
+        if (!copy_feature(source, output, points, line) ||
+            !write_category(attributes, attribute, category))
+            return -1;
+        ++written;
     }
-    return true;
+
+    /* --------------------- Attributes Section -------------------------- */
+    /* Cycle through all areas, keeping one label per dissolved region. */
+    const int area_count = areas.categories.empty() ? 0 : source.n_areas;
+    for (int area = 1; area <= area_count; ++area) {
+        const CELL category = areas.categories[area];
+        if (!category || find_component(areas.parents, area) != area)
+            continue;
+        if (!write_category(attributes, source.Att[source.Area[area].att], category))
+            return -1;
+        ++written;
+    }
+    return written;
 }
 
-bool write_reclassified_vector(char *input, char *mapset, char *output,
-                               const std::vector<ReclassRule> &rules,
-                               bool area, bool dissolve)
+int write_reclassified_geometry(char *input, char *mapset, char *output,
+                                const std::function<CELL(CELL)> &lookup,
+                                const ReclassGeometryOptions &options)
 {
     Map_info source = {}, result = {};
 
@@ -168,13 +199,22 @@ bool write_reclassified_vector(char *input, char *mapset, char *output,
     G_strncpy(result.head.map_name, "Created by v.reclass", sizeof(result.head.map_name) - 1);
 
     fprintf(stderr, "\n\tProcessing ");
-    const bool processed = area
-        ? reclass_areas(source, result, attributes, points, rules, dissolve)
-        : reclass_lines(source, result, attributes, points, rules);
+    const int written = write_features(source, result, attributes, points, lookup, options);
 
     Vect_destroy_line_struct(points);
     const bool attributes_closed = fclose(attributes) == 0;
     const bool geometry_closed = Vect_close(&result) == 0;
     Vect_close(&source);
-    return processed && attributes_closed && geometry_closed;
+    return attributes_closed && geometry_closed ? written : -1;
+}
+
+bool write_reclassified_vector(char *input, char *mapset, char *output,
+                               const std::vector<ReclassRule> &rules,
+                               bool area, bool dissolve)
+{
+    const ReclassGeometryOptions options = {area ? AREA : LINE | DOT, dissolve, true};
+    const std::function<CELL(CELL)> lookup = [&rules](CELL category) {
+        return reclass_category(rules, category);
+    };
+    return write_reclassified_geometry(input, mapset, output, lookup, options) >= 0;
 }
