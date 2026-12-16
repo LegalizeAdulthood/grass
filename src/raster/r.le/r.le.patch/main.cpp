@@ -1,3 +1,5 @@
+#include <filesystem>
+
 /*
 ************************************************************
 * MODULE: r.le.patch/main.c                                *
@@ -27,27 +29,25 @@
 
 struct CHOICE *choice;
 
-int main(argc, argv)
-int   argc;
-char **argv ;
+int main(int argc, char **argv)
 {
 
 					/* initialize the GRASS GIS system */
 
-  G_gisinit(argv[0]); 
+  G_gisinit(argv[0]);
 
 					/* allocate space for the choice
-				   	   data structure */
+                                           data structure */
 
 
   choice = (struct CHOICE *)G_calloc(1, sizeof(struct CHOICE));
 
-					/* call user_input to read in the 
-				  	   parameters */
+					/* call user_input to read in the
+                                           parameters */
 
   user_input(argc,argv) ;
 
-  					/* display the parameter choices */
+                                        /* display the parameter choices */
 
   fprintf(stderr, "\nPARAMETER CHOICES:\n");
   fprintf(stderr, "\tMAP:\t  %s\n", choice->fn);
@@ -136,11 +136,11 @@ char **argv ;
   if (choice->perim[5]) fprintf(stderr, "\t\t  mean perim. by gp\n");
   if (choice->perim[6]) fprintf(stderr, "\t\t  st. dev. perim. by gp\n");
 
-  					/* if not moving window, setup the
- 					   r.le.out subdirectory */
+                                        /* if not moving window, setup the
+                                           r.le.out subdirectory */
 
   if (choice->wrum != 'm')
-     G_system("mkdir r.le.out");
+     std::filesystem::create_directory("r.le.out");
 
   patch_fore();
   G_free(choice);

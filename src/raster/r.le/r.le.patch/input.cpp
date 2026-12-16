@@ -29,10 +29,7 @@
 
 extern struct CHOICE *choice;
 
-void user_input(argc,argv)  
-int argc;
-char **argv;
-
+void user_input(int argc, char **argv)
 {
 
    int i,count=0;
@@ -62,7 +59,7 @@ char **argv;
 
                          /* initialize the GRASS GIS system */
 
-   G_gisinit(argv[0]);   
+   G_gisinit(argv[0]);
 
                          /* use the GRASS parsing routines
                             to read in the user's parameter
@@ -121,7 +118,7 @@ char **argv;
    att->type             = TYPE_STRING;
    att->multiple         = YES;
    att->required         = NO;
-   
+
    size = G_define_option();
    size->key        = "siz";
    size->description     = "s1 = mn. patch size\t\ts2 = s.d. patch size\n"
@@ -216,16 +213,16 @@ char **argv;
          fprintf(stderr, "    You can use the out parameter only when sam=w,u,r \n");
          fprintf(stderr, "   ***************************************************\n");
          exit(0);
-   } 
+   }
    else
       G_strcpy(choice->out,"");
 
                          /* check for unacceptable values for
                             input parameters for sam */
 
-   if (strcmp(sampling_method->answer,"w") && 
+   if (strcmp(sampling_method->answer,"w") &&
        strcmp(sampling_method->answer,"u") &&
-       strcmp(sampling_method->answer,"m") && 
+       strcmp(sampling_method->answer,"m") &&
        strcmp(sampling_method->answer,"r")) {
           fprintf(stderr, "\n");
           fprintf(stderr, "   ***************************************************\n");
@@ -234,12 +231,12 @@ char **argv;
           exit(0);
    }
 
-  
+
                          /* check for unacceptable values for
                             input parameters for sh1 */
 
    if (shape->answer) {
-      if (strcmp(shape->answer,"m1") && 
+      if (strcmp(shape->answer,"m1") &&
           strcmp(shape->answer,"m2") &&
           strcmp(shape->answer,"m3")) {
              fprintf(stderr, "\n");
@@ -250,7 +247,7 @@ char **argv;
       }
    }
 
-                         /* check for multiple values for 
+                         /* check for multiple values for
                             parameters that accept only 1 */
 
    if (sampling_method->answer)

@@ -71,7 +71,7 @@ void  patch_fore()
                          /* check for input raster map and open it; this
                             map remains open on finput while all the programs
                             run, so it is globally available */
-  
+
   if (0 > (finput = G_open_cell_old(choice->fn, G_mapset()))) {
      fprintf(stderr, "\n");
      fprintf(stderr, "   ******* *************************************************\n");
@@ -109,7 +109,7 @@ void  patch_fore()
      open_files();
      if (choice->wrum != 'u')
         whole_reg_driver();
-     else 
+     else
         unit_driver();
      if (para1 || para2 || para3 || para4 || para5)
         free_para();
@@ -420,8 +420,7 @@ void  open_files()
 
                          /* OPEN R.LE OUTPUT FILE, WITH ERROR TRAP */
 
-FILE  *fopen0(name, flag)
-char *name, *flag;
+FILE  *fopen0(const char *name, const char *flag)
 {
   FILE *fp;
 
@@ -430,7 +429,7 @@ char *name, *flag;
      fprintf(stderr, "   ******************************************\n");
      fprintf(stderr, "    Can't open output file \"%s\"            \n",name);
      fprintf(stderr, "    Do you have write permission in r.le.out \n");
-     fprintf(stderr, "    subdirectory?                            \n");    
+     fprintf(stderr, "    subdirectory?                            \n");
      fprintf(stderr, "   ******************************************\n");
   }
   return fp;
@@ -440,8 +439,7 @@ char *name, *flag;
 
                          /* OPEN INPUT FILE, WITH ERROR TRAP */
 
-FILE  *fopen1(name, flag)
-char *name, *flag;
+FILE  *fopen1(const char *name, const char *flag)
 {
   FILE *fp;
 
@@ -452,7 +450,7 @@ char *name, *flag;
      fprintf(stderr, "       but r.le.patch can't find file \"%s\"             \n",name);
      fprintf(stderr, "       which defines the moving window or sampling units \n");
      fprintf(stderr, "    First use r.le.setup to define a moving window or    \n");
-     fprintf(stderr, "       sampling units to make this file                  \n"); 
+     fprintf(stderr, "       sampling units to make this file                  \n");
      fprintf(stderr, "   ******************************************************\n");
      exit(1);
      exit(1);
@@ -463,8 +461,7 @@ char *name, *flag;
 
                          /* OPEN INPUT FILE, WITH ERROR TRAP */
 
-FILE  *fopen2(name, flag)
-char *name, *flag;
+FILE  *fopen2(const char *name, const char *flag)
 {
   FILE *fp;
 
@@ -474,7 +471,7 @@ char *name, *flag;
      fprintf(stderr, "    You chose a 'by gp' or 'by class' analysis       \n");
      fprintf(stderr, "       but r.le.patch can't find file \"%s\"         \n",name);
      fprintf(stderr, "       which defines the attribute groups or classes \n");
-     fprintf(stderr, "    First use r.le.setup to create this file         \n"); 
+     fprintf(stderr, "    First use r.le.setup to create this file         \n");
      fprintf(stderr, "   **************************************************\n");
      exit(1);
      exit(1);
@@ -488,19 +485,20 @@ char *name, *flag;
 
 void  mv_driver()
 {
-  register int i, j;
+  int i, j;
   int          nr, nc, u_w, u_l, x0, y0, row, col, d, fmask, m, p;
-  double       *row_buf, *tmp_buf, *tmp_buf2, **buff=NULL;
+  CELL         *row_buf;
+  double       *tmp_buf, *tmp_buf2, **buff=NULL;
   int          a1,a2,a3,a4,a5,a6,a7,a8,s1,s2,s3,s4,s5,s6,s7,s8,c1,c2,c3,c4,c5,
                c6,c7,c8,c9,c10,h1,h2,h3,h4,h5,h6,p1,p2,p3,p4,p5,p6,n1,n2,n3,n4,
                b;
-  long         finished_time;
+  time_t         finished_time;
   float        radius;
   struct       Cell_head wind;
   struct       FPRange fprange;
   char         *nulltmp;
 
-/* variables:  
+/* variables:
           nr = #rows in search area minus height of mov. wind.
           nc = #cols. in search area minus width of mov. wind.
           u_w = width of mov. wind. in cells
@@ -513,7 +511,7 @@ void  mv_driver()
                raster map that is being analyzed
           *tmp_buf = temporary array that holds one moving wind.
                measure for a single row
-          **buff = temporary array that holds the set of chosen 
+          **buff = temporary array that holds the set of chosen
                measures for a row
           radius = radius of the sampling unit, if circles are used
 */
@@ -824,7 +822,7 @@ void  mv_driver()
         sprintf(cmdbuf, "%s %s", "g.rename -o", "rast=p6,p6bak");
         system(cmdbuf);
      }
-     p6 = G_open_raster_new("p6", DCELL_TYPE); 
+     p6 = G_open_raster_new("p6", DCELL_TYPE);
   }
 
                          /* get the moving window parameters */
@@ -860,14 +858,14 @@ void  mv_driver()
      exit(1);
   }
 
-                         /* set the d parameter for the 
+                         /* set the d parameter for the
                             performance meter */
 
   if (nr*nc > 10000)
      d = nr*nc/1000;
   else if (nr*nc > 2500)
      d = nr*nc/100;
-  else 
+  else
      d = 10;
 
                          /* return a value > 0 to fmask if
@@ -893,8 +891,8 @@ void  mv_driver()
                          /* allocate memory for a buffer to hold
                             a row of the MASK, if there is a MASK */
 
-  if (fmask > 0)                
-     row_buf = G_allocate_raster_buf(CELL_TYPE);
+  if (fmask > 0)
+     row_buf = G_allocate_c_raster_buf();
 
                          /* main loop for clipping & measuring
                             using the moving-window */
@@ -909,13 +907,13 @@ void  mv_driver()
            *(*(buff + m) + p) = 0.0;
      }
 
-                         /* if there is a MASK, then read in 
-                            a row of MASK - this part skips 
+                         /* if there is a MASK, then read in
+                            a row of MASK - this part skips
                             cells with the value "0" in the
                             MASK to speed up the moving window
                             process */
 
-     if (fmask > 0) {                  
+     if (fmask > 0) {
         G_zero_raster_buf(row_buf,CELL_TYPE);
         G_get_raster_row_nomask(fmask, row_buf, y0 + i + u_l/2, CELL_TYPE);
 
@@ -926,10 +924,10 @@ void  mv_driver()
 
                               /* display #cells left to do */
 
-           if (i == 0 && j == 0)         
+           if (i == 0 && j == 0)
                fprintf (stdout,"TOTAL WINDOWS = %8d\n",nr*nc);
            meter(nr * nc, (i * nc + (j + 1)), d);
- 
+
                          /* call the cell clip driver */
 
            if (row_buf[x0 + j + u_w/2])
@@ -940,8 +938,8 @@ void  mv_driver()
                          /* if there is no MASK, then clip
                             and measure at every cell */
 
-     else { 
-                
+     else {
+
         for (j = 0; j < nc; j++) {
 
                               /* display #cells left to do */
@@ -966,7 +964,7 @@ void  mv_driver()
                             maps; the map location is adjusted to the center
                             of the moving window */
 
-     tmp_buf = G_allocate_raster_buf(DCELL_TYPE);
+     tmp_buf = G_allocate_d_raster_buf();
      nulltmp = G_allocate_null_buf();
 
      if (choice->att[1]) {
@@ -984,7 +982,7 @@ void  mv_driver()
            G_put_d_raster_row(a1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a1, tmp_buf2);
@@ -1007,20 +1005,20 @@ void  mv_driver()
            G_put_d_raster_row(a2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a2, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->att[3]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a3, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 2) > -BIG)
@@ -1029,20 +1027,20 @@ void  mv_driver()
            G_put_d_raster_row(a3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a3, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->att[4]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a4, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 3) > -BIG)
@@ -1051,20 +1049,20 @@ void  mv_driver()
            G_put_d_raster_row(a4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a4, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->att[5]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a5, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 4) > -BIG)
@@ -1073,20 +1071,20 @@ void  mv_driver()
            G_put_d_raster_row(a5, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a5, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->att[6]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a6, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 5) > -BIG)
@@ -1095,20 +1093,20 @@ void  mv_driver()
            G_put_d_raster_row(a6, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a6, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->att[7]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a7, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 6) > -BIG)
@@ -1117,20 +1115,20 @@ void  mv_driver()
            G_put_d_raster_row(a7, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a7, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->size[1]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s1, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 7) > -BIG)
@@ -1139,20 +1137,20 @@ void  mv_driver()
            G_put_d_raster_row(s1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s1, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->size[2]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s2, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 8) > -BIG)
@@ -1161,20 +1159,20 @@ void  mv_driver()
            G_put_d_raster_row(s2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s2, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->size[3]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s3, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 9) > -BIG)
@@ -1183,20 +1181,20 @@ void  mv_driver()
            G_put_d_raster_row(s3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s3, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->size[4]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s4, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 10) > -BIG)
@@ -1205,20 +1203,20 @@ void  mv_driver()
            G_put_d_raster_row(s4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s4, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->size[5]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s5, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 11) > -BIG)
@@ -1227,20 +1225,20 @@ void  mv_driver()
            G_put_d_raster_row(s5, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s5, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->size[6]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s6, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 12) > -BIG)
@@ -1249,20 +1247,20 @@ void  mv_driver()
            G_put_d_raster_row(s6, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s6, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[1]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c1, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 13) > -BIG)
@@ -1271,20 +1269,20 @@ void  mv_driver()
            G_put_d_raster_row(c1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c1, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[2]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c2, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 14) > -BIG)
@@ -1293,20 +1291,20 @@ void  mv_driver()
            G_put_d_raster_row(c2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c2, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[3]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c3, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 15) > -BIG)
@@ -1315,20 +1313,20 @@ void  mv_driver()
            G_put_d_raster_row(c3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c3, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[4]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c4, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 16) > -BIG)
@@ -1337,20 +1335,20 @@ void  mv_driver()
            G_put_d_raster_row(c4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c4, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[5]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c5, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 17) > -BIG)
@@ -1359,20 +1357,20 @@ void  mv_driver()
            G_put_d_raster_row(c5, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c5, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[6]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c6, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 18) > -BIG)
@@ -1381,20 +1379,20 @@ void  mv_driver()
            G_put_d_raster_row(c6, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c6, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[7]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c7, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 19) > -BIG)
@@ -1403,20 +1401,20 @@ void  mv_driver()
            G_put_d_raster_row(c7, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c7, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[8]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c8, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 20) > -BIG)
@@ -1425,20 +1423,20 @@ void  mv_driver()
            G_put_d_raster_row(c8, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c8, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[9]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c9, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 21) > -BIG)
@@ -1447,20 +1445,20 @@ void  mv_driver()
            G_put_d_raster_row(c9, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c9, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->core[10]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c10, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 22) > -BIG)
@@ -1469,20 +1467,20 @@ void  mv_driver()
            G_put_d_raster_row(c10, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(c10, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->shape[1]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h1, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 23) > -BIG)
@@ -1491,20 +1489,20 @@ void  mv_driver()
            G_put_d_raster_row(h1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h1, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->shape[2]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h2, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 24) > -BIG)
@@ -1513,20 +1511,20 @@ void  mv_driver()
            G_put_d_raster_row(h2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h2, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->shape[3]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h3, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 25) > -BIG)
@@ -1535,20 +1533,20 @@ void  mv_driver()
            G_put_d_raster_row(h3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h3, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->shape[4]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h4, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 26) > -BIG)
@@ -1557,20 +1555,20 @@ void  mv_driver()
            G_put_d_raster_row(h4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h4, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->shape[5]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h5, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 27) > -BIG)
@@ -1579,20 +1577,20 @@ void  mv_driver()
            G_put_d_raster_row(h5, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h5, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->shape[6]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h6, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 28) > -BIG)
@@ -1601,12 +1599,12 @@ void  mv_driver()
            G_put_d_raster_row(h6, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(h6, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->boundary[1]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
@@ -1623,7 +1621,7 @@ void  mv_driver()
            G_put_d_raster_row(n1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(n1, tmp_buf2);
@@ -1632,11 +1630,11 @@ void  mv_driver()
      }
      if (choice->perim[1]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p1, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 30) > -BIG)
@@ -1645,20 +1643,20 @@ void  mv_driver()
            G_put_d_raster_row(p1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p1, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->perim[2]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p2, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 31) > -BIG)
@@ -1667,20 +1665,20 @@ void  mv_driver()
            G_put_d_raster_row(p2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p2, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->perim[3]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p3, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 32) > -BIG)
@@ -1689,20 +1687,20 @@ void  mv_driver()
            G_put_d_raster_row(p3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p3, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->perim[4]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p4, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 33) > -BIG)
@@ -1711,20 +1709,20 @@ void  mv_driver()
            G_put_d_raster_row(p4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p4, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->perim[5]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p5, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 34) > -BIG)
@@ -1733,20 +1731,20 @@ void  mv_driver()
            G_put_d_raster_row(p5, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p5, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
      if (choice->perim[6]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p6, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 35) > -BIG)
@@ -1755,21 +1753,21 @@ void  mv_driver()
            G_put_d_raster_row(p6, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(p6, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
 
      if (choice->att[8]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a8, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 36) > -BIG)
@@ -1778,21 +1776,21 @@ void  mv_driver()
            G_put_d_raster_row(a8, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(a8, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
 
      if (choice->size[7]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s7, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 37) > -BIG)
@@ -1801,21 +1799,21 @@ void  mv_driver()
            G_put_d_raster_row(s7, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s7, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
 
      if (choice->size[8]) {
         G_zero_raster_buf(tmp_buf, DCELL_TYPE);
-        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE); 
+        G_set_null_value(tmp_buf, x0 + nc + u_w, DCELL_TYPE);
         if (i == 0) {
-	   for (b = 0; b < u_l/2; b++) 
+	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s8, tmp_buf);
-	} 	
+	}
         if (i < nr) {
 	   for (m = 0; m < nc; m++) {
 	      if (*(*(buff + m) + 38) > -BIG)
@@ -1824,12 +1822,12 @@ void  mv_driver()
            G_put_d_raster_row(s8, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
-           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE); 
+           tmp_buf2 = G_allocate_d_raster_buf();
+           G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(s8, tmp_buf2);
-           G_free(tmp_buf2); 
-	} 
+           G_free(tmp_buf2);
+	}
      }
 
      if (choice->boundary[2]) {
@@ -1847,7 +1845,7 @@ void  mv_driver()
            G_put_d_raster_row(n2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(n2, tmp_buf2);
@@ -1870,7 +1868,7 @@ void  mv_driver()
            G_put_d_raster_row(n3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(n3, tmp_buf2);
@@ -1893,7 +1891,7 @@ void  mv_driver()
            G_put_d_raster_row(n4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(n4, tmp_buf2);
@@ -1920,7 +1918,7 @@ void  mv_driver()
                          /* close the raster files, set the
                             color table for the new raster
                             map and compress the map */
-	   
+
 
   if (choice->att[1]) {
      G_close_cell(a1);
@@ -2185,11 +2183,10 @@ void  mv_driver()
 
 
 
-                         /* SET COLOR TABLE FOR MOVING WINDOW 
+                         /* SET COLOR TABLE FOR MOVING WINDOW
 					OUTPUT MAPS TO G-Y-R */
 
-void  set_colors(name)
-char *name;
+void set_colors(char *name)
 {
   struct Colors colors;
   struct FPRange  fprange;
@@ -2198,7 +2195,7 @@ char *name;
   G_make_gyr_fp_colors(&colors, fprange.min, fprange.max);
   G_write_colors(name, G_mapset(), &colors);
   return;
-  
+
 }
 
 
@@ -2207,17 +2204,15 @@ char *name;
 
                          /* READ IN THE MOVING WINDOW PARAMETERS */
 
-void  read_mwind(uw, ul, nc, nr, x0, y0, radius)
-int *uw, *ul, *nc, *nr, *x0, *y0;
-float *radius;
+void read_mwind(int *uw, int *ul, int *nc, int *nr, int *x0, int *y0, float *radius)
 {
   FILE  *fp;
   int   ww, wl;
   char  *buf;
 
   fp = fopen1("r.le.para/move_wind", "r");
-  buf = G_malloc(513);
-  
+  buf = static_cast<char *>(G_malloc(513));
+
   fgets(buf, 512, fp);
   sscanf(buf, "%d%d", uw, ul);
 
@@ -2230,7 +2225,7 @@ float *radius;
   fgets(buf, 512, fp);
   sscanf(buf, "%d%d", x0, y0);
 
-  *nc = ww - *uw + 1; 
+  *nc = ww - *uw + 1;
   *nr = wl - *ul + 1;
 
   G_free(buf);
@@ -2244,17 +2239,17 @@ float *radius;
                             AS A COUNT AND ESTIMATED COMPLETION
                             TIME WHILE THE PROGRAM RUNS */
 
-void   meter(n, i, div)
-int  n, i, div;
-{ 
-  long  current_time, time_left, elapsed, complete;
-  static long start;
+void meter(int n, int i, int div)
+{
+  time_t current_time, complete;
+  long time_left, elapsed;
+  static time_t start;
   float window_time;
   static  int  k=0;
   char  done[30];
   int d;
 
-  if (i <= 1) {                  
+  if (i <= 1) {
      time(&start);
   }
 
@@ -2277,9 +2272,9 @@ int  n, i, div;
      complete = current_time + time_left;
      strncpy(done,asctime(localtime(&complete)),24);
      done[24] = '\0';
-     fprintf (stdout,"WINDOWS LEFT  = %8d   EST. COMPLETION = %s\r",(n-i),done); 
+     fprintf (stdout,"WINDOWS LEFT  = %8d   EST. COMPLETION = %s\r",(n-i),done);
      fflush(stdout);
-     k ++; 
+     k ++;
   }
   return;
 }
@@ -2289,7 +2284,7 @@ int  n, i, div;
 
 void  get_para()
 {
-  register int i, j, k;
+  int i, j, k;
   float        *tmp;
   int          counter;
 
@@ -2304,15 +2299,15 @@ void  get_para()
             chosen
 */
                          /* set the parameter flags to 0 */
-  
+
   para1 = para2 = para3 = para4 = para5 = 0;
 
                          /* read the reclass table for attribute gps */
 
   if (choice->att[5] || choice->att[6] || choice->size[3] || choice->size[4]
      || choice->size[6] || choice->core[5] || choice->core[6]
-     || choice->core[7] || choice->core[8] || choice->core[10] 
-     || choice->shape[3] || choice->shape[4] || choice->shape[6] 
+     || choice->core[7] || choice->core[8] || choice->core[10]
+     || choice->shape[3] || choice->shape[4] || choice->shape[6]
      || choice->perim[4] || choice->perim[5] || choice->perim[6]) {
 
      para1 = 1;
@@ -2334,7 +2329,7 @@ void  get_para()
      }
      if (choice->wrum == 'm')
         ntype = 1;
-     else 
+     else
         ntype = i;
      G_free(tmp);
      if (!ntype) {
@@ -2357,18 +2352,18 @@ void  get_para()
      read_line("size", 1, -999, NULL, size_cl, &size_cl_no);
   }
 
-                         /* read shape index classes */ 
+                         /* read shape index classes */
 
   if (choice->Mx[1] && (choice->shape[5] || choice->shape[6])){
      para3 = 1;
      shape_PA = (float *)G_calloc(20, sizeof(float));
      read_line("shape_PA", 1, -999, NULL, shape_PA, &shape_cl_no);
-  } 
+  }
   else if (choice->Mx[2] && (choice->shape[5] || choice->shape[6])){
      para4 = 1;
      shape_CPA = (float *)G_calloc(20, sizeof(float));
      read_line("shape_CPA", 1, -999, NULL, shape_CPA, &shape_cl_no);
-  } 
+  }
   else if (choice->Mx[3] && (choice->shape[5] || choice->shape[6])){
      para5 = 1;
      shape_RCC = (float *)G_calloc(20, sizeof(float));
@@ -2387,7 +2382,7 @@ void  get_para()
 
 void  free_para()
 {
-  register int i;
+  int i;
 
   if (para1) {
      for(i = 0; i < ntype; i++)
@@ -2415,11 +2410,7 @@ void  free_para()
                             LINE OF THE RECL_TB FILE, WHICH DEFINES
                             ATTRIBUTE GROUPS */
 
-void  read_para(name, line, value, count)
-char   *name;
-int    line;
-float  *value;
-int    *count;
+void read_para(char *name, int line, float *value, int *count)
 {
   FILE  *fp;
   int   i = 0, cnt = 1;
@@ -2447,8 +2438,8 @@ int    *count;
                                    the buffer; then close the recl_tb */
 
   sprintf(path, "r.le.para/%s", name);
-  fp = fopen2(path, "r");     
-  buf = G_malloc(256);
+  fp = fopen2(path, "r");
+  buf = static_cast<char *>(G_malloc(256));
   while(fgets(buf, 256, fp) && i < line - 1)
      i++;
   fclose(fp);
@@ -2495,10 +2486,7 @@ int    *count;
 
                          /* READ IN ONE CLASS LINE */
 
-void  read_line(name, line, n, value, fvalue, number_classes)
-char   *name;
-int    line, n, *value, *number_classes;
-float  *fvalue;
+void read_line(char *name, int line, int n, int *value, float *fvalue, int *number_classes)
 {
   FILE  *fp;
   int   i;
@@ -2507,7 +2495,7 @@ float  *fvalue;
   sprintf(path, "r.le.para/%s", name);
 
   fp = fopen2(path, "r");
-  buf = G_malloc(256);
+  buf = static_cast<char *>(G_malloc(256));
 
   for(i = 0; i < line - 1; i++)
      fgets(buf, 256, fp);
@@ -2525,12 +2513,12 @@ float  *fvalue;
         }
      }
      if (3 > (fvalue[0] = (float)i)){
-        buf = G_malloc(40);
+        buf = static_cast<char *>(G_malloc(40));
         sprintf(buf, "\n No data in file\"%s\"; use r.le.setup to make file\n", path);
         G_fatal_error(buf);
         G_free(buf);
      }
-  }     
+  }
   fclose(fp);
   return;
 }
@@ -2547,7 +2535,7 @@ void  unit_driver()
 {
   int              top, left, u_w, u_l, nscl, nu, fd;
   char             *buf, unitname[10], istr[3];
-  register int     i, j, k, m;
+  int     i, j, k, m;
   static int       cnt = 0;
   struct Cell_head wind;
   FILE             *fp;
@@ -2558,14 +2546,14 @@ void  unit_driver()
   G_get_set_window(&wind);
   fp = fopen1("r.le.para/units", "r");
 
-  buf = G_malloc(513);
+  buf = static_cast<char *>(G_malloc(513));
 
                          /* get the number of scales */
 
   fgets(buf, 512, fp);
   sscanf(buf, "%d", &nscl);
 
-                         /* dynamically allocate storage for the buffer 
+                         /* dynamically allocate storage for the buffer
 			    that will hold the map of the sampling units */
 
   if (choice->units) {
@@ -2576,7 +2564,7 @@ void  unit_driver()
 
                          /* for each scale */
 
-  for(i = 0; i < nscl; i++){  
+  for(i = 0; i < nscl; i++){
      n_scale = i + 1;
      fgets(buf, 512, fp);
      sscanf(buf, "%d", &nu);
@@ -2643,7 +2631,7 @@ void  unit_driver()
         G_strcpy(unitname,"units_");
         G_strcat(unitname,istr);
         fd = G_open_raster_new(unitname, CELL_TYPE);
-        unit_buf = G_allocate_raster_buf(CELL_TYPE);
+        unit_buf = G_allocate_c_raster_buf();
         for(k = 1; k < wind.rows + 1; k++) {
            G_zero_raster_buf(unit_buf, CELL_TYPE);
            G_set_null_value(unit_buf, wind.cols + 1, CELL_TYPE);
@@ -2675,16 +2663,13 @@ void  unit_driver()
                          /* CHECK FOR OUT-OF MAP UNIT, THEN
                             CALL CELL CLIP DRIVER */
 
-void  run_clip(ncols, nrows, u_w, u_l, left, top, units, id, radius)
-int  ncols, nrows, u_w, u_l, left, top, id;
-float radius;
-CELL  **units;
+void run_clip(int ncols, int nrows, int u_w, int u_l, int left, int top, CELL **units, int id, float radius)
 {
 int i,j;
 double center_row, center_col;
 double dist;
 
-  G_sleep_on_error(0); 
+  G_sleep_on_error(0);
 
                          /* check unit */
 
@@ -2707,7 +2692,7 @@ double dist;
 
         for (i = top + 1; i < top + 1 + u_l; i++) {
            for (j = left + 1; j < left + 1 + u_w; j++) {
-              dist = sqrt(((double)i-center_row)*((double)i-center_row) + 
+              dist = sqrt(((double)i-center_row)*((double)i-center_row) +
                           ((double)j-center_col)*((double)j-center_col));
               if (dist < radius)
                  *(*(units + i) + j) = id + 1;
@@ -2734,7 +2719,7 @@ double dist;
 
 void  whole_reg_driver()
 {
-  register int     i, j;
+  int     i, j;
   int              regcnt, found, fr,
                    nrows, ncols;
   REGLIST         *ptrfirst, *ptrthis, *ptrnew;
@@ -2751,7 +2736,7 @@ void  whole_reg_driver()
   else {
      regcnt = 0;
      fr = G_open_cell_old(choice->reg, G_mapset());
-     row_buf = G_allocate_raster_buf(CELL_TYPE);
+     row_buf = G_allocate_c_raster_buf();
      for (i = 0; i < nrows; i++) {
         G_zero_raster_buf (row_buf, CELL_TYPE);
         G_get_raster_row(fr, row_buf, i, CELL_TYPE);
@@ -2796,7 +2781,7 @@ void  whole_reg_driver()
      ptrthis = ptrfirst;
      while (ptrthis) {
         n_unit = ptrthis->att;
-        cell_clip_drv (ptrthis->w, ptrthis->n, ptrthis->e - ptrthis->w + 1, 
+        cell_clip_drv (ptrthis->w, ptrthis->n, ptrthis->e - ptrthis->w + 1,
            ptrthis->s - ptrthis->n + 1, NULL, ptrthis->att, 0.0);
         ptrthis = ptrthis->next;
      }
@@ -2806,4 +2791,4 @@ void  whole_reg_driver()
   }
 
   return;
-}      
+}

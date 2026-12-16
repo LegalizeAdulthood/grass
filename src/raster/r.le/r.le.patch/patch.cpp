@@ -37,8 +37,7 @@ int i;
                      /*  RUN THE DEFAULT PATCH MEASURES  */
                      /************************************/
 
-void  df_patch (patch_list)
-PATCH  *patch_list;
+void df_patch(PATCH *patch_list)
 {
   PATCH   *tmp = patch_list;
   int     *type_dens, type_coh;
@@ -50,13 +49,13 @@ PATCH  *patch_list;
 
   /***********************************************************/
 
-  if (choice->att[1] || choice->att[2] || 
-      choice->att[3] || choice->att[4]) { 
+  if (choice->att[1] || choice->att[2] ||
+      choice->att[3] || choice->att[4]) {
       a1_4 = fopen0("r.le.out/a1-4.out", "a");
       fprintf(a1_4, "%5d %5d", n_scale, n_unit);
   }
 
-  if (choice->att[5]) { 
+  if (choice->att[5]) {
      a5 = fopen0("r.le.out/a5.out", "a");
      fprintf(a5, "%5d %5d", n_scale, n_unit);
   }
@@ -66,7 +65,7 @@ PATCH  *patch_list;
      fprintf(a6, "%5d %5d", n_scale, n_unit);
   }
 
-  if (choice->att[7]) { 
+  if (choice->att[7]) {
      a7 = fopen0("r.le.out/a7.out", "a");
      fprintf(a7, "%5d %5d", n_scale, n_unit);
   }
@@ -214,8 +213,6 @@ PATCH  *patch_list;
 
 
   type_dens = (int *)G_calloc(25, sizeof(int));
-  for (i = 0; i < 25; i++)
-     type_dens[i] == 0;
 
 			/* for each patch on the patch list */
 
@@ -276,7 +273,7 @@ PATCH  *patch_list;
   if (choice->size[3]) fclose(s3);
   if (choice->size[4]) fclose(s4);
   if (choice->size[5]) fclose(s5);
-  if (choice->size[6]) fclose(s6);  
+  if (choice->size[6]) fclose(s6);
   if (choice->size[7] || choice->size[8]) fclose(s7_8);
 
   if (choice->shape[1] || choice->shape[2]) fclose(h1_2);
@@ -305,9 +302,7 @@ PATCH  *patch_list;
                      /*  COMPUTE THE ATTRIBUTE MEASURES  */
                      /************************************/
 
-void   df_att(tmp, type_coh, type_dens)
-PATCH *tmp;
-int   type_coh, *type_dens;
+void df_att(PATCH *tmp, int type_coh, int *type_dens)
 {
   static   double sumx=0.0, sumx2=0.0, w_att=0.0, w_att2=0.0, total=0.0;
   static   double *area, total2=0.0;
@@ -353,11 +348,9 @@ int   type_coh, *type_dens;
                      /*    SAVE THE ATTRIBUTE MEASURES   */
                      /************************************/
 
-void  save_att(w_att, w_att2, t_size, t_size2, sum, sum2, density, area)
-double   w_att, w_att2, t_size, t_size2, sum, sum2, *area;
-int *density;
+void save_att(double w_att, double w_att2, double t_size, double t_size2, double sum, double sum2, int *density, double *area)
 {
-  register int	i;
+  int	i;
   double        wm, wstdv, m, stdv;
 
 /* variables:
@@ -397,7 +390,7 @@ int *density;
      fprintf(a1_4, "  %15.3f  %15.3f  %15.3f  %15.3f\n", wm, wstdv, m, stdv);
   }
 
-     			/* write a5 = cover by gp */
+                        /* write a5 = cover by gp */
 
   if (choice->att[5]) {
      for(i = 0; i < ntype; i++)
@@ -405,7 +398,7 @@ int *density;
      fprintf(a5, "\n");
   }
 
-     			/* write a6 = density by gp */
+                        /* write a6 = density by gp */
 
   if (choice->att[6]) {
      for(i = 0; i < ntype; i++)
@@ -435,21 +428,19 @@ int *density;
                      /*    COMPUTE THE CORE MEASURES     */
                      /************************************/
 
-void   df_core(tmp, type_coh, type_dens)
-PATCH *tmp;
-int   type_coh, *type_dens;
+void df_core(PATCH *tmp, int type_coh, int *type_dens)
 {
   static   int  **density1c=NULL, **density1e=NULL,
 		*densityc=NULL, *densitye=NULL, first=1;
   static double mcore=0.0, medge=0.0, *mcore1=NULL,  *medge1=NULL,
 		sumc2=0.0, sume2=0.0, *sum22c, *sum22e;
-  register int  i;
+  int  i;
   int	        core_coh, edge_coh;
 
 /* variables:
      IN:
 	tmp =           the next patch on the patch list
- 	type_coh =	identif. no. for the group for this patch
+        type_coh =	identif. no. for the group for this patch
 	type_dens[] = 	array of no. of patches by group
      INTERNAL:
 	mcore =		sum of patch core sizes
@@ -551,12 +542,9 @@ int   type_coh, *type_dens;
                      /*     SAVE THE CORE MEASURES       */
                      /************************************/
 
-void  save_core(sumc2, sume2, mcore, medge, mcore1, medge1, sum22c, sum22e,
-		  densityc, densitye, type_dens, density1c, density1e)
-int     *densityc, *densitye, *type_dens, **density1c, **density1e;
-double   mcore, medge, *mcore1, *medge1, sumc2, sume2, *sum22c, *sum22e;
+void save_core(double sumc2, double sume2, double mcore, double medge, double *mcore1, double *medge1, double *sum22c, double *sum22e, int *densityc, int *densitye, int *type_dens, int **density1c, int **density1e)
 {
-  register int	i, j;
+  int	i, j;
   double    tmpc, tmpe, stdvc, stdve;
 
 
@@ -694,19 +682,17 @@ double   mcore, medge, *mcore1, *medge1, sumc2, sume2, *sum22c, *sum22e;
                      /*    COMPUTE THE SIZE MEASURES     */
                      /************************************/
 
-void   df_size(tmp, type_coh, type_dens)
-PATCH *tmp;
-int   type_coh, *type_dens;
+void df_size(PATCH *tmp, int type_coh, int *type_dens)
 {
   static   int  **density1=NULL, *density=NULL, first=1;
   static double msize=0.0, *msize1=NULL, sum2=0.0, *sum22;
-  register int  i;
+  int  i;
   int	        size_coh;
 
 /* variables:
      IN:
         tmp =           the next patch on the patch list
- 	type_coh =	identif. no. for the gp for this patch
+        type_coh =	identif. no. for the gp for this patch
 	type_dens[] = 	array of no. of patches by gp
      INTERNAL:
 	msize =		sum of patch sizes
@@ -744,7 +730,7 @@ int   type_coh, *type_dens;
      if(first) {
         density1 = (int **)G_calloc(25, sizeof(int *));
         for(i = 0; i < 25; i++)
- 	   density1[i] = (int *)G_calloc(25, sizeof(int));
+           density1[i] = (int *)G_calloc(25, sizeof(int));
      }
      if (type_coh >= 0 && size_coh >= 0)
         density1[type_coh][size_coh] ++;
@@ -776,11 +762,9 @@ int   type_coh, *type_dens;
                      /*       SAVE THE SIZE MEASURES     */
                      /************************************/
 
-void  save_size(sum2, msize, msize1, sum22, density, type_dens, density1)
-int     *density, *type_dens, **density1;
-double  msize, *msize1, sum2, *sum22;
+void save_size(double sum2, double msize, double *msize1, double *sum22, int *density, int *type_dens, int **density1)
 {
-  register int	i, j;
+  int	i, j;
   double    tmp, stdv;
   FILE   	*fp;
 
@@ -881,16 +865,14 @@ double  msize, *msize1, sum2, *sum22;
                      /*     COMPUTE THE SHAPE MEASURES   */
                      /************************************/
 
-void   df_shape(tmp, type_coh, type_dens)
-PATCH *tmp;
-int   type_coh, *type_dens;
+void df_shape(PATCH *tmp, int type_coh, int *type_dens)
 {
   static int  *den1, *den2, *den3, **density1=NULL, **density2=NULL,
-              **density3, new=1;
+              **density3, new_category=1;
   static double mshape=0.0, *mshape1=NULL, mshape_p=0.0, *mshape1_p,
               *sqr11, *sqr21, *sqr31, mshape_r=0.0, *mshape1_r, sq1=0.0,
               sq2=0.0, sq3=0.0;
-  register int  i;
+  int  i;
   int         shape_coh1=0, shape_coh2=0, shape_coh3=0;
   double      shp1, shp2, shp3;
 
@@ -898,7 +880,7 @@ int   type_coh, *type_dens;
 /* variables:
      IN:
         tmp =           the next patch on the patch list
- 	type_coh =	identif. no. for the gp for this patch
+        type_coh =	identif. no. for the gp for this patch
 	type_dens[] = 	array of no. of patches by gp
      INTERNAL:
 	shp1 =		CPA shape index
@@ -929,7 +911,7 @@ int   type_coh, *type_dens;
   shp2 = tmp->perim / tmp->area;			  /* PA method m1 */
   shp3 = 2.0 * sqrt(tmp->area / PI) / tmp->long_axis;	  /* RCC method m3 */
 
-  if (new) {
+  if (new_category) {
      mshape1   = (double *)G_calloc(25, sizeof(double));
      mshape1_p = (double *)G_calloc(25, sizeof(double));
      mshape1_r = (double *)G_calloc(25, sizeof(double));
@@ -989,7 +971,7 @@ int   type_coh, *type_dens;
 					/* if sh2=h6 */
 
   if (choice->shape2) {
-     if (new) {
+     if (new_category) {
         density1 = (int **)G_calloc(25, sizeof(int *));
         density2 = (int **)G_calloc(25, sizeof(int *));
         density3 = (int **)G_calloc(25, sizeof(int *));
@@ -1011,7 +993,7 @@ int   type_coh, *type_dens;
      }
   }
 
-  if (new) new = 0;
+  if (new_category) new_category = 0;
   if (!tmp->next) {  /** if all the patches are done **/
      save_shape(sq1, sq2, sq3, sqr11, sqr21, sqr31,
         mshape, mshape_p, mshape_r, mshape1, mshape1_p,
@@ -1037,7 +1019,7 @@ int   type_coh, *type_dens;
         free(density2);
         free(density3);
      }
-     new = 1;
+     new_category = 1;
   }
   return;
 }
@@ -1050,16 +1032,9 @@ int   type_coh, *type_dens;
                      /*      SAVE THE SHAPE MEASURES     */
                      /************************************/
 
-void  save_shape(sq1, sq2, sq3, sqr11, sqr21, sqr31,
-                 mshape, mshape_p, mshape_r, mshape1,
-                 mshape1_p, mshape1_r, type_dens, den1,
-                 den2, den3, density1, density2, density3)
-int     *type_dens, *den1, *den2, *den3, **density1, **density2,
-        **density3;
-double  sq1, sq2, sq3, *sqr11, *sqr21, *sqr31, mshape, *mshape1,
-        mshape_p, mshape_r, *mshape1_p, *mshape1_r;
+void save_shape(double sq1, double sq2, double sq3, double *sqr11, double *sqr21, double *sqr31, double mshape, double mshape_p, double mshape_r, double *mshape1, double *mshape1_p, double *mshape1_r, int *type_dens, int *den1, int *den2, int *den3, int **density1, int **density2, int **density3)
 {
-  register int	i, j;
+  int	i, j;
   double    tmp, stdv;
   FILE   	*fp;
 
@@ -1306,13 +1281,12 @@ double  sq1, sq2, sq3, *sqr11, *sqr21, *sqr31, mshape, *mshape1,
                      /*  COMPUTE AND SAVE BOUNDARY COMPLEXITY MEASURES   */
                      /****************************************************/
 
-void  df_boundary(tmp)
-PATCH *tmp;
+void df_boundary(PATCH *tmp)
 {
 
   static double  sumomega=0.0, sumomega2=0.0;
   static int     sumtwist=0, sumtwist2=0;
-  register int   i;
+  int   i;
   double         meantwist=0.0, stdvtwist=0.0,
                  meanomega=0.0, stdvomega=0.0;
 
@@ -1369,12 +1343,10 @@ PATCH *tmp;
                      /* COMPUTE & SAVE PERIMETER MEASURES */
                      /*************************************/
 
-void   df_perim(tmp, type_coh, type_dens)
-PATCH *tmp;
-int   type_coh, *type_dens;
+void df_perim(PATCH *tmp, int type_coh, int *type_dens)
 {
   static double  perim=0.0, *perim1, sum2=0.0, *sum21, first=1.0;
-  register int  i;
+  int  i;
   double        mean, stdv;
 
   if (first){
@@ -1387,7 +1359,7 @@ int   type_coh, *type_dens;
 /* variables:
      IN:
 	tmp =	        the next patch in the patch list
- 	type_coh =	identif. no. of the gp for this patch
+        type_coh =	identif. no. of the gp for this patch
 	type_dens[] = 	array of no. of patches by gp
      INTERNAL:
 	perim =		sum of perimeters (p1)
@@ -1454,7 +1426,7 @@ int   type_coh, *type_dens;
               if (stdv > 0)
                  stdv = sqrt(stdv);
               else stdv = 0.0;
-           } 
+           }
            fprintf(p6, " %11.3f", stdv);
         }
         fputs("\n", p6);
@@ -1477,10 +1449,7 @@ int   type_coh, *type_dens;
                      /*    MEASURES                      */
                      /************************************/
 
-void mv_patch (patch_list, value, index)
-PATCH 	*patch_list;
-double 	**value;
-int	index;
+void mv_patch(PATCH *patch_list, double **value, int index)
 {
   PATCH     	 *tmp = patch_list;
 
@@ -1495,22 +1464,22 @@ int	index;
 */
 
   if (!total_patches) return;
-  while(tmp) {  
-     if (choice->att[0])		
+  while(tmp) {
+     if (choice->att[0])
         m_att(tmp, value, index);
      if (choice->size[0])
         m_size(tmp, value, index);
      if (choice->core[0])
         m_core(tmp, value, index);
-     if (choice->shape[0] && choice->Mx[1]) 		
+     if (choice->shape[0] && choice->Mx[1])
         m_shape(tmp, 1, value, index);
-     if (choice->shape[0] && choice->Mx[2]) 	
+     if (choice->shape[0] && choice->Mx[2])
         m_shape(tmp, 2, value, index);
-     if (choice->shape[0] && choice->Mx[3]) 
+     if (choice->shape[0] && choice->Mx[3])
         m_shape(tmp, 3, value, index);
      if (choice->boundary)
         m_boundary(tmp, value, index);
-     if (choice->perim[0])		
+     if (choice->perim[0])
         m_perim(tmp, value, index);
      tmp = tmp->next;
   }
@@ -1527,10 +1496,9 @@ int	index;
                      /* ATT BELONGS TO                   */
                      /************************************/
 
-int  recl_coh(att)
-double    att;
+int recl_coh(double att)
 {
-  register int i;
+  int i;
   extern int   ntype;
   extern float **recl_tb;
 
@@ -1552,12 +1520,9 @@ double    att;
                      /* TABLE                            */
                      /************************************/
 
-int  in_group(att, group, r)
-double   att;
-float   *group;
-int      r;
+int in_group(double att, float *group, int r)
 {
-  register int i;
+  int i;
 
 /*Variables
     EXTERNAL
@@ -1612,11 +1577,9 @@ int      r;
                      /*  BELONGS TO                      */
                      /************************************/
 
-int  index_coh(att, group)
-double   att;
-float   *group;
+int index_coh(double att, float *group)
 {
-  register int i;
+  int i;
 
 /*
   Variables:
@@ -1640,11 +1603,7 @@ float   *group;
                      /* MOVING WINDOW ATTRIBUTE MEASURES */
                      /************************************/
 
-void 	m_att(tmp, value, index)
-PATCH    *tmp;
-double   **value;
-int      index;
-
+void m_att(PATCH *tmp, double **value, int index)
 {
   static double  sum1=0.0, sum12=0.0, sum2=0.0, sum22=0.0, sum32=0.0,
                  total1=0.0, total2=0.0, area=0.0, area2=0.0;
@@ -1652,10 +1611,10 @@ int      index;
   double         mean, stdv;
 
 /* choice->att 	1 = mean pixel attrib.     (a1)
-	      	2 = st. dev. pixel attrib. (a2)
+                2 = st. dev. pixel attrib. (a2)
 		3 = mean patch attrib.     (a3)
 		4 = st. dev. patch attrib. (a4)
-	      	5 = cover in gp 1          (a5)
+                5 = cover in gp 1          (a5)
 		6 = density in gp 1        (a6)
 		7 = total density          (a7)
 		8 = eff. mesh no.          (a8)
@@ -1679,7 +1638,7 @@ int      index;
         density = no. of patches in gp 1
         value =	  output value for selected att measure
      GLOBAL:
-        total_patches = tot. no. patches in sampling area (fm. trace.c)	
+        total_patches = tot. no. patches in sampling area (fm. trace.c)
 */
 
   if (choice->att[1] || choice->att[2]) {
@@ -1688,13 +1647,13 @@ int      index;
      if (choice->att[2])
         sum12 += tmp->area * tmp->att * tmp->att;
   }
- 
+
   if (choice->att[3] || choice->att[4]) {
      sum2 += tmp->att;
      if (choice->att[4])
         sum22 += tmp->att * tmp->att;
   }
- 
+
   if (choice->att[5]) {
      total2 += tmp->area;
      if (in_group(tmp->att, recl_tb[0], 0)) {
@@ -1706,7 +1665,7 @@ int      index;
      if (in_group(tmp->att, recl_tb[0], 0))
         density++;
   }
-  
+
   if (choice->att[8]) {
      area += tmp->area;
      area2 += tmp->area * tmp->area;
@@ -1715,19 +1674,19 @@ int      index;
   if (!tmp->next) {
 
 		/* calc. a1 = mn. pixel attrib. */
-				
+
      if (choice->att[1] && total1) {
         value[index][0] = sum1/total1;
      }
 
 		/* calc. a2 = s.d. pixel attrib. */
-			
+
      if (choice->att[2] && total1) {
         mean = sum1/total1;
         stdv = sum12/total1 - mean*mean;
-        if (stdv > 0) 
-           value[index][1] = sqrt(stdv);		
-     } 
+        if (stdv > 0)
+           value[index][1] = sqrt(stdv);
+     }
 
 		/* calc. a3 = mn. patch attrib. */
 
@@ -1740,8 +1699,8 @@ int      index;
      if (choice->att[4] && total_patches) {
         mean = sum2/total_patches;
         stdv = sum22/total_patches - mean*mean;
-        if (stdv > 0) 
-           value[index][3] = sqrt(stdv);	
+        if (stdv > 0)
+           value[index][3] = sqrt(stdv);
      }
 
 		/* calc. a5 = cover in gp 1 */
@@ -1762,11 +1721,11 @@ int      index;
         value[index][6] = total_patches;
 
 
-    		/* calc. a8 = eff. mesh no. */
+                /* calc. a8 = eff. mesh no. */
 
      if (choice->att[8]) {
         value[index][36] = (area * area)/area2;
-     }	
+     }
 
      total1 = total2 = sum1 = sum12 = 0.0;
      sum2 = sum22 = sum32 = area = area2 = 0.0;
@@ -1781,11 +1740,7 @@ int      index;
                      /*    MOVING WINDOW SIZE MEASURES   */
                      /************************************/
 
-void    m_size(tmp, value, index)
-PATCH   *tmp;
-double  **value;
-int     index;
-
+void m_size(PATCH *tmp, double **value, int index)
 {
   static double sum1=0.0, sum12=0.0, sum2=0.0, sum22=0.0;
   static int	density1=0, density2=0, density3=0;
@@ -1813,16 +1768,16 @@ int     index;
         density2 = no. of patches in size class 1
         density3 = no. of patches in gp 1 and size class 1
 */
- 
 
- 
+
+
   if (choice->size[1] || choice->size[2] ||
-      choice->size[7] || choice->size[8]) {   
+      choice->size[7] || choice->size[8]) {
      sum1 += tmp->area;
      if (choice->size[2] || choice->size[7] || choice->size[8])
         sum12 += tmp->area * tmp->area;
   }
- 
+
   if (choice->size[3] || choice->size[4]) {
      if (in_group(tmp->att, recl_tb[0], 0)) {
         density1 ++;
@@ -1830,15 +1785,15 @@ int     index;
         if (choice->size[4])
            sum22 += tmp->area * tmp->area;
      }
-  } 
+  }
 
   if (choice->size[5] && tmp->area < size_cl[2]) {
      density2 ++;
   }
 
-  if (choice->size[6] && tmp->area < size_cl[2] && 
+  if (choice->size[6] && tmp->area < size_cl[2] &&
      in_group(tmp->att, recl_tb[0], 0)) {
-     density3 ++;	  
+     density3 ++;
   }
 
   if (!tmp->next){
@@ -1855,9 +1810,9 @@ int     index;
      if (choice->size[2] && total_patches) {
         mean = sum1/total_patches;
         stdv = sum12/total_patches - mean*mean;
-        if (stdv > 0) 
-           value[index][8] = sqrt(stdv);	
-     } 
+        if (stdv > 0)
+           value[index][8] = sqrt(stdv);
+     }
 
 
 		/* calc. s3 = mn. patch size by gp 1 */
@@ -1872,31 +1827,31 @@ int     index;
      if (choice->size[4] && density1 > 1) {
         mean = sum2/density1;
         stdv = sum22/density1 - mean*mean;
-        if (stdv > 0)  
-           value[index][10] = sqrt(stdv);	  	
-     } 
+        if (stdv > 0)
+           value[index][10] = sqrt(stdv);
+     }
 
 
 		/* calc. s5 = no. by size class 1 */
 
      if (choice->size[5]) {
-        value[index][11] = density2;  
+        value[index][11] = density2;
      }
 
 		/* calc. s6 = no. by size class 1 by gp 1*/
 
      if (choice->size[6]) {
-        value[index][12] = density3;  
+        value[index][12] = density3;
      }
-     
-    		/* calc. s7 = eff. mesh size */
-     
+
+                /* calc. s7 = eff. mesh size */
+
      if (choice->size[7]) {
-        value[index][37] = (1.0 / sum1) * sum12; 
+        value[index][37] = (1.0 / sum1) * sum12;
      }
 
 		/* calc. s8 = deg. landsc. division */
-		
+
      if (choice->size[8]) {
         value[index][38] = 1.0 - (sum12 / (sum1 * sum1));
      }
@@ -1914,11 +1869,7 @@ int     index;
                      /*   MOVING WINDOW CORE MEASURES    */
                      /************************************/
 
-void    m_core(tmp, value, index)
-PATCH   *tmp;
-double  **value;
-int     index;
-
+void m_core(PATCH *tmp, double **value, int index)
 {
   static double  sum1c=0.0, sum1e=0.0, sum2c=0.0, sum2e=0.0,
                  sum12c=0.0, sum12e=0.0, sum22c=0.0, sum22e=0.0;
@@ -1963,21 +1914,21 @@ int     index;
         meane =     mean edge size
         stdve =     standard deviation of mean edge size
 */
- 
 
- 
-  if (choice->core[1] || choice->core[2]) {   
+
+
+  if (choice->core[1] || choice->core[2]) {
      sum1c += tmp->core;
      if (choice->core[2])
         sum12c += tmp->core * tmp->core;
   }
- 
-  if (choice->core[3] || choice->core[4]) {   
-     sum1e += (int)tmp->edge;  
+
+  if (choice->core[3] || choice->core[4]) {
+     sum1e += (int)tmp->edge;
      if (choice->core[4])
         sum12e += tmp->edge * tmp->edge;
   }
- 
+
   if (choice->core[5] || choice->core[6] ||
       choice->core[7] || choice->core[8])
      if (in_group(tmp->att, recl_tb[0], 0)) {
@@ -2080,7 +2031,7 @@ int     index;
         value[index][21] = density2c;
      }
 
-		       		/* calc. c10 = no. by size class 1 by gp 1 */
+                                /* calc. c10 = no. by size class 1 by gp 1 */
 
      if (choice->core[10]) {
         value[index][22] = density3c;
@@ -2103,10 +2054,7 @@ int     index;
                      /*  MOVING WINDOW SHAPE MEASURES    */
                      /************************************/
 
-void	m_shape(tmp, way, value, index)
-PATCH   *tmp;
-int     way, index;
-double  **value;
+void m_shape(PATCH *tmp, int way, double **value, int index)
 {
   static double  sum1=0, sum12=0, sum2=0, sum22=0;
   static int     density1=0, density2=0, density3=0;
@@ -2240,15 +2188,12 @@ double  **value;
                      /*  MEASURES FOR MOVING WINDOW ANALYSIS   */
                      /******************************************/
 
-void  m_boundary(tmp, value, index)
-PATCH *tmp;
-double  **value;
-int     index;
+void m_boundary(PATCH *tmp, double **value, int index)
 {
 
   static double  sumomega=0.0, sumomega2=0.0;
   static int     sumtwist=0, sumtwist2=0;
-  register int   i;
+  int   i;
   double         meantwist=0.0, stdvtwist=0.0,
                  meanomega=0.0, stdvomega=0.0;
 
@@ -2327,10 +2272,7 @@ int     index;
                      /* MOVING WINDOW PERIMETER MEASURES */
                      /************************************/
 
-void   	m_perim(tmp, value, index)
-PATCH   *tmp;
-double  **value;
-int     index;
+void m_perim(PATCH *tmp, double **value, int index)
 {
   static double sum1=0.0, sum12=0.0, sum2=0.0, sum22=0.0;
   static int    density=0;
@@ -2365,7 +2307,7 @@ int     index;
   }
 
   if (choice->perim[4] || choice->perim[5] || choice->perim[6]) {
-     if (in_group(tmp->att, recl_tb[0], 0)){  
+     if (in_group(tmp->att, recl_tb[0], 0)){
         sum2 += tmp->perim;
         if (choice->perim[5] || choice->perim[6]){
            density ++;
@@ -2373,7 +2315,7 @@ int     index;
 	   sum22 += tmp->perim * tmp->perim;
 	}
      }
-  }  
+  }
 
   if (!tmp->next){
 
@@ -2390,11 +2332,11 @@ int     index;
 		/* calc. p3 = s.d. perim. */
 
      if (choice->perim[3] && total_patches > 1){
-        mean = sum1/total_patches;	
+        mean = sum1/total_patches;
         stdv = sum12/total_patches - mean*mean;
-        if (stdv > 0) 
-           value[index][32] = sqrt(stdv);	          	
-     } 
+        if (stdv > 0)
+           value[index][32] = sqrt(stdv);
+     }
 
 		/* calc. p4 = sum of perims. in gp 1 */
 
@@ -2411,8 +2353,8 @@ int     index;
      if (choice->perim[6] && density > 1){
         mean = sum2/density;
         stdv = sum22/density - mean*mean;
-        if (stdv > 0) 
-           value[index][35] = sqrt(stdv);	   	
+        if (stdv > 0)
+           value[index][35] = sqrt(stdv);
      }
 
      density = 0;
@@ -2423,9 +2365,7 @@ int     index;
 
 
 
-double  eu_d(x1, y1, x2, y2)
-double  x1, y1, x2, y2;
-
+double eu_d(double x1, double y1, double x2, double y2)
 {
   return( sqrt( (x1-x2)*(x1-x2) + (y1-y2)*(y1-y2)) );
 }

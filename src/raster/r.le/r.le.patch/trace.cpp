@@ -25,7 +25,7 @@
 
 
 extern struct CHOICE 	*choice;
-extern struct REGLIST	*reglist;
+extern REGLIST	*reglist;
 extern int   	     	finput;
 int    			total_patches=0;
 PATCH 			*patch_list = NULL;
@@ -34,10 +34,7 @@ PATCH 			*patch_list = NULL;
 				/* DRIVER FOR CELL CLIPPING, TRACING,
 				   AND CALCULATIONS */
 
-void  cell_clip_drv(col0, row0, ncols, nrows, value, index, radius)
-int     row0, col0, nrows, ncols, index;
-double  **value;
-float   radius;
+void cell_clip_drv(int col0, int row0, int ncols, int nrows, double **value, int index, float radius)
 {
   CELL         	**pat, *pat_buf, *cor_cell_buf;
   FCELL		*cor_fcell_buf;
@@ -160,7 +157,7 @@ float   radius;
 
 				/* if the clipped area is not all null values
 				   trace the patches in the sampling area; if
-				   a moving window is used, then the center 
+				   a moving window is used, then the center
 				   pixel must also not be null */
 
   if (!empty)
@@ -175,7 +172,7 @@ float   radius;
 
   if (choice->coremap) {
 				/* 1. open the source map, then read the
-				   supporting files (cell header, colors, 
+				   supporting files (cell header, colors,
 				   categories, history, quant) into the
 				   corresponding data structures */
 
@@ -203,14 +200,14 @@ float   radius;
      if (data_type == CELL_TYPE)
         G_init_cell_stats(&stats);
 
-     
-    				/* 4. open an output map called "interior" and
+
+                                /* 4. open an output map called "interior" and
 				   copy the contents of the core buffer into
 				   this output map */
 
      switch (data_type) {
         case CELL_TYPE:
-           cor_cell_buf = G_allocate_raster_buf(CELL_TYPE);
+           cor_cell_buf = G_allocate_c_raster_buf();
            fe = G_open_raster_new("interior", CELL_TYPE);
            for (i = 1; i < nrows + 1; i++) {
               G_zero_raster_buf (cor_cell_buf, CELL_TYPE);
@@ -222,7 +219,7 @@ float   radius;
            }
            break;
         case FCELL_TYPE:
-           cor_fcell_buf = G_allocate_raster_buf(FCELL_TYPE);
+           cor_fcell_buf = G_allocate_f_raster_buf();
            fe = G_open_raster_new("interior", FCELL_TYPE);
            for (i = 1; i < nrows + 1; i++) {
               G_zero_raster_buf (cor_fcell_buf, FCELL_TYPE);
@@ -234,7 +231,7 @@ float   radius;
            }
            break;
         case DCELL_TYPE:
-           cor_dcell_buf = G_allocate_raster_buf(DCELL_TYPE);
+           cor_dcell_buf = G_allocate_d_raster_buf();
            fe = G_open_raster_new("interior", DCELL_TYPE);
            for (i = 1; i < nrows + 1; i++) {
               G_zero_raster_buf (cor_dcell_buf, DCELL_TYPE);
@@ -254,7 +251,7 @@ float   radius;
   if (choice->patchmap) {
      fd = G_open_raster_new("num", CELL_TYPE);
      for (i = 1; i < nrows + 1; i++) {
-        pat_buf = G_allocate_raster_buf(CELL_TYPE);
+        pat_buf = G_allocate_c_raster_buf();
         G_zero_raster_buf (pat_buf, CELL_TYPE);
         for (j = 1; j < ncols + 1; j++)
            *(pat_buf + j - 1) = *(*(pat + i) + j);
@@ -283,7 +280,7 @@ i),*(list_head->col + i));
 */
 
 				/* if moving window method selected, then
-			   	   call the moving window driver program */
+                                   call the moving window driver program */
 
 
   if (choice->wrum == 'm') {
@@ -358,7 +355,7 @@ i),*(list_head->col + i));
 
 				/* close the core file, copy the category
 				   information, the statistics, the color
-				   table, and the history over to map 
+				   table, and the history over to map
 				   "interior" and then release the
 				   memory allocated for the cor_buf */
 
@@ -372,7 +369,7 @@ i),*(list_head->col + i));
         void *rast1, *rast2;
         rast1 = cor_cell_buf;
         rast2 = G_incr_void_ptr(rast1, G_raster_size(CELL_TYPE));
-	while (G_next_cell_stat(rast1, &count, &stats))
+	while (G_next_cell_stat(static_cast<CELL *>(rast1), &count, &stats))
            G_set_raster_cat(rast1, rast2, G_get_raster_cat(rast1, &cats,
 	      CELL_TYPE), &newcats, CELL_TYPE);
         G_write_raster_cats ("interior", &newcats);
@@ -439,12 +436,7 @@ i),*(list_head->col + i));
 				/* OPEN THE RASTER FILE TO BE CLIPPED,
 				   AND DO THE CLIPPING */
 
-void  cell_clip(buf, null_buf, row0, col0, nrows, ncols, index, radius,
-                centernull, empty)
-DCELL  **buf;
-DCELL  **null_buf;
-int      row0, col0, nrows, ncols, index, *centernull, *empty;
-float    radius;
+void cell_clip(DCELL **buf, DCELL **null_buf, int row0, int col0, int nrows, int ncols, int index, float radius, int *centernull, int *empty)
 {
   CELL            *tmp, *tmp1;
   FCELL           *ftmp;
@@ -452,7 +444,7 @@ float    radius;
   void		  *rastptr;
   char            *tmpname;
   int             fr, x;
-  register int    i, j;
+  int    i, j;
   double          center_row=0.0, center_col=0.0;
   double          dist;
   RASTER_MAP_TYPE data_type;
@@ -520,7 +512,7 @@ float    radius;
         fprintf(stderr, "   *******************************************************\n");
         exit(1);
      }
-     tmp1 =  G_allocate_raster_buf(CELL_TYPE);
+     tmp1 =  G_allocate_c_raster_buf();
      G_zero_raster_buf (tmp1, CELL_TYPE);
      fprintf(stderr, "Analyzing region number %d...\n", index);
   }
@@ -535,15 +527,15 @@ float    radius;
 
   switch (data_type) {
      case CELL_TYPE:
-        tmp =  G_allocate_raster_buf(CELL_TYPE);
+        tmp =  G_allocate_c_raster_buf();
         tmpname = "tmp";
         break;
      case FCELL_TYPE:
-        ftmp = G_allocate_raster_buf(FCELL_TYPE);
+        ftmp = G_allocate_f_raster_buf();
         tmpname = "ftmp";
         break;
      case DCELL_TYPE:
-        dtmp = G_allocate_raster_buf(DCELL_TYPE);
+        dtmp = G_allocate_d_raster_buf();
         tmpname = "dtmp";
         break;
   }
@@ -556,7 +548,7 @@ float    radius;
      }
   }
 
-  				/* if circles are used for sampling, then
+                                /* if circles are used for sampling, then
 				   calculate the center of the area to be
 				   clipped, in pixels */
 
@@ -572,7 +564,7 @@ float    radius;
 
   for(i = row0; i < row0 + nrows; i++){
 
-  				/* if region, read in the corresponding
+                                /* if region, read in the corresponding
 				   map row in the region file */
 
      if (choice->wrum == 'r')
@@ -766,14 +758,10 @@ float    radius;
 				   THE TRACING ROUTINE, AND ADD NEW PATCHES
 				   TO THE PATCH LIST */
 
-void  trace(nrows, ncols, buf, null_buf, pat, cor)
-int     nrows, ncols;
-DCELL **buf, **cor;
-DCELL **null_buf;
-CELL  **pat;
+void trace(int nrows, int ncols, DCELL **buf, DCELL **null_buf, CELL **pat, DCELL **cor)
 {
-  double        class=0.0;
-  register int  i, j, x;
+  double        category=0.0;
+  int  i, j, x;
   PATCH     	*tmp, *find_any, *list_head;
 
 /*
@@ -823,16 +811,16 @@ CELL  **pat;
         if ((*(*(buf + i) + j) ||
              *(*(buf + i) + j) == 0.0) &&
              *(*(null_buf + i) + j) == 0.0) {               /*3*/
-           class = *(*(buf + i) + j);
+           category = *(*(buf + i) + j);
 
 				/* trace the patch from the current pt */
 
            list_head = patch_list;
 
-           if (find_any = get_bd(i, j, nrows, ncols, class, buf, null_buf,
+           if (find_any = get_bd(i, j, nrows, ncols, category, buf, null_buf,
                list_head, pat, cor)) {                      /*4*/
 
- 				/* if the first patch, make tmp point to
+                                /* if the first patch, make tmp point to
 				   the patch list and add the first patch
 				   to the list */
 
@@ -860,7 +848,7 @@ CELL  **pat;
            }
         }                                                   /*3*/
 
-  				/* if this pt is the boundary point of an
+                                /* if this pt is the boundary point of an
 				   already traced patch or is outside the
 				   window, do not start tracing; skip to
 				   next pt */
@@ -870,7 +858,7 @@ CELL  **pat;
 				/* if i and j are now at or outside the
 				   limits of the window, then quit */
 
-    	   if (i >= nrows && j >= ncols)
+           if (i >= nrows && j >= ncols)
               return;
 
         }                                                   /*5*/
@@ -889,13 +877,7 @@ CELL  **pat;
 				   SAVE THE PATCH CHARACTERISTICS IN
 				   THE PATCH STRUCTURE */
 
-PATCH *get_bd(row0, col0, nrows, ncols, class, buf, null_buf, p_list, pat, cor)
-int       row0, col0, nrows, ncols;
-double    class;
-DCELL   **buf, **cor;
-DCELL   **null_buf;
-CELL    **pat;
-PATCH    *p_list;
+PATCH *get_bd(int row0, int col0, int nrows, int ncols, double category, DCELL **buf, DCELL **null_buf, PATCH *p_list, CELL **pat, DCELL **cor)
 {
   int       i = row0, j = col0, pts=0, di=0, dj=-1,
             not_done, k, m, tmp, lng=0, roww=0, rowe=0,
@@ -1002,13 +984,13 @@ PATCH    *p_list;
 
   if (total_patches == 0)  patch->next = (PATCH *) NULL;
 
-				/* this loop goes until the patch has been 
+				/* this loop goes until the patch has been
 				   traced */
   for(;;){                                                  /*1*/
 
 
 				/* STEP 1: RECORD ATTRIBUTE AND PATCH NUMBER,
-				   THEN TRACE THE PTS IN THE BOUNDARY, 
+				   THEN TRACE THE PTS IN THE BOUNDARY,
 				   RECORDING THE ROW AND COL OF EACH PT, AND
 				   FINDING THE PATCH BOUNDING BOX */
 
@@ -1026,12 +1008,12 @@ PATCH    *p_list;
 
 
 				/* if this is the first pt in the patch,
-				   fill the PATCH structure with the 
+				   fill the PATCH structure with the
 				   attribute and number of the patch,
 				   and set the first pt to NULL */
 
         if (pts == 0) {
-           patch->att = class;
+           patch->att = category;
            patch->num = total_patches + 1;
            ptrfirst = (PT *) NULL;
         }
@@ -1052,22 +1034,22 @@ PATCH    *p_list;
                                      (5) increment the pts count */
 
 /*printf("num=%d i=%d j=%d buf=%f patchmap=%d null=%f START GET_BD\n",
-patch->num,i,j,*(*(buf + i) + j),*(*(patchmap + i) + j), *(*(null_buf + i) + 
+patch->num,i,j,*(*(buf + i) + j),*(*(patchmap + i) + j), *(*(null_buf + i) +
 j));*/
 
 
-        if((*(*(buf + i) + j) || 
+        if((*(*(buf + i) + j) ||
             *(*(buf + i) + j) == 0.0) &&
-            *(*(patchmap + i) + j) == 0 && 
+            *(*(patchmap + i) + j) == 0 &&
             *(*(null_buf + i) + j) == 0.0) {
-	   
+
            *(*(patchmap + i) + j) = 1;
            *(*(null_buf + i) + j) = 1.0;
            ptrnew = (PT *)G_calloc(1, sizeof(PT));
            if (ptrfirst == (PT *) NULL) {
                ptrfirst = ptrthis = ptrnew;
            }
-           else { 
+           else {
               ptrthis = ptrfirst;
               while (ptrthis->next != (PT *) NULL)
                  ptrthis = ptrthis->next;
@@ -1089,11 +1071,11 @@ patch->w,patch->e);*/
 
 
 				/* if there is a neighboring pixel, with the
-				   same class, moving clockwise around the 
+				   same class, moving clockwise around the
 				   patch, then reset i and j to this
 				   location, then reset di and dj */
 
-        if (yes_nb (&di, &dj, buf, class, i, j, nrows, ncols)) {
+        if (yes_nb (&di, &dj, buf, category, i, j, nrows, ncols)) {
            i = i + di;
            j = j + dj;
            di = -di;
@@ -1102,8 +1084,8 @@ patch->w,patch->e);*/
 
 /*printf("num=%d i=%d j=%d buf=%f patchmap=%d null=%d row0=%d col0=%d \
 AFTER YES_NB\n",
-patch->num,i,j, *(*(buf + i) + j), *(*(patchmap + i) + j), 
-*(*(null_buf + i) + j), row0, col0); 
+patch->num,i,j, *(*(buf + i) + j), *(*(patchmap + i) + j),
+*(*(null_buf + i) + j), row0, col0);
 */
 
 				/* if tracing has returned to the starting
@@ -1116,8 +1098,8 @@ patch->num,i,j, *(*(buf + i) + j), *(*(patchmap + i) + j),
               not_done = 0;
               if (choice->trace &&
                  (i < nrows) && (j > 1) &&
-                  *(*(buf + i + 1) + j - 1) == class &&
-                 (*(*(patchmap + i + 1) + j - 1) == 0) && 
+                  *(*(buf + i + 1) + j - 1) == category &&
+                 (*(*(patchmap + i + 1) + j - 1) == 0) &&
                  (*(*(null_buf + i + 1) + j - 1) == 0.0)) {
 
 /*printf("IN NOT DONE i=%d j=%d i=%d j=%d buf=%f patchmap=%d null_buf=%f\n",
@@ -1127,7 +1109,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
                  not_done = 1;
               }
            }
-        }                
+        }
 
 				/* if there is no neighboring pixel with the
 				   same class, then stop tracing */
@@ -1139,7 +1121,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 
 
 				/* STEP 2: CLEAN AND FILL THE PATCH WITHIN
-				   ITS BOUNDARIES. THE MAP IS CLEANED AND 
+				   ITS BOUNDARIES. THE MAP IS CLEANED AND
 				   FILLED INTO "PATCHMAP" WHICH THEN CONTAINS
 				   THE FOLLOWING VALUES:
 				        1 = BOUNDARY PT
@@ -1163,32 +1145,32 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
         if (roww != rowe && roww + 1 != rowe) {             /*4*/
            for (j = roww; j < rowe; j++) {                  /*5*/
 
-				/* if this pixel is one of the traced boundary 
+				/* if this pixel is one of the traced boundary
 				   or interior pts and the next pixel in the row
 				   is not one of these or has not been traced, */
 
-              if (*(*(patchmap + i) + j) != 0 && 
+              if (*(*(patchmap + i) + j) != 0 &&
                   *(*(patchmap + i) + j + 1) == 0) {        /*6*/
 
-				/* if the next pixel has the same class, then 
-				   give that pixel a -999 in patchmap to signify 
-				   that it is part of the patch, and make null_buf 
-				   a 1.0 to signify that this next pixel has been 
+				/* if the next pixel has the same class, then
+				   give that pixel a -999 in patchmap to signify
+				   that it is part of the patch, and make null_buf
+				   a 1.0 to signify that this next pixel has been
 				   traced */
-				   
-                 if (*(*(buf + i) + j + 1) == class) {
+
+                 if (*(*(buf + i) + j + 1) == category) {
                     *(*(patchmap + i) + j + 1) = -999;
                     *(*(null_buf + i) + j + 1) = 1.0;
                  }
 
-				/* but if the next pixel doesn't have the same 
-				   class, then the present pixel marks the edge 
-				   of a potential interior boundary for the patch.  
-				   Trace this boundary only if it has not already 
+				/* but if the next pixel doesn't have the same
+				   class, then the present pixel marks the edge
+				   of a potential interior boundary for the patch.
+				   Trace this boundary only if it has not already
 				   been traced */
 
-                 else if (*(*(buf + i) + j + 1) != class &&
-                    (*(*(patchmap + i) + j) != 1 || 
+                 else if (*(*(buf + i) + j + 1) != category &&
+                    (*(*(patchmap + i) + j) != 1 ||
                      *(*(patchmap + i) + j + 1) == 0)) {     /*7*/
                     not_done = 1;
                     row1 = p = i;
@@ -1211,7 +1193,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
                           *(*(null_buf + p) + q) = 1.0;
                           pts++;
                        }
-                       if (yes_nb(&di2, &dj2, buf, class, p, q,
+                       if (yes_nb(&di2, &dj2, buf, category, p, q,
 		                   nrows, ncols)) {
                           p = p + di2;
                           q = q + dj2;
@@ -1227,7 +1209,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
                           }
                        }
                        else
-                          not_done = 0; 
+                          not_done = 0;
                     }                                        /*8*/
                  }                                           /*7*/
               }                                              /*6*/
@@ -1255,7 +1237,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 				   sampling area border is to be considered
 				   patch edge, then we can search for interior */
 
-                    if ((choice->perim2 && i != 1 && i != nrows && j != 1 
+                    if ((choice->perim2 && i != 1 && i != nrows && j != 1
                        && j != ncols) || !choice->perim2) {
                        di = 0;
                        dj = -1;
@@ -1302,8 +1284,8 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 
 
 
-				/* STEP 4: GO THROUGH THE RESULTING PATCHMAP AND DETERMINE 
-				   THE PATCH SIZE, AMOUNT OF PERIMETER AND, IF REQUESTED, 
+				/* STEP 4: GO THROUGH THE RESULTING PATCHMAP AND DETERMINE
+				   THE PATCH SIZE, AMOUNT OF PERIMETER AND, IF REQUESTED,
 				   THE CORE SIZE AND EDGE SIZE */
 
      area = 0;
@@ -1316,12 +1298,12 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
                *(*(patchmap + i) + j) == -999) {
               area++;
               if (choice->perim2 == 0) {
-                 if (j == 1 || j == ncols) 
+                 if (j == 1 || j == ncols)
                     per++;
               }
               if (j < ncols && *(*(patchmap + i) + j + 1) == 0)
                  per++;
-              if (j > 1 && *(*(patchmap + i) + j - 1) == 0) 
+              if (j > 1 && *(*(patchmap + i) + j - 1) == 0)
                  per++;
 
 				/* if a num map was requested with the -n flag,
@@ -1333,10 +1315,10 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 				/* if core calculations are requested */
 
               if (choice->core[0]) {
-                 if (*(*(patchmap + i) + j) == -999) 
+                 if (*(*(patchmap + i) + j) == -999)
                     corearea++;
-                 if (*(*(patchmap + i) + j) > 0) 
-                    edgearea++; 
+                 if (*(*(patchmap + i) + j) > 0)
+                    edgearea++;
               }
 
 				/* if core map is requested */
@@ -1357,7 +1339,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
               }
               if (i < nrows && *(*(patchmap + i + 1) + j) == 0)
                  per++;
-              if (i > 1 && *(*(patchmap + i - 1) + j) == 0) 
+              if (i > 1 && *(*(patchmap + i - 1) + j) == 0)
                  per++;
            }
         }
@@ -1370,7 +1352,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
 
 
 				/* STEP 5: GO THROUGH THE RESULTING LIST OF PTS,
-				   RECORD THE ROW AND COL IN THE PATCH 
+				   RECORD THE ROW AND COL IN THE PATCH
 				   STRUCTURE, AND FIND THE LONG AXIS AND
 				   CENTER OF THE PATCH */
 
@@ -1390,7 +1372,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
         ptrfree = ptrthis;
 
 				/* save the pt locat. in the PATCH structure */
-	
+
         *(patch->row + i) = ptrthis->row;
         *(patch->col + i) = ptrthis->col;
 
@@ -1528,7 +1510,7 @@ i,j,i+1,j-1,*(*(buf + i + 1) + j - 1),*(*(patchmap + i + 1) + j - 1),
                      twist2[n][e][3]++;
 
 
- 				/* calculate the P values based on the tallies */
+                                /* calculate the P values based on the tallies */
 
                  for (k = 0; k < 4; k++) {
                     if (*(*(patchmap + i) + j) > 0 ||
@@ -1652,36 +1634,32 @@ patch->omega,patch->area); */
 				   THE FIRST PIXEL FOUND; OTHERWISE RETURN
 				   A ZERO */
 
-int  yes_nb(di, dj, buf, class, i, j, nrows, ncols)
-int      *di, *dj, i, j, nrows, ncols;
-double    class;
-DCELL   **buf;
-
+int yes_nb(int *di, int *dj, DCELL **buf, double category, int i, int j, int nrows, int ncols)
 {
 
-				
+
 /*  di=0 to start; di is the value to be added to i to get to the
        pixel with the same value
     dj=-1 to start; dj is the value to be added to j to get to the
-       pixel with the same value  
+       pixel with the same value
     class = the attribute of the center pixel
 */
 
-   register int k;
+   int k;
 
-/*printf("1i=%d di=%d j=%d dj=%d nrows=%d 
-ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/		   
+/*printf("1i=%d di=%d j=%d dj=%d nrows=%d
+ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 
 				/* if tracing is to include crossing to
 				   diagonal pixels */
 
-   if (choice->trace) {                              /*1*/  
+   if (choice->trace) {                              /*1*/
 
 				/* search through the 8 neighbor pixels */
 
-      for (k = 0; k < 8; k++) { 
+      for (k = 0; k < 8; k++) {
 
-				/* if the neighbor pixel has the same 
+				/* if the neighbor pixel has the same
 				   attribute as that of the current pixel,
 				   then it may be part of the patch.
 				   Confine the search to only pixels
@@ -1691,7 +1669,7 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
          if ((i + *di > 0) && (j + *dj > 0) &&
              (i + *di <= nrows) && (j + *dj <= ncols)) {
 
-            if (class == *(*(buf + i + *di) + j + *dj))
+            if (category == *(*(buf + i + *di) + j + *dj))
                return 1;
 
          }
@@ -1704,7 +1682,7 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
       return 0;
    }                                                  /*1*/
 
-  				/* if tracing is not to include crossing to
+                                /* if tracing is not to include crossing to
 				   diagonal pixels */
 
    else {
@@ -1713,14 +1691,14 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 
       for (k = 0; k < 8; k++){
 
-				/* if the neighbor pixel has the same 
+				/* if the neighbor pixel has the same
 				   attribute as that of the current pixel,
 				   then maybe it is part of the same patch */
 
-         if ((i + *di > 0) && (j + *dj > 0) && 
+         if ((i + *di > 0) && (j + *dj > 0) &&
 	     (i + *di <= nrows) && (j + *dj <= ncols)) {
-	     
-            if (class == *(*(buf + i + *di) + j + *dj)) {
+
+            if (category == *(*(buf + i + *di) + j + *dj)) {
 
 				/* if the neighbor pixel is directly above,
 				   below, to the right or left of the current
@@ -1728,7 +1706,7 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 
                if (*di == 0 || *dj == 0) return 1;
 
-				/* next check the diagonal neighbors 
+				/* next check the diagonal neighbors
 				   that have a bishops pattern and if
 				   they have an adjacent pixel with the same
 				   class then continue tracing, as they are
@@ -1736,27 +1714,27 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 
 				/* lower left bishops pattern */
 
-               if (*di == 1 && *dj == -1) 
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+               if (*di == 1 && *dj == -1)
+                  if ((category == *(*(buf + i + *di) + j)) ||
+                      (category == *(*(buf + i) + j + *dj))) return 1;
 
 				/* upper left bishops pattern */
 
-               if (*di == -1 && *dj == -1) 
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+               if (*di == -1 && *dj == -1)
+                  if ((category == *(*(buf + i + *di) + j)) ||
+                      (category == *(*(buf + i) + j + *dj))) return 1;
 
 				/* upper right bishops pattern */
 
-               if (*di == -1 && *dj == 1) 
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+               if (*di == -1 && *dj == 1)
+                  if ((category == *(*(buf + i + *di) + j)) ||
+                      (category == *(*(buf + i) + j + *dj))) return 1;
 
 				/* lower right bishops pattern */
 
-               if (*di == 1 && *dj == 1) 
-                  if ((class == *(*(buf + i + *di) + j)) ||
-                      (class == *(*(buf + i) + j + *dj))) return 1;
+               if (*di == 1 && *dj == 1)
+                  if ((category == *(*(buf + i + *di) + j)) ||
+                      (category == *(*(buf + i) + j + *dj))) return 1;
             }
 
          }
@@ -1767,13 +1745,13 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 				   bishops pattern pixel, then don't
 				   trace it, but go to the next one
 				   of the 8 neighbors */
-        
+
          clockwise(di, dj);
-   
+
       }
 
 				/* if all the neighbors are isolated
-				   bishops pattern pixels or no 
+				   bishops pattern pixels or no
 				   neighbor with the same class is found
 				   then we are done tracing the patch */
 
@@ -1788,18 +1766,16 @@ ncols=%d\n",i,*di,j,*dj,nrows,ncols);*/
 
 				/* CIRCLE CLOCKWISE AROUND THE CURRENT PT */
 
-void  clockwise(i, j)    
-int    *i, *j;
-
+void clockwise(int *i, int *j)
 {
   if (*i != 0 && *j != -*i)
      *j -= *i;
-  else 
+  else
      *i += *j;
   return;
-}  
+}
 
- 
+
 
 
 
