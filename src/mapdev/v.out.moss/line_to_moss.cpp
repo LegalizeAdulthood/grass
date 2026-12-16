@@ -1,3 +1,4 @@
+#include <stdlib.h>
 /*
 *
 *  THIS FUNCTION CONVERTS GRASS LINE DATA INTO MOSS IMPORT FORMAT
@@ -8,7 +9,6 @@
 
 #include  "Vect.h"
 #include  "gis.h"
-#include  "Vect.h"
 #include  "moss.h"
 
 int 
@@ -20,7 +20,8 @@ line_to_moss (
 )
 
 {
-    char resp[2],*text;
+    char resp[64] = {};
+    const char *text;
     double *x,*y;
 
     int arcflag,category,line,nlines,ncoord,type;
@@ -32,7 +33,8 @@ line_to_moss (
 	Points = Vect_new_line_struct();
 
     fprintf (stdout,"\nConvert area edges as lines (y/n) [n]? ");
-    fgets(resp,2,stdin);
+    if (fgets(resp, sizeof(resp), stdin) == nullptr)
+        resp[0] = 0;
     if (resp[0] == 'Y' || resp[0] == 'y') 
     {
         arcflag = 1;
@@ -51,6 +53,8 @@ line_to_moss (
 
     for (line = 1; line <= nlines; line++)
     {
+        if (!LINE_ALIVE(&map->Line[line]))
+            continue;
         if ((type = V2_read_line (map, Points, line)) < 0)
         {
             fprintf (stdout,"\nNot able to read line %d\n",line);

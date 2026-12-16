@@ -1,3 +1,4 @@
+#include <stdlib.h>
 /*
 *
 *  THIS FUNCTION CONVERTS GRASS POINT DATA (SITE DATA IN DIGIT FILES) INTO 
@@ -8,7 +9,6 @@
 */
 
 #include  "Vect.h"
-#include "Vect.h"
 #include  "gis.h"
 #include  "moss.h"
 
@@ -41,6 +41,8 @@ int point_to_moss (
 
     for (line = 1; line <= nlines; line++)
     {
+        if (!LINE_ALIVE(&map->Line[line]))
+            continue;
         if ((type = V2_read_line (map, Points, line)) < 0)
         {
             fprintf (stdout,"\nNot able to read line %d\n",line);

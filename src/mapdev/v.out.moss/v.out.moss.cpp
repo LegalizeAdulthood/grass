@@ -1,3 +1,5 @@
+#include <stdlib.h>
+#include <string.h>
 /*
 *
 *  THIS PROGRAM CONVERTS GRASS VECTOR DATA INTO MOSS IMPORT FORMAT.  ONLY ONE DATA TYPE
@@ -17,8 +19,7 @@
 
 int main (int argc, char *argv[])
 {
-    char *mapset,name[50],resp[2];
-	char errmsg[200];
+    char *mapset,name[4096],resp[64];
     FILE *site,*moss;         /* POINTERS TO FILES */
 
     int err,type,site_flag;
@@ -62,9 +63,9 @@ int main (int argc, char *argv[])
       fprintf (stdout,"\n2   Line");
       fprintf (stdout,"\n3   Area\n");
       fprintf (stdout,"\nEnter a number <1-3>\nanything else to quit: ");
-      fgets (resp,2,stdin);
-      err = sscanf (resp,"%d",&type);
-      if (type < 1 || type > 3 || err != 1) exit(0);
+      if (!fgets(resp, sizeof(resp), stdin)) return 0;
+      err = sscanf(resp, "%d", &type);
+      if (err != 1 || type < 1 || type > 3) return 0;
   
       site_flag = type;
       if (site_flag == 1)
@@ -75,9 +76,9 @@ int main (int argc, char *argv[])
           fprintf (stdout,"\n1   Site_lists file");
           fprintf (stdout,"\n2   Digit file\n");
           fprintf (stdout,"\nEnter a number <1-2>\nanything else to quit: ");
-          fgets (resp,2,stdin);
-          err = sscanf (resp,"%d",&type);
-          if (type < 1 || type > 2 || err != 1) exit(0);
+          if (!fgets(resp, sizeof(resp), stdin)) return 0;
+          err = sscanf(resp, "%d", &type);
+          if (err != 1 || type < 1 || type > 2) return 0;
           type--;
       }
 
@@ -105,17 +106,15 @@ int main (int argc, char *argv[])
           /* INTIALIZE LEVEL TWO DIGIT LIBRARY ACCESS */
           dig_P_init (name,mapset,&map);
 #else
-          if (0 > Vect_open_old (&map, name, mapset))
-           {
-               sprintf(errmsg, "Not able to open vector file <%s>\n", name) ;
-               G_fatal_error (errmsg);
-           }
+          if (Vect_open_old(&map, name, mapset) < 2)
+              G_fatal_error("Vector file <%s> needs topology. Run v.support first.", name);
 
 #endif /*OLD_VLIB*/
 
           /* INITIALIZE CATS ARRAY */
           G_suppress_warnings (1);
-          G_read_vector_cats (name,mapset,&pcats);
+          if (G_read_vector_cats(name, mapset, &pcats) < 0)
+              G_init_cats(0, "", &pcats);
           G_suppress_warnings (0);
       }
   
@@ -154,10 +153,11 @@ int main (int argc, char *argv[])
           G_free_cats (&pcats);
       }
           
-      fclose (moss);
+      if (fclose(moss) != 0)
+          G_fatal_error("Cannot finish MOSS file <%s>", name);
 
       fprintf (stdout,"\nDo you want to convert another file (y/n) [y]? ");
-      fgets (resp,2,stdin);
+      if (!fgets(resp, sizeof(resp), stdin)) return 0;
   }
   while (resp[0] != 'N' && resp[0] != 'n');
 

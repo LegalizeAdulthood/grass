@@ -14,7 +14,7 @@ write_moss_header (
     FILE *moss,     /* POINTER TO MOSS IMPORT FILE */
     int feature,    /* MOSS FEATURE NUMBER */
     int ncoord,     /* NUMBER OF COORDINATE PAIRS IN FEATURE */
-    char *attr,     /* FEATURE ATTRIBUTE (SUBJECT) */
+    const char *attr,     /* FEATURE ATTRIBUTE (SUBJECT) */
     int proj       /* PROJECTION TYPE */
 )
 
@@ -23,8 +23,8 @@ write_moss_header (
 
     if (proj == LATLONG)
     /* NEGATIVE FEATURE NUMBER SIGNIFIES LAT/LONG DATA */
-       ret = fprintf (moss,"%5d          %-30s     %5d\n",-feature,attr,ncoord);
+       ret = fprintf (moss,"%5d          %-30.30s     %5d\n",-feature,attr,ncoord);
     else
-       ret = fprintf (moss,"%5d          %-30s     %5d\n",feature,attr,ncoord);
+       ret = fprintf (moss,"%5d          %-30.30s     %5d\n",feature,attr,ncoord);
     return (ret);
 }

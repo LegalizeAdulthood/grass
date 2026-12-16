@@ -1,3 +1,5 @@
+#include <string>
+#include <stdlib.h>
 /*
 *
 *  THIS FUNCTION CONVERTS GRASS SITE DATA INTO MOSS IMPORT FORMAT
@@ -17,7 +19,7 @@ int site_to_moss (
 )
 
 {
-    char desc[80],buf[80];
+    char buf[80];
     int feature = 0;
     int ncoord = 1;
     int isle_flag = 0;
@@ -34,22 +36,23 @@ int site_to_moss (
     /* SEQUENTIALLY PROCESS SITES IN FILE, CONVERTING TO MOSS POINT DATA */
     while (G_site_get (site,mysite) == 0)
     {
-        if(mysite->cattype == CELL_TYPE)
-          sprintf(desc,"%d ",mysite->ccat);
-        else if(mysite->cattype == FCELL_TYPE || mysite->cattype == DCELL_TYPE)
-          sprintf(desc,"%g ",mysite->fcat);
-        for(i=0;i<d && strlen(desc) < 30 ;++i)
-        {
-          sprintf(buf,"%g ",mysite->dbl_att[i]);
-          G_strcat(desc,buf);
+        std::string desc;
+        if (mysite->cattype == CELL_TYPE)
+            desc = std::to_string(mysite->ccat) + ' ';
+        else if (mysite->cattype == FCELL_TYPE || mysite->cattype == DCELL_TYPE) {
+            snprintf(buf, sizeof(buf), "%g ", mysite->fcat);
+            desc = buf;
         }
-        for(i=0;i<s && strlen(desc) < 30 ;++i)
-        {
-          sprintf(buf,"%s ",mysite->str_att[i]);
-          G_strcat(desc,buf);
+        for (i = 0; i < f && desc.size() < 30; ++i) {
+            snprintf(buf, sizeof(buf), "%g ", mysite->dbl_att[i]);
+            desc += buf;
+        }
+        for (i = 0; i < s && desc.size() < 30; ++i) {
+            desc += mysite->str_att[i];
+            desc += ' ';
         }
         feature++;
-        if (write_moss_header (moss,feature,ncoord,desc,proj) < 0 || 
+        if (write_moss_header (moss,feature,ncoord,desc.c_str(),proj) < 0 ||
             write_moss_coordinates (moss,ncoord,&mysite->east,&mysite->north,
                                     isle_flag,proj) < 0)
         {
@@ -58,6 +61,7 @@ int site_to_moss (
         }
     }
 
+    G_site_free_struct(mysite);
     fprintf (stdout,"\n%d Sites Converted\n",feature);
     return (0);
 }

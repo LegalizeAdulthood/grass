@@ -1,3 +1,5 @@
+#include <cmath>
+
 /*
 *  PRUNES A COORDINATE STRING OF ALL POINTS IN WHICH THE X AND Y
 *  COORDINATES ARE WITHIN A CERTAIN TOLERANCE OF THE X AND Y
@@ -23,7 +25,6 @@ prune_points (
 )
 
 {
-    double fabs();
     int ic,jc;
 
     /* SHUFFLE ARRAY TO ELIMINATE DUPLICATE POINTS */
@@ -33,7 +34,7 @@ prune_points (
 
     while (ic < *ncoord)
     {
-        if (fabs(x[ic] - x[jc]) >= tol || fabs(y[ic] - y[jc]) >= tol)
+        if (std::fabs(x[ic] - x[jc]) >= tol || std::fabs(y[ic] - y[jc]) >= tol)
         {                  /* NON-DUPLICATE POINTS */
            jc++;
            if (jc < ic)  /* MOVE THE CURRENT POINT INTO THE ARRAY POSITION */

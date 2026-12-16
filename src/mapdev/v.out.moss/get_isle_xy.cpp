@@ -5,7 +5,7 @@
 *
 */
 #include "Vect.h"
-struct line_pnts *get__isle_xy ();
+#include "moss.h"
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 /* returns 0  or -1 on error */
@@ -29,7 +29,7 @@ get_isle_xy (struct Map_info *Map, int isle, int *n_points, double **x, double *
 struct line_pnts *
 get__isle_xy (struct Map_info *Map, int isle)
 {
-	register int i, line;
+	int i, line;
 	int start, end, to, from, inc;
 	P_ISLE *Isle;
 	int done_yet;

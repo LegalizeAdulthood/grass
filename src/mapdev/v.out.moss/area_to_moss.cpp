@@ -1,3 +1,4 @@
+#include <stdlib.h>
 /*
 *  THIS FUNCTION CONVERTS GRASS AREA DATA INTO MOSS IMPORT FORMAT
 *
@@ -29,7 +30,7 @@ area_to_moss (
     int count=0;                            /* # OF AREAS ACTUALLY CONVERTED */
 
     P_AREA *poly;                           /* AREA STRUCTURE INFO FOR CURRENT AREA */
-    struct line_pnts polypts[MAXISLE+1];    /* ARRAY OF STRUCTURES CONTAINING 
+    struct line_pnts polypts[MAXISLE+1] = {};    /* ARRAY OF STRUCTURES CONTAINING
                                             * COORDINATE INFO FOR A POLYGON AND 
                                              * ALL OF ITS ISLANDS */
 
@@ -55,6 +56,8 @@ area_to_moss (
     for (area = 1; area <= nareas; area++)
     {
         /* GET INFORMATION FOR THE CURRENT PRIMARY AREA */
+        if (!AREA_ALIVE(&map->Area[area]))
+            continue;
 		/* following is replaced in grass4.0:
         if (dig_P_get_area (map,area,&poly) < 0 ||
             dig_P_get_area_xy (map,area,&ncoord,&x,&y) < 0)
@@ -81,6 +84,8 @@ area_to_moss (
         category = V2_area_att (map,area);
         text = G_get_cat (category,pcats);
         
+        int coordinates = polypts[0].n_points;
+
         /* PROCESS THE ISLANDS OF THIS AREA */
         nisle = poly->n_isles;
         if (nisle > MAXISLE)
@@ -94,14 +99,16 @@ area_to_moss (
         {
             /* EXTRACT ISLAND COORDINATES */
             isle = poly->isles[island-1];
-            if (get_isle_xy (map,isle,&npts,&(Tpoints->x),&(Tpoints->y)) < 0)
+            double *x, *y;
+            polypts[island].n_points = 0;
+            if (get_isle_xy(map, isle, &npts, &x, &y) < 0)
             {
                 fprintf (stdout,"\nNot able to read isle %d\n",isle);
                 exit (-1);
             }
 
             /* ELIMINATE DUPLICATE MOSS POINTS */
-            prune_points (Tpoints->x,Tpoints->y,&npts,tol);
+            prune_points(x, y, &npts, tol);
             if (npts < 4)   /* NO LONGER HAVE AN ISLAND */
             {
                printf
@@ -111,12 +118,12 @@ area_to_moss (
             }
 
             /* STORE COORDINATE DATA FOR THIS ISLAND */
-            store_points (Tpoints->x,Tpoints->y,npts,&polypts[island]);
-            Tpoints->n_points += npts;
+            store_points(x, y, npts, &polypts[island]);
+            coordinates += npts;
         }
 
         /* WRITE A HEADER RECORD FOR THE CURRENT AREA */
-        if (write_moss_header (moss,area,Tpoints->n_points,text,proj) < 0)
+        if (write_moss_header(moss, area, coordinates, text, proj) < 0)
         {
             fprintf (stdout,"\nNot able to write MOSS import file\n");
             exit (-1);
@@ -127,7 +134,9 @@ area_to_moss (
         isle_flag = 0;
         for (island = 0; island <= nisle; island++)
         {
-            if (island == 1) isle_flag = 1;
+            isle_flag = island != 0;
+            if (polypts[island].n_points == 0)
+                continue;
             if (write_moss_coordinates (moss, polypts[island].n_points,
                 polypts[island].x, polypts[island].y, isle_flag, proj) < 0)
             {
@@ -138,6 +147,10 @@ area_to_moss (
         count++;
     }   /* END OUTER LOOP */
 
+    for (island = 0; island <= MAXISLE; ++island) {
+        G_free(polypts[island].x);
+        G_free(polypts[island].y);
+    }
     Vect_destroy_line_struct (Tpoints);
     fprintf (stdout,"\n%d Areas Converted\n",count);
     return (0);
