@@ -33,9 +33,7 @@
 				/* PROMPT THE USER TO SELECT THE GROUP/CLASS
 				   LIMITS */
 
-int   ask_group(sel)
-char     **sel;
-
+int ask_group(char **sel)
 {
 
                                 /* show the option menu using GRASS VASK
@@ -85,15 +83,14 @@ char     **sel;
 				   CLASS FILES, SETUP NEW FILES, AND PRINT
 				   A MESSAGE ABOUT THESE FILES */
 
-int  get_group_drv(sel)
-char **sel;
+int get_group_drv(char **sel)
 {
 
 
   if (sel[0][0] == 'x') {
-    	ask_reclass();
+        ask_reclass();
         fprintf(stderr, "\n    The attribute groups are saved in \"r.le.para/recl_tb\".");
-        
+
         sleep(2);
   }
   if (sel[1][0] == 'x') {
@@ -156,13 +153,12 @@ char **sel;
 				/* GET THE LOWER LIMITS OF THE MEASURE INDEX
 				   CLASSES FROM THE SCREEN, AND PUT THEM IN A FILE */
 
-void ask_limits(name, str)
-char *name, *str;
+void ask_limits(char *name, char *str)
 {
   FILE *fp;
   char s[30];
 
-  G_system("clear");
+  G_clear_screen();
   fprintf(stderr, "\n%s \n", str);
   sprintf(s, "r.le.para/%s", name);
   fp = fopen0(s, "w");
@@ -180,8 +176,7 @@ char *name, *str;
 				/* READ IN THE LOWER LIMITS OF THE MEASURE
 				   INDEX CLASSES FROM THE SCREEN */
 
-void   get_index(fp)
-FILE  *fp;
+void get_index(FILE *fp)
 {
    double low, tmp=-999;
 
@@ -217,14 +212,14 @@ void  ask_reclass()
 {
   char *line, str[5];
   FILE *fp;
-  register int i, j;
+  int i, j;
 
   G_sleep_on_error(0);
 
 				/* display a message on the screen about
 				   inputing attribute gps */
 
-  G_system("clear");
+  G_clear_screen();
   fprintf(stderr, "\n\n    Please input attribute groups in table form just like in a");
   fprintf(stderr, "\n      GRASS reclass table; Put a space before the = sign. After");
   fprintf(stderr, "\n      each line of input, the program will confirm what you typed.");
@@ -265,11 +260,9 @@ back:
 				/* READ IN 1 LINE OF THE ATTRIBUTE GP
 				   RULE FROM THE SCREEN */
 
-void  get_1recl(buf, singles)
-char  *buf;
-int   singles;
+void get_1recl(char *buf, int singles)
 {
-  register int i=0;
+  int i=0;
   int    number=0;
   int    c;
 
@@ -336,13 +329,13 @@ int   singles;
 
 void  ask_fromto()
 {
-  register int  i;
+  int  i;
   FILE    	*fp;
   char 		*buf;
 
-  G_system("clear");
+  G_clear_screen();
   fp = fopen0("r.le.para/from_to", "w");
-  buf = G_malloc(513);
+  buf = static_cast<char *>(G_malloc(513));
 
   fprintf(stderr, "\n\n  Please enter \"FROM\" attribute group followed by \"0 end\"\n");
   for(i = 0; i < 2; i++){
@@ -366,14 +359,13 @@ void  ask_fromto()
 				   AN ERROR MESSAGE IF THE FILE IS NOT
 				   FOUND */
 
-FILE  *fopen0(name, flag)
-char *name, *flag;
+FILE  *fopen0(const char *name, const char *flag)
 {
   FILE *fp;
 
   if (!(fp = fopen(name, flag))){
      fprintf(stderr, "\nCan't open file \"%s\"; use r.le.setup for group/class limits\n", name);
-     
+
      exit(1);
   }
   return fp;

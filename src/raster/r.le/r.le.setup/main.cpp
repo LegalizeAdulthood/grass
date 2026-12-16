@@ -1,3 +1,5 @@
+#include <filesystem>
+
 /*
 *$Id$
 ************************************************************
@@ -23,14 +25,10 @@
 
 #define MAIN
 #include "setup.h"
+#include "../monitor_commands.h"
 #include "config.h"
-
-
-				/* MAIN PROGRAM */
-
-main(argc, argv)
-int  argc;
-char *argv[];
+/* MAIN PROGRAM */
+int main(int argc, char *argv[])
 {
 
 				/* setup a structure to store the window
@@ -48,14 +46,14 @@ char *argv[];
 
   setbuf (stdout, NULL);	/* unbuffered */
   setbuf (stderr, NULL);
-  G_gisinit(argv[0]); 
+  G_gisinit(argv[0]);
 
   G_sleep_on_error(0);
 
 
 				/* get the user input */
 
-  user_input(argc,argv) ; 
+  user_input(argc,argv) ;
 
 				/* query for the map to be setup */
 
@@ -79,8 +77,7 @@ char *argv[];
 
   if ( G_yes("Overlay a vector file? ",0)) {
       G_ask_vector_old("enter vector file name to be overlaid: ",name) ;
-      v_name = G_malloc(30);
-      strcpy(v_name, name);
+      v_name = G_store(name);
      }
 
 				/* query for a site map overlay */
@@ -96,20 +93,20 @@ char *argv[];
       mapset=G_ask_sites_old("enter site map to overlay", info) ;
       if (mapset == NULL) exit(0) ;
       G_fopen_sites_old(info,mapset) ;
-      s_name = G_malloc(30);
-      strcpy(s_name, info);
+      s_name = G_store(info);
    }
 
 
   get_pwd();
 
-  				/* setup the current window for 
+                                /* setup the current window for
 				   display */
 
-  G_system(" d.colormode fixed");
-  G_system(" d.frame -e");
+  run_display_command("d.frame", {"-e"});
   Rw_l = (double)G_window_cols()/G_window_rows();
-  R_open_driver(); 
+  if (R_open_driver() != 0)
+    G_fatal_error("Unable to open the graphics monitor");
+  R_color_table_fixed();
   R_font("romant");
   G_get_set_window(&window);
   t0 = R_screen_top();
@@ -120,12 +117,12 @@ char *argv[];
 
   if(Rscr_wl > Rw_l){
     bot = b0;
-    right = l0 + (b0 - t0) * Rw_l; 
-  } 
+    right = l0 + (b0 - t0) * Rw_l;
+  }
 
   else {
     right = r0;
-    bot = t0 + (r0 - l0) / Rw_l; 
+    bot = t0 + (r0 - l0) / Rw_l;
   }
 
   D_new_window("a", t0, bot, l0, right);
@@ -134,7 +131,7 @@ char *argv[];
   D_setup(clear);
   R_close_driver();
 
-  				/* invoke the setup modules */
+                                /* invoke the setup modules */
 
   set_map(map_name, v_name, s_name, window, t0, bot, l0, right);
 }
@@ -146,14 +143,7 @@ char *argv[];
 
 				/* SETUP THE R.LE.PARA DIRECTORY */
 
-void   get_pwd()
+void get_pwd()
 {
-  DIR    *dp;
-
-  if(!(dp = opendir("r.le.para")))      
-     G_system("mkdir r.le.para");
-  else 
-     closedir(dp);
-  return;
- 
+  std::filesystem::create_directory("r.le.para");
 }

@@ -23,6 +23,7 @@
 
 #include <stdlib.h>
 #include "setup.h"
+#include "../monitor_commands.h"
 #include "config.h"
 
 
@@ -32,10 +33,7 @@ int  tag = 0;
 
 				/* SAMPLING UNIT SETUP DRIVER */
 
-void sample(t0, b0, l0, r0, name, name1, name2, msc)
-double   *msc;
-int      t0, b0, l0, r0;
-char     *name, *name1, *name2;
+void sample(int t0, int b0, int l0, int r0, char *name, char *name1, char *name2, double *msc)
 {
   int    btn, d, fmask;
   double tmp;
@@ -54,7 +52,7 @@ char     *name, *name1, *name2;
 */
 
 				/* determine whether the user will use
-				   the keyboard or mouse to setup the 
+				   the keyboard or mouse to setup the
 				   sampling units */
 
 keyboard:
@@ -108,10 +106,7 @@ keyboard:
 
 				/* DEFINE SAMPLING UNITS MANUALLY */
 
-void man_unit(t, b, l, r, n1, n2, n3, mx, fmask)
-int     t, b, l, r, fmask;
-double  *mx;
-char    *n1, *n2, *n3 ;
+void man_unit(int t, int b, int l, int r, char *n1, char *n2, char *n3, double *mx, int fmask)
 {
   int      i, j, dx, dy, w_w, w_l, u_w, u_l,
 	   method, l0, t0, randflag=0, unit_num, num=0, scales,
@@ -164,7 +159,7 @@ char    *n1, *n2, *n3 ;
   fp = fopen0("r.le.para/units", "w");
   G_sleep_on_error(0);
 
-  				/* get the number of scales */
+                                /* get the number of scales */
 
   do {
      fprintf(stderr, "\n    How many different SCALES do you want (1-15)?   ");
@@ -184,14 +179,14 @@ char    *n1, *n2, *n3 ;
 
   for(i = 0; i < scales; i++) {
      for(;;) {
-        G_system("clear");
+        G_clear_screen();
 
         radius = 0.0;
 
 	fprintf(stderr, "\n\n    TYPE IN PARAMETERS FOR SCALE %d:\n", i+1);
 
 
-  				/* get the distribution method */
+                                /* get the distribution method */
 
         fprintf(stderr, "\n    Choose method of sampling unit DISTRIBUTION  \n");
         fprintf(stderr, "       Random nonoverlapping       1\n");
@@ -230,7 +225,7 @@ getstrata:
            v_d = fabs(dtmp);
 
            if (h_d < 1 || v_d < 1 || h_d > 60 || v_d > 60) {
- 	      fprintf(stderr, "\n    Number must be between 1-60; try again.");
+              fprintf(stderr, "\n    Number must be between 1-60; try again.");
 
 	      goto getstrata;
 	   }
@@ -265,7 +260,7 @@ strata:
 				   vertical strata, and the starting row
 				   and col for the strata */
 
-  	   draw_grid((int)(l/mx[0] + 0.5), (int)(t/mx[1] + 0.5),
+           draw_grid((int)(l/mx[0] + 0.5), (int)(t/mx[1] + 0.5),
               (int)(w_w/mx[0] + 0.5), (int)(w_l/mx[1] + 0.5), h_d, v_d,
               (int)(start[0]/mx[1] + 0.5), (int)(start[1]/mx[0] + 0.5),
               mx[0], mx[1]);
@@ -273,10 +268,10 @@ strata:
 	      if (G_yes("\n\n    Refresh the screen?   ", 1)) {
 	         paint_map(n1, n2, n3);
                  R_open_driver();
-   	         R_standard_color(D_translate_color("grey"));
-     	         draw_box((int)(l/mx[0] + 0.5), (int)(t/mx[1] + 0.5),
+                 R_standard_color(D_translate_color("grey"));
+                 draw_box((int)(l/mx[0] + 0.5), (int)(t/mx[1] + 0.5),
                     (int)(r/mx[0] + 0.5), (int)(b/mx[1] + 0.5), 1);
-    	         R_close_driver();
+                 R_close_driver();
               }
 	      goto getstrata;
            }
@@ -308,8 +303,8 @@ getradius:
            }
 	   if (fmask > 0) {
 	      count = 0;
-	      row_buf = G_allocate_raster_buf(CELL_TYPE);
- 	      fr = G_open_cell_old(n1, G_mapset());
+	      row_buf = G_allocate_c_raster_buf();
+              fr = G_open_cell_old(n1, G_mapset());
 	      for (j = t; j < b; j++) {
 		 G_zero_raster_buf(row_buf, CELL_TYPE);
 	         G_get_raster_row(fr, row_buf, j, CELL_TYPE);
@@ -335,21 +330,21 @@ getradius:
 
         else {
 
-	  			/* get the width/length ratio */
+                                /* get the width/length ratio */
 
 getratio:
 	   fprintf(stderr, "\n    Sampling unit SHAPE (#cols/#rows) expressed as real");
            fprintf(stderr, " number\n    (e.g., 10 cols/5 rows = 2.0) for sampling units");
            fprintf(stderr, " of scale %d? ", i+1);
 
-      	   numtrap(1, &ratio);
+           numtrap(1, &ratio);
 	   if (ratio < 0) ratio = -ratio;
            else if (ratio > 25.0)
               if (!G_yes("\n    Are you sure you want such a large ratio?   ",1))
 	         goto getratio;
 
 				/* determine the recommended maximum size
-			 	   for sampling units */
+                                   for sampling units */
 
 getsize:
 	   dtmp = (ratio > 1) ? 1/ratio : ratio;
@@ -360,8 +355,8 @@ tryagain:
 
 	      if (fmask > 0) {
 	         count = 0;
-	         row_buf = G_allocate_raster_buf(CELL_TYPE);
- 	         fr = G_open_cell_old(n1, G_mapset());
+	         row_buf = G_allocate_c_raster_buf();
+                 fr = G_open_cell_old(n1, G_mapset());
 	         for (j = t; j < b; j++) {
 		    G_zero_raster_buf(row_buf, CELL_TYPE);
 	            G_get_raster_row(fr, row_buf, j, CELL_TYPE);
@@ -380,7 +375,7 @@ tryagain:
 	         maxsize = ((cnt*dtmp/2)*(cnt*dtmp/2) > 1.0/dtmp) ?
                     (cnt*dtmp/2)*(cnt*dtmp/2) : 1.0/dtmp;
 	         fprintf(stderr, "\n    Recommended maximum SIZE is %d in %d cell total",
- 	            maxsize, count);
+                    maxsize, count);
                  fprintf(stderr, " area\n");
 
 	      }
@@ -444,13 +439,13 @@ tryagain:
            fprintf(stderr, " %d?  ",i+1);
 
            numtrap(1, &intv);
-  	}
+        }
 
-  				/* if the unit dimension + the interval
+                                /* if the unit dimension + the interval
 				   is too large, print a warning and
 				   try getting another size */
 
-  	if (u_w + intv > w_w / h_d || u_l + intv > w_l / v_d ) {
+        if (u_w + intv > w_w / h_d || u_l + intv > w_l / v_d ) {
 	   fprintf(stderr, "\n    Unit size too large for sampling frame; try again\n");
 
            if (radius)
@@ -476,7 +471,7 @@ tryagain:
 	   if (method == 1) {
               if (!(unit_num = calc_num(w_w, w_l, ratio, u_w, u_l, method,
 	         intv, (int)(start[1]), (int)(start[0]), u_w*u_l, count))){
- 	         fprintf(stderr, "\n    Something wrong with sampling unit size, try again\n");
+                 fprintf(stderr, "\n    Something wrong with sampling unit size, try again\n");
 
                  if (radius)
                     goto getradius;
@@ -512,7 +507,7 @@ tryagain:
 	      numtrap(1, &dtmp );
 
 	      if ((num = dtmp) > unit_num || num < 1) {
- 	         fprintf(stderr, "\n    %d is greater than the maximum number of", num);
+                 fprintf(stderr, "\n    %d is greater than the maximum number of", num);
                  fprintf(stderr, " sampling units; try again\n");
 
               }
@@ -522,7 +517,7 @@ tryagain:
 
 	         numtrap(1, &dtmp );
 	         if ((nx = dtmp) > num) {
- 	            fprintf(stderr, "\n    Number in each row > number requested; try");
+                    fprintf(stderr, "\n    Number in each row > number requested; try");
                     fprintf(stderr, " again\n");
 
                  }
@@ -538,7 +533,7 @@ tryagain:
 		       else
 			  ny = num/nx;
 		       if (ny > numy) {
- 	                  fprintf(stderr, "\n    Can't fit the needed %d rows, try", ny);
+                          fprintf(stderr, "\n    Can't fit the needed %d rows, try", ny);
                           fprintf(stderr, " again\n");
 
                        }
@@ -575,7 +570,7 @@ tryagain:
 	if (method == 5)
 	   num = sites;
 
- 				/* draw the sampling units on the
+                                /* draw the sampling units on the
 				   screen */
 
 	if (method == 2 || method == 3 || method == 5) {
@@ -605,10 +600,10 @@ last:
         if (G_yes("\n    Refresh the screen?   ", 1)) {
 	   paint_map(n1, n2, n3);
            R_open_driver();
-   	   R_standard_color(D_translate_color("grey"));
-     	   draw_box((int)(l/mx[0]), (int)(t/mx[1]), (int)(r/mx[0]),
+           R_standard_color(D_translate_color("grey"));
+           draw_box((int)(l/mx[0]), (int)(t/mx[1]), (int)(r/mx[0]),
               (int)(b/mx[1]), 1);
-    	   R_close_driver();
+           R_close_driver();
         }
      }
 
@@ -627,10 +622,10 @@ last:
      if (i < scales - 1 && G_yes("\n\n    Refresh the screen?   ", 1)) {
 	paint_map(n1, n2, n3);
         R_open_driver();
-   	R_standard_color(D_translate_color("grey"));
-     	draw_box((int)(l/mx[0]), (int)(t/mx[1]), (int)(r/mx[0]),
+        R_standard_color(D_translate_color("grey"));
+        draw_box((int)(l/mx[0]), (int)(t/mx[1]), (int)(r/mx[0]),
            (int)(b/mx[1]), 1);
-    	R_close_driver();
+        R_close_driver();
      }
   }
 
@@ -650,10 +645,7 @@ last:
 				/* FOR STRATIFIED RANDOM DISTRIBUTION,
 				   DRAW THE STRATA ON THE SCREEN */
 
-void   draw_grid(l, t, w_w, w_l, h_d, v_d, starty, startx, colratio, rowratio)
-int   		l, t, w_w, w_l, h_d, v_d;
-int 		startx, starty;
-double 		colratio, rowratio;
+void draw_grid(int l, int t, int w_w, int w_l, int h_d, int v_d, int starty, int startx, double colratio, double rowratio)
 {
    int j, k, l0, t0, itmp, dx, dy, initl, tmp;
 
@@ -725,16 +717,12 @@ double 		colratio, rowratio;
 				   TOP LEFT CORNER OF THE SAMPLING
 				   UNITS */
 
-int  calc_unit_loc(radius,top,bot,left,right,ratio,u_w,u_l,method,intv,num,
-                   h_d,v_d,ux,uy,sites,startx,starty,fmask,nx,x,y)
-int     top, bot, left, right, u_w, u_l, method, num, h_d, v_d, *ux,
-	*uy, *sites, startx, starty, fmask, nx;
-double  ratio, intv, x, y, radius;
+int calc_unit_loc(double radius, int top, int bot, int left, int right, double ratio, int u_w, int u_l, int method, double intv, int num, int h_d, int v_d, int *ux, int *uy, int *sites, int startx, int starty, int fmask, int nx, double x, double y)
 {
   char	  *sites_mapset, sites_file_name[30], *desc, *cmd;
   FILE	  *sites_fp;
   struct  Cell_head region;
-  double  east_coord, north_coord, D_u_to_a_col(), D_u_to_a_row();
+  double  east_coord, north_coord;
   int     i, j, k, cnt=0, w_w = right - left, w_l = bot - top, exp1, exp2,
           dx = w_w, dy = w_l, l, t, left1 = left, top1 = top, n, tmp,
 	  ulrow, ulcol, *row_buf, lap=0;
@@ -844,7 +832,7 @@ double  ratio, intv, x, y, radius;
 
         if (method == 1){
 
- 				/* get random numbers */
+                                /* get random numbers */
 back:
            get_rd(exp1, exp2, dx, dy, u_w, u_l, &l, &t);
 
@@ -918,7 +906,7 @@ back:
   else if (method==5){
      sites_mapset=G_ask_sites_old("    Enter name of site map", sites_file_name) ;
      if (sites_mapset == NULL) {
-        G_system("d.frame -e");
+        run_display_command("d.frame", {"-e"});
         exit(0);
      }
 
@@ -951,7 +939,7 @@ back:
      fprintf(stderr, "    Total sites with sampling units = %d\n",i);
 
      *sites = i;
-     cmd = G_malloc(100);
+     cmd = static_cast<char *>(G_malloc(100));
      sprintf(cmd, "d.sites sitefile=%s color=black",sites_file_name);
      G_system(cmd);
      free(cmd);
@@ -967,8 +955,7 @@ back:
 
 				/* FIND THE CORRECT RANDOM NUMBER */
 
-void  get_rd(exp1, exp2, dx, dy, u_w, u_l, l, t)
-int   exp1, exp2, u_w, u_l, dx, dy, *l, *t;
+void get_rd(int exp1, int exp2, int dx, int dy, int u_w, int u_l, int *l, int *t)
 {
    int  rdl,rdt;
 
@@ -986,7 +973,7 @@ int   exp1, exp2, u_w, u_l, dx, dy, *l, *t;
 
 				/* */
 
-void  f()
+void f(int signal_number)
  {
   tag = 1;
   longjmp(jmp, 1);
@@ -999,8 +986,7 @@ void  f()
 
 				/* CHECK IF 2 SAMPLING UNITS OVERLAP */
 
-int  overlap(x1, y1, x2, y2, dx, dy)
-int x1, y1, x2, y2, dx, dy;
+int overlap(int x1, int y1, int x2, int y2, int dx, int dy)
 {
   if (x1 >= x2+dx || x2 >= x1+dx || y1 >= y2+dy || y2 >= y1+dy)
      return 0;
@@ -1017,10 +1003,7 @@ int x1, y1, x2, y2, dx, dy;
 				/* CALCULATE MAXIMUM POSSIBLE NUMBER
 				   OF SAMPLING UNITS */
 
-int  calc_num(w_w, w_l, ratio, u_w, u_l, method, intv, startx, starty,
-	size, count)
-int  w_w, w_l, u_w, u_l, method, startx, starty, size, count;
-double  ratio, intv;
+int calc_num(int w_w, int w_l, double ratio, int u_w, int u_l, int method, double intv, int startx, int starty, int size, int count)
 {
   int        nx, ny, max;
 
@@ -1056,17 +1039,14 @@ double  ratio, intv;
 				/* USE THE MOUSE TO DEFINE SAMPLING
 				   UNITS GRAPHICALLY */
 
-void  graph_unit(t, b, l, r, n1, n2, n3, mx, fmask)
-double *mx;
-int    t, b, l, r, fmask;
-char   *n1, *n2, *n3;
+void graph_unit(int t, int b, int l, int r, char *n1, char *n2, char *n3, double *mx, int fmask)
 {
   int  		 x0=0, y0=0, xp, yp, ux[250], uy[250], u_w, u_l, btn=0, k=0,
 		 w_w=0, w_l=0, *row_buf, at, ab, al, ar, circle=0,
 		 tmpw, tmpl, au_w, au_l, lap=0, l0=0, r0=0, t0=0, b0=0;
   FILE           *fp;
   double	 tmp, radius=0.0;
-  register int   i, j;
+  int   i, j;
 
 /*  VARIABLES:
 	COORDINATES IN THIS ROUTINE ARE IN CELLS
@@ -1110,7 +1090,7 @@ char   *n1, *n2, *n3;
   fp = fopen0("r.le.para/units", "w");
   G_sleep_on_error(0);
 
-  				/* get the number of scales */
+                                /* get the number of scales */
 
   do {
      fprintf(stderr, "\n    How many different SCALES do you want? (1-15)  ");
@@ -1122,10 +1102,10 @@ char   *n1, *n2, *n3;
   while(tmp < 1 || tmp > 15);
   fprintf(fp, "%10d    # of scales\n", (int)(tmp));
 
-  				/* for each scale */
+                                /* for each scale */
 
   for(i = 0; i < tmp; i++){
-     G_system("clear");
+     G_clear_screen();
 
      radius = 0.0;
      circle = 0;
@@ -1178,11 +1158,11 @@ back1:
         yp = (int)((double)(ab)/mx[1] + 0.5);
 	at = (int)((double)(y0)*mx[1] + 0.5);
         y0 = (int)((double)(at)/mx[1] + 0.5);
- 	au_l = ab-at;
+        au_l = ab-at;
         u_l = (int)((double)(au_l)/mx[1] + 0.5);
 
 
- 				/* left button, check the size of the rubber
+                                /* left button, check the size of the rubber
 				   box in array system */
 
         if (btn == 1) {
@@ -1190,7 +1170,7 @@ back1:
 	      fprintf(stderr, "\n    This point is not in the sampling frame; try again\n");
 
 	      goto back1;
-   	   }
+           }
 	   if (x0 < l || y0 < t) {
 	      fprintf(stderr, "\n    Use the middle button to first put the upper left");
 	      fprintf(stderr, "\n    corner inside the sampling frame\n");
@@ -1220,7 +1200,7 @@ back1:
 	      fprintf(stderr, "\n    Point is not in the sampling frame; try again\n");
 
 	      goto back1;
-   	   }
+           }
 	   else {
               R_move_abs(xp, yp);
               x0 = xp;
@@ -1246,7 +1226,7 @@ back1:
                  ab = at + (ar - al);
                  y0 = (int)((double)(at)/mx[1] + 0.5);
                  yp = (int)((double)(ab)/mx[1] + 0.5);
- 	         au_l = ab-at;
+                 au_l = ab-at;
                  u_w = u_l = (int)((double)(au_l)/mx[1] + 0.5);
               }
            }
@@ -1256,7 +1236,7 @@ back1:
               fprintf(stderr, "\n       try again\n");
 
 	      goto back1;
-   	   }
+           }
 
 	   if (au_w > w_w || au_l > w_l) {
 	      fprintf(stderr, "\n    The unit is too big for the sampling frame; ");
@@ -1279,7 +1259,7 @@ back1:
 
 	         free(row_buf);
 		 goto back1;
- 	      }
+              }
 	      G_zero_cell_buf (row_buf);
 	      G_get_map_row_nomask(fmask, row_buf, ab-1);
 	      if (!(*(row_buf + al) && *(row_buf + ar - 1))) {
@@ -1298,7 +1278,7 @@ back1:
                  draw_circle(x0, y0, xp, yp, 3);
               else
 	         draw_box(x0, y0, xp, yp, 1);
-	      G_system("clear");
+	      G_clear_screen();
               if (circle) {
 	         fprintf(stderr, "\n\n    The standard circular sampling unit has:\n");
 	         fprintf(stderr, "       radius = %f pixels\n", (double)(ar-al)/2.0);
@@ -1307,7 +1287,7 @@ back1:
               else {
 	         fprintf(stderr, "\n\n    The standard sampling unit has:\n");
 	         fprintf(stderr, "       columns=%d    rows=%d\n", abs(ar-al), abs(ab-at));
- 	         fprintf(stderr, "       width/length ratio=%5.2f\n",
+                 fprintf(stderr, "       width/length ratio=%5.2f\n",
                     (double)abs(ar-al)/(double)abs(ab-at));
 	         fprintf(stderr, "       size=%d pixels\n",abs(ar-al)*abs(ab-at));
 
@@ -1332,7 +1312,7 @@ back1:
      while(btn != 3);
      R_close_driver();
 
-     				/* use the size and shape of the
+                                /* use the size and shape of the
 				   standard unit to outline more units
 				   in that scale */
 
@@ -1374,7 +1354,7 @@ back2:
 	      fprintf(stderr, "\n    The unit would be outside the map; try again");
 	      goto back2;
 
-   	   }
+           }
 
 				/* if there is a mask, check to see that
 				   the unit will be within the mask area */
@@ -1388,7 +1368,7 @@ back2:
 
 		 free(row_buf);
 		 goto back2;
- 	      }
+              }
 	      G_zero_cell_buf (row_buf);
 	      G_get_map_row_nomask(fmask, row_buf, ab-1);
 	      if (!(*(row_buf + al) && *(row_buf + ar - 1))) {
@@ -1424,11 +1404,11 @@ back2:
               draw_circle(x0, y0, xp, yp, 3);
            else
               draw_box(x0, y0,  xp, yp, 1);
-        } 
+        }
      }
      R_close_driver();
 
-     				/* save the sampling units in the
+                                /* save the sampling units in the
 				   r.le.para/units file */
 
      if (circle)
@@ -1450,7 +1430,7 @@ back2:
         R_close_driver();
      }
   }
- 
+
   fclose(fp);
   return;
 }
@@ -1459,11 +1439,10 @@ back2:
 
 
 
-				/* DRAW A RECTANGULAR BOX WITH 
+				/* DRAW A RECTANGULAR BOX WITH
 				   THICKNESS OF "THICK" */
 
-void draw_box(x0, y0, xp, yp, thick)
-int  x0, y0, xp, yp, thick;
+void draw_box(int x0, int y0, int xp, int yp, int thick)
 {
   int i;
 
@@ -1490,13 +1469,12 @@ int  x0, y0, xp, yp, thick;
      R_cont_abs(x0 - i, y0 - i);
    }
    return;
-}	
- 
+}
+
 
 				/* DRAW A CIRCLE WITH THICKNESS OF "THICK" */
 
-void draw_circle(x0, y0, xp, yp, thick)
-int x0, y0, xp, yp, thick;
+void draw_circle(int x0, int y0, int xp, int yp, int thick)
 {
   int i, j, xstart, ystart, x2, yr;
   double ang, xinc, yinc;
@@ -1526,9 +1504,9 @@ int x0, y0, xp, yp, thick;
      R_move_abs(xstart, ystart);
 
      for (i = 1; i < 129; i++) {
-        xinc = cos((double)i * ang/2.0) * sin((double)i * ang/2.0) * 
+        xinc = cos((double)i * ang/2.0) * sin((double)i * ang/2.0) *
             (double)(yp - y0 - 2 * j);
-        yinc = sin((double)i * ang/2.0) * sin((double)i * ang/2.0) * 
+        yinc = sin((double)i * ang/2.0) * sin((double)i * ang/2.0) *
             (double)(yp - y0 - 2 * j);
         R_cont_abs(xstart + (int)xinc, ystart + (int)yinc);
      }
@@ -1544,9 +1522,7 @@ int x0, y0, xp, yp, thick;
 
 				/* READ USER DIGITAL INPUT FROM THE SCREEN */
 
-void numtrap(n, a)
-int    n;
-double *a;
+void numtrap(int n, double *a)
 {
   char   num[31], *s;
   int    i = 0, j, k = 1, c;
@@ -1562,7 +1538,7 @@ double *a;
 
                                 /* if it is a decimal pt, then get
 				   characters as long as they are
-				   digits and append them to the 
+				   digits and append them to the
 				   end of the num array */
 
 
@@ -1577,7 +1553,7 @@ double *a;
 
 				/* if it is not a period, but
 				   is a minus sign or digit, then
-				   get characters as long as they 
+				   get characters as long as they
 				   are digits and append them to the
 				   end of the num array. If a decimal
 				   pt is found, then append this also
@@ -1603,7 +1579,7 @@ double *a;
                                 /* once the user's input has been
 				   read, convert the digits of the num
 				   array into a double and store it
-				   in the i++ element of the "a" array */ 
+				   in the i++ element of the "a" array */
 
      *(a + i++) = atof(num);
 

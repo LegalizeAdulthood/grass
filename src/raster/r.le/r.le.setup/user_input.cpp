@@ -23,17 +23,14 @@
 ************************************************************/
 
 #include "setup.h"
-
-user_input(argc,argv)
-int argc ;
-char **argv ;
+void user_input(int argc, char **argv)
 {
 
    if (argc > 1) {
       fprintf(stderr, "\nUsage:\n") ;
       fprintf(stderr, "  r.le.setup\n") ;
       fprintf(stderr, "\n   (This command must be run interactively)\n") ;
-      
+
       exit(1) ;
    }
    return;

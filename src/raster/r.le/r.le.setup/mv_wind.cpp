@@ -26,19 +26,16 @@
 
 
 
-				/* SETUP THE PARAMETERS FOR THE 
+				/* SETUP THE PARAMETERS FOR THE
 				   MOVING WINDOW */
 
-void  mov_wind(t, b, l, r, n1, n2, n3, mx)
-double  *mx;
-int     t, b, l, r;
-char    *n1, *n2, *n3;
+void mov_wind(int t, int b, int l, int r, char *n1, char *n2, char *n3, double *mx)
 {
 
   int    xp=0, yp=0, x1, y1, btn=0, s, l0, t0, xpl, ypt,
          u_w=0, u_l=0, u_w0, u_l0, w_w=0, w_l=0, initl=0,
          initt=0, d, fmask, j, circle=0;
-  register int i;
+  int i;
   double tmp[2], tmp1, radius=0.0;
   FILE   *fp;
 
@@ -53,7 +50,7 @@ char    *n1, *n2, *n3;
 
 				/* open the moving window parameter file */
 
-  fp = fopen0("r.le.para/move_wind", "w");  
+  fp = fopen0("r.le.para/move_wind", "w");
   G_sleep_on_error(0);
 
   initl = l;
@@ -66,14 +63,14 @@ char    *n1, *n2, *n3;
 
 				/* display sampling frame */
 
-  R_open_driver();  
+  R_open_driver();
   R_standard_color(D_translate_color("grey"));
   draw_box((int)(l/mx[0] + 0.5), (int)(t/mx[1] + 0.5), (int)(r/mx[0] + 0.5),
      (int)(b/mx[1] + 0.5), 1);
   R_close_driver();
 
 				/* determine whether the user will use
-				   the keyboard or mouse to setup the 
+				   the keyboard or mouse to setup the
 				   moving window */
 
 keyboard:
@@ -193,7 +190,7 @@ back:
 				/* setup the moving window using the mouse */
 
      else if (d == 2) {
-        G_system("clear");
+        G_clear_screen();
 
 				/* if sampling using circles */
 
@@ -271,7 +268,7 @@ back1:
                  else
                     draw_box(initl, initt, initl+xpl, initt+ypt, 1);
 
-	         G_system("clear");
+	         G_clear_screen();
                  if (circle) {
 		    radius = (float)u_w/2.0;
 	            fprintf(stderr, "\n\n    Circular moving window has radius = %5.2f pixels\n",
@@ -315,7 +312,7 @@ back1:
   fprintf(fp, "%8.1f          radius of circular moving window\n",radius);
 
 
- 				/* write the search area in the
+                                /* write the search area in the
 				   r.le.para/move_wind file */
 
   fprintf(fp, "%8d%8d  w_w w_l\n",w_w,w_l);

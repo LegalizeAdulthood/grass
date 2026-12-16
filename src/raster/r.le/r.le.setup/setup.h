@@ -1,3 +1,5 @@
+#pragma once
+
 /*
 *$Id$
 ************************************************************
@@ -29,6 +31,8 @@
 #include "stdlib.h"
 #include "string.h"
 #include "gis.h"
+#include "display.h"
+#include "raster.h"
 #include "sys/types.h"
 
 
@@ -48,75 +52,56 @@ jmp_buf jmp;
 extern jmp_buf jmp;
 #endif
 
-struct  dirent {
-	off_t           d_off;          /* offset of next disk dir entry */
-	unsigned long   d_fileno;       /* file number of entry */
-	unsigned short  d_reclen;       /* length of this record */
-	unsigned short  d_namlen;       /* length of string in d_name */
-	char            d_name[255+1];  /* name (up to MAXNAMLEN + 1) */
-};
+
+/** main.cpp **/
+
+void  get_pwd(void);
+
+/** sample.cpp **/
+void sample(int t0, int b0, int l0, int r0, char *name, char *name1, char *name2, double *msc);
+void man_unit(int t, int b, int l, int r, char *n1, char *n2, char *n3, double *mx, int fmask);
+void draw_grid(int l, int t, int w_w, int w_l, int h_d, int v_d, int starty, int startx, double colratio, double rowratio);
+int calc_unit_loc(double radius, int top, int bot, int left, int right, double ratio, int u_w, int u_l, int method, double intv, int num, int h_d, int v_d, int *ux, int *uy, int *sites, int startx, int starty, int fmask, int nx, double x, double y);
+void get_rd(int exp1, int exp2, int dx, int dy, int u_w, int u_l, int *l, int *t);
+void f(int signal_number);
+int overlap(int x1, int y1, int x2, int y2, int dx, int dy);
+int calc_num(int w_w, int w_l, double ratio, int u_w, int u_l, int method, double intv, int startx, int starty, int size, int count);
+void graph_unit(int t, int b, int l, int r, char *n1, char *n2, char *n3, double *mx, int fmask);
+void draw_box(int x0, int y0, int xp, int yp, int thick);
+void draw_circle(int x0, int y0, int xp, int yp, int thick);
+void numtrap(int n, double *a);
 
 
-typedef struct __dirdesc {
-	int     dd_fd;          /* file descriptor */
-	long    dd_loc;         /* buf offset of entry from last readddir() */
-	long    dd_size;        /* amount of valid data in buffer */
-	long    dd_bsize;       /* amount of entries read at a time */
-	long    dd_off;         /* Current offset in dir (for telldir) */
-	char    *dd_buf;        /* directory data buffer */
-} DIR;
-
-extern  DIR *opendir(/* char *dirname */);
-extern  struct dirent *readdir(/* DIR *dirp */);
-extern  int closedir(/* DIR *dirp */);
-
-/** main.c **/
-
-void  get_pwd();
-
-/** sample.c **/
-void  sample();
-void  man_unit();
-void  draw_grid();
-int   calc_unit_loc();
-void  get_rd();
-void  f();
-int   overlap();
-int   calc_num();
-void  graph_unit();
-void  draw_box();
-void  draw_circle();
-void  numtrap();
+/** mv_wind.cpp **/
+void mov_wind(int t, int b, int l, int r, char *n1, char *n2, char *n3, double *mx);
 
 
-/** mv_wind.c **/
-void  mov_wind();
+/** ask_group.cpp **/
+int ask_group(char **sel);
+int get_group_drv(char **sel);
+void ask_limits(char *name, char *str);
+void  ask_move_recl(void);
+void get_index(FILE *fp);
+void  ask_reclass(void);
+void get_1recl(char *buf, int singles);
+void  ask_fromto(void);
+int   search_fn(void);
+FILE  *fopen0(const char *name, const char *flag);
 
 
-/** ask_group.c **/
-int  ask_group();
-int  get_group_drv();
-void  ask_limits();
-void  ask_move_recl();
-void  get_index();
-void  ask_reclass();
-void  get_1recl();
-void  ask_fromto();
-int   search_fn();
-FILE  *fopen0();
+/** setup.cpp **/
+void set_map(char *name, char *name1, char *name2, struct Cell_head window, int top, int bot, int left, int right);
+void change_color(char *name, char *name1, char *name2);
+void set_frame(double *msc, int *t, int *b, int *l, int *r);
+void set_rgn(double *msc, char *name, char *name1, char *name2);
+void  def_rgn(void);
+void ppoint(double *m, int x, int y, int num);
+void pbutton(int opt);
+void save_rgn(char *name, char *tempfile, FILE *tmp, int *x, int *y, int pts, int category_number, int opt);
+void print_hd(FILE *mapfile, struct Cell_head *universe);
+void scr_cell(struct Cell_head *wind, int top, int bot, int left, int right, double *m);
+void paint_map(char *n1, char *n2, char *n3);
 
 
-/** setup.c **/
-void  set_map();
-void  change_color();
-void  set_frame();
-void  set_rgn();
-void  def_rgn();
-void  ppoint();
-void  pbutton();
-void  save_rgn();
-void  print_hd();
-void  scr_cell();
-void  paint_map();
 
-
+void user_input(int argc, char **argv);
