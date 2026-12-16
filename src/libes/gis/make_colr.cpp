@@ -22,10 +22,7 @@
 #include "gis.h"
 #include "glocale.h"
 
-int G_make_colors (name, mapset, pcolr)
-    char *name ;
-    char *mapset ;
-    struct Colors *pcolr ;
+int G_make_colors(char *name, char *mapset, struct Colors *pcolr)
 {
     char buff[128] ;
     int answ ;
@@ -40,13 +37,11 @@ int G_make_colors (name, mapset, pcolr)
     G_get_fp_range_min_max (&range, &min, &max);
     if(G_is_d_null_value(&min) || G_is_d_null_value(&max))
     {
-       sprintf(buff, _(" The raster map %s@%s is empty"), name, mapset);
-       G_warning(buff);
+       G_warning(_("The raster map %s@%s is empty"), name, mapset);
        return -1;
     }
 
 /* Prompting */
-ASK:
     G_clear_screen() ;
     fprintf (stderr, _("\n\nColor table needed for file [%s] in mapset [%s].\n"),
 	    name, mapset) ;
@@ -65,7 +60,7 @@ ASK:
 
     for(;;)
     {
-	if(!G_gets(buff)) goto ASK ;
+	if (!G_gets(buff)) return -1;
 	G_strip (buff);
 	if (*buff == 0) return -1;
 	if(sscanf(buff,"%d",&answ) != 1) answ = -1;

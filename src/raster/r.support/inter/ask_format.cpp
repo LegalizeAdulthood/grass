@@ -1,12 +1,15 @@
+#include <cinttypes>
+#include <cstdlib>
+#include "local_proto.h"
 
 #include <string.h>
 #include "vask.h"
 #include "gis.h"
 
-int 
-ask_format (char *name, struct Cell_head *cellhd, long filesize)
+int
+ask_format (char *name, struct Cell_head *cellhd, std::int64_t filesize)
 {
-    char title[80];
+    char title[640];
     char temp[80];
     char no_zeros[80];
     RASTER_MAP_TYPE data_type;
@@ -24,7 +27,7 @@ ask_format (char *name, struct Cell_head *cellhd, long filesize)
     V_line (4, (data_type == CELL_TYPE ?
 			    "        Number of bytes per cell" :
 			    "        Floating point map"));
-    
+
     if (cellhd->compressed)
 	V_const (&cellhd->rows, 'i', 2, 1, 5);
     else
@@ -34,10 +37,10 @@ ask_format (char *name, struct Cell_head *cellhd, long filesize)
     if(data_type == CELL_TYPE)
         V_ques (&cellhd->format, 'i', 4, 1, 5);
 
-    if (data_type == CELL_TYPE && cellhd->compressed == 0 && 
-	cellhd->rows * cellhd->cols * cellhd->format != filesize)
+    if (data_type == CELL_TYPE && cellhd->compressed == 0 &&
+	!matches_size(*cellhd, cellhd->format, filesize))
     {
-	sprintf (temp, "rows * cols * bytes per cell must be same as file size (%ld)", filesize);
+	sprintf (temp, "rows * cols * bytes per cell must be same as file size (%" PRId64 ")", filesize);
 	V_line (6, temp);
 	V_line (7, "If you need help figuring them out, just hit ESC");
     }

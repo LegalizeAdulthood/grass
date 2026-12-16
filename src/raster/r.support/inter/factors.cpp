@@ -1,22 +1,24 @@
+#include <cinttypes>
+#include "local_proto.h"
 #include <string.h>
 #include <stdio.h>
 
-int factors (FILE *fd, register long n, int div)
+int factors (FILE *fd, std::int64_t n, int div)
 {
-    register long m;
-    register long x;
-    char buf[30];
+    std::int64_t m;
+    std::int64_t x;
+    char buf[64];
     int len, totlen;
     char fmt[30];
 
 
 /* determine number of chars in largest factor that will be printed */
-    sprintf (buf, "%ld", n);
+    sprintf (buf, "%" PRId64, n);
     len = strlen (buf);
     n /= div;
 
 /* build printf format */
-    sprintf (fmt, "%%%dld * %%-%dld", len, len);
+    sprintf (fmt, "%%%d" PRId64 " * %%-%d" PRId64, len, len);
 
 /* find the factors */
     totlen = 0;

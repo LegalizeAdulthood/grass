@@ -96,6 +96,7 @@ add_library(grass-gis STATIC
     color_rain.cpp
     color_ramp.cpp
     color_rand.cpp
+    make_colr.cpp
     color_range.cpp
     color_read.cpp
     color_rule.cpp

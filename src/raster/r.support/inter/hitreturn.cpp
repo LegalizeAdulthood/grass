@@ -1,4 +1,4 @@
-#include "gis.h"
+#include "local_proto.h"
 
 int hitreturn (void)
 {

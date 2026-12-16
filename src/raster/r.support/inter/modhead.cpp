@@ -1,12 +1,8 @@
 #include "config.h"
 
+#include <cstdlib>
 #include <string.h>
-#ifdef HAVE_UNISTD_H
-#include <unistd.h>
-#endif
-#ifdef HAVE_SYS_TYPES_H
-#include <sys/types.h>
-#endif
+#include <gis/gis_fd.h>
 #include "gis.h"
 #include "edit.h"
 #include "local_proto.h"
@@ -14,19 +10,19 @@
 int main (int argc, char *argv[])
 {
     char *mapset ;
-    char name[40] ;
-    char buffer[256] ;
+    char name[512] ;
+    char buffer[768] ;
     struct Cell_head cellhd ;
     int cellhd_ok;
     int compressed_old;
     int compressed_new;
     int fd;
-    off_t filesize;
-    off_t offset, prev_offset;
-    int rows_old, rows_new;
+    std::int64_t filesize;
+    std::int64_t offset = -1, prev_offset = -1;
+    int rows_old = 0, rows_new = 0;
     int nbytes;
     int quiet;
-    char rname[40], rmapset[40];
+    char rname[512], rmapset[512];
 
     G_gisinit(argv[0]) ;
     quiet = 0;
@@ -41,19 +37,22 @@ int main (int argc, char *argv[])
     }
     if (argc >= 2)
     {
-	strcpy(name, argv[1]) ;
+	if (strlen(argv[1]) >= sizeof(name))
+	    G_fatal_error("Map name is too long");
+	snprintf(name, sizeof(name), "%s", argv[1]);
 	fprintf (stdout,"Edit header for [%s]\n", name);
 	mapset = G_mapset() ;
 	if (G_find_cell (name, mapset) == NULL)
-	{	
+	{
 	    sprintf (buffer, "%s not found\n", name);
-	    G_fatal_error (buffer);
+	    G_fatal_error("%s", buffer);
 	    exit(1);
 	}
     }
     else
     {
-	mapset = G_ask_cell_in_mapset("For what layer shall the header file be edited?", name) ;
+	char prompt[] = "For what layer shall the header file be edited?";
+	mapset = G_ask_cell_in_mapset(prompt, name) ;
 	if (mapset == NULL)
 		exit(0);
     }
@@ -72,26 +71,31 @@ int main (int argc, char *argv[])
     }
 
 /* open the cell file */
-    fd = G_open_cell_old (name, mapset);
+    char integer_cells[] = "cell";
+    char floating_cells[] = "fcell";
+    const RASTER_MAP_TYPE type = G_raster_map_type(name, mapset);
+    if (type < 0)
+        G_fatal_error("Cannot determine raster type for <%s>", name);
+    fd = G_open_old(type == CELL_TYPE ? integer_cells : floating_cells, name, mapset);
     if (fd < 0)
     {
 	sprintf (buffer, "%s - can't open raster file\n", name);
-	G_fatal_error (buffer);
+	G_fatal_error("%s", buffer);
 	exit(1);
     }
 
 /* determine file size */
-    filesize = lseek (fd, 0L, 2);
+    filesize = gis_fd_seek(fd, 0, SEEK_END);
     if (filesize == 0)
     {
 	sprintf (buffer, "%s - empty raster file\n", name);
-	G_fatal_error (buffer);
+	G_fatal_error("%s", buffer);
 	exit(1);
     }
     if (filesize < 0)
     {
 	sprintf (buffer, "%s - error reading raster file\n", name);
-	G_fatal_error (buffer);
+	G_fatal_error("%s", buffer);
 	exit(1);
     }
 
@@ -129,8 +133,8 @@ int main (int argc, char *argv[])
 
 /* look for pre3.0 compression */
     compressed_old = 0;
-    lseek (fd, 0L, 0);
-    if (read (fd, buffer, 3) == 3 &&
+    gis_fd_seek(fd, 0, SEEK_SET);
+    if (gis_fd_read(fd, buffer, 3) == 3 &&
 	buffer[0] == (char) 251 &&
 	buffer[1] == (char) 255 &&
 	buffer[2] == (char) 251)
@@ -150,8 +154,9 @@ int main (int argc, char *argv[])
 
 /* look for 3.0 compression */
     compressed_new = 0;
-    lseek (fd, 0L, 0);
-    if (read (fd, buffer, 1) == 1 && buffer[0] > 0)
+    offset = -1;
+    gis_fd_seek(fd, 0, SEEK_SET);
+    if (gis_fd_read(fd, buffer, 1) == 1 && buffer[0] > 0)
     {
 	nbytes = buffer[0];
 	rows_new = 0;
@@ -164,7 +169,7 @@ int main (int argc, char *argv[])
 	    rows_new++;
 	}
     }
-    if (offset == filesize)
+    if (rows_new > 0 && offset == filesize)
 	compressed_new = 1;
 
 
@@ -176,7 +181,7 @@ int main (int argc, char *argv[])
  *  1 compressed (3.0)
  */
 
-/* 
+/*
 */
 fprintf (stdout,"cellhd compression: %d\n", cellhd.compressed);
 fprintf (stdout,"3.0 compression %sindicated\n", compressed_new?"":"not ");
@@ -186,7 +191,7 @@ hitreturn();
 */
 
 /*
- * if we must create a brand new cell header, first find out if the file 
+ * if we must create a brand new cell header, first find out if the file
  * is compressed?
  */
     if (!cellhd_ok)
@@ -240,7 +245,7 @@ hitreturn();
 		cellhd.compressed = 1;
 	    }
 	}
-	else if ((cellhd.compressed != 0) && !compressed_new)
+	else if ((cellhd.compressed > 0) && !compressed_new)
 	{
 	    fprintf (stdout,"\n*** WARNING ***\n\n");
 	    fprintf (stdout,"The header for [%s] says the file is compressed. ", name);
@@ -273,7 +278,7 @@ hitreturn();
 	ask_format (name, &cellhd, filesize);
 	if (cellhd.compressed == 0)
 	{
-	    if(check_uncompressed (&cellhd, filesize))
+	    if(check_uncompressed(&cellhd, filesize, type))
 		break;
 	}
 	else if (cellhd.compressed < 0)
@@ -289,6 +294,7 @@ hitreturn();
 	hitreturn();
     }
 
+    gis_fd_close(fd);
     if(E_edit_cellhd (&cellhd,1) < 0)
 	exit(0);
 
@@ -301,7 +307,7 @@ hitreturn();
     if (G_put_cellhd(name, &cellhd) == -1)
     {
 	sprintf (buffer, "unable to write header for %s", name);
-	G_fatal_error(buffer) ;
+	G_fatal_error("%s", buffer);
     }
     else
 	fprintf (stdout,"header for [%s] updated\n", name);

@@ -1,12 +1,13 @@
 
+#include <cstdlib>
 #include <string.h>
 #include "gis.h"
 #include "edit.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
-    char name[128];
+    char name[512];
     char *mapset;
     struct Categories cats;
     static int vector = 0;
@@ -21,19 +22,23 @@ main (int argc, char *argv[])
     }
     if (argc < 2)
     {
+	char vector_prompt[] = "Which vector file needs updated categories";
+	char raster_prompt[] = "Which raster file needs updated categories";
 	if (vector)
-	    mapset = G_ask_vector_in_mapset ("Which vector file needs updated categories", name);
+	    mapset = G_ask_vector_in_mapset(vector_prompt, name);
 	else
-	    mapset = G_ask_cell_in_mapset ("Which raster file needs updated categories", name);
+	    mapset = G_ask_cell_in_mapset(raster_prompt, name);
 	if (mapset == NULL) exit(0);
     }
     else
     {
-	strcpy (name, argv[1]);
+	if (strlen(argv[1]) >= sizeof(name))
+	    G_fatal_error("Map name is too long");
+	snprintf(name, sizeof(name), "%s", argv[1]);
 	if (vector)
-	    mapset = G_find_vector2 (name, G_mapset());
+	    mapset = G_find_vector (name, G_mapset());
 	else
-	    mapset = G_find_cell2 (name, G_mapset());
+	    mapset = G_find_cell (name, G_mapset());
 	if (mapset == NULL)
 	{
 	    fprintf (stderr, "%s - %s file not found\n", argv[1],
@@ -46,13 +51,13 @@ main (int argc, char *argv[])
     else
 	stat = G_read_cats (name, mapset, &cats);
     if (stat < 0)
-	G_init_cats ((CELL)0, "", &cats);
+	G_init_cats(0, nullptr, &cats);
 
     if(!vector && G_raster_map_is_fp(name, mapset))
     {
         if (E_edit_fp_cats (name, &cats) < 0)
         {
-    	    fprintf (stdout,"Category file for [%s] not updated\n", name);
+            fprintf (stdout,"Category file for [%s] not updated\n", name);
 	    exit(0);
         }
     }
@@ -64,10 +69,11 @@ main (int argc, char *argv[])
 	    exit(0);
         }
     }
-    if (vector)
-	G_write_vector_cats (name, &cats);
-    else
-	G_write_cats (name, &cats);
+    stat = vector ? G_write_vector_cats(name, &cats) :
+                    G_write_cats(name, &cats);
+    G_free_cats(&cats);
+    if (stat < 0)
+        return 1;
     fprintf (stdout,"Category file for [%s] updated\n", name);
     exit(0);
 }
