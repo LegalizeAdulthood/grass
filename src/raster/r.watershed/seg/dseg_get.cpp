@@ -2,7 +2,7 @@
 #include "segment.h"
 #include "cseg.h"
 
-int 
+int
 dseg_get (DSEG *dseg, double *value, int row, int col)
 {
 	if (segment_get (&(dseg->seg), (CELL *)value, row, col) < 0)

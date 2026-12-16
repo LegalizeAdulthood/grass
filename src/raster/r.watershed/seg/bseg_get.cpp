@@ -2,7 +2,7 @@
 #include "segment.h"
 #include "cseg.h"
 
-int 
+int
 bseg_get (BSEG *bseg, CELL *value, int row, int col)
 {
 	CELL x;

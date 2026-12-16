@@ -2,9 +2,9 @@
 #include "segment.h"
 #include "cseg.h"
 
-static char *me="dseg_read_cell";
+static const char *me="dseg_read_cell";
 
-int 
+int
 dseg_read_cell (DSEG *dseg, char *map_name, char *mapset)
 {
 	int	row, col, nrows, ncols;
@@ -19,9 +19,9 @@ dseg_read_cell (DSEG *dseg, char *map_name, char *mapset)
 	map_fd = G_open_cell_old (map_name, mapset);
 	if (map_fd < 0)
 	{
-		sprintf (msg, "%s(): unable to open file [%s] in [%s], %d", 
+		snprintf (msg, sizeof(msg), "%s(): unable to open file [%s] in [%s], %d",
 			me, map_name, mapset, map_fd);
-		G_warning (msg);
+		G_warning ("%s", msg);
 		return -3;
 	}
 	nrows = G_window_rows ();
@@ -35,22 +35,25 @@ dseg_read_cell (DSEG *dseg, char *map_name, char *mapset)
 			G_free (buffer);
 			G_free (dbuffer);
 			G_close_cell (map_fd);
-			sprintf (msg, "%s(): unable to read file [%s] in [%s], %d %d",
+			snprintf (msg, sizeof(msg), "%s(): unable to read file [%s] in [%s], %d %d",
 				me, map_name, mapset, row, nrows);
-			G_warning (msg);
+			G_warning ("%s", msg);
 			return -2;
 		}
 		for (col = ncols -1; col >= 0; col--)
 		{
-			dbuffer[col] = (double) buffer[col];
+			if (G_is_c_null_value(&buffer[col]))
+				G_set_d_null_value(&dbuffer[col], 1);
+			else
+				dbuffer[col] = buffer[col];
 		}
-		if (segment_put_row (&(dseg->seg), (CELL *)dbuffer, row) < 0)
+		if (segment_put_row (&(dseg->seg), dbuffer, row) < 0)
 		{
 			G_free (buffer);
 			G_free (dbuffer);
 			G_close_cell (map_fd);
-			sprintf (msg, "%s(): unable to segment put row for [%s] in [%s]", me, map_name, mapset);
-			G_warning (msg);
+			snprintf (msg, sizeof(msg), "%s(): unable to segment put row for [%s] in [%s]", me, map_name, mapset);
+			G_warning ("%s", msg);
 			return (-1);
 		}
 	}

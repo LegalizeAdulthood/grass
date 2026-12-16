@@ -2,17 +2,17 @@
 #include "segment.h"
 #include "cseg.h"
 
-int 
+int
 bseg_put (BSEG *bseg, CELL *value, int row, int col)
 {
-	CELL	old_value;
+	unsigned char	old_value;
 
 	if (segment_get (&(bseg->seg), &old_value, row, col>>3) < 0)
 	{
 		G_warning ("bseg_put(): could not read segment file");
 		return -1;
 	}
-	if (*value)
+	if (*value && !G_is_c_null_value(value))
 		old_value |= (1 << (col & 7));
 	else
 		old_value &= ~(1 << (col & 7));

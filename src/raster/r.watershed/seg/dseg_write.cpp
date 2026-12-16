@@ -2,9 +2,9 @@
 #include "segment.h"
 #include "cseg.h"
 
-static char *me = "dseg_write_cell";
+static const char *me = "dseg_write_cell";
 
-int 
+int
 dseg_write_cellfile (DSEG *dseg, char *map_name)
 {
 	int	map_fd;
@@ -15,7 +15,7 @@ dseg_write_cellfile (DSEG *dseg, char *map_name)
 	map_fd = G_open_cell_new (map_name);
 	if (map_fd < 0)
 	{
-		G_warning ("%s(): unable to open new map layer [%s]", 
+		G_warning ("%s(): unable to open new map layer [%s]",
 			me, map_name);
 		return -1;
 	}
@@ -26,10 +26,13 @@ dseg_write_cellfile (DSEG *dseg, char *map_name)
 	segment_flush (&(dseg->seg));
 	for (row=0; row<nrows; row++)
 	{
-		segment_get_row (&(dseg->seg), (CELL *)dbuffer, row);
+		segment_get_row (&(dseg->seg), dbuffer, row);
 		for (col = ncols -1; col >= 0; col--)
 		{
-			buffer[col] = (CELL) (dbuffer[col] + 0.5);
+			if (G_is_d_null_value(&dbuffer[col]))
+				G_set_c_null_value(&buffer[col], 1);
+			else
+				buffer[col] = (CELL) (dbuffer[col] + 0.5);
 		}
 		if (G_put_raster_row (map_fd, buffer, CELL_TYPE) < 0)
 		{
@@ -37,7 +40,7 @@ dseg_write_cellfile (DSEG *dseg, char *map_name)
 			G_free (dbuffer);
 			G_unopen_cell (map_fd);
 			G_warning (
-			    "%s(): unable to write new map layer [%s], row %d", 
+			    "%s(): unable to write new map layer [%s], row %d",
 				me, map_name, row);
 			return -2;
 		}

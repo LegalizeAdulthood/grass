@@ -2,7 +2,7 @@
 #include "segment.h"
 #include "cseg.h"
 
-int 
+int
 seg_put (SSEG *sseg, char *value, int row, int col)
 {
 	if (segment_put (&(sseg->seg), (CELL *)value, row, col) < 0)

@@ -1,11 +1,11 @@
+#include "gis/gis_fd.h"
 #include "gis.h"
-#include <unistd.h>
 #include <fcntl.h>
 #include "segment.h"
 #include "cseg.h"
 
 
-int 
+int
 dseg_open (DSEG *dseg, int srows, int scols, int nsegs_in_memory)
 {
 	char	*filename;
@@ -18,15 +18,16 @@ dseg_open (DSEG *dseg, int srows, int scols, int nsegs_in_memory)
 	dseg->mapset   = NULL;
 
 	filename = G_tempfile ();
-	if (-1 == (fd = creat (filename, 0666)))
+	if (-1 == (fd = gis_fd_open(filename, O_CREAT | O_TRUNC | O_WRONLY)))
 	{
 		G_warning ("dseg_open(): unable to create segment file");
+		G_free(filename);
 		return -2;
 	}
 	if (0 > (errflag = segment_format (fd, G_window_rows(), G_window_cols(), srows, scols, sizeof(double))))
 	{
-		close (fd);
-		unlink (filename);
+		gis_fd_close(fd);
+		std::remove(filename);		G_free(filename);
 		if (errflag == -1)
 		{
 			G_warning ("dseg_open(): could not write segment file");
@@ -38,17 +39,17 @@ dseg_open (DSEG *dseg, int srows, int scols, int nsegs_in_memory)
 			return -3;
 		}
 	}
-	close (fd);
-	if (-1 == (fd = open(filename, 2)))
+	gis_fd_close(fd);
+	if (-1 == (fd = gis_fd_open(filename, O_RDWR)))
 	{
-		unlink (filename);
+		std::remove(filename);		G_free(filename);
 		G_warning ("dseg_open(): unable to re-open segment file");
 		return -4;
 	}
 	if (0 > (errflag = segment_init (&(dseg->seg), fd, nsegs_in_memory)))
 	{
-		close (fd);
-		unlink (filename);
+		gis_fd_close(fd);
+		std::remove(filename);		G_free(filename);
 		if (errflag == -1)
 		{
 			G_warning ("dseg_open(): could not read segment file");
