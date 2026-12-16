@@ -7,3 +7,4 @@ target_folder(grass-geocentric-options "Miscellaneous")
 
 add_subdirectory(m.ll2gc)
 add_subdirectory(m.gc2ll)
+add_subdirectory(m.flip)

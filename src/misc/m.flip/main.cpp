@@ -1,7 +1,7 @@
-#include <unistd.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <vector>
 #include "gis.h"
 #include "local_proto.h"
 
@@ -11,9 +11,7 @@ int main (int argc, char *argv[])
 
     char *infile;
     char *outfile;
-    int in,out;
 
-    int verbose;
     int nrows;
     int ncols;
     int bpc;
@@ -67,7 +65,7 @@ int main (int argc, char *argv[])
     parm.bpc->description = "Number of bytes per cell (ie, per data value)";
     {
       static char str[20];
-      sprintf (str, "1-%ld", sizeof (CELL));
+      sprintf (str, "1-%zu", sizeof (CELL));
       parm.bpc->options = str;
     }
 
@@ -77,42 +75,42 @@ int main (int argc, char *argv[])
 
     if (G_parser(argc, argv))
 	exit(1);
-    
-    verbose = !flag.q->answer;
+
     infile = parm.input->answer;
     outfile = parm.output->answer;
     scan_int(parm.rows, &nrows);
     scan_int(parm.cols, &ncols);
     scan_int(parm.bpc, &bpc);
 
-/* output file must not exist */
-    if (access (outfile,0) == 0)
-    {
-	fprintf (stderr, "%s: %s - file exists. Sorry!\n", argv[0], outfile);
-	exit(1);
-    }
-
 /* open the files */
-    in = open (infile,0);
-    if (in < 0)
+    std::ifstream input(infile, std::ios::binary);
+    if (!input)
     {
-	perror (infile);
-	exit(1);
-    }
-    out = creat (outfile, 0666);
-    if (out < 0)
-    {
-	perror (outfile);
-	exit(1);
+        G_fatal_error("Cannot open input file <%s>", infile);
+        return 1;
     }
 
-/* do the rotation */
-    flip (in, out, nrows, ncols, bpc, verbose);
+/* output file must not exist */
+    const std::size_t row_size = static_cast<std::size_t>(ncols) * bpc;
+    std::vector<char> buffer(row_size);
+    FILE *output = std::fopen(outfile, "wbx");
+    if (!output)
+    {
+        std::perror(outfile);
+        return 1;
+    }
+
+/* do the row reversal */
+    const bool flipped = flip(input, output, nrows, buffer.data(), buffer.size());
 
 /* close the files and leave */
-    close(in);
-    close(out);
-
+    const bool closed = std::fclose(output) == 0;
+    if (!flipped || !closed)
+    {
+        std::remove(outfile);
+        G_fatal_error("Cannot flip rows from <%s> into <%s>", infile, outfile);
+        return 1;
+    }
     exit(0);
 }
 
