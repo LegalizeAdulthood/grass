@@ -25,15 +25,12 @@
 
 extern struct CHOICE *choice;
 
-void user_input(argc,argv)  
-int argc;
-char **argv;
-
+void user_input(int argc, char **argv)
 {
    int i;
 
 					/* setup the GRASS parsing routine
-					   structures to be used to read 
+					   structures to be used to read
 					   in the user's parameter choices */
 
    struct Flag *units;
@@ -161,9 +158,9 @@ char **argv;
 					/* check for unacceptable values for
 					   input parameters */
 
-   if (strcmp(sampling_method->answer,"w") && 
+   if (strcmp(sampling_method->answer,"w") &&
        strcmp(sampling_method->answer,"u") &&
-       strcmp(sampling_method->answer,"m") && 
+       strcmp(sampling_method->answer,"m") &&
        strcmp(sampling_method->answer,"r")) {
          fprintf(stdout, "\n");
          fprintf(stdout, "   ***************************************************\n");
@@ -209,28 +206,28 @@ char **argv;
       if (region->answer)
          G_strcpy(choice->reg,region->answer);
       else {
-      	 fprintf(stdout, "\n");
-      	 fprintf(stdout, "   ***********************************************\n");
-      	 fprintf(stdout, "    You requested sampling by region, but did not \n");
+         fprintf(stdout, "\n");
+         fprintf(stdout, "   ***********************************************\n");
+         fprintf(stdout, "    You requested sampling by region, but did not \n");
          fprintf(stdout, "    input the name of the region using the reg=   \n");
-      	 fprintf(stdout, "    parameter                                     \n");
-      	 fprintf(stdout, "   ***********************************************\n");
-      	 exit(0);
+         fprintf(stdout, "    parameter                                     \n");
+         fprintf(stdout, "   ***********************************************\n");
+         exit(0);
       }
    }
 
    if (region->answer)
       if (strcmp(sampling_method->answer,"r")) {
-      	 fprintf(stdout, "\n");
-      	 fprintf(stdout, "   ***********************************************\n");
-      	 fprintf(stdout, "    You requested sampling by region, by using    \n");
+         fprintf(stdout, "\n");
+         fprintf(stdout, "   ***********************************************\n");
+         fprintf(stdout, "    You requested sampling by region, by using    \n");
          fprintf(stdout, "    the reg= parameter, but did not input the     \n");
          fprintf(stdout, "    sam=r parameter                               \n");
-      	 fprintf(stdout, "   ***********************************************\n");
-      	 exit(0);
+         fprintf(stdout, "   ***********************************************\n");
+         exit(0);
    }
 
-         				/* initialize flag arrays in choice
+                                        /* initialize flag arrays in choice
 					   data structure. */
 
    for (i=0;i<5;i++) choice->att[i] = 0;

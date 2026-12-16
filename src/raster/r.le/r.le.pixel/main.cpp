@@ -1,3 +1,5 @@
+#include <filesystem>
+
 /*
 *$Id$
 ************************************************************
@@ -26,16 +28,13 @@
 
 
 struct CHOICE *choice;
-
-main(argc, argv)
-int   argc;
-char **argv;
+int main(int argc, char **argv)
 {
 
 
 					/* initialize the GRASS GIS system */
 
-  G_gisinit(argv[0]); 
+  G_gisinit(argv[0]);
 
 					/* allocate space for the choice
 					   data structure */
@@ -114,11 +113,11 @@ char **argv;
      if (choice->edg[2]) fprintf(stdout, "\t\t  sum of edges by type\n");
   }
 
-  					/* if not moving window, setup the
- 					   r.le.out subdirectory */
+                                        /* if not moving window, setup the
+                                           r.le.out subdirectory */
 
   if (choice->wrum != 'm')
-     G_system("mkdir r.le.out");
+     std::filesystem::create_directory("r.le.out");
 
   texture_fore();
   free(choice);

@@ -36,13 +36,12 @@ extern int g_scale, g_unit;
 					   info about categories in the map */
 
 struct Categories cats;
- 
-char *G_get_cat();
+
 
 					/* declare a counter for the number
 					   of pixels with non-null values
 					   (total) in cal_edge and a flag for
-					   pixels with null attribute in 
+					   pixels with null attribute in
 					   cal_divers */
 
 int total, nullflag;
@@ -52,20 +51,17 @@ int total, nullflag;
 
 					/* MOVING WINDOW ANALYSIS DRIVER */
 
-void   mv_texture(nrows, ncols, buf, null_buf, value, index, rich, cnt, cntwhole)
-int      nrows, ncols, index, cnt, cntwhole;
-double **buf, **value, *rich;
-char   **null_buf;
+void mv_texture(int nrows, int ncols, double **buf, char **null_buf, double **value, int index, double *rich, int cnt, int cntwhole)
 {
   int           lc;
-  register int  i, j;
-  double    	*atts, *edgeatts, attr[4], diver[4], edge[4], tex[5], **weight, 
+  int  i, j;
+  double    	*atts, *edgeatts, attr[4], diver[4], edge[4], tex[5], **weight,
                **edgemat;
   RASTER_MAP_TYPE data_type;
 
 					/* set the contents of the arrays used
 					   used to stored the results of the
-					   diversity, texture, and edge 
+					   diversity, texture, and edge
 					   calculations to zero */
 
   attr[0] = attr[1] = attr[2] = attr[3] = 0;
@@ -87,8 +83,8 @@ char   **null_buf;
 					/* c 	0.2 0.2 0.3 	 */
 					/*************************/
 
-					/* If juxtaposition is to be 
-					   calculated, then dynamically 
+					/* If juxtaposition is to be
+					   calculated, then dynamically
 					   allocate memory for the atts
 					   array and the weight matrix */
 
@@ -99,7 +95,7 @@ char   **null_buf;
         weight[i] = (double *)G_calloc(cntwhole, sizeof(double));
 
 					/* read in the weight matrix */
-      
+
      read_weight(cntwhole, atts, weight);
      total = 0;
   }
@@ -119,7 +115,7 @@ char   **null_buf;
 					/*************************/
 
 					/* If edge by type is to be
-					   calculated, then dynamically 
+					   calculated, then dynamically
 					   allocate memory for the edgeatts
 					   array and the edgemat matrix */
 
@@ -131,11 +127,11 @@ char   **null_buf;
         edgemat[i] = (double *)G_malloc(cntwhole*sizeof(double));
 
 					/* read in the edge matrix */
-      
+
      read_edge(cntwhole, edgeatts, edgemat);
   }
 
-  					/* main calculation loop.  Do the
+                                        /* main calculation loop.  Do the
 					   calculations for each pixel in
 					   the sampling area */
 
@@ -151,18 +147,18 @@ char   **null_buf;
 
 					/* based on the choices made, call
 					   the appropriate calc. routine */
- 
+
 	if (choice->att[0])
 	   cal_att(buf, null_buf, i, j, nrows, ncols, attr);
 
         if (choice->te2[0])
            cal_tex(buf, null_buf, i, j, nrows, ncols, lc, rich, cnt, tex);
- 
-        if (choice->edg[0] || choice->jux[0]) 
+
+        if (choice->edg[0] || choice->jux[0])
            cal_edge(buf, null_buf, i, j, nrows, ncols, lc, edge, cntwhole,
 		    atts, weight, edgeatts, edgemat, 0, 0);
 
-      	if (choice->div[0])
+        if (choice->div[0])
            cal_divers(buf, null_buf, i, j, nrows, ncols, lc, cnt, diver);
 
      }
@@ -181,8 +177,8 @@ char   **null_buf;
 	free(edgemat[i]);
      free(edgemat);
   }
-  					/* put the calculated value for the
-					   selected measure into the 
+                                        /* put the calculated value for the
+					   selected measure into the
 					   corresponding pixel in the output
 					   map */
 
@@ -202,9 +198,9 @@ char   **null_buf;
 	value[index][4] = diver[0];                     /* Richness */
      if (choice->div[2])
         value[index][5] = diver[1];                     /* Shannon */
-     if (choice->div[3]) 
+     if (choice->div[3])
         value[index][6] = diver[2];                     /* Dominance */
-     if (choice->div[4]) 
+     if (choice->div[4])
         value[index][7] = diver[3];                     /* Inv. Simpson */
   }
 
@@ -218,21 +214,21 @@ char   **null_buf;
      if (choice->te2[4])                                /* Entropy */
         value[index][11] = tex[3];
      if (choice->te2[5])                                /* Contrast */
-        value[index][12] = tex[4];  
+        value[index][12] = tex[4];
   }
- 
+
   if (choice->jux[0]) {				/* JUXTA. MEASURES */
      if (choice->jux[1])
         value[index][13] = edge[0];                    /* Mean jux. */
-     if (choice->jux[2])	
+     if (choice->jux[2])
         value[index][14] = edge[2];                   /* St.dev. jux. */
-  } 
+  }
 
   if (choice->edg[0]) {				/* EDGE MEASURES */
      if (choice->edg[1])
         value[index][15] = edge[1];                   /* Sum of edges */
      if (choice->edg[2])
-	value[index][16] = edge[3];                   /* Sum of edges 
+	value[index][16] = edge[3];                   /* Sum of edges
                                                           by type */
   }
 
@@ -242,29 +238,26 @@ char   **null_buf;
 
 
 
-					/* WHOLE MAP, UNITS, OR REGIONS 
+					/* WHOLE MAP, UNITS, OR REGIONS
 					   DRIVER */
 
-void   df_texture(nrows, ncols, buf, null_buf, rich, cnt, cntwhole)
-int    nrows, ncols, cnt, cntwhole;
-double **buf, *rich;
-char   **null_buf;
+void df_texture(int nrows, int ncols, double **buf, char **null_buf, double *rich, int cnt, int cntwhole)
 {
-  FILE   	*fp0, *fp1, *fp2, *fp3, *fp4, *fp5;											
-  int           lc, fd, *edge1, *edge2, fc, **edgenull;
-  register int  i, j;
-  double    	*atts, *edgeatts, attr[4], diver[4], edge[4], tex[5], **weight, 
+  FILE   	*fp0, *fp1, *fp2, *fp3, *fp4, *fp5;
+  int           lc, fd, edge1, edge2, fc, **edgenull;
+  int  i, j;
+  double    	*atts, *edgeatts, attr[4], diver[4], edge[4], tex[5], **weight,
                 **edgemat;
   CELL          **edgemap_c, *edge_buf_c;
   FCELL         **edgemap_f, *edge_buf_f;
   DCELL		**edgemap_d, *edge_buf_d, *zscor_buf;
   RASTER_MAP_TYPE data_type;
 
-  data_type = G_raster_map_type(choice->fn, G_mapset());  
+  data_type = G_raster_map_type(choice->fn, G_mapset());
 
 					/* set the contents of the arrays
 					   used to stored the results of the
-					   diversity, texture, and edge 
+					   diversity, texture, and edge
 					   calculations to zero */
 
   attr[0] = attr[1] = attr[2] = attr[3] = 0;
@@ -285,8 +278,8 @@ char   **null_buf;
 					/* c 	0.2 0.2 0.3 	 */
 					/*************************/
 
-					/* If juxtaposition is to be 
-					   calculated, then dynamically 
+					/* If juxtaposition is to be
+					   calculated, then dynamically
 					   allocate memory for the atts
 					   array and the weight matrix */
 
@@ -297,7 +290,7 @@ char   **null_buf;
         weight[i] = (double *)G_calloc(cntwhole, sizeof(double));
 
 					/* read in the weight matrix */
-      
+
      read_weight(cntwhole, atts, weight);
      total = 0;
   }
@@ -316,8 +309,8 @@ char   **null_buf;
 					/* c 	1 1 0 	         */
 					/*************************/
 
-					/* If edge by type is to be 
-					   calculated, then dynamically 
+					/* If edge by type is to be
+					   calculated, then dynamically
 					   allocate memory for the edgeatts
 					   array and the edgemat matrix */
 
@@ -330,14 +323,14 @@ char   **null_buf;
      }
 
 					/* read in the edge matrix */
-      
+
      read_edge(cntwhole, edgeatts, edgemat);
   }
 
 
-                      			/* dynamically allocate storage for the
-                                   	   buffer that will hold the map of the
-                                   	   edges and for the edgenull array */
+                                        /* dynamically allocate storage for the
+                                           buffer that will hold the map of the
+                                           edges and for the edgenull array */
 
   if (choice->edgemap) {
      switch (data_type) {
@@ -366,7 +359,7 @@ char   **null_buf;
            *(*(edgenull + i) + j) = 1;
   }
 
-  					/* main calculation loop.  Do the
+                                        /* main calculation loop.  Do the
 					   calculations for each pixel in
 					   the map */
 
@@ -375,7 +368,7 @@ char   **null_buf;
 
                                         /* find the sequence number of the
 					   attribute in the richness array */
-   
+
         if ((buf[i][j] || buf[i][j] == 0.0) && null_buf[i][j] == 0.0)
            lc = check_order(buf[i][j], rich);
 
@@ -383,9 +376,9 @@ char   **null_buf;
 					   the appropriate calc. routine */
 
         if (choice->att[0])
-	   cal_att(buf, null_buf, i, j, nrows, ncols, attr); 
+	   cal_att(buf, null_buf, i, j, nrows, ncols, attr);
 
-        if (choice->div[0]) 
+        if (choice->div[0])
            cal_divers(buf, null_buf, i, j, nrows, ncols, lc, cnt, diver);
 
         if (choice->jux[0] || choice->edg[0]) {
@@ -450,7 +443,7 @@ char   **null_buf;
      for (i = 0; i < cntwhole; i++)
         free(edgemat[i]);
      free(edgemat);
-  }   
+  }
 
 					/* if the edge map was requested */
 
@@ -458,7 +451,7 @@ char   **null_buf;
      fc = G_open_raster_new("edge", data_type);
      switch (data_type) {
         case (CELL_TYPE):
-           edge_buf_c = G_allocate_raster_buf(CELL_TYPE);
+           edge_buf_c = G_allocate_c_raster_buf();
            for (i = 1; i < nrows + 1; i++) {
 	      G_zero_raster_buf(edge_buf_c, CELL_TYPE);
               G_set_null_value(edge_buf_c, ncols + 1, CELL_TYPE);
@@ -470,7 +463,7 @@ char   **null_buf;
            }
 	   break;
         case (FCELL_TYPE):
-           edge_buf_f = G_allocate_raster_buf(FCELL_TYPE);
+           edge_buf_f = G_allocate_f_raster_buf();
            for (i = 1; i < nrows + 1; i++) {
 	      G_zero_raster_buf(edge_buf_f, FCELL_TYPE);
               G_set_null_value(edge_buf_f, ncols + 1, FCELL_TYPE);
@@ -482,7 +475,7 @@ char   **null_buf;
            }
 	   break;
         case (DCELL_TYPE):
-           edge_buf_d = G_allocate_raster_buf(DCELL_TYPE);
+           edge_buf_d = G_allocate_d_raster_buf();
            for (i = 1; i < nrows + 1; i++) {
 	      G_zero_raster_buf(edge_buf_d, DCELL_TYPE);
               G_set_null_value(edge_buf_d, ncols + 1, DCELL_TYPE);
@@ -524,7 +517,7 @@ char   **null_buf;
 
   if (choice->z) {
      fd = G_open_raster_new("zscores", DCELL_TYPE);
-     zscor_buf = G_allocate_raster_buf(DCELL_TYPE);
+     zscor_buf = G_allocate_d_raster_buf();
      for (i = 1; i < nrows + 1; i++) {
         G_zero_raster_buf(zscor_buf, DCELL_TYPE);
         G_set_null_value(zscor_buf, ncols + 1, DCELL_TYPE);
@@ -539,7 +532,7 @@ char   **null_buf;
      G_close_cell(fd);
   }
 
-					/* open the output files and 
+					/* open the output files and
 					   save the calculated values */
 
   if (choice->att[0]) {
@@ -551,7 +544,7 @@ char   **null_buf;
   }
 
   if (choice->div[0]) {
-     fp1 = fopen0("r.le.out/d1-4.out", "a"); 
+     fp1 = fopen0("r.le.out/d1-4.out", "a");
      fprintf(fp1, "%5d%5d", g_scale, g_unit);
      fprintf(fp1,"     %10.3f  %10.3f  %10.3f  %10.3f\n",
         diver[0], diver[1], diver[2], diver[3]);
@@ -564,7 +557,7 @@ char   **null_buf;
      fprintf(fp2,"     %10.3f  %10.3f  %10.3f  %10.3f  %10.3f\n",
         tex[0], tex[1], tex[2], tex[3], tex[4]);
      fclose(fp2);
-  } 
+  }
 
   if (choice->jux[0]) {
      fp3 = fopen0("r.le.out/j1-2.out", "a");
@@ -584,7 +577,7 @@ char   **null_buf;
      fp5 = fopen0("r.le.out/e2.out", "a");
      fprintf(fp5, "%5d%5d", g_scale, g_unit);
      fprintf(fp5,"     %10.0f\n", edge[3]);
-     fclose(fp5);	
+     fclose(fp5);
   }
 
   return;
@@ -596,12 +589,9 @@ char   **null_buf;
 
 					/* ATTRIBUTE CALC. */
 
-void   cal_att(buf, null_buf, i0, j0, nr, nc, attr)
-int    i0, j0, nr, nc;
-double *attr, **buf; 
-char   **null_buf;
+void cal_att(double **buf, char **null_buf, int i0, int j0, int nr, int nc, double *attr)
 {
-          
+
   static int    count;
   static double mini, maxi;
   double    	mean, stdv;
@@ -622,13 +612,13 @@ char   **null_buf;
      sum += buf[i0][j0];
      sum2 += buf[i0][j0] * buf[i0][j0];
 
-     if (buf[i0][j0] > maxi) 
+     if (buf[i0][j0] > maxi)
         maxi = buf[i0][j0];
 
      if (buf[i0][j0] < mini)
         mini = buf[i0][j0];
   }
- 
+
   if (i0 == nr && j0 == nc) {
 
 					/* calc. b1 = mean pixel attr. */
@@ -658,25 +648,22 @@ char   **null_buf;
 
 					/* DIVERSITY CALC. */
 
-void   cal_divers(buf, null_buf, i0, j0, nr, nc, lc, cnt, diver)
-int    nr, nc, i0, j0, lc, cnt;
-double *diver, **buf;
-char   **null_buf;
+void cal_divers(double **buf, char **null_buf, int i0, int j0, int nr, int nc, int lc, int cnt, double *diver)
 {
-  int           tot; 
+  int           tot;
   static int    *density;
-  register int  i, k=0;
+  int  i, k=0;
   double    	p, entr;
 
-					/* if this is the first pixel, 
+					/* if this is the first pixel,
 					   dynamically allocate memory for
 					   the density array */
 
-  if (1 == i0 && 1 == j0)   
+  if (1 == i0 && 1 == j0)
      density = (int *)G_calloc(cnt, sizeof(int));
 
 
-					/* if the pixel has a non-null 
+					/* if the pixel has a non-null
 					   attribute */
 
   if ((buf[i0][j0] || buf[i0][j0] == 0) && null_buf[i0][j0] == 0.0) {
@@ -687,8 +674,8 @@ char   **null_buf;
 
      density[lc] ++;
 
-  }					
-  
+  }
+
 					/* if this is the last pixel in the
 					   sampling area, do the calc. */
 
@@ -737,16 +724,13 @@ char   **null_buf;
 
 					/* TEXTURE CALC. */
 
-void   cal_tex(buf, null_buf, i0, j0, nr, nc, lc, rich, cnt, tex)
-int     i0, j0, nr, nc, lc, cnt;
-double  *tex, **buf, *rich;
-char    **null_buf;
+void cal_tex(double **buf, char **null_buf, int i0, int j0, int nr, int nc, int lc, double *rich, int cnt, double *tex)
 {
 
   int           r, ln;
   double	p;
   static int  **GLCM;
-  register int  i, j;
+  int  i, j;
   int           GLCM_sum = 0 ;
 
 
@@ -759,7 +743,7 @@ char    **null_buf;
   }
 
 
-  					/* calculate the GLCM, using
+                                        /* calculate the GLCM, using
 					   the appropriate one of the
 					   seven texture methods
 					   (parameter te1) */
@@ -825,7 +809,7 @@ char    **null_buf;
 
         if (j0 < nc && (choice->tex == 4 ||
                         choice->tex == 6 ||
-	   	     choice->tex == 7)) {
+                     choice->tex == 7)) {
            if ((buf[i0+1][j0+1] ||
                 buf[i0+1][j0+1] == 0.0) &&
                 null_buf[i0+1][j0+1] == 0.0) {
@@ -859,12 +843,12 @@ char    **null_buf;
   }
 
 
- 					/* once the end of the buffer
+                                        /* once the end of the buffer
 					   has been reached, sum up the
                                            contents of the GLCM */
 
 
-  if (i0 == nr && j0 == nc) {    
+  if (i0 == nr && j0 == nc) {
 
      for(i = 0; i < cnt; i++) {
 /*printf("%3d %3d %3d %3d %3d\n",GLCM[i][0],GLCM[i][1],GLCM[i][2],
@@ -875,7 +859,7 @@ char    **null_buf;
 
      r = GLCM_sum ;
 
-    				        /* for each category, compute the
+                                        /* for each category, compute the
 					   Pij and the measures */
 
      for(i = 0; i < cnt; i++)
@@ -904,32 +888,28 @@ char    **null_buf;
 
 					/* EDGE, JUXTAPOSITION CALC. */
 
-void   cal_edge(buf, null_buf, i0, j0, nr, nc, lc, edge, cntwhole,
-		atts, weight, edgeatts, edgemat, edge1, edge2)
-int     i0, j0, nr, nc, lc, cntwhole, *edge1, *edge2;
-double  *atts, *edgeatts, *edge, **weight, **edgemat, **buf;
-char    **null_buf;
+void cal_edge(double **buf, char **null_buf, int i0, int j0, int nr, int nc, int lc, double *edge, int cntwhole, double *atts, double **weight, double *edgeatts, double **edgemat, int *edge1, int *edge2)
 {
 
   int		 ln, lr, cnt, fr, to;
   double 	 juxta, sum, stdv;
-  static double  sum2 = 0;  
+  static double  sum2 = 0;
 
 
 /* VARIABLES:
 	atts = 		an array of the attributes; read from weight file.
 	weight =	weight from the weight file.
-	edgeatts =	
-	edgemat = 	
+	edgeatts =
+	edgemat =
 	cntwhole =	richness (total number of attributes)
-	ln =		sequence number, for the neighbor pixel, in the atts 
+	ln =		sequence number, for the neighbor pixel, in the atts
 			   array
-	lc =		sequence number for an attribute in the richness 
+	lc =		sequence number for an attribute in the richness
 			   array (NO LONGER USED)
 	lr =		sequence number, for the current pixel, in the atts
 			   array
 	edge1 =		sum of edges requested
-	edge2 =		sum of edges by type requested 
+	edge2 =		sum of edges by type requested
 	edge[0] =	running total of juxtaposition values
 	edge[1] =	sum of edges
 	edge[2] = 	st. dev. juxtaposition
@@ -940,12 +920,12 @@ char    **null_buf;
 
   sum = cnt = 0;
 
-					/* juxtaposition calc. step 1: 
+					/* juxtaposition calc. step 1:
 					   each 4 line loop checks first
 					   that the pixel has non-null
 					   attribute, second finds the
-					   sequence number for the 
-					   pixel's attribute in the 
+					   sequence number for the
+					   pixel's attribute in the
 					   attribute array, third sums
 					   the quantity and weight, and
 					   fourth sums the correct cnt */
@@ -953,7 +933,7 @@ char    **null_buf;
 					/* if this pixel has a non-null
 					   attribute, do the calculations */
 
-  if ((buf[i0][j0] || 
+  if ((buf[i0][j0] ||
        buf[i0][j0] == 0) &&
        null_buf[i0][j0] == 0.0) {                          /*1*/
 
@@ -968,7 +948,7 @@ char    **null_buf;
 					/* if this pixel is not on the
 					   edge of the map in the first
 					   row, and if juxt. was chosen */
-				   
+
      if (i0 > 1 && choice->jux[0]) {
 
 
@@ -1053,7 +1033,7 @@ char    **null_buf;
 	         ln = find_loc(cntwhole, atts, buf[i0+1][j0+1]);
                  sum += weight[lr][ln];
 	         cnt ++;
-              } 
+              }
            }
         }
 					/* if the i0+1, j0 pixel is different,
@@ -1063,17 +1043,17 @@ char    **null_buf;
         if (choice->edg[0] && (buf[i0][j0] != buf[i0+1][j0]) && (buf[i0+1][j0] ||
             buf[i0+1][j0] == 0.0) && null_buf[i0+1][j0] == 0.0) {
 
- 					/* then increment edge[1] to 
-					   indicate that an edge has been 
+                                        /* then increment edge[1] to
+					   indicate that an edge has been
 					   found if sum of edges requested */
 
            if (choice->edg[1])
               edge[1]++;
 
-					/* then increment edge[2] to 
+					/* then increment edge[2] to
 					   indicate that an edge has been
 					   found if the edge is one of the
-					   types requested and if sum of 
+					   types requested and if sum of
 					   edges by type requested */
 
            if (choice->edg[2]) {
@@ -1085,12 +1065,12 @@ char    **null_buf;
                     *edge1 = 1;
               }
            }
-        }                                  
+        }
      }
 
 
 					/* regardless which row this pixel
-					   is in (even if edge row); if 
+					   is in (even if edge row); if
 					   this pixel is not on the edge
 					   of the map in the first col, and
 					   if juxta. was chosen */
@@ -1107,7 +1087,7 @@ char    **null_buf;
      }
 
 					/* regardless which row this pixel
-					   is in (even if edge row); if 
+					   is in (even if edge row); if
 					   this pixel is not on the edge
 					   of the map in the last col, and
 					   if juxta. was chosen */
@@ -1120,30 +1100,30 @@ char    **null_buf;
 
            if ((buf[i0][j0+1] || buf[i0][j0+1] == 0.0) && null_buf[i0][j0+1] == 0.0)   {
               ln = find_loc(cntwhole, atts, buf[i0][j0+1]);
-              sum += 2*weight[lr][ln]; 
+              sum += 2*weight[lr][ln];
                  cnt += 2;
            }
         }
 
 
- 					/* if the i0, j0+1 pixel is different,
+                                        /* if the i0, j0+1 pixel is different,
 					   and both pixels have non-zero
 					   attributes */
 
         if (choice->edg[0] && (buf[i0][j0] != buf[i0][j0+1]) && (buf[i0][j0+1] ||
             buf[i0][j0+1] == 0.0) && null_buf[i0][j0+1] == 0.0) {
 
- 					/* then increment edge[1] to 
-					   indicate that an edge has been 
+                                        /* then increment edge[1] to
+					   indicate that an edge has been
 					   found if sum of edges requested */
 
            if (choice->edg[1])
               edge[1]++;
 
-					/* then increment edge[2] to 
+					/* then increment edge[2] to
 					   indicate that an edge has been
 					   found if the edge is one of the
-					   types requested and if sum of 
+					   types requested and if sum of
 					   edges by type requested */
 
            if (choice->edg[2]) {
@@ -1159,7 +1139,7 @@ char    **null_buf;
      }
   }
 
-					/* calculate juxtaposition and 
+					/* calculate juxtaposition and
 					   add it to the running total
 					   in edge[0] */
 
@@ -1173,7 +1153,7 @@ char    **null_buf;
   }
 
 
-					/* if this is the last pixel in 
+					/* if this is the last pixel in
 					   the sampling area and juxta-
 					   position was chosen */
 
@@ -1182,9 +1162,9 @@ char    **null_buf;
      edge[0] /= total;
 
      stdv = (double)sum2/total - edge[0]*edge[0];
-     if (stdv > 0) 
+     if (stdv > 0)
         edge[2] = sqrt(stdv);
-      
+
      sum2 = 0;
   }
 
@@ -1196,20 +1176,17 @@ char    **null_buf;
 
 					/* READ THE WEIGHT FILE */
 
-void  read_weight(richcount, atts, weight, attcnt)
-double  **weight;
-int      *attcnt, richcount;
-double    atts[];
+void read_weight(int richcount, double atts[], double **weight)
 {
   FILE         *fp;
-  register int i, j;
+  int i, j;
   float        tmp;
 
 					/* open the weight file */
 
   fp = fopen2("r.le.para/weight", "r");
 
-					/* read the attributes into 
+					/* read the attributes into
 					   the atts array */
 
   for(i = 0; i < richcount; i++) {
@@ -1253,12 +1230,10 @@ double    atts[];
 
 					/* READ THE EDGE FILE */
 
-void  read_edge(richcount, atts, edge)
-double   **edge, atts[];
-int        richcount;
+void read_edge(int richcount, double atts[], double **edge)
 {
   FILE         *fp;
-  register int i, j;
+  int i, j;
   float        tmp;
 
 					/* open the edge file */
@@ -1284,7 +1259,7 @@ int        richcount;
      }
 
 					/* read the edge weights, skipping
-					   the first column, which 
+					   the first column, which
 					   contains the attribute again */
 
   for(i = 0; i < richcount; i++){
@@ -1313,12 +1288,10 @@ int        richcount;
 					   ARRAY WHICH IS READ FROM THE
 					   WEIGHT FILE */
 
-int  find_loc(richcount, atts, test)
-int     richcount;
-double  atts[], test;
+int find_loc(int richcount, double atts[], double test)
 {
-  register int i;
-  
+  int i;
+
   G_sleep_on_error(0);
   for(i = 0; i < richcount; i++) {
      if (test == atts[i]) return i;
@@ -1335,12 +1308,10 @@ double  atts[], test;
 					   ARRAY WHICH IS READ FROM THE
 					   EDGE FILE */
 
-int  find_edge(richcount, atts, test)
-int    richcount;
-double atts[], test;
+int find_edge(int richcount, double atts[], double test)
 {
-  register int i;
-  
+  int i;
+
   G_sleep_on_error(0);
   for(i = 0; i < richcount; i++) {
      if (test == atts[i]) {
@@ -1358,14 +1329,13 @@ double atts[], test;
 					/* FIND THE SEQUENCE NO. OF AN
 					   ATTRIBUTE IN THE RICHNESS ARRAY */
 
-int  check_order(att, rich)
-double  att, *rich;
+int check_order(double att, double *rich)
 {
   int i = 0;
 
   while(att != rich[i]) i++;
   return i;
-  
+
 }
 
 

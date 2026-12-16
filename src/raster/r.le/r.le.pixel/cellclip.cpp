@@ -30,15 +30,12 @@ extern int	     finput;
 
 					/* CELL CLIP DRIVER */
 
-void  cell_clip_drv(col0, row0, ncols, nrows, value, index, cntwhole, radius)
-int   row0, col0, nrows, ncols, index, cntwhole;
-double  **value;
-float radius;
+void cell_clip_drv(int col0, int row0, int ncols, int nrows, double **value, int index, int cntwhole, float radius)
 {
 
-  register int i,j;
+  int i,j;
   int	       cnt=0, p;
-  double       *rich, *richtmp;	 
+  double       *rich, *richtmp;
   char         *name, *mapset;
   DCELL        **buf;
   char         **null_buf;
@@ -69,7 +66,7 @@ float radius;
   buf = (DCELL **)G_calloc(nrows + 3, sizeof(DCELL *));
   for (i = 0; i < nrows + 3; i++) {
      buf[i] = (DCELL *)G_calloc(ncols + 3, sizeof(DCELL));
-  } 
+  }
 
 				/* dynamically allocate storage for the
 				   buffer that will hold the null values for
@@ -78,7 +75,7 @@ float radius;
   null_buf = (char **)G_calloc(nrows + 3, sizeof(char *));
   for (i = 0; i < nrows + 3; i++)
      null_buf[i] = (char *)G_calloc(ncols + 3, sizeof(char));
-     
+
 					/* call the cell_clip routine */
 
   cell_clip(buf, null_buf, row0, col0, nrows, ncols, index, radius);
@@ -88,7 +85,7 @@ float radius;
 
   richtmp = (double *)G_calloc(MAX, sizeof(double));
 
- 					/* go through the sampling area
+                                        /* go through the sampling area
 					   pixel by pixel */
 
   for (i = 1; i < nrows + 1; i++) {
@@ -115,13 +112,13 @@ float radius;
      for (i = 0; i < cnt; i++) {
         rich[i] = richtmp[i];
      }
-     free(richtmp);     
+     free(richtmp);
 
 					/* call ANSI C runtime library
-					   function qsort to sort the 
+					   function qsort to sort the
 					   richness array into ascending
 					   order */
- 
+
      qsort(rich, cnt, sizeof(double), compar);
 
 					/* moving window */
@@ -148,14 +145,14 @@ float radius;
      free(buf);
 
 				/* free memory allocated for null buffer */
- 
+
      for(i = 0; i < nrows + 3; i++)
         free(null_buf[i]);
      free(null_buf);
-  
+
      free(rich);
   }
-  else 
+  else
      free(richtmp);
 
   return;
@@ -169,24 +166,19 @@ float radius;
 					/* CHECK BUFFER; RETURN 1 IF BUFFER
 					   IS NOT EMPTY, 0 IF EMPTY */
 
-int is_not_empty_buffer(buf, null_buf, rows, cols)
-
-int     rows, cols ;
-DCELL **buf;
-char  **null_buf; 
-
+int is_not_empty_buffer(DCELL **buf, char **null_buf, int rows, int cols)
 {
- 
-  register int i, j ;
 
-				/* if value in raster is positive or 
+  int i, j ;
+
+				/* if value in raster is positive or
 				   negative, then it is not null; if
-				   value in raster is zero, and the 
+				   value in raster is zero, and the
 				   null value is 0.0, then the zero
 				   raster value is not null */
 
   for(i = 1; i < rows + 1; i++)
-     for(j = 1; j < cols + 1; j++) { 
+     for(j = 1; j < cols + 1; j++) {
         if (buf[i][j]) return (1);
 	else if (!buf[i][j] && null_buf[i][j] == 0.0)
 	   return (1);
@@ -201,16 +193,12 @@ char  **null_buf;
 				   IN THE BUFFER IS NULL.  RETURN 1
 				   IF IT IS NOT NULL, 0 IF IT IS NULL */
 
-int center_is_not_null(buf, null_buf, rows, cols)
-
-int     rows, cols;
-DCELL **buf, **null_buf;
-
+int center_is_not_null(DCELL **buf, char **null_buf, int rows, int cols)
 {
 
-				/* if value in raster is positive or 
+				/* if value in raster is positive or
 				   negative, then it is not null; if
-				   value in raster is zero, and the 
+				   value in raster is zero, and the
 				   null value is 0.0, then the zero
 				   raster value is not null */
 
@@ -231,18 +219,14 @@ DCELL **buf, **null_buf;
 				/* OPEN THE RASTER FILE TO BE CLIPPED,
 				   AND DO THE CLIPPING */
 
-void cell_clip(buf, null_buf, row0, col0, nrows, ncols, index, radius)
-DCELL   **buf;
-char    **null_buf; 
-int       row0, col0, nrows, ncols, index;
-float     radius;
+void cell_clip(DCELL **buf, char **null_buf, int row0, int col0, int nrows, int ncols, int index, float radius)
 {
   CELL          *tmp, *tmp1;
   FCELL         *ftmp;
   DCELL         *dtmp;
   char          *tmpname, *nulltmp;
   int           fr;
-  register int  i, j;
+  int  i, j;
   double        center_row=0.0, center_col=0.0;
   double        dist;
   RASTER_MAP_TYPE data_type;
@@ -250,7 +234,7 @@ float     radius;
 /*
   Variables:
   IN:
-   buf        = pointer to array containing only the pixels inside the area 
+   buf        = pointer to array containing only the pixels inside the area
 	        that was specified to be clipped, so a smaller array than the
                 original raster map
    null_buf   = pointer to array containing the corresponding null values
@@ -266,7 +250,7 @@ float     radius;
    i, j       = indices to rows and cols of the arrays
 */
 
-  data_type = G_raster_map_type(choice->fn, G_mapset()); 
+  data_type = G_raster_map_type(choice->fn, G_mapset());
 
 				/* if sampling by region was chosen, check
                                    for the region map and make sure it is
@@ -292,7 +276,7 @@ float     radius;
         fprintf(stderr, "   *******************************************************\n");
         exit(1);
      }
-     tmp1 =  G_allocate_raster_buf(CELL_TYPE);
+     tmp1 =  G_allocate_c_raster_buf();
      G_zero_raster_buf(tmp1, CELL_TYPE);
      fprintf(stderr, "Analyzing region number %d...\n", index);
   }
@@ -304,15 +288,15 @@ float     radius;
 
   switch (data_type) {
      case CELL_TYPE:
-        tmp =  G_allocate_raster_buf(CELL_TYPE);
+        tmp =  G_allocate_c_raster_buf();
 	tmpname = "tmp";
         break;
      case FCELL_TYPE:
-        ftmp = G_allocate_raster_buf(FCELL_TYPE);
+        ftmp = G_allocate_f_raster_buf();
         tmpname = "ftmp";
         break;
      case DCELL_TYPE:
-        dtmp = G_allocate_raster_buf(DCELL_TYPE);
+        dtmp = G_allocate_d_raster_buf();
         tmpname = "dtmp";
         break;
   }
@@ -323,7 +307,7 @@ float     radius;
 
   nulltmp = G_allocate_null_buf();
 
-   				/* if circles are used for sampling, then
+                                /* if circles are used for sampling, then
 				   calculate the center of the area to be
 				   clipped, in pixels */
 
@@ -336,7 +320,7 @@ float     radius;
 
   for(i = row0; i < row0 + nrows; i++){
 
- 				/* if region, read in the corresponding
+                                /* if region, read in the corresponding
 				   map row in the region file */
 
      if (choice->wrum == 'r')
@@ -452,11 +436,9 @@ float     radius;
 					   THE RICHNESS ARRAY IN UNSORTED
 					   ORDER */
 
-void  get_rich(att, rich, cnt)
-int    *cnt;
-double att, rich[];
+void get_rich(double att, double rich[], int *cnt)
 {
-  register int i;
+  int i;
 
 					/* if this attribute is already
 					   in the richness array, then
@@ -486,10 +468,11 @@ double att, rich[];
 
 					/* COMPARE */
 
-int compar(i, j)
-int  *i, *j;
-{ 
-  return(*i - *j);
+int compar(const void *left, const void *right)
+{
+    const double first = *static_cast<const double *>(left);
+    const double second = *static_cast<const double *>(right);
+    return (first > second) - (first < second);
 }
 
 

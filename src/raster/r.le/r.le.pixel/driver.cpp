@@ -29,7 +29,7 @@
   int    	    finput, g_scale=1, g_unit=1;
   extern struct     CHOICE *choice;
   char 	            cmdbuf[100];
-  RASTER_MAP_TYPE   data_type; 
+  RASTER_MAP_TYPE   data_type;
 
 /*
   Variables:
@@ -44,7 +44,7 @@
 					/* RUN R.LE.PIXEL IN FOREGROUND */
 
 void texture_fore()
-{  
+{
   FILE  *fp0, *fp1, *fp2, *fp3, *fp4, *fp5;
 
   fprintf(stdout, "\nR.LE.PIXEL IS WORKING....;\n\n", stderr);
@@ -66,7 +66,7 @@ void texture_fore()
 
   else
      data_type = G_raster_map_type(choice->fn, G_mapset());
-     
+
                          /* if using a moving window, get the parameters,
                             and start the moving window driver */
 
@@ -74,7 +74,7 @@ void texture_fore()
      mv_driver();
 
 			/*  if using the whole raster map as the sampling
-			    area or sampling with units or regions, open 
+			    area or sampling with units or regions, open
 			    the output files */
 
   else {
@@ -84,7 +84,7 @@ void texture_fore()
         fprintf(fp0, "                 MEAN        ST. DEV.    MINIMUM     MAXIMUM\n");
         fprintf(fp0, "Scale Unit       PIXEL ATT.  PIXEL ATT.  PIXEL ATT.  PIXEL ATT.\n");
         fclose(fp0);
-     } 
+     }
 
      if (choice->div[0]) {
         fp1 = fopen0("r.le.out/d1-4.out", "w");
@@ -98,7 +98,7 @@ void texture_fore()
         fprintf(fp2, "                             ANGULAR     INVERSE\n");
         fprintf(fp2, "Scale Unit       CONTAGION   SEC. MOM.   DIFF. MOM.  ENTROPY     CONTRAST\n");
         fclose(fp2);
-     } 
+     }
 
      if (choice->jux[0]) {
         fp3 = fopen0("r.le.out/j1-2.out", "w");
@@ -122,7 +122,7 @@ void texture_fore()
 	}
      }
 
-     if (choice->wrum == 'w' || choice->wrum == 'r') 
+     if (choice->wrum == 'w' || choice->wrum == 'r')
         whole_reg_driver();
      else if (choice->wrum == 'u')
         unit_driver();
@@ -145,8 +145,8 @@ void texture_fore()
 
 void  mv_driver()
 {
-  register int  i, j;
-  int      nr, nc, u_w, u_l, x0, y0, row, col, d, fmask, m, p, 
+  int  i, j;
+  int      nr, nc, u_w, u_l, x0, y0, row, col, d, fmask, m, p,
            cntwhole=0, b, *row_buf;
   char     *nul_buf, *nulltmp;
   int      *tmp;
@@ -154,11 +154,11 @@ void  mv_driver()
   double   *dtmp;
   double   *tmp_buf, *tmp_buf2, **buff=NULL, *richwhole;
   int	   b1, b2, b3, b4, d1, d2, d3, d4, t1, t2, t3, t4, t5, j1, j2, e1, e2;
-  long     finished_time;
+  time_t     finished_time;
   float    radius;
   struct   Cell_head wind;
 
-/* variables: 
+/* variables:
           nc = #cols. in search area minus (1/2 width of mov. wind. + 1) =
 		number of cols with values in out map
 	  nr = #rows in search area minus (1/2 height of mov. wind. + 1) =
@@ -175,7 +175,7 @@ void  mv_driver()
                MASK if there is one
           *tmp_buf = temporary array that holds one moving wind.
                measure for a single row
-          **buff = temporary array that holds the set of chosen 
+          **buff = temporary array that holds the set of chosen
                measures for a row
           radius = radius of the sampling unit, if circles are used
 */
@@ -308,11 +308,11 @@ void  mv_driver()
   }
 
 
-  					/* get the moving window parameters */
+                                        /* get the moving window parameters */
 
   read_mwind(&u_w, &u_l, &nc, &nr, &x0, &y0, &radius);
 
-  					/* check for an unacceptable 
+                                        /* check for an unacceptable
 					   moving-window size */
 
   if (nc < 1 || nr < 1) {
@@ -325,7 +325,7 @@ void  mv_driver()
      exit(1);
   }
 
-  					/* check for an unacceptable
+                                        /* check for an unacceptable
 					   search area */
 
   G_get_set_window(&wind);
@@ -333,28 +333,28 @@ void  mv_driver()
      fprintf(stdout, "\n");
      fprintf(stdout, "   *******************************************************\n");
      fprintf(stdout, "    Moving window search area in file r.le.para/move_wind \n");
-     fprintf(stdout, "    does not match the dimensions of the current region.  \n");    
-     fprintf(stdout, "    You must either rerun r.le.setup to make a new        \n"); 	
-     fprintf(stdout, "    r.le.para/move_wind file or reset the region to match \n");    
-     fprintf(stdout, "    the r.le.para/move_wind file 		               \n");    
+     fprintf(stdout, "    does not match the dimensions of the current region.  \n");
+     fprintf(stdout, "    You must either rerun r.le.setup to make a new        \n");
+     fprintf(stdout, "    r.le.para/move_wind file or reset the region to match \n");
+     fprintf(stdout, "    the r.le.para/move_wind file 		               \n");
      fprintf(stdout, "   *******************************************************\n");
      exit(1);
   }
 
 
-					/* begin main moving window loop 
+					/* begin main moving window loop
 					   section */
 
-					/* set the d parameter for the 
+					/* set the d parameter for the
 					   performance meter */
 
   if (nr * nc > 10000)
       d = nr*nc/1000;
   else if (nr * nc > 2500)
       d = nr * nc/100;
-  else 
+  else
       d = 10;
-  					/* return a value > 0 to fmask if
+                                        /* return a value > 0 to fmask if
 					   there is a MASK present */
 
   fprintf(stdout, "If a MASK is not present (see r.mask) a beep may sound and a\n");
@@ -370,14 +370,14 @@ void  mv_driver()
                                         /* allocate memory for each of 17 measures */
 
   for(p = 0; p < nc + 1; p++)
-     buff[p] = (double *)G_calloc(17, sizeof(double)); 
-           
+     buff[p] = (double *)G_calloc(17, sizeof(double));
+
 
 					/* allocate memory for a row buffer if
 					   there is a mask */
 
-  if (fmask > 0)                
-     row_buf = G_allocate_raster_buf(CELL_TYPE);
+  if (fmask > 0)
+     row_buf = G_allocate_c_raster_buf();
 
 
   if (choice->edg[2] || choice->jux[0]) {
@@ -390,29 +390,29 @@ void  mv_driver()
 					/* initialize the richness array
 					   elements with the value -999 */
 
-     for(i = 0; i < MAX; i++)	
+     for(i = 0; i < MAX; i++)
         richwhole[i] = -999.0;
 
 				/* allocate memory to store a row of the
 				   raster map, depending on the type of
                                    input raster map; keep track of the
                                    name of the buffer for each raster type */
-				   
+
      switch (data_type) {
         case CELL_TYPE:
-           tmp =  G_allocate_raster_buf(CELL_TYPE);
+           tmp =  G_allocate_c_raster_buf();
            break;
         case FCELL_TYPE:
-           ftmp = G_allocate_raster_buf(FCELL_TYPE);
+           ftmp = G_allocate_f_raster_buf();
            break;
         case DCELL_TYPE:
-           dtmp = G_allocate_raster_buf(DCELL_TYPE);
+           dtmp = G_allocate_d_raster_buf();
            break;
      }
 
      nul_buf = G_allocate_null_buf();
 
- 					/* go through the search area
+                                        /* go through the search area
 					   pixel by pixel */
 
      for(i = 0; i < nr; i++) {
@@ -444,21 +444,21 @@ void  mv_driver()
 					   attributes */
            switch (data_type) {
               case (CELL_TYPE):
-                 if ((*(tmp + j) || 
+                 if ((*(tmp + j) ||
 	             *(tmp + j) == 0) &&
 	             *(nul_buf + j) == 0.0)
 	             get_rich_whole((double)*(tmp + j), richwhole, &cntwhole);
                  break;
               case (FCELL_TYPE):
                  if ((*(ftmp + j) ||
-	             *(ftmp + j) == 0) && 
-	             *(nul_buf + j) == 0.0) 
+	             *(ftmp + j) == 0) &&
+	             *(nul_buf + j) == 0.0)
 	             get_rich_whole((double)*(ftmp + j), richwhole, &cntwhole);
                  break;
               case (DCELL_TYPE):
-                 if ((*(dtmp + j) || 
-	             *(dtmp + j) == 0) && 
-	             *(nul_buf + j) == 0.0) 
+                 if ((*(dtmp + j) ||
+	             *(dtmp + j) == 0) &&
+	             *(nul_buf + j) == 0.0)
 	             get_rich_whole(*(dtmp + j), richwhole, &cntwhole);
                  break;
 	   }
@@ -480,7 +480,7 @@ void  mv_driver()
      free(richwhole);
   }
 
-					/* main loop for clipping & measuring 
+					/* main loop for clipping & measuring
 					   using the moving-window; index i
 					   refers to which moving window, not
 					   the row of the original map */
@@ -495,22 +495,22 @@ void  mv_driver()
            *(*(buff + m) + p) = 0.0;
      }
 
-    					/* if there is a MASK, then read in
-					   a row of MASK - this part skips 
-					   cells with the value "0" in the 
+                                        /* if there is a MASK, then read in
+					   a row of MASK - this part skips
+					   cells with the value "0" in the
 					   MASK to speed up the moving window
 					   process */
 
-     if (fmask > 0) {                  
+     if (fmask > 0) {
         G_zero_raster_buf(row_buf, CELL_TYPE);
         G_get_raster_row_nomask(fmask, row_buf, y0 + i + u_l/2, CELL_TYPE);
 
-        				/* for each cell whose value is "1"
+                                        /* for each cell whose value is "1"
 					   in MASK */
 
         for(j = 0; j < nc; j++) {
 
-           				/* display #cells left to do */
+                                        /* display #cells left to do */
 
            if (i==0 && j==0)
               fprintf (stdout,"TOTAL WINDOWS = %8d\n",nr*nc);
@@ -523,14 +523,14 @@ void  mv_driver()
         }
      }
 
-    					/* if there is no MASK, then clip
+                                        /* if there is no MASK, then clip
 					   and measure at every cell */
 
      else {
-                 
+
         for (j = 0; j < nc; j++) {
 
-           				/* display #cells left to do */
+                                        /* display #cells left to do */
 
            if (i==0 && j==0)
               fprintf (stdout,"TOTAL WINDOWS = %8d\n",nr*nc);
@@ -553,7 +553,7 @@ void  mv_driver()
                             maps; the map location is adjusted to the center
                             of the moving window */
 
-     tmp_buf = G_allocate_raster_buf(DCELL_TYPE);
+     tmp_buf = G_allocate_d_raster_buf();
      nulltmp = G_allocate_null_buf();
 
      if (choice->att[1]) {
@@ -571,7 +571,7 @@ void  mv_driver()
            G_put_d_raster_row(b1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(b1, tmp_buf2);
@@ -593,7 +593,7 @@ void  mv_driver()
            G_put_d_raster_row(b2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(b2, tmp_buf2);
@@ -615,7 +615,7 @@ void  mv_driver()
            G_put_d_raster_row(b3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(b3, tmp_buf2);
@@ -637,7 +637,7 @@ void  mv_driver()
            G_put_d_raster_row(b4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(b4, tmp_buf2);
@@ -659,7 +659,7 @@ void  mv_driver()
            G_put_d_raster_row(d1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(d1, tmp_buf2);
@@ -681,7 +681,7 @@ void  mv_driver()
            G_put_d_raster_row(d2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(d2, tmp_buf2);
@@ -703,7 +703,7 @@ void  mv_driver()
            G_put_d_raster_row(d3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(d3, tmp_buf2);
@@ -725,7 +725,7 @@ void  mv_driver()
            G_put_d_raster_row(d4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(d4, tmp_buf2);
@@ -747,7 +747,7 @@ void  mv_driver()
            G_put_d_raster_row(t1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(t1, tmp_buf2);
@@ -769,7 +769,7 @@ void  mv_driver()
            G_put_d_raster_row(t2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(t2, tmp_buf2);
@@ -791,7 +791,7 @@ void  mv_driver()
            G_put_d_raster_row(t3, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(t3, tmp_buf2);
@@ -813,7 +813,7 @@ void  mv_driver()
            G_put_d_raster_row(t4, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(t4, tmp_buf2);
@@ -835,7 +835,7 @@ void  mv_driver()
            G_put_d_raster_row(t5, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(t5, tmp_buf2);
@@ -857,7 +857,7 @@ void  mv_driver()
            G_put_d_raster_row(j1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(j1, tmp_buf2);
@@ -879,7 +879,7 @@ void  mv_driver()
            G_put_d_raster_row(j2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(j2, tmp_buf2);
@@ -901,7 +901,7 @@ void  mv_driver()
            G_put_d_raster_row(e1, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(e1, tmp_buf2);
@@ -923,7 +923,7 @@ void  mv_driver()
            G_put_d_raster_row(e2, tmp_buf);
 	}
         if (i == nr - 1) {
-           tmp_buf2 = G_allocate_raster_buf(DCELL_TYPE);
+           tmp_buf2 = G_allocate_d_raster_buf();
            G_set_null_value(tmp_buf2, x0 + nc + u_w, DCELL_TYPE);
 	   for (b = 0; b < u_l/2; b++)
               G_put_d_raster_row(e2, tmp_buf2);
@@ -935,11 +935,11 @@ void  mv_driver()
      free(tmp_buf);
   }
 
-  time(&finished_time); 
-  fprintf (stdout,"\nACTUAL COMPLETION = %s",asctime(localtime(&finished_time)) );  
+  time(&finished_time);
+  fprintf (stdout,"\nACTUAL COMPLETION = %s",asctime(localtime(&finished_time)) );
   fflush(stdout);
 
-					/* free the memory allocated for the 
+					/* free the memory allocated for the
 					   mask and other buffer */
 
   if (fmask > 0)
@@ -1070,8 +1070,7 @@ void  mv_driver()
 					/* SET "OUT" RASTER FILE COLOR
 					   TABLE TO G-Y-R */
 
-void  set_colors(name)
-char *name;
+void set_colors(char *name)
 {
   struct Colors colors;
   struct FPRange  fprange;
@@ -1089,8 +1088,7 @@ char *name;
 
 					/* OPEN OUTPUT FILE WITH ERROR TRAP */
 
-FILE  *fopen0(name, flag)
-char *name, *flag;
+FILE  *fopen0(const char *name, const char *flag)
 {
   FILE *fp;
 
@@ -1099,7 +1097,7 @@ char *name, *flag;
      fprintf(stdout, "   ******************************************\n");
      fprintf(stdout, "    Can't open output file \"%s\"            \n",name);
      fprintf(stdout, "    Do you have write permission in r.le.out \n");
-     fprintf(stdout, "    subdirectory?                            \n");    
+     fprintf(stdout, "    subdirectory?                            \n");
      fprintf(stdout, "   ******************************************\n");
      exit(1);
   }
@@ -1112,8 +1110,7 @@ char *name, *flag;
 
 					/* OPEN INPUT FILE WITH ERROR TRAP */
 
-FILE  *fopen1(name, flag)
-char *name, *flag;
+FILE  *fopen1(const char *name, const char *flag)
 {
   FILE *fp;
 
@@ -1135,8 +1132,7 @@ char *name, *flag;
 
 					/* OPEN WEIGHT FILE WITH ERROR TRAP */
 
-FILE  *fopen2(name, flag)
-char *name, *flag;
+FILE  *fopen2(const char *name, const char *flag)
 {
   FILE *fp;
 
@@ -1146,7 +1142,7 @@ char *name, *flag;
      fprintf(stdout, "    You chose a juxtaposition measure, but r.le.pixel \n");
      fprintf(stdout, "       can't find file \"%s\"             		   \n",name);
      fprintf(stdout, "       which defines the weights for different edges  \n");
-     fprintf(stdout, "    First use a text editor to make this file         \n");   
+     fprintf(stdout, "    First use a text editor to make this file         \n");
      fprintf(stdout, "   ***************************************************\n");
      exit(1);
   }
@@ -1157,8 +1153,7 @@ char *name, *flag;
 
 					/* OPEN EDGE FILE WITH ERROR TRAP */
 
-FILE  *fopen3(name, flag)
-char *name, *flag;
+FILE  *fopen3(const char *name, const char *flag)
 {
   FILE *fp;
 
@@ -1168,7 +1163,7 @@ char *name, *flag;
      fprintf(stdout, "    You chose an edge measure, but r.le.pixel         \n");
      fprintf(stdout, "       can't find file \"%s\"             		   \n",name);
      fprintf(stdout, "       which defines the types of edges to be counted \n");
-     fprintf(stdout, "    First use a text editor to make this file         \n");   
+     fprintf(stdout, "    First use a text editor to make this file         \n");
      fprintf(stdout, "   ***************************************************\n");
      exit(1);
   }
@@ -1181,18 +1176,18 @@ char *name, *flag;
 					   AS A COUNT AND ESTIMATED COMPLETION
                                            TIME WHILE THE PROGRAM RUNS */
 
-void   meter2(n, i, div)
-int  n, i, div;
-{ 
-  long  current_time, time_left, elapsed, complete;
-  static long start;
+void meter2(int n, int i, int div)
+{
+  time_t current_time, complete;
+  long time_left, elapsed;
+  static time_t start;
   float window_time;
   static  int  k=0;
   char  done2[30];
   int d;
 
 
-  if (i <= 1) {                  
+  if (i <= 1) {
      time(&start);
   }
 
@@ -1215,9 +1210,9 @@ int  n, i, div;
      complete = current_time + time_left;
      strncpy(done2,asctime(localtime(&complete)),24);
      done2[24] = '\0';
-     fprintf (stdout,"WINDOWS LEFT  = %8d     EST. COMPLETION = %s\r",(n-i),done2); 
+     fprintf (stdout,"WINDOWS LEFT  = %8d     EST. COMPLETION = %s\r",(n-i),done2);
      fflush(stdout);
-     k ++; 
+     k ++;
   }
   return;
 }
@@ -1226,17 +1221,15 @@ int  n, i, div;
 					/* READ IN THE MOVING WINDOW
 					   PARAMETERS */
 
-void  read_mwind(uw, ul, nc, nr, x0, y0, radius)
-int *uw, *ul, *nc, *nr, *x0, *y0;
-float *radius;
+void read_mwind(int *uw, int *ul, int *nc, int *nr, int *x0, int *y0, float *radius)
 {
   FILE  *fp;
   int   ww, wl;
   char  *buf;
 
   fp = fopen1("r.le.para/move_wind", "r");
-  buf = G_malloc(513);
-  
+  buf = static_cast<char *>(G_malloc(513));
+
   fgets(buf, 512, fp);
   sscanf(buf, "%d%d", uw, ul);
 
@@ -1249,7 +1242,7 @@ float *radius;
   fgets(buf, 512, fp);
   sscanf(buf, "%d%d", x0, y0);
 
-  *nc = ww - *uw + 1;  
+  *nc = ww - *uw + 1;
   *nr = wl - *ul + 1;
 
   free(buf);
@@ -1259,12 +1252,12 @@ float *radius;
 }
 
 
-					/* READ IN THE SAMPLING UNIT 
+					/* READ IN THE SAMPLING UNIT
 					   PARAMETERS AND RUN R.LE.PIXEL */
 
 void  unit_driver()
 {
-  register int      i, j, k, m;
+  int      i, j, k, m;
   int               top, left, u_w, u_l, nscl, nu, fd, *tmp;
   float            *ftmp;
   double           *richwhole, *dtmp;
@@ -1280,7 +1273,7 @@ void  unit_driver()
   G_get_set_window(&wind);
   fp = fopen1("r.le.para/units", "r");
 
-  buf = G_malloc(513);
+  buf = static_cast<char *>(G_malloc(513));
 
 					/* get the number of scales */
 
@@ -1298,24 +1291,24 @@ void  unit_driver()
 					/* initialize the richness array
 					   elements with the value -999 */
 
-     for(i = 0; i < MAX; i++)	
+     for(i = 0; i < MAX; i++)
         richwhole[i] = -999.0;
-	
+
      switch (data_type) {
         case CELL_TYPE:
-           tmp =  G_allocate_raster_buf(CELL_TYPE);
+           tmp =  G_allocate_c_raster_buf();
            break;
         case FCELL_TYPE:
-           ftmp = G_allocate_raster_buf(FCELL_TYPE);
+           ftmp = G_allocate_f_raster_buf();
            break;
         case DCELL_TYPE:
-           dtmp = G_allocate_raster_buf(DCELL_TYPE);
+           dtmp = G_allocate_d_raster_buf();
            break;
      }
 
      nul_buf = G_allocate_null_buf();
 
- 					/* go through the search area
+                                        /* go through the search area
 					   pixel by pixel */
 
      for(i = 0; i < wind.rows; i++) {
@@ -1338,7 +1331,7 @@ void  unit_driver()
         G_get_null_value_row(finput, nul_buf, i);
 
 
-        for(j = 0; j < wind.cols; j++) { 
+        for(j = 0; j < wind.cols; j++) {
 
 					/* if the raster value is not null,
 					   call get_rich_whole to tally up the
@@ -1348,21 +1341,21 @@ void  unit_driver()
 					   attributes */
            switch (data_type) {
               case (CELL_TYPE):
-                 if ((*(tmp + j) || 
-	             *(tmp + j) == 0) && 
-	             *(nul_buf + j) == 0.0) 
+                 if ((*(tmp + j) ||
+	             *(tmp + j) == 0) &&
+	             *(nul_buf + j) == 0.0)
 	             get_rich_whole((double)*(tmp + j), richwhole, &cntwhole);
                  break;
               case (FCELL_TYPE):
-                 if ((*(ftmp + j) || 
-	             *(ftmp + j) == 0) && 
-	             *(nul_buf + j) == 0.0) 
+                 if ((*(ftmp + j) ||
+	             *(ftmp + j) == 0) &&
+	             *(nul_buf + j) == 0.0)
 	             get_rich_whole((double)*(ftmp + j), richwhole, &cntwhole);
                  break;
               case (DCELL_TYPE):
-                 if ((*(dtmp + j) || 
-	             *(dtmp + j) == 0) && 
-	             *(nul_buf + j) == 0.0) 
+                 if ((*(dtmp + j) ||
+	             *(dtmp + j) == 0) &&
+	             *(nul_buf + j) == 0.0)
 	             get_rich_whole(*(dtmp + j), richwhole, &cntwhole);
                  break;
 	   }
@@ -1383,9 +1376,9 @@ void  unit_driver()
      free(richwhole);
   }
 
-                      			/* dynamically allocate storage for the
-                                   	   buffer that will hold the map of the
-                                   	   sampling units */
+                                        /* dynamically allocate storage for the
+                                           buffer that will hold the map of the
+                                           sampling units */
 
   if (choice->units) {
      units = (CELL **)G_calloc(wind.rows + 3, sizeof(CELL *));
@@ -1451,12 +1444,12 @@ void  unit_driver()
 	g_unit = j + 1;
         fgets(buf, 512, fp);
         sscanf(buf, "%d%d", &left, &top);
-           
-		   			/* call cell_clip driver */
+
+                                        /* call cell_clip driver */
 
 	run_clip(wind.cols, wind.rows, u_w, u_l, left, top, units, j,
 	         cntwhole, radius) ;
-     } 
+     }
 
 					/* if a map of the sampling units
 					   was requested */
@@ -1465,7 +1458,7 @@ void  unit_driver()
 	G_strcpy(unitname,"units_");
 	G_strcat(unitname,istr);
         fd = G_open_raster_new(unitname, CELL_TYPE);
-        unit_buf = G_allocate_raster_buf(CELL_TYPE);
+        unit_buf = G_allocate_c_raster_buf();
         for (k = 1; k < wind.rows + 1; k++) {
            G_zero_raster_buf(unit_buf, CELL_TYPE);
            G_set_null_value(unit_buf, wind.cols + 1, CELL_TYPE);
@@ -1498,10 +1491,7 @@ void  unit_driver()
 					   CALL CELL CLIP DRIVER */
 
 
-void  run_clip(ncols, nrows, u_w, u_l, left, top, units, id, cntwhole, radius)
-int  ncols, nrows, u_w, u_l, left, top, id, cntwhole;
-float radius;
-CELL  **units;
+void run_clip(int ncols, int nrows, int u_w, int u_l, int left, int top, CELL **units, int id, int cntwhole, float radius)
 {
 int i,j;
 double center_row, center_col;
@@ -1521,7 +1511,7 @@ double dist;
      fprintf(stdout, "    current region setting.                              \n");
      fprintf(stdout, "   ******************************************************\n");
      exit(1);
-  }	
+  }
 
   if (choice->units) {
      if (radius) {
@@ -1530,7 +1520,7 @@ double dist;
 
         for (i = top + 1; i < top + 1 + u_l; i++) {
            for (j = left + 1; j < left + 1 + u_w; j++) {
-	          dist = sqrt(((double)i-center_row)*((double)i-center_row) + 
+	          dist = sqrt(((double)i-center_row)*((double)i-center_row) +
                               ((double)j-center_col)*((double)j-center_col));
               if (dist < radius)  {
                  *(*(units + i) + j) = id + 1;
@@ -1546,7 +1536,7 @@ double dist;
         }
      }
   }
-	
+
   cell_clip_drv(left, top, u_w, u_l, NULL, 0, cntwhole, radius);
 
   return;
@@ -1562,7 +1552,7 @@ double dist;
 
 void  whole_reg_driver()
 {
-  register int     i, j;
+  int     i, j;
   int		   *row_buf, regcnt, found, fr,
 		    nrows, ncols, cntwhole=0, *tmp;
   float            *ftmp;
@@ -1571,7 +1561,7 @@ void  whole_reg_driver()
   REGLIST   	   *ptrfirst, *ptrthis, *ptrnew;
   RASTER_MAP_TYPE data_type;
 
-  data_type = G_raster_map_type(choice->fn, G_mapset()); 
+  data_type = G_raster_map_type(choice->fn, G_mapset());
 
   nrows = G_window_rows();
   ncols = G_window_cols();
@@ -1588,7 +1578,7 @@ void  whole_reg_driver()
 					/* initialize the richness array
 					   elements with the value -999 */
 
-     for(i = 0; i < MAX; i++)	
+     for(i = 0; i < MAX; i++)
         richwhole[i] = -999.0;
 
 				/* allocate memory to store a row of the
@@ -1598,19 +1588,19 @@ void  whole_reg_driver()
 
      switch (data_type) {
         case CELL_TYPE:
-           tmp =  G_allocate_raster_buf(CELL_TYPE);
+           tmp =  G_allocate_c_raster_buf();
            break;
         case FCELL_TYPE:
-           ftmp = G_allocate_raster_buf(FCELL_TYPE);
+           ftmp = G_allocate_f_raster_buf();
            break;
         case DCELL_TYPE:
-           dtmp = G_allocate_raster_buf(DCELL_TYPE);
+           dtmp = G_allocate_d_raster_buf();
            break;
      }
 
      nul_buf = G_allocate_null_buf();
 
- 					/* go through the search area
+                                        /* go through the search area
 					   pixel by pixel */
 
      for(i = 0; i < nrows; i++) {
@@ -1641,24 +1631,24 @@ void  whole_reg_driver()
 					   in the search area and fill
 					   the richness array with those
 					   attributes */
-					   
+
            switch (data_type) {
               case (CELL_TYPE):
-                 if ((*(tmp + j) || 
-	              *(tmp + j) == 0) && 
-	              *(nul_buf + j) == 0.0) 
+                 if ((*(tmp + j) ||
+	              *(tmp + j) == 0) &&
+	              *(nul_buf + j) == 0.0)
 	             get_rich_whole((double)*(tmp + j), richwhole, &cntwhole);
                  break;
               case (FCELL_TYPE):
-                 if ((*(ftmp + j) || 
+                 if ((*(ftmp + j) ||
 	             *(ftmp + j) == 0.0) &&
 	             *(nul_buf + j) == 0.0)
 	             get_rich_whole((double)*(ftmp + j), richwhole, &cntwhole);
                  break;
               case (DCELL_TYPE):
-                 if ((*(dtmp + j) || 
+                 if ((*(dtmp + j) ||
 	             *(dtmp + j) == 0.0) &&
-	             *(nul_buf + j) == 0.0) 
+	             *(nul_buf + j) == 0.0)
 	             get_rich_whole(*(dtmp + j), richwhole, &cntwhole);
                  break;
 	   }
@@ -1685,7 +1675,7 @@ void  whole_reg_driver()
   else {
      regcnt = 0;
      fr = G_open_cell_old(choice->reg, G_mapset());
-     row_buf = G_allocate_raster_buf(CELL_TYPE);
+     row_buf = G_allocate_c_raster_buf();
      for (i = 0; i < nrows; i++) {
         G_zero_raster_buf (row_buf, CELL_TYPE);
         G_get_raster_row(fr, row_buf, i, CELL_TYPE);
@@ -1730,7 +1720,7 @@ void  whole_reg_driver()
      ptrthis = ptrfirst;
      while (ptrthis) {
         g_unit = ptrthis->att;
-        cell_clip_drv (ptrthis->w, ptrthis->n, ptrthis->e - ptrthis->w + 1, 
+        cell_clip_drv (ptrthis->w, ptrthis->n, ptrthis->e - ptrthis->w + 1,
                        ptrthis->s - ptrthis->n + 1, NULL, ptrthis->att,
                        cntwhole, 0.0);
         ptrthis = ptrthis->next;
@@ -1748,28 +1738,26 @@ void  whole_reg_driver()
 
 
 
-                                        /* FIND UNCOUNTED ATTRIBUTES, 
+                                        /* FIND UNCOUNTED ATTRIBUTES,
                                            COUNT THEM UP, AND ADD THEM TO
                                            THE RICHNESS ARRAY IN UNSORTED
                                            ORDER */
 
-void  get_rich_whole(att, rich, cnt)
-double   att, rich[]; 
-int     *cnt;
+void get_rich_whole(double att, double rich[], int *cnt)
 {
-  register int i;
+  int i;
                                         /* if this attribute is already
                                            in the richness array, then
                                            return */
 
   for(i = 0; i < *cnt; i++)
-     if (att == rich[i]) 
+     if (att == rich[i])
         break;
 
 
                                         /* if this attribute is not already
                                            in the richness array, then make
-                                           it the "cnt" element of the 
+                                           it the "cnt" element of the
                                            array, then increment the cnt */
 
   if (i >= *cnt) {
