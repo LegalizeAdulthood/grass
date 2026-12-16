@@ -27,6 +27,7 @@ add_subdirectory(v.export)
 add_subdirectory(v.import)
 add_subdirectory(v.split)
 add_subdirectory(v.prune)
+add_subdirectory(v.rmdup)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
