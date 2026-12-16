@@ -25,9 +25,10 @@
  */
 
 
-#define M2_PI    2 * M_PI
-#define RAD      360. / (2. * M_PI)
-#define DEG      (2. * M_PI)/360.
+static constexpr double pi = 3.14159265358979323846;
+#define M2_PI    2 * pi
+#define RAD      360. / (2. * pi)
+#define DEG      (2. * pi)/360.
 #define UNDEF    365. * DEG           /*change to undefined when available*/
 #define UNDEFZ   0.                   /*change to undefined when available*/
 #define SKIP    "1"
@@ -35,12 +36,13 @@
 #define IBIG     32767
 #define EPS      1.e-4
 
-                                
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "gis.h"
+static char any_mapset[] = "";
 #include "Vect.h"
 #include "dig_atts.h"
 #include "bitmap.h"
@@ -64,47 +66,45 @@ struct Map_info Map;
 struct dig_head Head;
 struct BM *bitbar;
 
+void INPUT();
+int OUTGR();
 void    calculate();
 double   coef_of_line();
 int     quadrant();
-int     combine_y();
-int     combine_x();
-int     vertex();
-void    new_point_x();
-void    new_point_y();
-void    which_one();
+int combine_y(int k1, int l1, int k2, int l2);
+int combine_x(int k1, int l1, int k2, int l2);
+int vertex(int k1, int l1);
+void    new_point_x(int c, double *xl, double *yl, double *dis);
+void    new_point_y(int c, double *xl, double *yl, double *dis);
+void    which_one(double dis1, double dis2, double x1, double y1, double x2, double y2);
 int     mesh_vertex();
 int     mesh_line();
 void     go_on();
-double amax1();
+double amax1(double arg1, double arg2);
 
 int     ori, typ, n, m, point, skip, ip1, jp1, ip2, jp2;
 float     **z, **o;
 double  stepx, stepy, xp, yp, op, zp, dp, *px, *py, angle;
 float     **lg, **density;
-double  xmin, xmax, ymin, ymax;   
+double  xmin, xmax, ymin, ymax;
 int     imin0, imax0, jmin0, jmax0;
 
 int (*func)();
 
 
-main(argc, argv)
-int argc;
-char *argv[];
- 
-
+int main(int argc, char *argv[])
 {
-/* double amax1();*/
- double amin1();
- int    max();
- int    min();
+/* double amax1(double arg1, double arg2);*/
+ double amin1(double arg1, double arg2);
+ int    max(int arg1, int arg2);
+ int    min(int arg1, int arg2);
 
  struct GModule *module;
  struct
   {
 	struct Option *elevin, *aspin, *barierin, *skip, *flout, *lgout, *dsout;
 	} parm;
- struct 
+ struct
   {     struct Flag   *down;
         } flag;
 
@@ -121,36 +121,37 @@ char *argv[];
 	parm.elevin->key = "elevin";
 	parm.elevin->type = TYPE_STRING;
 	parm.elevin->required = YES;
-        parm.elevin->gisprompt = "old,cell,raster"; 
+        parm.elevin->gisprompt = "old,cell,raster";
 	parm.elevin->description = "Name of the elevation raster file";
 
 	parm.aspin = G_define_option();
 	parm.aspin->key = "aspin";
 	parm.aspin->type = TYPE_STRING;
 	parm.aspin->required = YES;
-        parm.aspin->gisprompt = "old,cell,raster"; 
+        parm.aspin->gisprompt = "old,cell,raster";
 	parm.aspin->description = "Name of the aspect raster file";
 
 	parm.barierin = G_define_option();
 	parm.barierin->key = "barierin";
 	parm.barierin->type = TYPE_STRING;
 	parm.barierin->required = NO;
-        parm.barierin->gisprompt = "old,cell,raster"; 
+        parm.barierin->gisprompt = "old,cell,raster";
 	parm.barierin->description = "Name of the barier raster file";
 
 /*   use this if slopemin will be added */
 /*
 	parm.dmin1 = G_define_option();
-	parm.dmin1->key = "dmin";      
+	parm.dmin1->key = "dmin";
 	parm.dmin1->type = TYPE_DOUBLE;
         parm.dmin1->answer = dminchar;
 	parm.dmin1->required = NO;
         parm.dmin1->description = "Min distance between points (extra points ignored)";
 */
 	parm.skip = G_define_option();
-	parm.skip->key = "skip";      
+	parm.skip->key = "skip";
 	parm.skip->type = TYPE_INTEGER;
-        parm.skip->answer = SKIP;
+        static char default_skip[] = SKIP;
+        parm.skip->answer = default_skip;
 	parm.skip->required = NO;
         parm.skip->description = "Number of cells skiped when constr. flowl.";
 
@@ -173,7 +174,7 @@ char *argv[];
 	parm.dsout->description = "Output flowline density file (raster)";
 
 
- 
+
 	flag.down = G_define_flag();
 	flag.down->key = 'd';
         flag.down->description = "Compute downslope flowlines";
@@ -186,11 +187,11 @@ char *argv[];
         stepx = cellhd.ew_res/cellhd.ew_res;
         stepy = cellhd.ns_res/cellhd.ew_res;
         n/*n_cols*/ = cellhd.cols;
-        m/*n_rows*/ = cellhd.rows; 
+        m/*n_rows*/ = cellhd.rows;
         xmin = 0.;
         ymin = 0.;
 
-        ori=flag.down->answer;      
+        ori=flag.down->answer;
 
 /*       fprintf(stdout, "ori= %d \n", ori);*/
 
@@ -210,13 +211,13 @@ char *argv[];
 
        INPUT();
        calculate();
-       OUTGR(); 
-    
-       return 1;
+       OUTGR();
+
+       return 0;
 }
 
 
-INPUT()
+void INPUT()
 
 {
     FCELL    *cell1, *cell2;
@@ -229,23 +230,23 @@ INPUT()
 
     if (barierin != NULL)
     cell3=G_allocate_f_raster_buf();
- 
+
     z = (float **)G_malloc(sizeof(float*)*(m));
     o = (float **)G_malloc(sizeof(float*)*(m));
 
-  for(l=0;l<m;l++) 
+  for(l=0;l<m;l++)
    {
     z[l]   = (float*)G_malloc(sizeof(float)*(n));
     o[l]   = (float*)G_malloc(sizeof(float)*(n));
     }
 
-  if((mapset=G_find_cell(elevin,""))==NULL)
+  if((mapset=G_find_cell(elevin,any_mapset))==NULL)
     G_fatal_error("cell file %s not found", elevin);
 
   if (G_get_cellhd(elevin,mapset,&elevhd)<0)
     G_fatal_error("Cannot get elev header");
 
-  if((mapset=G_find_cell(aspin,""))==NULL)
+  if((mapset=G_find_cell(aspin,any_mapset))==NULL)
     G_fatal_error("cell file %s not found", aspin);
 
   if (G_get_cellhd(aspin,mapset,&asphd)<0)
@@ -254,7 +255,7 @@ INPUT()
   if (!((cellhd.ew_res==elevhd.ew_res)&&(cellhd.ew_res==asphd.ew_res)&&
         (cellhd.ns_res==elevhd.ns_res)&&(cellhd.ns_res==asphd.ns_res)))
     G_fatal_error("input files resolution differs from current region resolution");
-        
+
 
   fd1 = G_open_cell_old(elevin,mapset);
   fd2 = G_open_cell_old(aspin,mapset);
@@ -301,22 +302,22 @@ INPUT()
   for (i = 1; i < m-1; i++)
   {
       for (j = 1; j < n-1; j++)
-      { 
+      {
         if ( o[i][j] == 0 )
              o[i][j] = 365;
-        else    
+        else
            if( o[i][j] < 90 )
-               o[i][j] = 90 - o[i][j]; 
+               o[i][j] = 90 - o[i][j];
            else
               o[i][j] = 450  - o[i][j];
 
-         if (ori == 0) 
+         if (ori == 0)
          {
 		if ((o[i][j] >= 0) && (o[i][j] <= 180))
-                	o[i][j] = o[i][j] + 180;
+                        o[i][j] = o[i][j] + 180;
 		else
                         if ((o[i][j] > 180) && (o[i][j] <= 360))
-		        	o[i][j] = o[i][j] - 180;
+                                o[i][j] = o[i][j] - 180;
          }
       }
    }
@@ -327,33 +328,33 @@ int     OUTGR()
    FCELL     *cell3,*cell4;
     CELL data2;
    int      cf3,cf4;
-   int      i,iarc,j; 
+   int      i,iarc,j;
    float    dsmax=0.;
    char     msg[100];
    struct Colors colors;
    struct History hist;
-     
-   
-        if (lgout != NULL)  
+
+
+        if (lgout != NULL)
         {
 	  cell3 = G_allocate_f_raster_buf();
 	  cf3 = G_open_fp_cell_new (lgout);
 	  if (cf3 < 0)
 	  {
 		sprintf (msg, "unable to create raster map %s", lgout);
-		G_fatal_error (msg);
+		G_fatal_error("%s", msg);
 		exit(1);
 	  }
         }
 
-        if (dsout != NULL)  
+        if (dsout != NULL)
         {
 	  cell4 = G_allocate_f_raster_buf();
 	  cf4 = G_open_fp_cell_new (dsout);
 	  if (cf4 < 0)
 	  {
 		sprintf (msg, "unable to create raster map %s", dsout);
-		G_fatal_error (msg);
+		G_fatal_error("%s", msg);
 		exit(1);
 	  }
         }
@@ -372,25 +373,25 @@ int     OUTGR()
 	exit(1);
        }
 
-      for(iarc=0;iarc<m;iarc++) 
-      { 
+      for(iarc=0;iarc<m;iarc++)
+      {
 	i=m-iarc-1;
-        if(lgout!=NULL)  
+        if(lgout!=NULL)
         {
-          for(j=0;j<n;j++) 
+          for(j=0;j<n;j++)
           {
             cell3[j]=(FCELL) lg[i][j];
           }
-          G_put_f_raster_row (cf3, cell3);          
+          G_put_f_raster_row (cf3, cell3);
         }
-        if(dsout!=NULL)  
+        if(dsout!=NULL)
         {
-          for(j=0;j<n;j++) 
+          for(j=0;j<n;j++)
           {
             cell4[j]=(FCELL)density[i][j];
             dsmax = amax1(dsmax,density[i][j]);
           }
-          G_put_f_raster_row (cf4, cell4);          
+          G_put_f_raster_row (cf4, cell4);
         }
       }
         if(lgout!=NULL)
@@ -410,11 +411,11 @@ int     OUTGR()
     G_add_color_rule (   30,   0, 255, 255,    100,   0, 127, 255, &colors);
     G_add_color_rule (  100,   0, 127, 255,   1000,   0,   0, 255, &colors);
     G_add_color_rule ( 1000,   0,   0, 255,  data2,   0,   0,   0, &colors);
-		mapset = G_find_file("cell",dsout,"");
+		mapset = G_find_file("cell",dsout,any_mapset);
 		if(mapset==NULL)
 		{
 		    sprintf(msg,"file [%s] not found", dsout);
-		    G_fatal_error(msg);
+		    G_fatal_error("%s", msg);
 		}
 		G_write_colors (dsout, mapset, &colors);
          }
@@ -422,16 +423,14 @@ int     OUTGR()
      if (barierin != NULL) BM_destroy (bitbar);
 
         return  1;
-}       
+}
 
 
 
-double amax1(arg1,arg2) 
- double arg1;
- double arg2;
+double amax1(double arg1, double arg2)
 {
  double res;
- if (arg1>=arg2) { 
+ if (arg1>=arg2) {
    res = arg1;
  }
  else  {
@@ -442,12 +441,10 @@ double amax1(arg1,arg2)
 
 
 
-double amin1(arg1,arg2) 
- double arg1;
- double arg2;
+double amin1(double arg1, double arg2)
 {
  double res;
- if (arg1<=arg2) { 
+ if (arg1<=arg2) {
    res = arg1;
  }
  else  {
@@ -456,18 +453,16 @@ double amin1(arg1,arg2)
  return res;
 }
 
- 
 
-int min(arg1,arg2) 
- int arg1;
- int arg2;
+
+int min(int arg1, int arg2)
 {
  int res;
- if (arg1 <= arg2) 
-  { 
+ if (arg1 <= arg2)
+  {
    res = arg1;
   }
- else  
+ else
   {
    res = arg2;
    }
@@ -475,12 +470,10 @@ int min(arg1,arg2)
 }
 
 
-int max(arg1,arg2) 
- int arg1;
- int arg2;
+int max(int arg1, int arg2)
 {
  int res;
- if (arg1>=arg2) { 
+ if (arg1>=arg2) {
    res = arg1;
  }
  else  {
@@ -494,9 +487,9 @@ int quadrant()
     int q;
 
     q = 1;
-    if (angle > (0.5 * M_PI) && angle <= M_PI)         q = 2;
-    if (angle > M_PI         && angle <= (1.5 * M_PI)) q = 3;
-    if (angle > (1.5 * M_PI) && angle <= (2. * M_PI))  q = 4;
+    if (angle > (0.5 * pi) && angle <= pi)         q = 2;
+    if (angle > pi         && angle <= (1.5 * pi)) q = 3;
+    if (angle > (1.5 * pi) && angle <= (2. * pi))  q = 4;
     return q;
 }
 
@@ -509,9 +502,7 @@ double coef_of_line()
 }
 
 
-void new_point_x (c, xl, yl, dis)
-double *xl,*yl,*dis;
-int c;
+void new_point_x(int c, double *xl, double *yl, double *dis)
 {
 	double x1, d, dx, dy, pom, pomx, pomy;
 
@@ -542,9 +533,7 @@ int c;
 
 }
 
-void new_point_y (c, xl, yl, dis)
-double *xl,*yl,*dis;
-int c;
+void new_point_y(int c, double *xl, double *yl, double *dis)
 {
 	double y1, d, dx, dy, pom, pomx, pomy;
 
@@ -574,26 +563,22 @@ int c;
 	*dis = pom;
 }
 
-void which_one ( dis1, dis2, x1,  y1, x2, y2)
-double dis1,dis2,x1,y1,x2,y2;
-
+void which_one(double dis1, double dis2, double x1, double y1, double x2, double y2)
 /* decides which point is closer to the previous point of flowline*/
-
 {
-   if (dis1 < dis2) 
+   if (dis1 < dis2)
    {
-      xp = x1; 
+      xp = x1;
       yp = y1;
    }
-   else 
+   else
    {
       xp = x2;
       yp = y2;
    }
 }
 
-int combine_y(k1, l1, k2, l2)
-int k1,l1,k2,l2;
+int combine_y(int k1, int l1, int k2, int l2)
 {
 	double d1, d2, a1, a2, c1, c2, z1;
 	int bp1 = 0;
@@ -615,14 +600,14 @@ int k1,l1,k2,l2;
         bp2 = (int) BM_get( bitbar, k2, l2);
 	if(bp1 != 0 || bp2 != 0) return (0);
 	}
-	if (!(a1 == UNDEF || a2 == UNDEF)) 
+	if (!(a1 == UNDEF || a2 == UNDEF))
         {
 		c1 = (yp - d1) / (d2 - d1);
 		c2 = 1. - c1;
-                
-		if (fabs (a1 - a2) >= M_PI) 
+
+		if (fabs (a1 - a2) >= pi)
                 {
-                    if ((a1 >= 0) && (a2 > M_PI))
+                    if ((a1 >= 0) && (a2 > pi))
                     {
                        a2 -= M2_PI;
                        angle = c1 * a2 + c2 * a1;
@@ -644,11 +629,11 @@ int k1,l1,k2,l2;
                  a2 = (double)z[l2][k2];
 	         z1 = c1 * a2 + c2 * a1 ;
 
-	        if (ori == 1) 
+	        if (ori == 1)
                 {
 			if (z1 >= zp) return 0;
 		}
-		else 
+		else
                 {
 			if (z1 <= zp) return 0;
 		}
@@ -663,7 +648,7 @@ int k1,l1,k2,l2;
 	if ((ip1 != k2 || jp1 != l2) && (ip2 != k2 || jp2 != l2)) {
 		density[l2][k2] += c1;
 		ip2 = k2; jp2 = l2;
-			} 
+			}
 			}
 			else {
       if (ip1 != k2 || jp1 != l2) {
@@ -684,8 +669,7 @@ int k1,l1,k2,l2;
 		return 0;
 }
 
-int combine_x (k1, l1, k2, l2)
-int k1,l1,k2,l2;
+int combine_x(int k1, int l1, int k2, int l2)
 {
 	double d1, d2, a1, a2, c1, c2, z1;
         int bp1 = 0;
@@ -709,14 +693,14 @@ int k1,l1,k2,l2;
         if(bp1 != 0 || bp2 != 0) return (0);
 	}
 
-	if (!(a1 == UNDEF || a2 == UNDEF)) 
+	if (!(a1 == UNDEF || a2 == UNDEF))
         {
 		c1 = (xp - d1) / (d2 - d1);
 		c2 = 1. - c1;
 
-		if (fabs (a1 - a2) >= M_PI) 
+		if (fabs (a1 - a2) >= pi)
                 {
-                    if ((a1 >= 0) && (a2 > M_PI))
+                    if ((a1 >= 0) && (a2 > pi))
                     {
                        a2 -= M2_PI;
                        angle = c1 * a2 + c2 * a1;
@@ -738,11 +722,11 @@ int k1,l1,k2,l2;
                 a2 = (double)z[l2][k2];
 	        z1 = c1 * a2 + c2 * a1;
 
-		if (ori == 1) 
+		if (ori == 1)
                 {
 			if (z1 >= zp) return 0;
 		}
-		else 
+		else
                 {
 			if (z1 <= zp) return 0;
 		}
@@ -757,7 +741,7 @@ int k1,l1,k2,l2;
         if ((ip1 != k2 || jp1 != l2) && (ip2 != k2 || jp2 != l2)) {
                 density[l2][k2] += c1;
                 ip2 = k2; jp2 = l2;
-                        } 
+                        }
 			}
                         else {
       if (ip1 != k2 || jp1 != l2) {
@@ -771,7 +755,7 @@ int k1,l1,k2,l2;
                                 }
 
                               }
-		
+
                 func = mesh_line;
                 return 1;
 	}
@@ -779,8 +763,7 @@ int k1,l1,k2,l2;
 		return 0;
 }
 
-int vertex (k1, l1)
-int k1,l1;
+int vertex(int k1, int l1)
 {
 	double z1;
         int bp1 = 0;
@@ -789,7 +772,7 @@ int k1,l1;
            return 0;
 
 	angle = (double)o[l1][k1] * DEG;
-	z1 = (double)z[l1][k1]; 
+	z1 = (double)z[l1][k1];
 	/***** NEW ***/
 	if (barierin != NULL){
         bp1 = (int) BM_get( bitbar, k1, l1);
@@ -801,10 +784,10 @@ int k1,l1;
                 {
 			if (z1 >= zp) return 0;
 		}
-	        	else
+                        else
                         {
 			if (z1 <= zp) return 0;
-	        	}
+                        }
 		zp = z1;
 
                 if (dsout != NULL) {
@@ -841,7 +824,7 @@ int mesh_vertex()
 			cond1 = (imax0 >= n );
 			cond2 = (jmax0 >= m );
 			cond1 = cond1 || cond2;
-			if (!cond1) 
+			if (!cond1)
                         {
 		           new_point_x (imax0, &x1, &y1, &dis1);
 			   new_point_y (jmax0, &x2, &y2, &dis2);
@@ -852,9 +835,9 @@ int mesh_vertex()
                               if (succes == 0) return succes;
                               jmin0++;
                               jmax0++;
-                               dis = dis2; 
+                               dis = dis2;
                            }
-                           else 
+                           else
                               if (dis2 == BIG)
                               {
                                  succes = vertex (imax0, jmax0-1);
@@ -864,21 +847,21 @@ int mesh_vertex()
                                  dis = dis1;
                                }
                                else
-                               { 
-			   if (fabs(dis1 - dis2) > EPS) 
+                               {
+			   if (fabs(dis1 - dis2) > EPS)
                            {
                              if (dis1 < dis2)
                              {
-                	        succes = combine_y(imax0,jmax0,imax0,jmax0-1);
+                                succes = combine_y(imax0,jmax0,imax0,jmax0-1);
                                 if (succes == 0) return succes;
 				imax0++;
                                 typ = 0;
                                 dis = dis1;
 			     }
-			     else 
+			     else
                                 if (dis1 > dis2)
                                 {
-         		   succes = combine_x(imax0,jmax0,imax0-1,jmax0);
+                           succes = combine_x(imax0,jmax0,imax0-1,jmax0);
                                    if (succes == 0) return succes;
 	                           jmax0++;
                                    typ = 1;
@@ -903,7 +886,7 @@ int mesh_vertex()
 			cond1 = (imax0 >= n);
 			cond2 = (jmin0 <= -1);
 			cond1 = cond1 || cond2;
-			if (!cond1) 
+			if (!cond1)
                         {
 				new_point_x (imax0, &x1, &y1, &dis1);
 				new_point_y (jmin0, &x2, &y2, &dis2);
@@ -915,12 +898,12 @@ int mesh_vertex()
                               jmin0--;
                               jmax0--;
                               dis = dis2;
-                           }  
+                           }
                            else
                            {
-                                if (fabs(dis1 - dis2) > EPS) 
+                                if (fabs(dis1 - dis2) > EPS)
                                 {
-				   if (dis1 < dis2) 
+				   if (dis1 < dis2)
                                    {
                                       succes = combine_y (imax0,jmin0,imax0,jmin0+1);
                                       if (succes == 0) return succes;
@@ -929,7 +912,7 @@ int mesh_vertex()
                                       dis = dis1;
 				    }
 				    else
-                                      if (dis1 > dis2) 
+                                      if (dis1 > dis2)
                                       {
 				       succes = combine_x (imax0,jmin0,imax0-1,jmin0);
                                        if (succes == 0) return succes;
@@ -945,7 +928,7 @@ int mesh_vertex()
                                     imax0++;
                                     jmin0--;
                                     dis = dis1;
-                                  } 
+                                  }
 			 imin0++;
 			 jmax0--;
                          }
@@ -956,7 +939,7 @@ int mesh_vertex()
 			cond1 = (imin0 <= -1);
 			cond2 = (jmin0 <= -1);
 			cond1 = cond1 || cond2;
-			if (!cond1) 
+			if (!cond1)
                         {
 		           new_point_x (imin0, &x1, &y1, &dis1);
 			   new_point_y (jmin0, &x2, &y2, &dis2);
@@ -970,21 +953,21 @@ int mesh_vertex()
                                  dis = dis1;
                                }
                                else
-                               { 
-			   if (fabs(dis1 - dis2) > EPS) 
+                               {
+			   if (fabs(dis1 - dis2) > EPS)
                            {
                              if (dis1 < dis2)
                              {
-                	        succes = combine_y(imin0,jmin0,imin0,jmin0+1);
+                                succes = combine_y(imin0,jmin0,imin0,jmin0+1);
                                 if (succes == 0) return succes;
 				imin0--;
                                 typ = 0;
                                 dis = dis1;
 			      }
-			      else 
+			      else
                                 if (dis1 > dis2)
                                 {
-         			succes = combine_x(imin0,jmin0,imin0+1,jmin0);
+                                succes = combine_x(imin0,jmin0,imin0+1,jmin0);
                                 if (succes == 0) return succes;
 	                        jmin0--;
                                 typ = 1;
@@ -1009,7 +992,7 @@ int mesh_vertex()
 			cond1 = (imin0 <= -1);
 			cond2 = (jmax0 >= m);
 			cond1 = cond1 || cond2;
-			if (!cond1) 
+			if (!cond1)
                         {
 		           new_point_x (imin0, &x1, &y1, &dis1);
 			   new_point_y (jmax0, &x2, &y2, &dis2);
@@ -1023,12 +1006,12 @@ int mesh_vertex()
                               dis = dis2;
                            }
                           else
-                          { 
-			   if (fabs(dis1 - dis2) > EPS) 
+                          {
+			   if (fabs(dis1 - dis2) > EPS)
                            {
                              if (dis1 < dis2)
                              {
-                	        succes = combine_y(imin0,jmax0,imin0,jmax0-1);
+                                succes = combine_y(imin0,jmax0,imin0,jmax0-1);
                                 if (succes == 0) return succes;
 				imin0--;
                                 typ = 0;
@@ -1037,7 +1020,7 @@ int mesh_vertex()
 			      else
                                 if (dis1 > dis2)
                                 {
-         			succes = combine_x(imin0,jmax0,imin0+1,jmax0);
+                                succes = combine_x(imin0,jmax0,imin0+1,jmax0);
                                 if (succes == 0) return succes;
 	                        jmax0++;
                                 typ = 1;
@@ -1075,22 +1058,22 @@ int mesh_line()
 	dp = coef_of_line ();
 
 	switch (q) {
-        	case 1 :
+                case 1 :
                 {
-	       	cond1 = (imax0 > (n - 1));
+                cond1 = (imax0 > (n - 1));
 		cond2 = (jmax0 > (m - 1));
 		cond1 = cond1 || cond2;
-		if (!cond1) 
+		if (!cond1)
                    {
 			new_point_x (imax0, &x1, &y1, &dis1);
 			new_point_y (jmax0, &x2, &y2, &dis2);
 			which_one (dis1, dis2, x1, y1, x2, y2);
-			if (fabs(dis1 - dis2) > EPS ) 
+			if (fabs(dis1 - dis2) > EPS )
                         {
-			   if (dis1 < dis2) 
+			   if (dis1 < dis2)
                            {
                               dis = dis1;
-			      if (typ == 1) 
+			      if (typ == 1)
                               {
                                 if (dis2 == BIG)
                                 {
@@ -1102,29 +1085,29 @@ int mesh_line()
                                 {
 	                          succes = combine_y(imax0,jmin0+1,imax0,jmax0);
                                   if (succes == 0) return succes;
-             			  jmin0++;
+                                  jmin0++;
                                 }
                               }
 			      else
                               {
-                        	  succes = combine_y(imax0,jmin0,imax0,jmax0);
+                                  succes = combine_y(imax0,jmin0,imax0,jmax0);
                                   if (succes == 0) return succes;
 				  imin0++;
                               }
 			      imax0++;
                       typ = 0;
-                         }	
-		         else 
+                         }
+		         else
                               if (dis1 > dis2)
                               {
                                  dis = dis2;
-				 if (typ == 1) 
+				 if (typ == 1)
                                  {
 				     succes=combine_x(imin0,jmax0,imax0,jmax0);
                                      if (succes == 0) return succes;
 				     jmin0++;
 			         }
-				 else 
+				 else
                                  {
                                    if (dis1 == BIG)
                                    {
@@ -1152,12 +1135,12 @@ int mesh_line()
                            {
                             jmin0++;
                            }
-                           else  
+                           else
                            {
                             imin0++;
                            }
                            imax0++;
-                           jmax0++; 
+                           jmax0++;
 			}
                      }
 		     break;
@@ -1166,17 +1149,17 @@ int mesh_line()
 			cond1 = (imax0 > (n - 1));
 			cond2 = (jmin0 < 0);
 			cond1 = cond1 || cond2;
-			if (!cond1) 
+			if (!cond1)
                         {
 			   new_point_x (imax0, &x1, &y1, &dis1);
 			   new_point_y (jmin0, &x2, &y2, &dis2);
 			   which_one (dis1, dis2, x1, y1, x2, y2);
-			   if (fabs(dis1 - dis2) > EPS) 
+			   if (fabs(dis1 - dis2) > EPS)
                            {
-				if (dis1 < dis2) 
+				if (dis1 < dis2)
                                 {
                                     dis = dis1;
-				    if (typ == 1) 
+				    if (typ == 1)
                                     {
                                       if (dis2 == BIG)
                                       {
@@ -1200,16 +1183,16 @@ int mesh_line()
                                     imax0++;
                                     typ = 0;
 				}
-				else if (dis1 > dis2) 
+				else if (dis1 > dis2)
                                      {
                                         dis = dis2;
-					if (typ == 1) 
+					if (typ == 1)
                                         {
 				           succes=combine_x(imin0,jmin0,imax0,jmin0);
                                            if (succes == 0) return succes;
 				           jmax0--;
 					}
-					else 
+					else
                                         {
                                           if (dis1 == BIG)
                                           {
@@ -1219,7 +1202,7 @@ int mesh_line()
                                            }
                                            else
                                            {
-		               	           succes=combine_x(imin0+1,jmin0,imax0,jmin0);
+                                           succes=combine_x(imin0+1,jmin0,imax0,jmin0);
                                            if (succes == 0) return succes;
 					   imin0++;
                                            }
@@ -1237,12 +1220,12 @@ int mesh_line()
                            {
                               jmax0--;
                            }
-                           else 
+                           else
                            {
                               imin0++;
                            }
                            imax0++;
-                           jmin0--; 
+                           jmin0--;
 			}
 		}
 		break;
@@ -1251,17 +1234,17 @@ int mesh_line()
 			cond1 = (imin0 < 0);
 			cond2 = (jmin0 < 0);
 			cond1 = cond1 || cond2;
-			if (!cond1) 
+			if (!cond1)
                         {
 				new_point_x (imin0, &x1, &y1, &dis1);
 				new_point_y (jmin0, &x2, &y2, &dis2);
 				which_one (dis1, dis2, x1, y1, x2, y2);
-				if (fabs(dis1 - dis2) > EPS) 
+				if (fabs(dis1 - dis2) > EPS)
                                 {
-				    if (dis1 < dis2) 
+				    if (dis1 < dis2)
                                     {
                                         dis = dis1;
-					if (typ == 1) 
+					if (typ == 1)
                                         {
                                           if (dis2 == BIG)
                                           {
@@ -1276,25 +1259,25 @@ int mesh_line()
 					   jmax0--;
                                            }
 					}
-					else 
+					else
                                         {
-	                		    succes=combine_y(imin0,jmin0,imin0,jmax0);
+                                            succes=combine_y(imin0,jmin0,imin0,jmax0);
                                            if (succes == 0) return succes;
 					   imax0--;
 				        }
-					imin0--; 
+					imin0--;
                                         typ = 0;
 				     }
-				     else if (dis1 > dis2) 
+				     else if (dis1 > dis2)
                                           {
                                               dis = dis2;
-					      if (typ == 1) 
+					      if (typ == 1)
                                               {
 				                 succes=combine_x(imin0,jmin0,imax0,jmin0);
                                                  if (succes == 0) return succes;
 						 jmax0--;
 					       }
-					       else 
+					       else
                                                {
                                                  if (dis1 == BIG)
                                                  {
@@ -1321,7 +1304,7 @@ int mesh_line()
                            if (typ == 1) jmax0--;
                                else imax0--;
                            imin0--;
-                           jmin0--; 
+                           jmin0--;
 			}
 		     }
 		     break;
@@ -1330,17 +1313,17 @@ int mesh_line()
 			cond1 = (imin0 < 0);
 			cond2 = (jmax0 > (m - 1));
 			cond1 = cond1 || cond2;
-			if (!cond1) 
+			if (!cond1)
                         {
 			    new_point_x (imin0, &x1, &y1, &dis1);
 			    new_point_y (jmax0, &x2, &y2, &dis2);
 			    which_one (dis1, dis2, x1, y1, x2, y2);
 			    if (fabs(dis1 - dis2) > EPS)
                             {
-				if (dis1 < dis2) 
+				if (dis1 < dis2)
                                 {
                                    dis = dis1;
-				   if (typ == 1) 
+				   if (typ == 1)
                                    {
                                       if (dis2 == BIG)
                                       {
@@ -1355,7 +1338,7 @@ int mesh_line()
 					jmin0++;
                                       }
 				    }
-				    else 
+				    else
                                     {
 				        succes=combine_y(imin0,jmax0,imin0,jmin0);
                                         if(succes == 0) return succes;
@@ -1364,16 +1347,16 @@ int mesh_line()
 				    imin0--;
                                     typ = 0;
 				}
-				else if (dis1 > dis2) 
+				else if (dis1 > dis2)
                                      {
                                      dis = dis2;
-				     if (typ == 1) 
+				     if (typ == 1)
                                      {
 				         succes=combine_x(imin0,jmax0,imax0,jmax0);
                                          if(succes == 0) return succes;
 					 jmin0++;
 				      }
-				      else 
+				      else
                                       {
                                         if (dis2 == BIG)
                                         {
@@ -1384,7 +1367,7 @@ int mesh_line()
                                         else
                                         {
 				          succes=combine_x(imin0,jmax0,imin0+1,jmax0);
-                                          if(succes == 0) return;
+                                          if(succes == 0) return succes;
 					  imax0--;
                                           }
 				         }
@@ -1406,7 +1389,7 @@ int mesh_line()
                               imax0--;
                            }
                            imin0--;
-                           jmax0++; 
+                           jmax0++;
 			}
 		}
 		break;
@@ -1419,10 +1402,10 @@ void go_on()
 
 {
 
-       *(px + point) = (cellhd.west + cellhd.ew_res/2.) + xp * (cellhd.ew_res); 
-      *(py + point) = (cellhd.south + cellhd.ns_res/2.) + yp * (cellhd.ew_res); 
+       *(px + point) = (cellhd.west + cellhd.ew_res/2.) + xp * (cellhd.ew_res);
+      *(py + point) = (cellhd.south + cellhd.ns_res/2.) + yp * (cellhd.ew_res);
 	point++;
-	return; 
+	return;
 }
 
 
@@ -1438,13 +1421,13 @@ void calculate()
 
 	w = 3.*sqrt((double)(n * n + m * m));
 	k = (int) w;
-        px = (double *)G_malloc(k * sizeof(double)); 
+        px = (double *)G_malloc(k * sizeof(double));
 	py = (double *)G_malloc(k * sizeof(double));
 
         if (lgout != NULL)
         {
-            lg = (float **)G_malloc(sizeof(float)*(m));
-            for(l=0;l<m;l++) 
+            lg = (float **)G_malloc(sizeof(float *) * m);
+            for(l=0;l<m;l++)
             {
                  lg[l]   = (float*)G_malloc(sizeof(float)*(n));
             }
@@ -1452,19 +1435,19 @@ void calculate()
 
         if (dsout != NULL)
         {
-            density = (float **)G_malloc(sizeof(float)*(m));
-            for( l=0; l<m; l++) 
+            density = (float **)G_malloc(sizeof(float *) * m);
+            for( l=0; l<m; l++)
             {
               density[l] = (float*)G_malloc(sizeof(float)*(n));
             }
 
             for (j = 0; j < m; j++)
-            { 
+            {
               for (i = 0; i < n; i++)
               density[j][i] = 0.;
             }
         }
-        if (flout != NULL) 
+        if (flout != NULL)
         {
            if (0 > Vect_open_new(&Map, flout))
               G_fatal_error("Cannot open vector file");
@@ -1488,13 +1471,13 @@ void calculate()
               Points = Vect_new_line_struct();
          }
 
-    for (j = 0; j < m; j++) 
+    for (j = 0; j < m; j++)
     {
-	for (i = 0; i < n; i++) 
+	for (i = 0; i < n; i++)
         {
 	imin0 = i - 1;
         imax0 = i + 1;
-       	jmin0 = j - 1;
+        jmin0 = j - 1;
         jmax0 = j + 1;
         xp = xmin + (double)i * stepx;
         yp = ymin + (double)j * stepy;
@@ -1517,12 +1500,12 @@ void calculate()
         if (zp != UNDEFZ && bp == 0)
         {
            point = 0;
-           bpnext = 0;   
+           bpnext = 0;
 	   if (angle != UNDEF && bp == 0)
            {
-          	go_on();
-                func = mesh_vertex; 
-		while (((*func)() == 1) && (bpnext == 0)) 
+                go_on();
+                func = mesh_vertex;
+		while (((*func)() == 1) && (bpnext == 0))
                 {
                          if ( barierin != NULL)
                          {
@@ -1539,11 +1522,11 @@ void calculate()
                         if ( dsout != NULL && bpnext != 0) density[lac][kac]=0;
                           }
 	                 go_on();
-            if (k < point) 
+            if (k < point)
               {
               sprintf (msg, "not enough memory allocated for px,py");
-              G_fatal_error (msg);
-              } 
+              G_fatal_error("%s", msg);
+              }
                       }
                  if (flout != NULL && j%skip == 0 && i%skip == 0)
                  {
@@ -1570,12 +1553,10 @@ void calculate()
     }
 
  G_percent(m, m, 2); /* to reach 100% */
- free(px); free(py);  
+ free(px); free(py);
  if ( flout != NULL)
  {
             Vect_destroy_line_struct(Points);
 	    Vect_close (&Map);
  }
 }
-
-
