@@ -1,2 +1,2 @@
-/* more_print.c */
-int more_print(char *);
+/* more_print.cpp */
+int more_print(FILE *report);
