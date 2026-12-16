@@ -1,12 +1,12 @@
+#pragma once
+
+#include <vector>
+
+#include "Vect.h"
+
 /* interval.c */
-int label_interval(struct Map_info *, double);
-/* label_lines.c */
-int label_lines(struct Map_info *, int, int);
-int get_next_line(struct Map_info *, int);
-int label_line(struct Map_info *, int, int);
-/* line_center.c */
-int get_line_center(double *, double *, struct line_pnts *);
-/* v.cadlabel.c */
-int debugf(char *, ...);
-int setup(char *, char *, char *, char *, double);
-int attach_labels(struct Map_info *, struct Map_info *);
+int label_interval(struct Map_info *map, double interval);
+/* label_lines.cpp */
+void label_lines(const Map_info &map, int line, int category, std::vector<int> &categories);
+/* line_center.cpp */
+int get_line_center(double *x, double *y, const line_pnts *points);
