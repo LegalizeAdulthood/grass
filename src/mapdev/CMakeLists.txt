@@ -1,3 +1,4 @@
+add_subdirectory(private)
 add_subdirectory(v.info)
 add_subdirectory(v.in.ascii)
 add_subdirectory(v.build)
@@ -36,6 +37,8 @@ add_subdirectory(v.cutter)
 add_subdirectory(v.extract)
 add_subdirectory(v.reclass)
 add_subdirectory(v.db.reclass)
+add_subdirectory(v.alabel)
+add_subdirectory(v.llabel)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)

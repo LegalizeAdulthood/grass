@@ -1,0 +1,6 @@
+include(VectorInterchange.cmake)
+add_library(grass-vector-autolabel STATIC vector_autolabel.cpp)
+target_vector_interchange(grass-vector-autolabel)
+target_include_directories(grass-vector-autolabel PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(grass-vector-autolabel PRIVATE grass-vect32 grass-dig-atts)
+target_folder(grass-vector-autolabel "Vector")
