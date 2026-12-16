@@ -39,6 +39,7 @@ add_subdirectory(v.reclass)
 add_subdirectory(v.db.reclass)
 add_subdirectory(v.alabel)
 add_subdirectory(v.llabel)
+add_subdirectory(v.label)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
