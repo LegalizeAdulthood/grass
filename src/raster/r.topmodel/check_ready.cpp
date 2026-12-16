@@ -1,3 +1,7 @@
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
 #include "local_proto.h"
 
 
@@ -30,10 +34,10 @@ check_ready(void)
 			G_remove("cell", map.topidx);
 
 		if(flg.overwrlist & IDXSTATS)
-			unlink(file.idxstats);
+			std::remove(file.idxstats);
 
 		if(flg.overwrlist & OUTPUT)
-			unlink(file.output);
+			std::remove(file.output);
 	}
 
 
@@ -51,45 +55,45 @@ check_required(void)
 
 	if(!flg.input){
 		if(!map.elev){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** elevation required **\n");
 			retval = 1;
 		}
 
 		if(!map.basin){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** basin required **\n");
 			retval = 1;
 		}
 
 		if(!map.belev){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** belevation required **\n");
 			retval = 1;
 		}
 
 		if(!map.topidx){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** topidx required **\n");
 			retval = 1;
 		}
 
 		if(map.fill && !map.dir){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** direction required "
 				"if depressionless is given **\n");
 			retval = 1;
 		}
 
 		if(map.dir && !map.fill){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** depressionless required "
 				"if direction is given **\n");
 			retval = 1;
 		}
 	}else{
 		if(map.belev && !map.topidx){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** topidx required "
 				"if belevation is given **\n");
 			retval = 1;
@@ -112,94 +116,94 @@ check_names(void)
 	if(!flg.input){
 		if(map.elev){
 			if(map.basin && !strcmp(map.elev, map.basin)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** elevation == basin **\n");
 				retval = 1;
 			}
-	
+
 			if(map.fill && !strcmp(map.elev, map.fill)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** elevation == "
 							"depressionless **\n");
 				retval = 1;
 			}
-	
+
 			if(map.dir && !strcmp(map.elev, map.dir)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** elevation == direction **\n");
 				retval = 1;
 			}
-	
+
 			if(map.belev && !strcmp(map.elev, map.belev)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** elevation == belevation **\n");
 				retval = 1;
 			}
-	
+
 			if(map.topidx && !strcmp(map.elev, map.topidx)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** elevation == topidx **\n");
 				retval = 1;
 			}
 		}
-	
+
 		if(map.basin){
 			if(map.fill && !strcmp(map.basin, map.fill)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** basin == depressionless **\n");
 				retval = 1;
 			}
-	
+
 			if(map.dir && !strcmp(map.basin, map.dir)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** basin == direction **\n");
 				retval = 1;
 			}
-	
+
 			if(map.belev && !strcmp(map.basin, map.belev)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** basin == belevation **\n");
 				retval = 1;
 			}
-	
+
 			if(map.topidx && !strcmp(map.basin, map.topidx)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** basin == topidx **\n");
 				retval = 1;
 			}
 		}
-	
+
 		if(map.fill){
 			if(map.dir && !strcmp(map.fill, map.dir)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** depressionless == "
 							"direction **\n");
 				retval = 1;
 			}
-	
+
 			if(map.belev && !strcmp(map.fill, map.belev)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** depressionless == "
 							"belevation **\n");
 				retval = 1;
 			}
-	
+
 			if(map.topidx && !strcmp(map.fill, map.topidx)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** depressionless == topidx **\n");
 				retval = 1;
 			}
 		}
-	
+
 		if(map.dir){
 			if(map.belev && !strcmp(map.dir, map.belev)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** direction == belevation **\n");
 				retval = 1;
 			}
-	
+
 			if(map.topidx && !strcmp(map.dir, map.topidx)){
-				fprintf(stderr, 
+				fprintf(stderr,
 					"\n** direction == topidx **\n");
 				retval = 1;
 			}
@@ -208,68 +212,68 @@ check_names(void)
 
 	if(map.belev){
 		if(map.topidx && !strcmp(map.belev, map.topidx)){
-			fprintf(stderr, 
+			fprintf(stderr,
 				"\n** belevation == topidx **\n");
 			retval = 1;
 		}
 	}
 
 	if(!strcmp(file.idxstats, file.params)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** idxstats == parameters **\n");
 		retval = 1;
 	}
 
 	if(!strcmp(file.idxstats, file.input)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** idxstats == input **\n");
 		retval = 1;
 	}
 
 	if(!strcmp(file.idxstats, file.output)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** idxstats == output **\n");
 		retval = 1;
 	}
 
 	if(file.Qobs && !strcmp(file.idxstats, file.Qobs)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** idxstats == Qobs **\n");
 		retval = 1;
 	}
 
 	if(!strcmp(file.params, file.input)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** parameters == input **\n");
 		retval = 1;
 	}
 
 	if(!strcmp(file.params, file.output)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** parameters == output **\n");
 		retval = 1;
 	}
 
 	if(file.Qobs && !strcmp(file.params, file.Qobs)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** parameters == Qobs **\n");
 		retval = 1;
 	}
 
 	if(!strcmp(file.input, file.output)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** input == output **\n");
 		retval = 1;
 	}
 
 	if(file.Qobs && !strcmp(file.input, file.Qobs)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** input == Qobs **\n");
 		retval = 1;
 	}
 
 	if(file.Qobs && !strcmp(file.output, file.Qobs)){
-		fprintf(stderr, 
+		fprintf(stderr,
 			"\n** output == Qobs **\n");
 		retval = 1;
 	}
@@ -297,8 +301,8 @@ check_io(void)
 		}
 
 		if(map.basin && !G_find_file("cell", map.basin, mapset)){
-			fprintf(stderr, 
-				"\n** %s - not exists **\n", 
+			fprintf(stderr,
+				"\n** %s - not exists **\n",
 				map.basin);
 			retval = 1;
 		}
@@ -307,8 +311,8 @@ check_io(void)
 			if(flg.overwr){
 				flg.overwrlist |= FILL;
 			}else{
-				fprintf(stderr, 
-					"\n** %s - already exists **\n", 
+				fprintf(stderr,
+					"\n** %s - already exists **\n",
 					map.fill);
 				retval = 1;
 			}
@@ -318,8 +322,8 @@ check_io(void)
 			if(flg.overwr){
 				flg.overwrlist |= DIR;
 			}else{
-				fprintf(stderr, 
-					"\n** %s - already exists **\n", 
+				fprintf(stderr,
+					"\n** %s - already exists **\n",
 					map.dir);
 				retval = 1;
 			}
@@ -329,8 +333,8 @@ check_io(void)
 			if(flg.overwr){
 				flg.overwrlist |= BELEV;
 			}else{
-				fprintf(stderr, 
-					"\n** %s - already exists **\n", 
+				fprintf(stderr,
+					"\n** %s - already exists **\n",
 					map.belev);
 				retval = 1;
 			}
@@ -340,8 +344,8 @@ check_io(void)
 			if(flg.overwr){
 				flg.overwrlist |= TOPIDX;
 			}else{
-				fprintf(stderr, 
-					"\n** %s - already exists **\n", 
+				fprintf(stderr,
+					"\n** %s - already exists **\n",
 					map.topidx);
 				retval = 1;
 			}
@@ -352,8 +356,8 @@ check_io(void)
 			if(flg.overwr){
 				flg.overwrlist |= IDXSTATS;
 			}else{
-				fprintf(stderr, 
-					"\n** %s - file already exists **\n", 
+				fprintf(stderr,
+					"\n** %s - file already exists **\n",
 					file.idxstats);
 				retval = 1;
 			}
@@ -361,8 +365,8 @@ check_io(void)
 	}else{
 		if(map.belev){
 			if(!G_find_file("cell", map.belev, mapset)){
-				fprintf(stderr, 
-					"\n** %s - not exists **\n", 
+				fprintf(stderr,
+					"\n** %s - not exists **\n",
 					map.belev);
 				retval = 1;
 			}else{
@@ -371,7 +375,7 @@ check_io(void)
 					if(flg.overwr){
 						flg.overwrlist |= TOPIDX;
 					}else{
-						fprintf(stderr, 
+						fprintf(stderr,
 							"\n** %s - "
 							"already exists **\n",
 							map.topidx);
@@ -379,15 +383,15 @@ check_io(void)
 					}
 				}
 
-				if(file.idxstats && 
+				if(file.idxstats &&
 				   (fp=fopen(file.idxstats, "r"))){
 					fclose(fp);
 					if(flg.overwr){
 						flg.overwrlist |= IDXSTATS;
 					}else{
-						fprintf(stderr, 
+						fprintf(stderr,
 							"\n** %s - file "
-							"already exists **\n", 
+							"already exists **\n",
 							file.idxstats);
 						retval = 1;
 					}
@@ -396,19 +400,19 @@ check_io(void)
 		}else if(map.topidx){
 			if(!G_find_file("cell", map.topidx, mapset)){
 				fprintf(stderr,
-					"\n** %s - not exists **\n", 
+					"\n** %s - not exists **\n",
 					map.topidx);
 				retval = 1;
 			}else{
-				if(file.idxstats && 
+				if(file.idxstats &&
 				   (fp=fopen(file.idxstats, "r"))){
 					fclose(fp);
 					if(flg.overwr){
 						flg.overwrlist |= IDXSTATS;
 					}else{
-						fprintf(stderr, 
+						fprintf(stderr,
 							"\n** %s - file "
-							"already exists **\n", 
+							"already exists **\n",
 							file.idxstats);
 						retval = 1;
 					}
@@ -416,8 +420,8 @@ check_io(void)
 			}
 		}else if(file.idxstats){
 			if(!(fp=fopen(file.idxstats, "r"))){
-				fprintf(stderr, 
-					"\n** %s - file not exists **\n", 
+				fprintf(stderr,
+					"\n** %s - file not exists **\n",
 					file.idxstats);
 				retval = 1;
 			}else{
@@ -428,8 +432,8 @@ check_io(void)
 
 	if(file.params){
 		if(!(fp=fopen(file.params, "r"))){
-			fprintf(stderr, 
-				"\n** %s - file not exists **\n", 
+			fprintf(stderr,
+				"\n** %s - file not exists **\n",
 				file.params);
 			retval = 1;
 		}else{
@@ -439,8 +443,8 @@ check_io(void)
 
 	if(file.input){
 		if(!(fp=fopen(file.input, "r"))){
-			fprintf(stderr, 
-				"\n** %s - file not exists **\n", 
+			fprintf(stderr,
+				"\n** %s - file not exists **\n",
 				file.input);
 			retval = 1;
 		}else{
@@ -454,7 +458,7 @@ check_io(void)
 			flg.overwrlist |= OUTPUT;
 		}else{
 			fprintf(stderr,
-				"\n** %s - file already exists **\n", 
+				"\n** %s - file already exists **\n",
 				file.output);
 			retval = 1;
 		}
@@ -462,8 +466,8 @@ check_io(void)
 
 	if(file.Qobs){
 		if(!(fp=fopen(file.Qobs, "r"))){
-			fprintf(stderr, 
-				"\n** %s - file not exists **\n", 
+			fprintf(stderr,
+				"\n** %s - file not exists **\n",
 				file.Qobs);
 			retval = 1;
 		}else{

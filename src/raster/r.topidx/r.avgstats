@@ -4,10 +4,14 @@ use warnings;
 
 die "ERROR: must be in GRASS to use r.avgstats\n" unless $ENV{GISBASE};
 
-my ($map, $nsteps) = (undef, 30);
+my ($map, $nsteps, $output, $rstats) = (undef, 30, undef, 'r.stats');
 for my $arg (@ARGV) {
     if ($arg =~ /^nsteps=(\d+)$/) {
         $nsteps = $1;
+    } elsif ($arg =~ /^output=(.+)$/ && !defined $output) {
+        $output = $1;
+    } elsif ($arg =~ /^rstats=(.+)$/) {
+        $rstats = $1;
     } elsif ($arg =~ /^(?:map=)?([^=]+)$/ && $arg ne 'help' && !defined $map) {
         $map = $1;
     } else {
@@ -16,7 +20,7 @@ for my $arg (@ARGV) {
 }
 die "Usage: r.avgstats map=name [nsteps=value]\n" unless defined $map && $nsteps > 0;
 
-open my $stats, '-|', 'r.stats', '-nc', "input=$map", "nsteps=$nsteps"
+open my $stats, '-|', $rstats, '-nc', "input=$map", "nsteps=$nsteps"
     or die "Unable to run r.stats: $!\n";
 
 my $number = qr/[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
@@ -30,6 +34,12 @@ while (<$stats>) {
 }
 close $stats or die "r.stats failed with status " . ($? >> 8) . "\n";
 
-for my $class (reverse @classes) {
-    printf "%15f  %15d\n", @$class;
+my $out = *STDOUT;
+if (defined $output) {
+    open $out, '>', $output or die "Unable to write $output: $!\n";
 }
+for my $class (reverse @classes) {
+    printf {$out} "%15f  %15d\n", @$class;
+}
+
+close $out or die "Unable to close $output: $!\n" if defined $output;

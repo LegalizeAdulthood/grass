@@ -25,12 +25,8 @@
 
 
 int
-main(argc, argv)
-	int	argc;
-	char	**argv;
+main(int argc, char **argv)
 {
-	struct	Cell_head	cellhd;
-
 	struct GModule *module;
 	struct
 	{
@@ -119,7 +115,8 @@ main(argc, argv)
 		"(i)   Number of topographic index classes";
 	param.nidxclass->type		= TYPE_INTEGER;
 	param.nidxclass->required	= NO;
-	param.nidxclass->answer		= "30";
+	static char default_classes[] = "30";
+	param.nidxclass->answer		= default_classes;
 
 	param.idxstats			= G_define_option();
 	param.idxstats->key		= "idxstats";
@@ -206,13 +203,8 @@ main(argc, argv)
 
 	misc.nidxclass	= atoi(param.nidxclass->answer);
 
-	if(!param.timestep->answer)
-		param.timestep->answer = "0";
-	if(!param.idxclass->answer)
-		param.idxclass->answer = "0";
-
-	misc.timestep	= atoi(param.timestep->answer);
-	misc.idxclass	= atoi(param.idxclass->answer);
+	misc.timestep = param.timestep->answer ? atoi(param.timestep->answer) : 0;
+	misc.idxclass = param.idxclass->answer ? atoi(param.idxclass->answer) : 0;
 
 	flg.input	= flag.input->answer;
 	flg.overwr	= flag.overwr->answer;

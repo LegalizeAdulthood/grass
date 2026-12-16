@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <cstring>
+
 #include "local_proto.h"
 
 #define	GIVEN_TI(name)	fprintf(fp, "%-15s %15d       # %s\n",		\
@@ -15,16 +18,14 @@
 
 
 void
-get_line(fp, buffer)
-	FILE	*fp;
-	char	*buffer;
+get_line(FILE *fp, char *buffer)
 {
 	char	*str;
 
 
 	buffer[0] = 0;
-	fscanf(fp, "%[^\n]", buffer);
-	getc(fp);
+	if (fgets(buffer, BUFSIZE, fp))
+		buffer[strcspn(buffer, "\r\n")] = 0;
 
 	if((str = (char *) strchr(buffer, '#')))
 		*str = 0;
@@ -70,8 +71,8 @@ read_inputs(void)
 	for(; !feof(fp); ){
 		buffer[0]=0;
 		get_line(fp, buf);
-		sprintf(buffer, " %s", buf);
-		sscanf(buffer, "%*[ \t]%[^\0]", buf);
+		const char *first = buf + strspn(buf, " \t");
+		memmove(buf, first, strlen(first) + 1);
 
 		i=strlen(buf)-1;
 		for(; i>=0; i--){
@@ -205,7 +206,7 @@ write_outputs(void)
 	int	st, et, si, ei;
 	int	i, j;
 
-	
+
 	time(&tloc);
 	ltime = localtime(&tloc);
 
@@ -438,7 +439,7 @@ write_outputs(void)
 		for(i=0; i<input.ntimestep; i++){
 			fprintf(fp, "%15d %15.5le %15.5le %15.5le %15.5le "
 				    "%15.5le %15.5le",
-				    	i + 1,
+                                        i + 1,
 					misc.Qt_[i],
 					misc.qt_[i][misc.nidxclass],
 					misc.qo_[i][misc.nidxclass],
@@ -469,7 +470,7 @@ write_outputs(void)
 			}
 
 			fprintf(fp, "%-15s %-15s %-15s %-15s %-15s "
-				    "%-15s %-15s %-15s %-15s\n", 
+				    "%-15s %-15s %-15s %-15s\n",
 					"qt_:::", "qo_:::", "qs_:::", "qv_:::",
 					"Srz_:::","Suz_:::","S_:::",
 					"Ea_:::", "ex_:::");

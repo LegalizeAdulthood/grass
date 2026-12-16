@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <cstring>
+
 #include "local_proto.h"
 
 
@@ -21,11 +24,11 @@ get_lambda(void)
 		retval += idxstats.Aatb_r[i] * idxstats.atb[i];
 #elif	AVG == BKWD
 	for(i=1; i<misc.nidxclass; i++)
-		retval += idxstats.Aatb_r[i] * 
+		retval += idxstats.Aatb_r[i] *
 				(idxstats.atb[i] + idxstats.atb[i - 1]) / 2.0;
 #elif	AVG == FRWD
 	for(i=0; i<misc.nidxclass-1; i++)
-		retval += idxstats.Aatb_r[i] * 
+		retval += idxstats.Aatb_r[i] *
 				(idxstats.atb[i] + idxstats.atb[i + 1]) / 2.0;
 #endif
 
@@ -40,7 +43,7 @@ initialize(void)
 	int	i, j, t;
 	double	A1, A2;
 
-	
+
 	misc.lambda = get_lambda();
 	misc.lnTe_  = params.lnTe  + log(input.dt);
 	misc.vch_   = params.vch   * input.dt;
@@ -133,7 +136,7 @@ implement(void)
 	double	R_;
 	double	_qo_, _qv_;
 
-	
+
 	misc.S_   = (double **) malloc(input.ntimestep * sizeof(double *));
 	misc.Ea_  = (double **) malloc(input.ntimestep * sizeof(double *));
 	misc.ex_  = (double **) malloc(input.ntimestep * sizeof(double *));
@@ -147,19 +150,19 @@ implement(void)
 	misc.fex_ = (double *) malloc(input.ntimestep * sizeof(double));
 
 	for(i=0; i<input.ntimestep; i++){
-		misc.S_[i]  = (double *) malloc(misc.nidxclass * 
+		misc.S_[i]  = (double *) malloc(misc.nidxclass *
 							sizeof(double));
-		misc.Ea_[i] = (double *) malloc(misc.nidxclass * 
-					       		sizeof(double));
-		misc.ex_[i] = (double *) malloc(misc.nidxclass * 
-					       		sizeof(double));
+		misc.Ea_[i] = (double *) malloc(misc.nidxclass *
+                                                        sizeof(double));
+		misc.ex_[i] = (double *) malloc(misc.nidxclass *
+                                                        sizeof(double));
 
-		misc.qt_[i] = (double *) malloc((misc.nidxclass + 1) * 
+		misc.qt_[i] = (double *) malloc((misc.nidxclass + 1) *
 							sizeof(double));
-		misc.qo_[i] = (double *) malloc((misc.nidxclass + 1) * 
-					       		sizeof(double));
-		misc.qv_[i] = (double *) malloc((misc.nidxclass + 1) * 
-					       		sizeof(double));
+		misc.qo_[i] = (double *) malloc((misc.nidxclass + 1) *
+                                                        sizeof(double));
+		misc.qv_[i] = (double *) malloc((misc.nidxclass + 1) *
+                                                        sizeof(double));
 
 		misc.qt_[i][misc.nidxclass] = 0.0;
 		misc.qo_[i][misc.nidxclass] = 0.0;
@@ -191,14 +194,14 @@ implement(void)
 #if	AVG == NONE
 			Aatb_r = idxstats.Aatb_r[j];
 #elif	AVG == BKWD
-			Aatb_r = (idxstats.Aatb_r[j] + 
+			Aatb_r = (idxstats.Aatb_r[j] +
 					(j > 0 ?
-					 	idxstats.Aatb_r[j - 1]
+                                                idxstats.Aatb_r[j - 1]
 						: 0.0)) / 2.0;
 #elif	AVG == FRWD
-			Aatb_r = (idxstats.Aatb_r[j] + 
+			Aatb_r = (idxstats.Aatb_r[j] +
 					(j < misc.nidxclass - 1 ?
-					 	idxstats.Aatb_r[j + 1]
+                                                idxstats.Aatb_r[j + 1]
 						: 0.0)) / 2.0;
 #endif
 
@@ -216,7 +219,7 @@ implement(void)
 
 			misc.ex_[i][j] = 0.0;
 			if(misc.Suz_[i][j] > misc.S_[i][j]){
-				misc.ex_[i][j] = misc.Suz_[i][j] - 
+				misc.ex_[i][j] = misc.Suz_[i][j] -
 							misc.S_[i][j];
 				misc.Suz_[i][j] = misc.S_[i][j];
 			}
@@ -224,7 +227,7 @@ implement(void)
 			_qv_ = 0.0;
 			if(misc.S_[i][j] > 0.0){
 				_qv_ = (params.td > 0.0 ?
-					misc.Suz_[i][j] / 
+					misc.Suz_[i][j] /
 					(misc.S_[i][j] * params.td) * input.dt
 					: - params.td * params.K0 *
 					    exp(- misc.S_[i][j] / params.m));
@@ -239,12 +242,12 @@ implement(void)
 
 			misc.Ea_[i][j] = 0.0;
 			if(input.Ep_[i] > 0.0){
-				misc.Ea_[i][j] = input.Ep_[i] * 
+				misc.Ea_[i][j] = input.Ep_[i] *
 					(1 - misc.Srz_[i][j] / params.Srmax);
-				if(misc.Ea_[i][j] > params.Srmax - 
+				if(misc.Ea_[i][j] > params.Srmax -
 						   misc.Srz_[i][j])
 					misc.Ea_[i][j] =
-						params.Srmax - 
+						params.Srmax -
 						misc.Srz_[i][j];
 			}
 			misc.Srz_[i][j] += misc.Ea_[i][j];
@@ -268,10 +271,10 @@ implement(void)
 			misc.qt_[i][j] = misc.qo_[i][j] + misc.qs_[i];
 		}
 		misc.qo_[i][misc.nidxclass] += misc.fex_[i];
-		misc.qt_[i][misc.nidxclass] = 
+		misc.qt_[i][misc.nidxclass] =
 				misc.qo_[i][misc.nidxclass] + misc.qs_[i];
 
-		misc.Sbar_[i] = misc.Sbar_[i] + 
+		misc.Sbar_[i] = misc.Sbar_[i] +
 				misc.qs_[i] - misc.qv_[i][misc.nidxclass];
 
 		if(i + 1 < input.ntimestep)
@@ -281,7 +284,7 @@ implement(void)
 			k = i + j + misc.ndelay_;
 			if(k > input.ntimestep - 1)
 				break;
-			misc.Qt_[k] += misc.qt_[i][misc.nidxclass] * 
+			misc.Qt_[k] += misc.qt_[i][misc.nidxclass] *
 								misc.Add[j];
 		}
 	}

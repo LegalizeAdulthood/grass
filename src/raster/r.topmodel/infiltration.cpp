@@ -1,9 +1,11 @@
+#include <cstdlib>
+#include <cstring>
+
 #include "local_proto.h"
 
 
 double
-get_f(t, R)
-	double	t, R;
+get_f(double t, double R)
 {
 	static	double	cumf = 0.0;
 	static	char	ponding = 0;
@@ -11,7 +13,7 @@ get_f(t, R)
 	int	factorial;
 	int	i, j;
 
-	
+
 	if(R <= 0.0){
 		cumf = 0.0;
 		ponding = 0;
@@ -94,7 +96,7 @@ cont1:
 			sum += pow(fc / params.m, (double) j) /
 					(double) (j * factorial);
 		}
-		f1  = - (log(fc) - (log(fc) + sum) / 
+		f1  = - (log(fc) - (log(fc) + sum) /
 				exp(psi_dtheta / params.m) - cnst) /
 					(params.K0 / params.m) - (t - pt);
 		f2  = (exp(f_ / params.m) - 1.0) / (fc * params.K0 / params.m);

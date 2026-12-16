@@ -1,3 +1,5 @@
+#pragma once
+
 #include <stdio.h>
 #include <math.h>
 #include <time.h>
@@ -29,7 +31,6 @@ int	check_required(void);
 int	check_names(void);
 int	check_io(void);
 /* misc.c */
-int	run(char *buf);
 void	gregion(void);
 void	depressionless(void);
 void	basin_elevation(void);
@@ -57,14 +58,15 @@ double	get_f(double t, double R);
 
 
 /* Topographic index statistics file */
-GLOBAL	struct
+struct IndexStats
 {
 	/* misc.nidxclass's */
 	double	*atb, *Aatb_r;
-} idxstats;
+};
+GLOBAL IndexStats idxstats;
 
 /* Parameters file */
-GLOBAL	struct
+struct TopmodelParameters
 {
 	char	*name;
 	double	A, qs0, lnTe, m, Sr0, Srmax, td, vch, vr;
@@ -73,31 +75,35 @@ GLOBAL	struct
 	int	nch;
 	/* params.nch's */
 	double	*d, *Ad_r;
-} params;
+};
+GLOBAL TopmodelParameters params;
 
 /* Input file */
-GLOBAL	struct
+struct TopmodelInput
 {
 	int	ntimestep;
 	double	dt;
 	/* input.ntimestep's */
 	double	*R_, *Ep_;
-} input;
+};
+GLOBAL TopmodelInput input;
 
 /* Map names */
-GLOBAL	struct
+struct TopmodelMaps
 {
 	char	*elev, *basin, *belev, *fill, *dir, *topidx;
-} map;
+};
+GLOBAL TopmodelMaps map;
 
-/* File names */ 
-GLOBAL	struct
+/* File names */
+struct TopmodelFiles
 {
 	char	*idxstats, *params, *input, *output, *Qobs;
-} file;
+};
+GLOBAL TopmodelFiles file;
 
 /* Miscellaneous TOPMODEL variables */
-GLOBAL	struct
+struct TopmodelState
 {
 	/* Number of non-null cells */
 	int	ncell;
@@ -132,10 +138,11 @@ GLOBAL	struct
 	double	**ex_;
 	/* Miscellaneous variables */
 	int	timestep, idxclass;
-} misc;
+};
+GLOBAL TopmodelState misc;
 
 
-GLOBAL	struct
+struct TopmodelFlags
 {
 	/* Input flag */
 	char	input;
@@ -145,7 +152,8 @@ GLOBAL	struct
 	int	overwrlist;
 	/* Wide flag */
 	char	wide;
-} flg;
+};
+GLOBAL TopmodelFlags flg;
 
 
 /* Miscellaneous variables */
