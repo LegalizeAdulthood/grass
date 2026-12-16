@@ -5,30 +5,25 @@
 **  modified by RL Glenn, SCS, CGIS Division
 */
 /*#include "digit.h"*/
+#include <cstdlib>
 #include "gis.h"
-#include "digit.h"
+#include "dlg_export_layout.h"
+#include "scs_dlg.h"
 #include "export_dlg.h"
 
 
 #define AREA_FMT "A%5d%12.2lf%12.2lf%6d%6d%6d%6d%6d%6d      \n"
-#ifdef SCS_MODS
-#define FLAT_FMT "%5d\t%s\t%6d \n"
-#endif
 
-write_dlg_areas (map, fp, ftmp, ctmp)
-    struct Map_info *map;
-    FILE *fp, *ftmp, *ctmp;
+void write_scs_dlg_areas(struct Map_info *map, FILE *fp,
+                         struct Categories *cats, std::vector<std::string> &labels)
 {
     P_AREA *Area;
     P_ISLE *Isle;
     double x, y;
     int n_atts;
-    register int area, i;
+    int area, i;
     plus_t zero = 0;
     int n_lines;
-#ifdef SCS_MODS
-    char label[50];
-#endif
 
     for (area = 1 ; area <= map->n_areas ; area++)
     {
@@ -56,8 +51,8 @@ write_dlg_areas (map, fp, ftmp, ctmp)
 	    {
 		double totalarea;
 		/*
-		** use this to calculate centroid for area 
-		** NOTE! this in not guaranteed to be inside the 
+		** use this to calculate centroid for area
+		** NOTE! this in not guaranteed to be inside the
 		** polygon.  Or anywhere near it for that matter.
 		*/
 		dig_find_area (map, Area, &totalarea, &x, &y, 0.0);
@@ -74,7 +69,7 @@ write_dlg_areas (map, fp, ftmp, ctmp)
 	    n_lines += map->Isle[Area->isles[i]].n_lines;
 	}
 
-	fprintf (fp, AREA_FMT, 
+	fprintf (fp, AREA_FMT,
 		area, 		 	/* index of element */
 		x, y,			/* coordinates */
 		0,			/* unused */
@@ -106,16 +101,8 @@ write_dlg_areas (map, fp, ftmp, ctmp)
 	    start_att ();
 	    write_dlg_att (fp, DEF_MAJOR, map->Att[Area->att].cat);
 	    end_att (fp);
-#ifdef SCS_MODS
-	    label[0] = '\0';
-	    if (get_label(label,map->Att[Area->att].cat,ctmp) == 0)
-	       fprintf(stderr,"	* WARNING * no label for area %d, cat# %d\n",
-		   area,map->Att[Area->att].cat);
-	    fprintf (ftmp, FLAT_FMT, 
-		area,			    /* area number */
-		label, 			    /* category label */
-		map->Att[Area->att].cat);   /* category code value */
-#endif
+	    add_scs_dlg_label(labels, cats, area,
+                              map->Att[Area->att].cat, "area");
 	}
     }
 }

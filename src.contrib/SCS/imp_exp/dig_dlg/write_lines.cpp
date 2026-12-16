@@ -4,70 +4,28 @@
 **  US Army Construction Engineering Research Lab
 */
 /*#include "digit.h"*/
+#include <cstdlib>
 #include "gis.h"
-#include "digit.h"
+#include "dlg_export_layout.h"
+#include "scs_dlg.h"
 #include "export_dlg.h"
 
 #define LINE_FMT "L%5d%6d%6d%6d%6d            %6d%6d%6d\n"
-#ifdef SCS_MODS
-#define FLAT_FMT "%5d\t%s\t%6d \n"
-#endif
 
-write_dlg_lines (map, fp, ftmp, ctmp)
-    struct Map_info *map;
-    FILE *fp, *ftmp, *ctmp;
+void write_scs_dlg_lines(struct Map_info *map, FILE *fp,
+                         struct Categories *cats, std::vector<std::string> &labels)
 {
     P_LINE *Line;
     P_AREA *Area;
-int ii;
     int line, left, right;
-    int n_points, n_atts;
-    static struct line_pnts *Gpoints;
-    static int first = 1;
-
-#ifdef SCS_MODS
-    register int i;
-    char label[50];
-    char *X, *Y;
-    double N, S, E, W;
-    P_NODE *Node;
-
-    /* release some memory */
-    if (map->Node != NULL)
-       {
-	   for (i = 1 ; i <= map->n_nodes ; i++)
-	       if (map->Node[i].alloc_lines > 0)
-	          {
-		   if (map->Node[i].lines != NULL)
-		       free (map->Node[i].lines);
-		   if (map->Node[i].angles != NULL)
-		       free (map->Node[i].angles);
-	          }
-	   free (map->Node);
-	   map->Node = 0;
-       }
-#endif
-
-    /*
-    **  SEt up so that we can call this repetitively in the future
-    */
-    if (first)
-    {
-        first = 0;
-        Gpoints = Vect_new_line_struct ();
-    }
+    int n_atts;
+    struct line_pnts *Gpoints = Vect_new_line_struct();
 
     for (line = 1 ; line <= map->n_lines ; line++)
     {
 	Line = &(map->Line[line]);
 
-#ifndef SCS_MODS
-        /* if reach the DOTs, then we are done */
-        if (Line->type == DOT)
-               break;
-#else
     /*  SCS wants sites as degenerate lines in dlg file */
-#endif
 
 	if (Line->left < 0)
 	{
@@ -92,7 +50,7 @@ int ii;
 	{
             Area = &(map->Area[1]);
 	    dig_alloc_points (Gpoints, 5);    /*Note ++ */
-	    Gpoints->n_points = n_points = 5;
+	    Gpoints->n_points = 5;
 	    Gpoints->x[0] = Area->W; Gpoints->y[0] = Area->N;
 	    Gpoints->x[1] = Area->E; Gpoints->y[1] = Area->N;
 	    Gpoints->x[2] = Area->E; Gpoints->y[2] = Area->S;
@@ -110,10 +68,10 @@ int ii;
 
 	if (Line->att)
 	    n_atts = 1;
-	else 
+	else
 	    n_atts = 0;
 
-  	fprintf (fp, LINE_FMT,  
+	fprintf (fp, LINE_FMT,
 		line,				/* index of element */
 		Line->N1,			/* start node */
 		Line->N2,			/* end node */
@@ -124,22 +82,16 @@ int ii;
 		0);				/* unused */
   	start_coords ();
 	write_coords (fp, Gpoints->n_points, Gpoints->x, Gpoints->y);
-	end_coords (fp); 
+	end_coords (fp);
 
   	if (n_atts)
 	{
 	    start_att ();
 	    write_dlg_att (fp, DEF_MAJOR, map->Att[Line->att].cat);
 	    end_att (fp);
-#ifdef SCS_MODS
-	    if (get_label(label,map->Att[Line->att].cat,ctmp) == 0)
-	       fprintf(stderr,"\n* WARNING * no label for line %d, cat# %d\n",
-		   line,map->Att[Line->att].cat);
-	    fprintf (ftmp, FLAT_FMT, 
-		line,			    /* line number */
-		label, 			    /* category label */
-		map->Att[Line->att].cat);   /* category code value */
-#endif
-	} 
+	    add_scs_dlg_label(labels, cats, line,
+                              map->Att[Line->att].cat, "line");
+	}
     }
+    Vect_destroy_line_struct(Gpoints);
 }

@@ -72,6 +72,7 @@ include(CTest)
 find_package(GKS 1 CONFIG REQUIRED)
 
 add_subdirectory(src)
+add_subdirectory(src.contrib)
 add_subdirectory(tools)
 
 if(BUILD_TESTING)
