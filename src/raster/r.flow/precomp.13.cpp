@@ -1,10 +1,10 @@
 /*
-**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha 
+**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha
 **  GRASS Implementation:  J. Caplan, M. Ruesink  1995
 **
-**  US Army Construction Engineering Research Lab, University of Illinois 
+**  US Army Construction Engineering Research Lab, University of Illinois
 **
-**  Copyright  M. Ruesink, J. Caplan, H. Mitasova, L. Mitas, J. Hofierka, 
+**  Copyright  M. Ruesink, J. Caplan, H. Mitasova, L. Mitas, J. Hofierka,
 **	M. Zlocha  1995
 **
 **This program is free software; you can redistribute it and/or
@@ -37,7 +37,7 @@ precompute_tangents()
     int i;
 
     for (i = 0; i < 90; i++)
-	tang[180 - i] = tang[360 - i] = 
+	tang[180 - i] = tang[360 - i] =
 	-(tang[i] = tang[i + 180] = tan((double) i * DEG2RAD));
     tang[90] = tang[270] = HUGE_VAL;
 }
@@ -82,7 +82,7 @@ precompute_epsilons()
 	{
 	    sprintf(string, "r.flow: resolution too unbalanced (%f x %f);\
 			     please resample", region.ew_res, region.ns_res);
-	    G_fatal_error(string);
+	    G_fatal_error("%s", string);
 	}
 	epsilon[HORIZ][row] = (y / tan(a - 0.5 * DEG2RAD)) - x;
 	epsilon[VERT][row] = (x * tan(a + 0.5 * DEG2RAD)) - y;
@@ -209,7 +209,3 @@ precompute()
 
     diag(".\n");
 }
-
-
-
-

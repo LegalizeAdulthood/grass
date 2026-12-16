@@ -1,10 +1,10 @@
 /*
-**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha 
+**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha
 **  New GRASS Implementation:  J. Caplan, M. Ruesink  1995
 **
-**  US Army Construction Engineering Research Lab, University of Illinois 
+**  US Army Construction Engineering Research Lab, University of Illinois
 **
-**  Copyright  J. Caplan, H. Mitasova, L. Mitas, M.Ruesink, J. Hofierka, 
+**  Copyright  J. Caplan, H. Mitasova, L. Mitas, M.Ruesink, J. Hofierka,
 **	M. Zlocha  1995
 **
 **This program is free software; you can redistribute it and/or
@@ -32,7 +32,7 @@
 #include "io.13.h"
 #include "aspect.13.h"
 #include "precomp.13.h"
-#include <stdlib.h>      /* for the random number generation */
+#include <cstdlib>      /* for the random number generation */
 #include <time.h>
 
 #define HORIZ	1		/* \		*/
@@ -79,11 +79,7 @@ flowline;
  * params  w: p, b
  */
 void
-height_angle_bounding_box(sub, cut, horiz, p, b)
-    int		 sub, horiz;
-    double	 cut;
-    point	*p;
-    bbox	 b;
+height_angle_bounding_box(int sub, double cut, int horiz, point *p, bbox b)
 {
     int      c, f = (int) cut;
     double   r = cut - (double) f;
@@ -98,7 +94,7 @@ height_angle_bounding_box(sub, cut, horiz, p, b)
     {
 	a1   = (double) aspect(sub, f);
 	a2   = (double) aspect(sub, c);
-	p->z = (double) get(el, sub, f) * (1. - r) + 
+	p->z = (double) get(el, sub, f) * (1. - r) +
 	       (double) get(el, sub, c) * r;
     }
     else
@@ -232,7 +228,7 @@ int next_point(
 	sub	 = b[ROW][semi];
 	cut	 = p->c;
 	horiz	 = HORIZ;
-	if (parm.lgout) 
+	if (parm.lgout)
 	    length = hypot(delta, bdy[semi]);
     }
     else                                                /*  east/west  */
@@ -325,9 +321,9 @@ void calculate()
 	    if (!(parm.barin && BM_get(bitbar, col, row)))
 	    {
 	        roffset         = parm.offset * (double) region.ew_res \
-		  * ((2. * (double) rand()/ (double) RAND_MAX) - 1.); 
+		  * ((2. * (double) rand()/ (double) RAND_MAX) - 1.);
 	        coffset         = parm.offset * (double) region.ns_res \
-		  * ((2. * (double) rand()/ (double) RAND_MAX) - 1.); 
+		  * ((2. * (double) rand()/ (double) RAND_MAX) - 1.);
 
 		pts.x		= x;
 		pts.y		= y;
@@ -352,7 +348,7 @@ void calculate()
 		do
 		    add_to_line(&pts, &fls);
 		while (fls.index <= parm.bound &&
-		       (pts.z != UNDEFZ && pts.theta != UNDEF) && 
+		       (pts.z != UNDEFZ && pts.theta != UNDEF) &&
 		 /*  (!G_is_d_null_value(&pts.z) && pts.theta != UNDEF) &&*/
 		       next_point(&pts, &ads, bbs, &length));
 	    }
@@ -372,7 +368,7 @@ void calculate()
             }
 debugg helena */
 	    if (parm.lgout)
-	    	lg[col] = (float) length;
+                lg[col] = (float) length;
 	}
 
 	if (parm.lgout)

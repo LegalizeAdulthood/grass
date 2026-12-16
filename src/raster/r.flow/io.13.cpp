@@ -1,10 +1,12 @@
+#include "gis/gis_fd.h"
+#include <string>
 /*
-**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha 
+**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha
 **  GRASS Implementation:  J. Caplan, M. Ruesink  1995
 **
-**  US Army Construction Engineering Research Lab, University of Illinois 
+**  US Army Construction Engineering Research Lab, University of Illinois
 **
-**  Copyright  J. Caplan, H. Mitasova, L. Mitas, J. Hofierka, 
+**  Copyright  J. Caplan, H. Mitasova, L. Mitas, J. Hofierka,
 **      M. Zlocha, M. Ruesink  1995
 **
 **This program is free software; you can redistribute it and/or
@@ -27,6 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "r.flow.13.h"
+static char any_mapset[] = "";
 #include "mem.13.h"
 
 #define OLD 0			/* magic	*/
@@ -35,9 +38,7 @@
 
 /****************************** Annoyances ******************************/
 
-char *
-tmp_name(fullname)
-    char *fullname;
+char * tmp_name(char *fullname)
 {
     char *mapset = G_mapset();
     char *location = G_location_path();
@@ -54,9 +55,7 @@ tmp_name(fullname)
 /********************************* I/O **********************************/
 
 struct Option *
-parameter(key, type, required, options, gisprompt, description, answer)
-    char *key, *options, *gisprompt, *description, *answer;
-    int   type, required;
+parameter(const char *key, int type, int required, const char *options, const char *gisprompt, const char *description, char *answer)
 {
     struct Option *opt = G_define_option();
 
@@ -71,9 +70,7 @@ parameter(key, type, required, options, gisprompt, description, answer)
     return opt;
 }
 
-struct Flag *
-flag(key, description)
-    char key, *description;
+struct Flag * flag(char key, const char *description)
 {
     struct Flag *theFlag = G_define_flag();
 
@@ -84,9 +81,7 @@ flag(key, description)
 }
 
 void
-parse_command_line(argc, argv)
-    int     argc;
-    char   *argv[];
+parse_command_line(int argc, char *argv[])
 {
 	struct GModule *module;
     struct Option *pelevin, *paspin, *pbarin, *pskip, *pbound, *poffset,
@@ -96,10 +91,9 @@ parse_command_line(argc, argv)
 /*    struct Flag *fup, *flg, *fmem, *fseg, *fquiet, *fcprght;*/
     struct Flag *fup, *flg, *fmem, *fquiet, *fcprght;
     int default_skip, larger, default_bound;
-    double default_offset;
     char *default_skip_ans, *default_bound_ans, *skip_opt;
-    char *default_offset_ans, *offset_opt;
-    
+    static char default_offset_ans[] = "0.0";
+
 	module = G_define_module();
 	module->description =
 		"Construction of slope curves (flowlines), flowpath "
@@ -124,14 +118,8 @@ parse_command_line(argc, argv)
 					  sizeof (char));
     sprintf (default_bound_ans, "0-%d", default_bound);
 
-    default_offset = 0.0; /* fixed 20. May 2001 Helena */
-    default_offset_ans = (char *) G_calloc((int) log10( default_offset) + 2,
-					   sizeof (char));
-    sprintf (default_offset_ans, "%f", default_offset);
-    offset_opt = (char *) G_calloc((int) log10( default_offset) + 4,
-				   sizeof (char)); 
-    sprintf (offset_opt, "0.0-500.0");
-    
+    /* Default offset fixed 20. May 2001 Helena. */
+
     pelevin = parameter("elevin", TYPE_STRING, YES, NULL, "old,cell,raster",
 			"Input elevation file", NULL);
     paspin  = parameter("aspin", TYPE_STRING, NO, NULL, "old,cell,raster",
@@ -143,9 +131,9 @@ parse_command_line(argc, argv)
     pbound  = parameter("bound", TYPE_INTEGER, NO, default_bound_ans, NULL,
 			"Maximum number of segments per flowline",
 			default_bound_ans + 2);
-    poffset = parameter("offset", TYPE_DOUBLE, NO, offset_opt, NULL,
-			"Maximum magnitude of random grid point offset", 
-			default_offset_ans); 
+    poffset = parameter("offset", TYPE_DOUBLE, NO, "0.0-500.0", NULL,
+			"Maximum magnitude of random grid point offset",
+			default_offset_ans);
     pflout  = parameter("flout", TYPE_STRING, NO, NULL, "any,dig,vector",
 			"Output flowline vector file", NULL);
     plgout  = parameter("lgout", TYPE_STRING, NO, NULL, "any,cell,raster",
@@ -179,7 +167,7 @@ parse_command_line(argc, argv)
     parm.quiet	= fquiet->answer;
 
     if(!pflout->answer && !plgout->answer && !pdsout->answer)
-	G_fatal_error("You must select one or more output maps (flout, lgout, dsout)."); 
+	G_fatal_error("You must select one or more output maps (flout, lgout, dsout).");
 
 /*    if (fcprght->answer) { */
       fprintf(stderr, "\n");
@@ -219,9 +207,7 @@ parse_command_line(argc, argv)
 	parm.aspin = NULL;
 }
 
-void
-diag(msg)
-    char *msg;
+void diag(const char *msg)
 {
     if (!parm.quiet)
     {
@@ -231,22 +217,20 @@ diag(msg)
 }
 
 int
-open_existing_cell_file(fname, chd)
-    char   *fname;
-    struct Cell_head *chd;
+open_existing_cell_file(char *fname, struct Cell_head *chd)
 {
-    char   *mapset = G_find_cell(fname, "");
+    char   *mapset = G_find_cell(fname, any_mapset);
 
     if (mapset == NULL)
     {
 	sprintf(string, "r.flow: cannot find file %s", fname);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
 
     if (chd && (G_get_cellhd(fname, mapset, chd) < 0))
     {
 	sprintf(string, "r.flow: cannot get header for %s", fname);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
 
     return G_open_cell_old(fname, mapset);
@@ -317,43 +301,41 @@ read_input_files()
 }
 
 int
-open_segment_file(name, l, new)
-    char *name;
-    layer l;
-    int new;
+open_segment_file(char *name, layer l, int create_mode)
 {
     int fd;
     char *mapset;
 
-    if (new == TEMP)
+    std::string filename(name);
+    if (create_mode == TEMP)
 	G_temp_element(string);
     else
 	sprintf(string, "cell_misc/%s", parm.elevin);
 
-    if (new || !(mapset = G_find_file(string, name, "")))
+    if (create_mode || !(mapset = G_find_file2(string, filename.data(), any_mapset)))
     {
-	if ((fd = G_open_new(string, name)) < 0)
+	if ((fd = G_open_new(string, filename.data())) < 0)
 	{
 	    sprintf(string, "r.flow: cannot create segment file %s",
 		    name);
-	    G_fatal_error(string);
+	    G_fatal_error("%s", string);
 	}
-	if (segment_format(fd, region.rows + l.row_offset * 2, 
+	if (segment_format(fd, region.rows + l.row_offset * 2,
 		       region.cols + l.col_offset * 2, SEGROWS, SEGCOLS,
 		       sizeof(DCELL)) < 1)
 	{
 	    sprintf(string, "r.flow: cannot format segment file %s",
 		    name);
-	    G_fatal_error(string);
+	    G_fatal_error("%s", string);
 	}
-	close(fd);
+	gis_fd_close(fd);
 	mapset = G_mapset();
     }
 /*    if ((fd = G_open_update(string, name, mapset)) < 0)*/ /* update 10/99*/
-    if ((fd = G_open_update(string, name)) < 0)
+    if ((fd = G_open_update(string, filename.data())) < 0)
     {
 	sprintf(string, "r.flow: cannot open segment file %s", name);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
     return fd;
 }
@@ -375,14 +357,14 @@ open_output_files()
     {
 	sprintf(string, "r.flow: cannot create raster map %s",
 		parm.lgout);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
 
     if (parm.flout && (Vect_open_new(&fl, parm.flout) < 0))
     {
 	sprintf(string, "r.flow: cannot create vector map %s",
 		parm.flout);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
 
     diag("done.\n");
@@ -395,10 +377,10 @@ close_files()
 
     if (parm.seg)
     {
-	close(el.sfd);
-	close(as.sfd);
+	gis_fd_close(el.sfd);
+	gis_fd_close(as.sfd);
 	if (parm.dsout)
-	    close(ds.sfd);
+	    gis_fd_close(ds.sfd);
     }
  /*   if (parm.lgout)
 	G_close_cell(lgfd);*/
@@ -419,7 +401,7 @@ write_density_file()
     if (G_set_window(&region) < 0)
     {
 	sprintf(string, "r.flow: cannot reset current region");
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
 
     diag("Writing density file...");
@@ -429,30 +411,30 @@ write_density_file()
     {
 	sprintf(string, "r.flow: cannot create raster map %s",
 		parm.dsout);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
     for (row = 0; row < region.rows; row++)
     {
 	G_put_raster_row(dsfd, get_row(ds, row), DCELL_TYPE);
 	for (col = 0; col < region.cols; col++)
 	    if (ds.buf[row][col] > dsmax)
-		dsmax = ds.buf[row][col];	
+		dsmax = ds.buf[row][col];
     }
     G_close_cell(dsfd);
-    
+
     G_init_colors(&colors);
-    
+
     G_add_color_rule(-1,   0,0,0,       -1,           0,0,0,	 &colors);
     G_add_color_rule(0,    255,255,255, 5,            255,255,0, &colors);
     G_add_color_rule(5,    255,255,0,   30,           0,255,255, &colors);
     G_add_color_rule(30,   0,255,255,   100,          0,127,255, &colors);
     G_add_color_rule(100,  0,127,255,   1000,         0,0,255,	 &colors);
     G_add_color_rule(1000, 0,0,255,     (CELL) dsmax, 0,0,0,	 &colors);
-    
-    if ((mapset = G_find_file("cell", parm.dsout, "")) == NULL)
+
+    if ((mapset = G_find_file("cell", parm.dsout, any_mapset)) == NULL)
     {
 	sprintf(string, "r.flow: cannot find file %s", parm.dsout);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
     G_write_colors(parm.dsout, mapset, &colors);
     G_free_colors(&colors);

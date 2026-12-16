@@ -1,3 +1,5 @@
+#pragma once
+
 /****************************************************************************
 **  Written by Maros Zlocha, Jaroslav Hofierka, Helena Mitasova, Winter 1992
 **  Comenius University, Bratislava, Slovakia and
@@ -10,7 +12,7 @@
 /*
  * changes from version 6: lg matrix changed to single cell row buffer
  * 	x, y components of point structure are now exact coordinates
- * 	r, c reflect file structure (i.e. r = distance in ns-res units from N) 
+ * 	r, c reflect file structure (i.e. r = distance in ns-res units from N)
  * changes from version 7: next_point changed to eliminate arctangent
  *	theta and other angles kept in degrees instead of radians
  * changes from version 8: tangents replaced by lookup table
@@ -35,9 +37,11 @@
 #include "Vect.h"
 #include "bitmap.h"
 
+inline constexpr double pi = 3.14159265358979323846;
+
 #define D_PI	180.
 #define D2_PI	(2. * D_PI)
-#define DEG2RAD	(M_PI / D_PI)
+#define DEG2RAD	(pi / D_PI)
 #define UNDEF	365.		/* change to undefined when available */
 #define UNDEFZ	0.		/* change to undefined when available */
 #define HORIZ	1		/* magic	*/
@@ -78,15 +82,15 @@ layer;
 /******************************* GLOBALS ********************************/
 
 /* heap memory */
-struct  Cell_head region;	/* resolution and boundaries		*/
-struct  Map_info  fl;		/* output vector file header		*/
-struct  BM       *bitbar;	/* space-efficient barrier matrix	*/
-int     lgfd;			/* output length file descriptor	*/
-char    string[1024];		/* space for strings			*/
-layer   el, as, ds;		/* elevation, aspect, density		*/
-double  tang[361];		/* tangents lookup table		*/
-double *ew_dist;		/* east-west distances for rows		*/
-double *epsilon[2];		/* quantization errors for rows		*/
+inline struct  Cell_head region;	/* resolution and boundaries		*/
+inline struct  Map_info  fl;		/* output vector file header		*/
+inline struct  BM       *bitbar;	/* space-efficient barrier matrix	*/
+inline int     lgfd;			/* output length file descriptor	*/
+inline char    string[1024];		/* space for strings			*/
+inline layer   el, as, ds;		/* elevation, aspect, density		*/
+inline double  tang[361];		/* tangents lookup table		*/
+inline double *ew_dist;		/* east-west distances for rows		*/
+inline double *epsilon[2];		/* quantization errors for rows		*/
 
 /* command-line parameters */
-params  parm;
+inline params  parm;

@@ -1,10 +1,10 @@
 /*
-**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha 
+**  Original Algorithm:    H. Mitasova, L. Mitas, J. Hofierka, M. Zlocha
 **  GRASS Implementation:  J. Caplan, M. Ruesink  1995
 **
-**  US Army Construction Engineering Research Lab, University of Illinois 
+**  US Army Construction Engineering Research Lab, University of Illinois
 **
-**  Copyright  M. Ruesink, J. Caplan, H. Mitasova, L. Mitas, J. Hofierka, 
+**  Copyright  M. Ruesink, J. Caplan, H. Mitasova, L. Mitas, J. Hofierka,
 **	M. Zlocha  1995
 **
 **This program is free software; you can redistribute it and/or
@@ -34,11 +34,11 @@ void put_row_seg(
     layer l,
     int   row)
 {
-    if (segment_put_row(l.seg, l.buf[row] - l.col_offset, 
+    if (segment_put_row(l.seg, l.buf[row] - l.col_offset,
 			row + l.row_offset) < 1)
     {
 	sprintf(string, "r.flow: cannot write segment file for %s", l.name);
-	G_fatal_error(string);
+	G_fatal_error("%s", string);
     }
 }
 
@@ -59,7 +59,10 @@ void initialize_globals(
     if (parm.aspin)
 	as.name = parm.aspin;
     else
-	as.name = "internal aspects";
+	{
+        static char internal_aspects[] = "internal aspects";
+        as.name = internal_aspects;
+    }
     ds.name = parm.dsout;
     el.row_offset = el.col_offset = 1;
     as.row_offset = as.col_offset = 0;
@@ -80,7 +83,7 @@ void allocate_heap(void)
 					 sizeof (DCELL))) + el.row_offset;
     for (row = 3; row <= region.rows + el.row_offset; row++)
 	el.buf[row] = parm.seg ? el.buf[row % 3] :
-	    	      ((DCELL *) G_calloc(region.cols + el.col_offset * 2,
+                      ((DCELL *) G_calloc(region.cols + el.col_offset * 2,
 					 sizeof (DCELL))) + el.row_offset;
     el.buf += el.col_offset;
 
@@ -105,7 +108,7 @@ void allocate_heap(void)
 /*	as.buf[0] = G_allocate_cell_buf(); replaced by Helena Oct.99 by DCELL*/
 	as.buf[0] = (DCELL *) G_allocate_raster_buf(DCELL_TYPE);
 	for (row = 0; row < region.rows; row++)
-	    as.buf[row] = parm.seg ? 
+	    as.buf[row] = parm.seg ?
 		as.buf[0] : (DCELL *) G_allocate_raster_buf(DCELL_TYPE);
     }
 
@@ -121,7 +124,7 @@ void allocate_heap(void)
 	ds.buf = (DCELL **) G_calloc(region.rows, sizeof (DCELL *));
 	ds.buf[0] = (DCELL *) G_allocate_raster_buf(DCELL_TYPE);
 	for (row = 0; row < region.rows; row++)
-	    ds.buf[row] = parm.seg ? 
+	    ds.buf[row] = parm.seg ?
 		ds.buf[0] : (DCELL *) G_allocate_raster_buf(DCELL_TYPE);
     }
 

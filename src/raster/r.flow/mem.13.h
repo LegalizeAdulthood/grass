@@ -7,7 +7,7 @@
 #define SEGCOLS ((int) (region.cols/3) + 1)
 #define SEGROWS ((int)(MB/region.cols/3) <= 1 ? 1 : (int)(MB/region.cols/3))
 
-CELL v;			/* address for segment retrieval macros */
+inline DCELL v;			/* address for segment retrieval macros */
 
 /*
  * initialize_globals: self-explanatory
@@ -15,7 +15,7 @@ CELL v;			/* address for segment retrieval macros */
  */
 
 void
-initialize_globals(/* argc, argv */);
+initialize_globals(int argc, char *argv[]);
 
 /*
  * allocate_heap: allocate and initialize matrices, cell buffers, headers
@@ -26,7 +26,7 @@ initialize_globals(/* argc, argv */);
 void
 allocate_heap();
 
-/* 
+/*
  * deallocate_heap: frees space for other processes, closes cts output files
  * globals r: parm, bitbar, lgfd, el, as, ew_dist
  */
@@ -35,7 +35,7 @@ void
 deallocate_heap();
 
 void
-put_row_seg(/* l, row */);
+put_row_seg(layer l, int row);
 
 #define get_row(l, row) \
     ((parm.seg && (segment_flush(l.seg) < 1 || \
@@ -53,7 +53,7 @@ put_row_seg(/* l, row */);
 >       (sprintf(string, "r.flow: cannot write segment file for %s", l.name),\
 >        G_fatal_error(string), (CELL *) NULL) : \
 >       (CELL *)l.buf[row])
-> 
+>
 */
 
 #define aspect(row, col) \
@@ -85,4 +85,3 @@ put_row_seg(/* l, row */);
 	   G_fatal_error(string)) : \
 	 0) : \
 	(l.buf[row][col] = w))
-

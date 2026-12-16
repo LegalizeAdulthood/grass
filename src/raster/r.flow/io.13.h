@@ -9,7 +9,7 @@
  */
 
 void
-parse_command_line(/* argc, argv */);
+parse_command_line(int argc, char *argv[]);
 
 /*
  * diag: print diagnostic message and flush to stderr
@@ -17,7 +17,7 @@ parse_command_line(/* argc, argv */);
  */
 
 void
-diag();
+diag(const char *msg);
 
 /*
  * read_input_files: loads input files completely into z, o arrays

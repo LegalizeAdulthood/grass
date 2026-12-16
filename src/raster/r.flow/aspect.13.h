@@ -6,4 +6,4 @@
  */
 
 DCELL
-aspect_fly(/* n, c, s, d */);
+aspect_fly(DCELL *n, DCELL *c, DCELL *s, double d);
