@@ -1,3 +1,4 @@
+#include "gis/gis_fd.h"
 #include <stdlib.h>
 #include <string.h>
 #include "gis.h"
@@ -38,7 +39,7 @@ void ppupdate(int fe, int fb, int nl, int nbasins, struct band3 *elev, struct ba
 
    struct links *list;
 
-   list = G_malloc((nbasins+1) * sizeof(struct links));
+   list = static_cast<links *>(G_malloc((nbasins + 1) * sizeof(links)));
 
    for(i=1;i<=nbasins;i+=1)
    {
@@ -54,8 +55,8 @@ void ppupdate(int fe, int fb, int nl, int nbasins, struct band3 *elev, struct ba
 
    }
 
-   lseek(fe,0,SEEK_SET);
-   lseek(fb,0,SEEK_SET);
+   gis_fd_seek(fe,0,SEEK_SET);
+   gis_fd_seek(fb,0,SEEK_SET);
 
    advance_band3(fb,basins);
    advance_band3(fb,basins);
@@ -127,7 +128,7 @@ void ppupdate(int fe, int fb, int nl, int nbasins, struct band3 *elev, struct ba
                {
                   barrier_height=this_elev;
                }
-               else 
+               else
                {
                   barrier_height=get_max(that_elev,this_elev);
                }
@@ -167,10 +168,10 @@ void ppupdate(int fe, int fb, int nl, int nbasins, struct band3 *elev, struct ba
       if(list[n].next==i)
       {
 /* we have a pair */
-/* find out how large the elevation difference would be for a change in 
+/* find out how large the elevation difference would be for a change in
  * each basin */
          memcpy(that_elev,list[n].pp_alt,bpe());
-         diff(that_elev,list[n].pp);   
+         diff(that_elev,list[n].pp);
 
          memcpy(this_elev,list[i].pp_alt,bpe());
          diff(this_elev,list[i].pp);
@@ -199,7 +200,7 @@ void ppupdate(int fe, int fb, int nl, int nbasins, struct band3 *elev, struct ba
       } /* end problem */
 
    } /* end loop */
-            
+
 /* backtrace drainages from the bottom and adjust pour points */
    for(i=1;i<=nbasins;i+=1)
    {
@@ -209,14 +210,14 @@ void ppupdate(int fe, int fb, int nl, int nbasins, struct band3 *elev, struct ba
          backtrace(i,nbasins,list);
       }
    }
-  
+
 /* fill all basins up to the elevation of their lowest bounding elevation */
-   lseek(fe,0,SEEK_SET);
-   lseek(fb,0,SEEK_SET);
+   gis_fd_seek(fe,0,SEEK_SET);
+   gis_fd_seek(fb,0,SEEK_SET);
    for(i=0;i<nl;i+=1)
    {
-      read(fe,elev->b[1],elev->sz);
-      read(fb,basins->b[1],basins->sz);
+      gis_fd_read(fe,elev->b[1],elev->sz);
+      gis_fd_read(fb,basins->b[1],basins->sz);
       for(j=0;j<basins->ns;j+=1)
       {
          ii=*((CELL *)basins->b[1]+j);
@@ -224,10 +225,9 @@ void ppupdate(int fe, int fb, int nl, int nbasins, struct band3 *elev, struct ba
          this_elev=elev->b[1]+j*bpe();
          memcpy(this_elev,get_max(this_elev,list[ii].pp),bpe());
       }
-      lseek(fe,-elev->sz,SEEK_CUR);
-      write(fe,elev->b[1],elev->sz);
+      gis_fd_seek(fe,-elev->sz,SEEK_CUR);
+      gis_fd_write(fe,elev->b[1],elev->sz);
    }
 
    G_free(list);
 }
-

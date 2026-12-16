@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis/gis_fd.h"
 #include <stdlib.h>
 #include "gis.h"
 
@@ -8,7 +8,7 @@ void recurse_list(int flag, int *cells, int sz, int start)
 
    i=cells[start];
    j=cells[start+1];
-   cells[start+2]=flag;  
+   cells[start+2]=flag;
 
    for (cnt=0;cnt<sz;cnt+=3)
    {
@@ -50,10 +50,10 @@ int dopolys (int fd, int fm, int nl, int ns)
 
    found=0;
 
-   lseek(fd,bufsz,SEEK_SET);
+   gis_fd_seek(fd,bufsz,SEEK_SET);
    for(i=1;i<nl-1;i+=1)
    {
-      read(fd,dir,bufsz);
+      gis_fd_read(fd,dir,bufsz);
       for(j=1;j<ns-1;j+=1)
       {
          if(G_is_c_null_value(&dir[j]) || dir[j]>=0)continue;
@@ -86,7 +86,7 @@ int dopolys (int fd, int fm, int nl, int ns)
    fprintf(stderr, "Found %d unresolved areas\n",flag);
 
 /* Compose a new raster file to contain the resulting assignments */
-   lseek(fm,0,SEEK_SET);
+   gis_fd_seek(fm,0,SEEK_SET);
    cnt=0;
    for(i=0;i<nl;i+=1)
    {
@@ -96,7 +96,7 @@ int dopolys (int fd, int fm, int nl, int ns)
          dir[cells[cnt+1]]=cells[cnt+2];
          cnt+=3;
       }
-      write(fm,dir,bufsz);
+      gis_fd_write(fm,dir,bufsz);
    }
 
    free(cells);
@@ -104,4 +104,3 @@ int dopolys (int fd, int fm, int nl, int ns)
 
    return flag;
 }
-

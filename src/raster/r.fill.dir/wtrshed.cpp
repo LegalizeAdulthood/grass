@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis/gis_fd.h"
 #include <stdlib.h>
 #include "gis.h"
 
@@ -67,8 +67,8 @@ void wtrshed(int fm, int fd, int nl, int ns, int mxbuf)
    struct whereandwhat *dir;
    struct whereandwhat *bas;
 
-   dir = G_malloc(mxbuf * sizeof(struct whereandwhat));
-   bas = G_malloc(mxbuf * sizeof(struct whereandwhat));
+   dir = static_cast<whereandwhat *>(G_malloc(mxbuf * sizeof(whereandwhat)));
+   bas = static_cast<whereandwhat *>(G_malloc(mxbuf * sizeof(whereandwhat)));
 
    bufsz=ns*sizeof(CELL);
 
@@ -88,7 +88,7 @@ void wtrshed(int fm, int fd, int nl, int ns, int mxbuf)
       fprintf(stderr, "wtrshed pass %d\n",++pass);
       repeat=0;
 
-/* fill the buffer */ 
+/* fill the buffer */
       nline=mxbuf;
       sline=0;
       rdline=1;
@@ -96,11 +96,11 @@ void wtrshed(int fm, int fd, int nl, int ns, int mxbuf)
       {
          bas[i].offset=dir[i].offset=rdline*bufsz;
 
-         lseek(fm,bas[i].offset,SEEK_SET);
-         read(fm,bas[i].p,bufsz);
+         gis_fd_seek(fm,bas[i].offset,SEEK_SET);
+         gis_fd_read(fm,bas[i].p,bufsz);
 
-         lseek(fd,dir[i].offset,SEEK_SET);
-         read(fd,dir[i].p,bufsz);
+         gis_fd_seek(fd,dir[i].offset,SEEK_SET);
+         gis_fd_read(fd,dir[i].p,bufsz);
 
          rdline++;
       }
@@ -116,10 +116,10 @@ void wtrshed(int fm, int fd, int nl, int ns, int mxbuf)
          }
 
 /* write one line */
-         lseek(fm,bas[sline].offset,SEEK_SET);
-         write(fm,bas[sline].p,bufsz);
+         gis_fd_seek(fm,bas[sline].offset,SEEK_SET);
+         gis_fd_write(fm,bas[sline].p,bufsz);
 
-/* If the bottom end of the buffers reach the bottom of the file, 
+/* If the bottom end of the buffers reach the bottom of the file,
  * rotate the buffers and read new lines */
          if(rdline<nl-1)
          {
@@ -130,39 +130,39 @@ void wtrshed(int fm, int fd, int nl, int ns, int mxbuf)
             hold=dir[0];
             for(j=1;j<mxbuf;j+=1)dir[j-1]=dir[j];
             dir[mxbuf-1]=hold;
-          
+
             bas[mxbuf-1].offset=dir[mxbuf-1].offset=rdline*bufsz;
 
-            lseek(fm,bas[mxbuf-1].offset,SEEK_SET);
-            read(fm,bas[mxbuf-1].p,bufsz);
+            gis_fd_seek(fm,bas[mxbuf-1].offset,SEEK_SET);
+            gis_fd_read(fm,bas[mxbuf-1].p,bufsz);
 
-            lseek(fd,dir[mxbuf-1].offset,SEEK_SET);
-            read(fd,dir[mxbuf-1].p,bufsz);
+            gis_fd_seek(fd,dir[mxbuf-1].offset,SEEK_SET);
+            gis_fd_read(fd,dir[mxbuf-1].p,bufsz);
 
             rdline++;
          }
 /* After the buffer reaches the bottom of the file, stop reading file,
- * just advance the pointers */         
-         else 
+ * just advance the pointers */
+         else
          {
             nline-=1;
             sline+=1;
          }
-        
+
       }
 
-/* fill the buffer */ 
+/* fill the buffer */
       nline=mxbuf;
       rdline=nl-2;
       for(i=mxbuf-1;i>=0;i-=1)
       {
          bas[i].offset=dir[i].offset=rdline*bufsz;
 
-         lseek(fm,bas[i].offset,SEEK_SET);
-         read(fm,bas[i].p,bufsz);
+         gis_fd_seek(fm,bas[i].offset,SEEK_SET);
+         gis_fd_read(fm,bas[i].p,bufsz);
 
-         lseek(fd,dir[i].offset,SEEK_SET);
-         read(fd,dir[i].p,bufsz);
+         gis_fd_seek(fd,dir[i].offset,SEEK_SET);
+         gis_fd_read(fd,dir[i].p,bufsz);
 
          rdline--;
       }
@@ -178,35 +178,35 @@ void wtrshed(int fm, int fd, int nl, int ns, int mxbuf)
          }
 
 /* write one line */
-         lseek(fm,bas[nline-1].offset,SEEK_SET);
-         write(fm,bas[nline-1].p,bufsz);
+         gis_fd_seek(fm,bas[nline-1].offset,SEEK_SET);
+         gis_fd_write(fm,bas[nline-1].p,bufsz);
 
-/* Until the top of the buffers reach the top of the file, 
+/* Until the top of the buffers reach the top of the file,
  * rotate the buffers and read new lines */
          if(rdline>=1)
          {
             hold=bas[nline-1];
             for(j=nline-1;j>0;j-=1)bas[j]=bas[j-1];
             bas[0]=hold;
-            
+
             hold=dir[nline-1];
             for(j=nline-1;j>0;j-=1)dir[j]=dir[j-1];
             dir[0]=hold;
-          
-            bas[0].offset=dir[0].offset=rdline*bufsz;
-            
-            lseek(fm,bas[0].offset,SEEK_SET);
-            read(fm,bas[0].p,bufsz);
 
-            lseek(fd,dir[0].offset,SEEK_SET);
-            read(fd,dir[0].p,bufsz);
+            bas[0].offset=dir[0].offset=rdline*bufsz;
+
+            gis_fd_seek(fm,bas[0].offset,SEEK_SET);
+            gis_fd_read(fm,bas[0].p,bufsz);
+
+            gis_fd_seek(fd,dir[0].offset,SEEK_SET);
+            gis_fd_read(fd,dir[0].p,bufsz);
 
             rdline--;
          }
 /* after the buffer reaches the top of the file, just decrease the
  * line count */
          else nline-=1;
-        
+
       }
 
    }while(repeat);

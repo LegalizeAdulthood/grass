@@ -1,8 +1,9 @@
+#include "gis/gis_fd.h"
 #include <stdlib.h>
 #include <math.h>
 #include "gis.h"
 #include <limits.h>
-#include <float.h> 
+#include <float.h>
 #include "tinf.h"
 
 /* get the slope between two cells and return a slope direction */
@@ -33,7 +34,7 @@ void check(CELL newdir, CELL *dir, void *center, void *edge, double cnst, double
    return;
 
 }
- 
+
 /* process one row, filling single-cell pits */
 int fill_row(int nl, int ns, struct band3 *bnd)
 {
@@ -50,7 +51,7 @@ int fill_row(int nl, int ns, struct band3 *bnd)
    for(j=1;j<ns-1;j+=1)
    {
       offset=j*bpe();
-      center=bnd->b[1]+offset;   
+      center=bnd->b[1]+offset;
       if( is_null(center) )return rc;
 
       edge=bnd->b[0]+offset;
@@ -96,7 +97,7 @@ void build_one_row(int i, int nl, int ns, struct band3 *bnd, CELL *dir)
          G_set_c_null_value(dir+j,1);
          continue;
       }
-     
+
       sdir=0;
       slope=HUGE_VAL;
       if(i==0)
@@ -141,7 +142,7 @@ void build_one_row(int i, int nl, int ns, struct band3 *bnd, CELL *dir)
       dir[j]=sdir;
    }
    return;
-} 
+}
 
 void filldir(int fe, int fd, int nl, struct band3 *bnd)
 {
@@ -149,44 +150,44 @@ void filldir(int fe, int fd, int nl, struct band3 *bnd)
    CELL *dir;
 
 /* fill single-cell depressions, except on outer rows and columns */
-   lseek(fe,0,SEEK_SET);
+   gis_fd_seek(fe,0,SEEK_SET);
    advance_band3(fe, bnd);
    advance_band3(fe, bnd);
    for(i=1;i<nl-1;i+=1)
    {
-      lseek(fe,(i+1)*bnd->sz,SEEK_SET);
+      gis_fd_seek(fe,(i+1)*bnd->sz,SEEK_SET);
       advance_band3(fe, bnd);
       if(fill_row(nl,bnd->ns,bnd))
       {
-         lseek(fe,i*bnd->sz,SEEK_SET);
-         write(fe,bnd->b[1],bnd->sz);
+         gis_fd_seek(fe,i*bnd->sz,SEEK_SET);
+         gis_fd_write(fe,bnd->b[1],bnd->sz);
       }
    }
    advance_band3(0, bnd);
    if(fill_row(nl,bnd->ns,bnd))
    {
-      lseek(fe,i*bnd->sz,SEEK_SET);
-      write(fe,bnd->b[1],bnd->sz);
+      gis_fd_seek(fe,i*bnd->sz,SEEK_SET);
+      gis_fd_write(fe,bnd->b[1],bnd->sz);
    }
-  
+
 /* determine the flow direction in each cell.  On outer rows and columns
  * the flow direction is always directly out of the map */
 
-   dir=calloc(bnd->ns,sizeof(CELL));
+   dir=static_cast<CELL *>(G_calloc(bnd->ns, sizeof(CELL)));
    bufsz=bnd->ns*sizeof(CELL);
 
-   lseek(fe,0,SEEK_SET);
-   lseek(fd,0,SEEK_SET);
+   gis_fd_seek(fe,0,SEEK_SET);
+   gis_fd_seek(fd,0,SEEK_SET);
    advance_band3(fe,bnd);
    for(i=0;i<nl;i+=1)
    {
       advance_band3(fe,bnd);
       build_one_row(i,nl,bnd->ns,bnd,dir);
-      write(fd,dir,bufsz);
+      gis_fd_write(fd,dir,bufsz);
    }
    advance_band3(fe,bnd);
    build_one_row(i,nl,bnd->ns,bnd,dir);
-   write(fd,dir,bufsz);
+   gis_fd_write(fd,dir,bufsz);
 
    free(dir);
 

@@ -1,3 +1,4 @@
+#include "gis/gis_fd.h"
 #include <stdlib.h>
 #include <string.h>
 #include "gis.h"
@@ -52,7 +53,7 @@ void flink(int i, int j, int nl, int ns, CELL *p1, CELL *p2, CELL *p3, int *acti
    outflow=0;
 
 /* There's no need to resolve directions at cells adjacent to null cells,
- * as those directions will be resolved before we get here */ 
+ * as those directions will be resolved before we get here */
 /* look one row back */
    cwork=p1[j-1];
    if(cwork>0 && cwork!=4 && c[6])outflow+=64;
@@ -98,10 +99,10 @@ void resolve(int fd, int nl, struct band3 *bnd)
    isz=sizeof(CELL);
 
 /* select a direction when there are multiple non-flat links */
-   lseek(fd,bnd->sz,SEEK_SET);
+   gis_fd_seek(fd,bnd->sz,SEEK_SET);
    for(i=1;i<nl-1;i+=1)
    {
-      read(fd,bnd->b[0],bnd->sz);
+      gis_fd_read(fd,bnd->b[0],bnd->sz);
       for(j=1;j<bnd->ns-1;j+=1)
       {
          offset=j*isz;
@@ -110,8 +111,8 @@ void resolve(int fd, int nl, struct band3 *bnd)
          if(cvalue > 0)cvalue=select_dir(cvalue);
          memcpy(bnd->b[0]+offset,&cvalue,isz);
       }
-      lseek(fd,-bnd->sz,SEEK_CUR);
-      write(fd,bnd->b[0],bnd->sz);
+      gis_fd_seek(fd,-bnd->sz,SEEK_CUR);
+      gis_fd_write(fd,bnd->b[0],bnd->sz);
    }
 
    pass=0;
@@ -126,12 +127,12 @@ void resolve(int fd, int nl, struct band3 *bnd)
       activity=0;
       fprintf(stderr, "\nDownward pass %d\n",pass);
 
-      lseek(fd,0,SEEK_SET);
+      gis_fd_seek(fd,0,SEEK_SET);
       advance_band3(fd,bnd);
       advance_band3(fd,bnd);
       for(i=1;i<nl-1;i++)
       {
-         lseek(fd,(i+1)*bnd->sz,SEEK_SET);
+         gis_fd_seek(fd,(i+1)*bnd->sz,SEEK_SET);
          advance_band3(fd,bnd);
 
          if(!active[i])continue;
@@ -150,8 +151,8 @@ void resolve(int fd, int nl, struct band3 *bnd)
             }
          }while(goagain);
 
-         lseek(fd,i*bnd->sz,SEEK_SET);
-         write(fd,bnd->b[1],bnd->sz);
+         gis_fd_seek(fd,i*bnd->sz,SEEK_SET);
+         gis_fd_write(fd,bnd->b[1],bnd->sz);
 
       }
 
@@ -164,17 +165,17 @@ void resolve(int fd, int nl, struct band3 *bnd)
 
       activity=0;
       fprintf(stderr, "Upward pass %d\n",pass);
-    
-      lseek(fd,(nl-1)*bnd->sz,SEEK_SET);
+
+      gis_fd_seek(fd,(nl-1)*bnd->sz,SEEK_SET);
       retreat_band3(fd,bnd);
       retreat_band3(fd,bnd);
       for(i=nl-2;i>=1;i-=1)
       {
-         lseek(fd,(i-1)*bnd->sz,SEEK_SET);
+         gis_fd_seek(fd,(i-1)*bnd->sz,SEEK_SET);
          retreat_band3(fd,bnd);
 
          if(!active[i])continue;
-   
+
          done=0;
          active[i]=0;
          do
@@ -188,11 +189,11 @@ void resolve(int fd, int nl, struct band3 *bnd)
                if(goagain)activity=1;
             }
          }while(goagain);
-   
-         lseek(fd,i*bnd->sz,SEEK_SET);
-         write(fd,bnd->b[1],bnd->sz);
+
+         gis_fd_seek(fd,i*bnd->sz,SEEK_SET);
+         gis_fd_write(fd,bnd->b[1],bnd->sz);
       }
-   
+
       if(!activity)
       {
 /*         fprintf(stderr, "Could not solve for all cells\n");*/

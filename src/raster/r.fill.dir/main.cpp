@@ -1,3 +1,4 @@
+#include "gis/gis_fd.h"
 /*
 * $Id$
 *
@@ -5,7 +6,7 @@
 *
 * MODULE:       r.fill.dir
 * AUTHOR(S):    Original author unknown - Raghavan Srinivasan Nov, 1991
-*               (srin@ecn.purdue.edu) Agricultural Engineering, 
+*               (srin@ecn.purdue.edu) Agricultural Engineering,
 *               Purdue University
 *               Markus Neteler: update to FP (C-code)
 *                             : update to FP (Fortran)
@@ -25,7 +26,7 @@
 *               and to run without filling undrained areas except single-cell
 *               pits.  Not all problems can be solved in a single pass.  The
 *               program can be run repeatedly, using the output elevations from
-*               one run as input to the next run until all problems are 
+*               one run as input to the next run until all problems are
 *               resolved.
 * COPYRIGHT:    (C) 2001 by the GRASS Development Team
 *
@@ -37,16 +38,15 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <strings.h>
+#include <cstring>
 #include <math.h>
 
 /* for using the "open" statement */
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 
 /* for using the close statement */
-#include <unistd.h>
 
 #include "gis.h"
 
@@ -54,20 +54,21 @@
 #include "tinf.h"
 #include "local.h"
 
+static int dir_type(int type, int direction);
+
 int
 main(int argc, char **argv)
 {
 
    int fe,fd,fm;
-   int i,j,type, dir_type();
+   int i,j,type;
    int new_id;
    int nrows, ncols, nbasins;
-   int cell_open(), cell_open_new();
    int map_id, dir_id, bas_id;
-   char map_name[40], *map_mapset, new_map_name[40];
+   char map_name[256], *map_mapset, new_map_name[256];
    char buf[200], *tempfile1, *tempfile2, *tempfile3;
-   char dir_name[40];
-   char bas_name[40];
+   char dir_name[256];
+   char bas_name[256];
 
    struct Cell_head window;
    struct GModule *module;
@@ -82,7 +83,7 @@ main(int argc, char **argv)
    G_gisinit (argv[0]);
 
    module = G_define_module();
-   module->description = 
+   module->description =
        "Filters and generates a depressionless elevation map and a flow "
        "direction map from a given elevation layer";
 
@@ -92,7 +93,7 @@ main(int argc, char **argv)
    opt1->required   = YES ;
    opt1->gisprompt  = "old,cell,raster" ;
    opt1->description= "Name of existing raster map containing elevation surface\n" ;
-   
+
    opt2 = G_define_option() ;
    opt2->key        = "elevation" ;
    opt2->type       = TYPE_STRING ;
@@ -119,31 +120,26 @@ main(int argc, char **argv)
    opt3->type       = TYPE_STRING ;
    opt3->required   = NO;
    opt3->description= "Output direction type AGNPS, ANSWERS or GRASS aspect\n              default: GRASS\n" ;
-   
+
    flag1 = G_define_flag() ;
    flag1->key        = 'f' ;
    flag1->description= "find unresolved areas only" ;
-   flag1->answer     = '0' ;
 
 
    if (G_parser(argc, argv))
-   	exit(-1);
+        exit(-1);
 
-   if(flag1->answer!='0' && opt5->answer==NULL)
-   {
-      fprintf(stdout,"\nThe \"f\" flag requires that you name a file for the output area map\n");
-      fprintf(stdout,"\tEnter the file name, or <Enter> to quit:  ");
-      scanf("%s",opt5->answer);
-   }
+   if (flag1->answer && !opt5->answer)
+       G_fatal_error("The -f flag requires the areas output raster");
 
    type = 0;
-   strcpy(map_name, opt1->answer);
-   strcpy(new_map_name, opt2->answer);
-   strcpy(dir_name, opt4->answer);
-   if(opt5->answer!=NULL)strcpy(bas_name, opt5->answer);
+   snprintf(map_name, sizeof(map_name), "%s", opt1->answer);
+   snprintf(new_map_name, sizeof(new_map_name), "%s", opt2->answer);
+   snprintf(dir_name, sizeof(dir_name), "%s", opt4->answer);
+   if(opt5->answer!=NULL)snprintf(bas_name, sizeof(bas_name), "%s", opt5->answer);
 
    if(!opt3->answer)
-   	type = 3;
+        type = 3;
    else {
       if(strcmp(opt3->answer,"AGNPS") == 0) type = 1;
       else if(strcmp(opt3->answer,"agnps") == 0) type = 1;
@@ -155,10 +151,11 @@ main(int argc, char **argv)
 
 /*      get the name of the elevation map layer for filling */
 
-   map_mapset = G_find_cell(map_name,"");
+   char any_mapset[] = "";
+   map_mapset = G_find_cell(map_name, any_mapset);
    if (!map_mapset) {
-      sprintf(buf,"Could not access %s layer.", map_name);
-      G_fatal_error (buf);
+      snprintf(buf, sizeof(buf),"Could not access %s layer.", map_name);
+      G_fatal_error("%s", buf);
       exit(0);
    }
 
@@ -172,7 +169,7 @@ main(int argc, char **argv)
          fprintf (stdout,"\t3. Standard aspect map (GRASS) type\n");
          fprintf (stdout,"\tEnter the type -->");
          scanf("%d",&type);
-      
+
          if(type >= 1 && type <=3) break;
       }
    }
@@ -191,36 +188,38 @@ main(int argc, char **argv)
 /* buffers for internal use */
    bndC.ns=ncols;
    bndC.sz=sizeof(CELL)*ncols;
-   bndC.b[0]=calloc(ncols,sizeof(CELL));
-   bndC.b[1]=calloc(ncols,sizeof(CELL));
-   bndC.b[2]=calloc(ncols,sizeof(CELL));
+   bndC.b[0]=static_cast<char *>(G_calloc(ncols,sizeof(CELL)));
+   bndC.b[1]=static_cast<char *>(G_calloc(ncols,sizeof(CELL)));
+   bndC.b[2]=static_cast<char *>(G_calloc(ncols,sizeof(CELL)));
 
 /* buffers for external use */
    bnd.ns=ncols;
    bnd.sz=ncols*bpe();
-   bnd.b[0]=calloc(ncols,bpe());
-   bnd.b[1]=calloc(ncols,bpe());
-   bnd.b[2]=calloc(ncols,bpe());
+   bnd.b[0]=static_cast<char *>(G_calloc(ncols,bpe()));
+   bnd.b[1]=static_cast<char *>(G_calloc(ncols,bpe()));
+   bnd.b[2]=static_cast<char *>(G_calloc(ncols,bpe()));
 
    in_buf = get_buf();
 
 /*  open the maps and get their file id  */
- 
+
    map_id=G_open_cell_old(map_name, map_mapset);
 
    tempfile1 = G_tempfile();
    tempfile2 = G_tempfile();
    tempfile3 = G_tempfile();
 
-   fe=open(tempfile1,O_RDWR|O_CREAT);
-   fd=open(tempfile2,O_RDWR|O_CREAT);
-   fm=open(tempfile3,O_RDWR|O_CREAT);
+   fe=gis_fd_open(tempfile1,O_RDWR|O_CREAT);
+   fd=gis_fd_open(tempfile2,O_RDWR|O_CREAT);
+   fm=gis_fd_open(tempfile3,O_RDWR|O_CREAT);
+   if (map_id < 0 || fe < 0 || fd < 0 || fm < 0)
+       G_fatal_error("Unable to open elevation raster or scratch files");
 
    fprintf(stderr, "Reading map...");
    for(i=0;i<nrows;i++)
    {
-      get_row(map_id,in_buf,i);
-      write(fe,in_buf,bnd.sz);
+      if (get_row(map_id,in_buf,i) < 0 || gis_fd_write(fe,in_buf,bnd.sz) != bnd.sz)
+          G_fatal_error("Unable to stage input elevation row");
    }
    G_close_cell(map_id);
 
@@ -230,11 +229,11 @@ main(int argc, char **argv)
 
 /* determine flow directions for ambiguous cases */
    fprintf(stderr, "\nDetermining flow directions for ambiguous cases...");
-   resolve(fd,nrows,&bndC); 
+   resolve(fd,nrows,&bndC);
 
 /* mark and count the sinks in each internally drained basin */
    nbasins=dopolys(fd,fm,nrows,ncols);
-   if(flag1->answer=='0')
+   if (!flag1->answer)
    {
 /* determine the watershed for each sink */
       wtrshed(fm,fd,nrows,ncols,4);
@@ -246,9 +245,9 @@ main(int argc, char **argv)
       fprintf(stderr, "\nRepeat to get the final directions...");
       filldir(fe,fd,nrows,&bnd);
       resolve(fd,nrows,&bndC);
-      nbasins=dopolys(fd,fm,nrows,ncols);  
+      nbasins=dopolys(fd,fm,nrows,ncols);
    }
-  
+
    free(bndC.b[0]);
    free(bndC.b[1]);
    free(bndC.b[2]);
@@ -260,52 +259,61 @@ main(int argc, char **argv)
    out_buf=G_allocate_c_raster_buf();
    bufsz=ncols*sizeof(CELL);
 
-   lseek(fe,0,SEEK_SET);
+   gis_fd_seek(fe,0,SEEK_SET);
    new_id=G_open_raster_new(new_map_name,in_type);
 
-   lseek(fd,0,SEEK_SET);
+   gis_fd_seek(fd,0,SEEK_SET);
    dir_id=G_open_raster_new(dir_name,CELL_TYPE);
+   if (new_id < 0 || dir_id < 0)
+       G_fatal_error("Unable to create elevation or direction output");
 
    if(opt5->answer!=NULL)
    {
-      lseek(fm,0,SEEK_SET);
+      gis_fd_seek(fm,0,SEEK_SET);
       bas_id=G_open_raster_new(bas_name,CELL_TYPE);
-   
+      if (bas_id < 0)
+          G_fatal_error("Unable to create problem areas output");
+
       for(i=0;i<nrows;i++)
       {
-         read(fm,out_buf,bufsz);
+         gis_fd_read(fm,out_buf,bufsz);
          G_put_raster_row(bas_id,out_buf, CELL_TYPE);
-      }   
-     
+      }
+
       G_close_cell(bas_id);
-      close(fm);
    }
 
    for(i=0;i<nrows;i++)
    {
-      read(fe,in_buf,bnd.sz);
+      gis_fd_read(fe,in_buf,bnd.sz);
       put_row(new_id,in_buf);
 
-      read(fd,out_buf,bufsz);
+      gis_fd_read(fd,out_buf,bufsz);
       if(type)for(j=0;j<ncols;j+=1)out_buf[j]=dir_type(type,out_buf[j]);
       G_put_raster_row(dir_id,out_buf, CELL_TYPE);
 
    }
 
    G_close_cell(new_id);
-   close(fe);
+   gis_fd_close(fe);
 
    G_close_cell(dir_id);
-   close(fd);
+   gis_fd_close(fd);
+   gis_fd_close(fm);
+   std::remove(tempfile1);
+   std::remove(tempfile2);
+   std::remove(tempfile3);
+   G_free(tempfile1);
+   G_free(tempfile2);
+   G_free(tempfile3);
 
    G_free (in_buf);
    G_free (out_buf);
 
-   exit (0);
+   return 0;
 }
 
-int dir_type(type,dir)
-int	type, dir;
+static int dir_type(int type, int dir)
 {
 	if (type == 1){
 		if(dir == 128) return(1);

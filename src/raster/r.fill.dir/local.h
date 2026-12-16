@@ -1,6 +1,6 @@
-void filldir (int, int, int, struct band3 *);
-void resolve (int, int, struct band3 *);
-int dopolys (int, int, int, int);
-void wtrshed (int, int, int, int, int);
-void ppupdate (int, int, int, int, struct band3 *, struct band3 *);
-
+void filldir(int elevations, int directions, int rows, struct band3 *buffer);
+void resolve(int directions, int rows, struct band3 *buffer);
+int dopolys(int directions, int basins, int rows, int cols);
+void wtrshed(int basins, int directions, int rows, int cols, int capacity);
+void ppupdate(int elevations, int basins, int rows, int count,
+              struct band3 *elevation_buffer, struct band3 *basin_buffer);
