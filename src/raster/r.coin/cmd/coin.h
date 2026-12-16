@@ -1,4 +1,5 @@
-#include	"gis.h"
+#include "gis.h"
+#include "local_proto.h"
 
 #ifndef GLOBAL
 #define GLOBAL extern
@@ -19,17 +20,17 @@ GLOBAL double window_area;
 
 GLOBAL struct stats_table *table;
 GLOBAL long     *catlist1, *catlist2;
-GLOBAL int      no_data1, no_data2; 
+GLOBAL int      no_data1, no_data2;
 GLOBAL int      Rndex,Cndex;
 GLOBAL char	*dumpname;
-GLOBAL char     *statname;
+GLOBAL const char *coin_executable;
 GLOBAL FILE	*dumpfile;
 
-GLOBAL char	map1name[30], map2name[30];
+GLOBAL char	map1name[256], map2name[256];
 GLOBAL char    *mapset1,     *mapset2;
 GLOBAL int      ncat1, ncat2;
 
-GLOBAL char *fill, *midline;
+GLOBAL const char *fill, *midline;
 /* check.c */
 int check_report_size(void);
 /* cmd.c */

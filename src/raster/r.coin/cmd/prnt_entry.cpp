@@ -5,11 +5,11 @@
 #define F_CTOA(C)	F_CTOK(C) * 247.1000
 #define F_CTOH(C)	F_CTOK(C) * 100.0000
 
-#define F_CTOP(C,R) ((int)R) ? (double)C / (double)R * 100.0 : 0.0
-#define F_CTOX(C,R) ((int)R) ? (double)C / (double)R * 100.0 : 0.0
-#define F_CTOY(C,R) ((int)R) ? (double)C / (double)R * 100.0 : 0.0
+#define F_CTOP(C,R) ((R) != 0.0) ? (double)C / (double)R * 100.0 : 0.0
+#define F_CTOX(C,R) ((R) != 0.0) ? (double)C / (double)R * 100.0 : 0.0
+#define F_CTOY(C,R) ((R) != 0.0) ? (double)C / (double)R * 100.0 : 0.0
 
-int 
+int
 print_entry (int Conformat, long count, double area)
 {
     long total_count;
@@ -17,30 +17,30 @@ print_entry (int Conformat, long count, double area)
 
     switch (Conformat)
     {
-	case 'a': 
+	case 'a':
 		print_area(F_CTOA(area));
 		break;
-	case 'h': 
+	case 'h':
 		print_area(F_CTOH(area));
 		break;
-	case 'k': 
+	case 'k':
 		print_area(F_CTOK(area));
 		break;
-	case 'm': 
+	case 'm':
 		print_area(F_CTOM(area));
 		break;
-	case 'p': 
+	case 'p':
 		print_percent(F_CTOP(area, window_area));
 		break;
 	case 'x':
 		col_total(Cndex,1,&total_count,&total_area);
-		print_percent(F_CTOX(area,total_area)); 
+		print_percent(F_CTOX(area,total_area));
 		break;
 	case 'y':
 		row_total(Rndex,1,&total_count,&total_area);
 		print_percent(F_CTOY(area,total_area));
 		break;
-	default:  
+	default:
 		fprintf(dumpfile," %9ld |", count);
 		break;
     }

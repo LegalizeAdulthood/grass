@@ -1,8 +1,9 @@
 #include <string.h>
+#include <stdlib.h>
 #include "coin.h"
 
 
-int 
+int
 command_version (int argc, char *argv[])
 {
 	struct GModule *module;
@@ -51,15 +52,19 @@ command_version (int argc, char *argv[])
 
     if (G_parser(argc, argv))
 	exit(1);
-    strcpy (map1name, parm.map1->answer);
-    strcpy (map2name, parm.map2->answer);
-    mapset1 = G_find_cell2 (map1name, "");
+    if (strlen(parm.map1->answer) >= sizeof(map1name) ||
+        strlen(parm.map2->answer) >= sizeof(map2name))
+        G_fatal_error("Raster name is too long");
+    strcpy(map1name, parm.map1->answer);
+    strcpy(map2name, parm.map2->answer);
+    char any_mapset[] = "";
+    mapset1 = G_find_cell2(map1name, any_mapset);
     if(!mapset1)
     {
 	fprintf (stderr, "%s: <%s> raster map not found\n", argv[0], map1name);
 	exit (1);
     }
-    mapset2 = G_find_cell2 (map2name, "");
+    mapset2 = G_find_cell2(map2name, any_mapset);
     if(!mapset2)
     {
 	fprintf (stderr, "%s: <%s> raster map not found\n", argv[0], map2name);
@@ -67,7 +72,5 @@ command_version (int argc, char *argv[])
     }
 
     make_coin(!flag.q->answer);
-    print_coin (*parm.units->answer, flag.w->answer?132:80, 0);
-
-  return 0;
+    return print_coin(*parm.units->answer, flag.w->answer ? 132 : 80, 0);
 }

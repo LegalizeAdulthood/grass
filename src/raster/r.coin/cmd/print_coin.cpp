@@ -1,6 +1,6 @@
 #include "coin.h"
 
-int 
+int
 print_coin (int Conformat, int out_cols, int tofile)
 {
     int		Thisone;
@@ -25,6 +25,8 @@ print_coin (int Conformat, int out_cols, int tofile)
     {
 	fprintf (stderr, "preparing report ..."); fflush (stderr);
 	dumpfile = fopen(dumpname,"w");
+        if (!dumpfile)
+            G_fatal_error("Unable to create the formatted report");
     }
     else
 	dumpfile = stdout;

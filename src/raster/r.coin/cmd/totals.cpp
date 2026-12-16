@@ -1,6 +1,6 @@
 #include "coin.h"
 
-int 
+int
 row_total (int row, int with_no_data, long *count, double *area)
 {
     int col;
@@ -10,7 +10,7 @@ row_total (int row, int with_no_data, long *count, double *area)
     *count = 0;
     *area  = 0.0;
     for (col = 0; col < ncat1; col++)
-    {	
+    {
 	if (with_no_data || (col != no_data1))
 	{
 	    *count += x->count;
@@ -21,7 +21,7 @@ row_total (int row, int with_no_data, long *count, double *area)
     return 0;
 }
 
-int 
+int
 col_total (int col, int with_no_data, long *count, double *area)
 {
     int row;
@@ -31,7 +31,7 @@ col_total (int col, int with_no_data, long *count, double *area)
     *count = 0;
     *area  = 0.0;
     for (row = 0; row < ncat2; row++)
-    {	
+    {
 	if (with_no_data || (row != no_data2))
 	{
 	    *count += x->count;

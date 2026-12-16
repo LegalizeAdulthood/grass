@@ -3,7 +3,7 @@
 /* computes the approximate number of lines/pages an 80 column
  * report would take, and asks the user if this is ok
  */
-int 
+int
 check_report_size (void)
 {
     long nlines;
@@ -28,10 +28,10 @@ check_report_size (void)
 	while(1)
 	{
 	    fprintf (stdout,"(y/n) ");
-	    if (!G_gets(buf))
-		break;
+	    if (!G_getl(buf, sizeof(buf), stdin))
+		return 0;
 	    if (*buf == 'y' || *buf == 'Y') return 1;
-	    if (*buf == 'n' || *buf == 'N') exit(0);
+	    if (*buf == 'n' || *buf == 'N') return 0;
 	}
     }
 }

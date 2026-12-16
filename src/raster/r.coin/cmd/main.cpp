@@ -1,12 +1,11 @@
 #define GLOBAL
-#include <unistd.h>
 #include "coin.h"
+#include <cstdio>
 
 
-int 
+int
 main (int argc, char *argv[])
 {
-  double G_area_of_cell_at_row();
 fill = "                                                                                                                                       ";
 midline = "------------------------------------------------------------------------------------------------------------------------------------";
 
@@ -26,17 +25,13 @@ midline = "---------------------------------------------------------------------
     G_set_window(&window);
 
     dumpname = G_tempfile () ;
-    statname = G_tempfile () ;
+    coin_executable = argv[0];
 
-    window_cells = G_window_rows() * G_window_cols();
+    window_cells = static_cast<double>(G_window_rows()) * G_window_cols();
 
 
-    if (argc > 1)
-	command_version(argc, argv);
-    else
-	interactive_version();
-
-    unlink (dumpname);
-    unlink (statname);
-    exit(0);
+    const int status = argc > 1 ? command_version(argc, argv) : interactive_version();
+    std::remove(dumpname);
+    G_free(dumpname);
+    return status;
 }

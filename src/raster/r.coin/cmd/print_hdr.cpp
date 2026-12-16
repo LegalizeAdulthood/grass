@@ -1,6 +1,6 @@
 #include "coin.h"
 
-int 
+int
 print_coin_hdr (int Conformat)
 {
     char	unit_type[20];
