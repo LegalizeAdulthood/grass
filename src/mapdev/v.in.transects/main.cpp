@@ -1,5 +1,6 @@
 #include <string.h>
-#include <unistd.h>
+#include <cstdlib>
+#include <string>
 #include "gis.h"
 #include "transects.h"
 
@@ -15,7 +16,7 @@ int main (int argc, char *argv[])
     struct {
 	struct Flag *a;
     } flag;
-    double length, convert, decl;
+    double length, convert, decl = 0.;
     double bk, fw, rt, lf;
     int line, n; 
     int unit_type;
@@ -23,12 +24,10 @@ int main (int argc, char *argv[])
     int fn,i;
     FILE *fd;
     char buf[1024];
-    char fmt[128];
     char label[512];
     long cat;
     double x[5],y[5],az, xmid, ymid;
     double xx[4],yy[4],xtmp[4],ytmp[4];
-    double dsin(), dcos();
 
     convert = 1.0;
     bk = 0.0; /* bk, fw, rt and lf represent extensions of transects */
@@ -145,19 +144,23 @@ int main (int argc, char *argv[])
 
     openvect(parm.vect->answer, parm.title->answer);
 
-    if (area)
-      sprintf (fmt,"%%ld%s%%lf%s%%lf%s%%lf%s%%lf%s%%lf%s%%lf%s%%lf%s%%[^\n]",
-	parm.fs->answer, parm.fs->answer, parm.fs->answer, parm.fs->answer,
-	parm.fs->answer, parm.fs->answer, parm.fs->answer, parm.fs->answer);
-    else
-      sprintf (fmt,"%%ld%s%%lf%s%%lf%s%%lf%s%%[^\n]",
-	parm.fs->answer, parm.fs->answer, parm.fs->answer, parm.fs->answer);
+    std::string delimiter;
+    for (const char c : std::string(parm.fs->answer)) {
+      if (c == '%')
+        delimiter += '%';
+      delimiter += c;
+    }
+
+    std::string format = "%ld";
+    for (int field = 0; field < (area ? 7 : 3); ++field)
+      format += delimiter + "%lf";
+    format += delimiter + "%511[^\n]";
     for (line = 1; G_getl(buf, sizeof buf, fd); line++)
     {
         *label = 0;
 	if (area) {
 	  n = 4;	/* area transects */
-	  fn = sscanf (buf, fmt, &cat, x, y, &az, &bk, &fw, &rt, &lf, label);
+	  fn = sscanf (buf, format.c_str(), &cat, x, y, &az, &bk, &fw, &rt, &lf, label);
 	  switch(fn)
 	  {
 	  case 9: break;
@@ -191,7 +194,7 @@ int main (int argc, char *argv[])
 	}
 	else {
 	  n = 2;	/* line transects */
-	  fn = sscanf (buf, fmt, &cat, x, y, &az, label);
+	  fn = sscanf (buf, format.c_str(), &cat, x, y, &az, label);
 	  switch(fn)
 	  {
 	  case 5: break;
@@ -209,8 +212,7 @@ int main (int argc, char *argv[])
       writeline (x, y, n, xmid, ymid, (CELL)cat, label);
     }
     fclose (fd);
-    closevect();
-    exit(0);
+    return closevect();
 }
 
 int parse_units (char *s)
@@ -228,7 +230,7 @@ int parse_units (char *s)
   return type;
 }
 
-int match (char *s, char *key, int min)
+int match (const char *s, const char *key, int min)
 {
         int len;
 

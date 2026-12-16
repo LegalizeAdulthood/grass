@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "transects.h"
 int 
 scan_declination (char *s, double *decl)
 {

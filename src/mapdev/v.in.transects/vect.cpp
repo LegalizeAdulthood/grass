@@ -1,7 +1,11 @@
 #include <stdlib.h>
+#include <filesystem>
+#include <string>
 #include "gis.h"
 #include "dig_atts.h"
 #include "Vect.h"
+#include "run_command.h"
+#include "transects.h"
 
 static struct Map_info map;
 static struct line_pnts *points;
@@ -25,7 +29,7 @@ int openvect (char *name, char *title)
 {
 
     vectfile=name;
-    if (!Vect_open_new (&map, vectfile)) {
+    if (Vect_open_new (&map, vectfile) < 0) {
       fprintf (stderr, "WARNING: can't open vector map\n");
       exit(1);
     }
@@ -69,9 +73,10 @@ int writeline (double *x, double *y, int n, double xmid, double ymid, CELL cat, 
 	map.head.S = dmin(y[i],map.head.S);
       }
 
-    Vect_copy_xy_to_pnts (points, x, y, n);
-    Vect_write_line (&map, type, points);
-    write_att (attfd, ttype, xmid, ymid, cat);
+    if (Vect_copy_xy_to_pnts(points, x, y, n) < 0 ||
+        Vect_write_line(&map, type, points) < 0 ||
+        write_att(attfd, ttype, xmid, ymid, cat) < 0)
+      G_fatal_error("Cannot write transect category %d", cat);
 
     G_set_cat (cat, label, &cats);
 
@@ -80,14 +85,16 @@ int writeline (double *x, double *y, int n, double xmid, double ymid, CELL cat, 
 
 int closevect (void)
 {
-    char command[1024];
-    fclose (attfd);
-    Vect_close (&map);
-    G_write_vector_cats (vectfile, &cats);
+    if (fclose(attfd) != 0)
+      G_fatal_error("Cannot finish vector attributes");
+    Vect_close(&map);
+    Vect_destroy_line_struct(points);
+    G_write_vector_cats(vectfile, &cats);
+    G_free_cats(&cats);
 
 /* build topology. -r will fill out header with a good region */
-    sprintf (command, "v.support -r map='%s' option=build", vectfile);
-    system(command);
-
-  return 0;
+    const std::string program = (std::filesystem::path(G_gisbase()) /
+        "etc" / ("v.build" GRASS_EXECUTABLE_SUFFIX)).string();
+    const int status = run_command(program, {program, "-r", std::string("map=") + vectfile});
+    return status < 0 ? EXIT_FAILURE : status;
 }
