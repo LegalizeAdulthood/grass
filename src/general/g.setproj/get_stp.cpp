@@ -1,5 +1,5 @@
 #include <string.h>
-#include <unistd.h>
+#include <gis/gis_terminal.h>
 #include <stdlib.h>
 #include "gis.h"
 #include "geo.h"
@@ -27,10 +27,10 @@ void get_stp_proj(char string[])
 		if (strlen(answer) == 0) {
 			leave(SP_NOCHANGE);
 		} else if (strcmp(answer, "27") == 0) {
-		        sprintf(buff, STP1927PARAMS);
+		        snprintf(buff, sizeof(buff), "%s", STP1927PARAMS);
 		        break;
 		} else if (strcmp(answer, "83") == 0) {
-		        sprintf(buff, STP1983PARAMS);
+		        snprintf(buff, sizeof(buff), "%s", STP1983PARAMS);
 		        break;
 		} else
 			fprintf(stderr, "\nInvalid Co-ordinate System Specification\n");
@@ -52,7 +52,7 @@ int get_stp_code(int code, char *string, char *paramfile)
 	fp = fopen(nad27, "r");
 	if (fp == NULL) {
 		sprintf(buff, "Can not open NAD27 file %s", nad27);
-		G_fatal_error(buff);
+		G_fatal_error("%s", buff);
 	}
 	while (!gotit) {
 		if (fgets(buff, 200, fp) == NULL)
@@ -82,7 +82,7 @@ int get_stp_num(void)
 	FILE *fipsfile;
 	char FIPSfile[256], buff[256];
 	int NUM_ZON, sfips, cfips, SFIPS = 0, CFIPS = 0;
-	int record, icode, reccnt, special_case;
+	int record, icode, special_case;
 	char STabbr[50], COname[50];
 
 	sprintf(FIPSfile, "%s/etc/FIPS.code", G_gisbase());
@@ -104,7 +104,6 @@ int get_stp_num(void)
 
 		for (record = 0;; ++record) {
 			icode = 0;
-			reccnt++;
 			if (fgets(buff, 80, fipsfile) == NULL)
 				break;
 			sscanf(buff, "%d%d%s%s%d", &sfips, &cfips, STabbr, COname, &NUM_ZON);
@@ -188,7 +187,7 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 			return 0;
 		}
 		if (strcmp(answer, "list") == 0) {
-			if (isatty(1))
+			if (gis_isatty(1))
 				sprintf(buff, "$GRASS_PAGER %s", Tmp_file1);
 			else
 				sprintf(buff, "cat %s", Tmp_file1);
@@ -259,18 +258,18 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 		}
 		*sc = ii;
 	}
-	unlink(Tmp_file1);
-	unlink(Tmp_file2);
+	remove(Tmp_file1);
+	remove(Tmp_file2);
 
 	Tmp_file1 = G_tempfile();
 	if (NULL == (Tmp_fd1 = fopen(Tmp_file1, "w"))) {
 		sprintf(buff, "Cannot open %s", Tmp_file1);
-		G_fatal_error(buff);
+		G_fatal_error("%s", buff);
 	}
 	Tmp_file2 = G_tempfile();
 	if (NULL == (Tmp_fd2 = fopen(Tmp_file2, "w"))) {
 		sprintf(buff, "Cannot open %s", Tmp_file2);
-		G_fatal_error(buff);
+		G_fatal_error("%s", buff);
 	}
 	while (fgets(buff, 80, fp) != NULL) {
 		sscanf(buff, "%d%d%s%s%d", &sfips, &cfips, STabbr, COname, &NUM_ZON);
@@ -300,7 +299,7 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 			return 0;
 		}
 		if (strcmp(answer, "list") == 0) {
-			if (isatty(1))
+			if (gis_isatty(1))
 				sprintf(buff, "$GRASS_PAGER %s", Tmp_file1);
 			else
 				sprintf(buff, "cat %s", Tmp_file1);
@@ -316,7 +315,7 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 	}
 	sscanf(answer, "%d", c);
 	rewind(fp);
-	unlink(Tmp_file1);
-	unlink(Tmp_file2);
+	remove(Tmp_file1);
+	remove(Tmp_file2);
 	return 0;
 }

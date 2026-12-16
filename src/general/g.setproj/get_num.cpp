@@ -158,7 +158,7 @@ int get_LL_stuff(int lat, int index)
 	return (1);
 }
 
-double prompt_num_double(char *str, double deflt, int is_default)
+double prompt_num_double(const char *str, double deflt, int is_default)
 {
 	char answer[300];
 	double tmp;
@@ -180,7 +180,7 @@ double prompt_num_double(char *str, double deflt, int is_default)
 }
 
 
-int prompt_num_int(char *str, int deflt, int is_default)
+int prompt_num_int(const char *str, int deflt, int is_default)
 {
 	char answer[300];
 	int tmp;

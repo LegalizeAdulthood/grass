@@ -13,7 +13,8 @@
    *
  */
 #include <stdio.h>
-#include <unistd.h>
+#include <chrono>
+#include <thread>
 #include <ctype.h>
 #include <string.h>
 #include <sys/types.h>
@@ -28,7 +29,7 @@ int get_deg(char *strng, int ll_swt)
 			if (!G_scan_easting(strng, &degrees, PROJECTION_LL)) {
 				fprintf(stderr,
 					"\n\t** %s is invalid for longitude **\n", strng);
-				sleep(2);
+				std::this_thread::sleep_for(std::chrono::seconds(2));
 				return (0);
 			}
 			break;
@@ -38,7 +39,7 @@ int get_deg(char *strng, int ll_swt)
 			if (G_scan_northing(strng, &degrees, PROJECTION_LL) == 0) {
 				fprintf(stderr,
 					"\n\t** %s is invalid for latitude **\n", strng);
-				sleep(2);
+				std::this_thread::sleep_for(std::chrono::seconds(2));
 				return (0);
 			}
 			break;

@@ -39,7 +39,8 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
+#include <filesystem>
+#include <system_error>
 #include <stdlib.h>
 #include "geo.h"
 #include "gis.h"
@@ -52,6 +53,14 @@ int ier, proj_index, zone, snum, spath;
 double radius, kfact, mfact, msfact, nfact, 
        qfact, wfact, unit_fact, x_false, y_false, heigh, azim, tilt;
 
+static void backup_projection_file(const char *path)
+{
+    std::error_code error;
+    std::filesystem::rename(path, std::string(path) + "~", error);
+    if (error)
+        G_fatal_error("Cannot back up <%s>: %s", path, error.message().c_str());
+}
+
 int main(int argc, char *argv[])
 {
 	int Out_proj;
@@ -63,6 +72,7 @@ int main(int argc, char *argv[])
 	char cmnd2[500], out_lon0[20], out_lat0[20];
 	char proj_out[20], proj_name[50], set_name[20], file[1024],
 	    *value1, *a;
+	char empty[] = "";
 	char path[1024], epath[1024], buffa[1024], buffb[1024], answer[200],
 	     answer1[200];
 	char answer2[200], buff[1024];
@@ -88,7 +98,7 @@ int main(int argc, char *argv[])
 	 * init_unit_table();
         ***/
 	sprintf(set_name, "PERMANENT");
-	G_file_name(path, "", PROJECTION_FILE, set_name);
+	G_file_name(path, empty, G_store(PROJECTION_FILE), set_name);
 
 	/* get the output projection parameters, if existing */
 	/* Check for ownership here */
@@ -107,9 +117,11 @@ int main(int argc, char *argv[])
 	old_zone = cellhd.zone;
 	old_proj = cellhd.proj;
 
-	if (access(path, 0) == 0) {
+	if (std::filesystem::exists(path)) {
 		exist = 1;
 		FPROJ = fopen(path, "r");
+		if (!FPROJ)
+			G_fatal_error("Cannot read projection file <%s>", path);
 		old_proj_keys = G_fread_key_value(FPROJ);
 		fclose(FPROJ);
 		buf = G_find_key_value("name", old_proj_keys);
@@ -193,7 +205,7 @@ int main(int argc, char *argv[])
 	proj_index = G_geo_get_proj_index(proj_out);
 	if (proj_index < 0) {
 		sprintf(buff, "Projection %s is not specified in the table", proj_out);
-		G_fatal_error(buff);
+		G_fatal_error("%s", buff);
 	}
 	G_set_key_value("name", proj_name, out_proj_keys);
 
@@ -212,9 +224,9 @@ int main(int argc, char *argv[])
                     sph_check = ask_datum(datum, dat_ellps, dat_params);
                 else 
 		{
-		    sprintf(datum, lbuf);
-		    sprintf(dat_params, lbufa);
-		    sprintf(dat_ellps, G_datum_ellipsoid(i));
+		    snprintf(datum, sizeof(datum), "%s", lbuf);
+		    snprintf(dat_params, sizeof(dat_params), "%s", lbufa);
+		    snprintf(dat_ellps, sizeof(dat_ellps), "%s", G_datum_ellipsoid(i));
 		    sph_check = 1;
                     fprintf(stderr, "The datum information is not changed\n");
 		}
@@ -319,7 +331,7 @@ int main(int argc, char *argv[])
                 if (Out_proj == PROJECTION_SP) {
 			if (get_stp_code(old_zone, buffb, STP1927PARAMS) == 0) {
 				sprintf(buff, "Invalid State Plane Zone : %d", old_zone);
-				G_fatal_error(buff);
+				G_fatal_error("%s", buff);
 			}
 		} else {
  */
@@ -344,8 +356,7 @@ int main(int argc, char *argv[])
 	   **  written out once it is opened for write 
 	 */
 	if (exist) {
-		sprintf(buff, "mv %s %s~", path, path);
-		system(buff);
+		backup_projection_file(path);
 	}
 	if (Out_proj == 0)
 		goto write_units;
@@ -674,7 +685,7 @@ int main(int argc, char *argv[])
 	G_write_key_value_file(path, out_proj_keys, &out_stat);
 	if (out_stat != 0) {
 		sprintf(buffb, "Error writing PROJ_INFO file: %s\n", path);
-		G_fatal_error(buffb);
+		G_fatal_error("%s", buffb);
 	}
 
 	G_free_key_value(out_proj_keys);
@@ -682,15 +693,14 @@ int main(int argc, char *argv[])
 		G_free_key_value(old_proj_keys);
 
       write_units:
-	G_file_name(path, "", UNIT_FILE, set_name);
+	G_file_name(path, empty, G_store(UNIT_FILE), set_name);
 
 	/* if we got this far, the user
 	   ** already affirmed to write over old info
 	   ** so if units file is here, remove it.
 	 */
-	if (access(path, 0) == 0) {
-		sprintf(buff, "mv -f %s %s~", path, path);
-		system(buff);
+	if (std::filesystem::exists(path)) {
+		backup_projection_file(path);
 	}
 	if (Out_proj == 0)
 		leave(0);
@@ -804,12 +814,12 @@ int main(int argc, char *argv[])
 		G_write_key_value_file(path, in_unit_keys, &out_stat);
 		if (out_stat != 0) {
 			sprintf(buffb, "Error writing into UNITS output file: %s\n", path);
-			G_fatal_error(buffb);
+			G_fatal_error("%s", buffb);
 		}
 		G_free_key_value(in_unit_keys);
 	}			/* if */
 	
-	if ( G_internal_put_window(&cellhd, "", "DEFAULT_WIND") < 0)
+	if ( G_internal_put_window(&cellhd, empty, G_store("DEFAULT_WIND")) < 0)
 		G_fatal_error("Could not write to DEFAULT_WIND region file");
 	fprintf(stderr, "\nProjection information has been recorded for this location\n\n");
 	if ( (old_zone != zone) | (old_proj != cellhd.proj) ) {
@@ -826,6 +836,6 @@ int min1(int a, int b) {
 		return a;
 }
 
-int leave(int n) {
+[[noreturn]] void leave(int n) {
 	exit(n);
 }
