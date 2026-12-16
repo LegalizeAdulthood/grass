@@ -1,12 +1,12 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Summer 1993
  * University of Illinois
- * US Army Construction Engineering Research Lab  
+ * US Army Construction Engineering Research Lab
  * Copyright 1993, H. Mitasova (University of Illinois),
- * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)   
+ * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995  
+ * modified by Mitasova in August 1995
  *
  */
 
@@ -20,10 +20,14 @@
 
 #include "interpf.h"
 
+static char any_mapset[] = "";
+#include <cstdlib>
+#include <cstring>
+
 
 /* output cell maps for elevation, aspect, slope and curvatures */
 
-int 
+int
 IL_resample_output_2d (
     struct interp_params *params,
     double zmin,
@@ -292,7 +296,7 @@ IL_resample_output_2d (
 
   /* colortable for elevations */
 
-  maps = G_find_file ("cell", input, "");
+  maps = G_find_file ("cell", input, any_mapset);
 
   if (params->elev != NULL)
   {
@@ -340,7 +344,7 @@ IL_resample_output_2d (
 	}
       }
       maps = NULL;
-      maps = G_find_file ("cell", params->elev, "");
+      maps = G_find_file ("cell", params->elev, any_mapset);
       if (maps == NULL)
       {
 	fprintf (stderr, "file [%s] not found\n", params->elev);
@@ -377,7 +381,7 @@ IL_resample_output_2d (
     if (params->slope != NULL)
     {
       maps = NULL;
-      maps = G_find_file ("cell", params->slope, "");
+      maps = G_find_file ("cell", params->slope, any_mapset);
       if (maps == NULL)
       {
 	fprintf (stderr, "file [%s] not found\n", params->slope);
@@ -409,7 +413,7 @@ IL_resample_output_2d (
     if (params->aspect != NULL)
     {
       maps = NULL;
-      maps = G_find_file ("cell", params->aspect, "");
+      maps = G_find_file ("cell", params->aspect, any_mapset);
       if (maps == NULL)
       {
 	fprintf (stderr, "file [%s] not found\n", params->aspect);
@@ -439,7 +443,7 @@ IL_resample_output_2d (
       dat1 = (FCELL) amin1 (c1min, c2min);
       dat2 = (FCELL) -0.01;
 
-      G_add_f_raster_color_rule (&dat1, 50, 0, 155,         
+      G_add_f_raster_color_rule (&dat1, 50, 0, 155,
 				 &dat2, 0, 0, 255, &colors);
       dat1=dat2;
       dat2=(FCELL) -0.001;
@@ -468,11 +472,11 @@ IL_resample_output_2d (
       dat1=dat2;
       dat2 = (FCELL) amax1 (c1max, c2max);
       G_add_f_raster_color_rule (&dat1, 255, 0, 0,
-				 &dat2, 155, 0, 20, &colors); 
+				 &dat2, 155, 0, 20, &colors);
       maps = NULL;
       if (params->pcurv != NULL)
       {
-	maps = G_find_file ("cell", params->pcurv, "");
+	maps = G_find_file ("cell", params->pcurv, any_mapset);
 	if (maps == NULL)
 	{
 	  fprintf (stderr, "file [%s] not found\n", params->pcurv);
@@ -499,7 +503,7 @@ IL_resample_output_2d (
       if (params->tcurv != NULL)
       {
 	maps = NULL;
-	maps = G_find_file ("cell", params->tcurv, "");
+	maps = G_find_file ("cell", params->tcurv, any_mapset);
 	if (maps == NULL)
 	{
 	  fprintf (stderr, "file [%s] not found\n", params->tcurv);
@@ -523,7 +527,7 @@ IL_resample_output_2d (
       if (params->mcurv != NULL)
       {
 	maps = NULL;
-	maps = G_find_file ("cell", params->mcurv, "");
+	maps = G_find_file ("cell", params->mcurv, any_mapset);
 	if (maps == NULL)
 	{
 	  fprintf (stderr, "file [%s] not found\n", params->mcurv);
@@ -550,7 +554,7 @@ IL_resample_output_2d (
 
   if (params->elev != NULL)
   {
-    maps = G_find_file ("cell", params->elev, "");
+    maps = G_find_file ("cell", params->elev, any_mapset);
     if (maps == NULL)
     {
       fprintf (stderr, "file [%s] not found \n", params->elev);
@@ -558,13 +562,13 @@ IL_resample_output_2d (
     }
     G_short_history (params->elev, "raster", &hist);
 
-    if (smooth != NULL) 
-      sprintf (hist.edhist[0], "tension=%f, smoothing=%s", 
-               params->fi * 1000. / (*dnorm), smooth); 
-    else 
-      sprintf (hist.edhist[0], "tension=%f", params->fi * 1000. /( *dnorm)); 
+    if (smooth != NULL)
+      sprintf (hist.edhist[0], "tension=%f, smoothing=%s",
+               params->fi * 1000. / (*dnorm), smooth);
+    else
+      sprintf (hist.edhist[0], "tension=%f", params->fi * 1000. /( *dnorm));
     sprintf (hist.edhist[1], "dnorm=%f, zmult=%f", *dnorm, params->zmult);
-    sprintf (hist.edhist[2], "KMAX=%d, KMIN=%d, errtotal=%f", params->kmax, 
+    sprintf (hist.edhist[2], "KMAX=%d, KMIN=%d, errtotal=%f", params->kmax,
              params->kmin, sqrt (ertot / n_points));
     sprintf (hist.edhist[3], "zmin_data=%f, zmax_data=%f", zmin, zmax);
     sprintf (hist.edhist[4], "zmin_int=%f, zmax_int=%f", zminac, zmaxac);

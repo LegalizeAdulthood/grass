@@ -1,12 +1,12 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Summer 1993
  * University of Illinois
- * US Army Construction Engineering Research Lab  
+ * US Army Construction Engineering Research Lab
  * Copyright 1993, H. Mitasova (University of Illinois),
- * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)   
+ * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995  
+ * modified by Mitasova in August 1995
  *
  * bug fixes by Jaro Hofierka in February 1999:
  *  line: 175,348 (*dnorm)
@@ -14,14 +14,17 @@
  *         457,461 (})
  *
  * modified by Mitasova November 1999 (option for dnorm ind. tension)
- *  
+ *
  */
-  
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include "gis.h"
 #include "interpf.h"
+#include "gmath.h"
+#include <cstdlib>
+#include <cstring>
 
 static int input_data ( struct interp_params *,
   int ,int , struct fcell_triple *, int ,int, int ,int, double , double ,double);
@@ -370,10 +373,10 @@ int IL_resample_interp_segments_2d (
 	  }
 	  else
 	    new_comp = 1;
-	  
+
 /*	    fprintf(stderr,"%f,%f,%f
 	    zmin=%f\n",in_points[index].x,in_points[index].y,in_points[index].z,zmin);
-*/	   
+*/
 	}
       }
 /*	fprintf (stdout,"m,index:%di,%d\n",m,index);*/
@@ -473,7 +476,7 @@ int IL_resample_interp_segments_2d (
 	    if (params->matrix_create (params, data->points, data->n_points,
 				       matrix, indx) < 0)
 	      return -1;
-/*	  } here it was bug*/ 
+/*	  } here it was bug*/
 	  for (i1 = 0; i1 < m; i1++)
 	    b[i1 + 1] = data->points[i1].z;
 	  b[0] = 0.;

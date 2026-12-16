@@ -1,18 +1,18 @@
 /*-
  *
  * Original program and various modifications:
- * Lubos Mitas 
+ * Lubos Mitas
  *
  * GRASS4.1 version of the program and GRASS4.2 modifications:
  * H. Mitasova
  * I. Kosinovsky, D. Gerdes
- * D. McCauley 
+ * D. McCauley
  *
  * Copyright 1993, 1995:
  * L. Mitas ,
  * H. Mitasova ,
  * I. Kosinovsky, ,
- * D.Gerdes 
+ * D.Gerdes
  * D. McCauley
  *
  * modified by McCauley in August 1995
@@ -23,11 +23,12 @@
 
 #include <stdio.h>
 #include <math.h>
-#include <unistd.h>
 #include "gis.h"
 #include "site.h"
 
 #include "interpf.h"
+#include <cstdlib>
+#include <cstring>
 
 int IL_check_at_points_2d (
     struct interp_params *params,

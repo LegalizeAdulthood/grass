@@ -1,19 +1,19 @@
 /*
  *
  * Original program and various modifications:
- * Lubos Mitas 
+ * Lubos Mitas
  *
  * GRASS4.1 version of the program and GRASS4.2 modifications:
  * H. Mitasova,
  * I. Kosinovsky, D. Gerdes
- * D. McCauley 
+ * D. McCauley
  *
  * Copyright 1993, 1995:
  * L. Mitas ,
  * H. Mitasova ,
  * I. Kosinovsky,
- * D.Gerdes 
- * D. McCauley 
+ * D.Gerdes
+ * D. McCauley
  *
  * modified by McCauley in August 1995
  * modified by Mitasova in August 1995, Nov. 1996
@@ -22,9 +22,11 @@
 
 #include <stdio.h>
 #include <math.h>
-#include <unistd.h>
 #include "gis.h"
 #include "interpf.h"
+#include "gmath.h"
+#include <cstdlib>
+#include <cstring>
 
 int IL_matrix_create (
     struct interp_params *params,
@@ -56,7 +58,7 @@ and interpolating function interp()
 
 
     n1 = n_points + 1;
-    
+
     if (!A) {
       if (!(A = G_alloc_vector((params->KMAX2+2)*(params->KMAX2+2)+1))) {
         fprintf(stderr,"Cannot allocate memory for A\n");
@@ -165,5 +167,3 @@ rix */
 */
     return 1;
 }
-
-

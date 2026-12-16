@@ -1,12 +1,12 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Fall 1993
  * University of Illinois
- * US Army Construction Engineering Research Lab  
+ * US Army Construction Engineering Research Lab
  * Copyright 1993, H. Mitasova (University of Illinois),
- * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)   
+ * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
  *
  * Modified by H.Mitasova November 1996 to include variable smoothing
- * 
+ *
  */
 
 #include <stdio.h>
@@ -70,7 +70,7 @@ quad_data_new (double x_or, double y_or, double xmax, double ymax, int rows, int
 
 
 
-int 
+int
 quad_compare (struct triple *point, struct quaddata *data)
 /* returns the quadrant the point should be inserted in */
 /* called by divide() */
@@ -120,7 +120,7 @@ quad_compare (struct triple *point, struct quaddata *data)
 }
 
 
-int 
+int
 quad_add_data (struct triple *point, struct quaddata *data, double dmin)
 /* Adds POINT to a given DATA . Called by tree function insert_quad() */
 /* and by data function quad_divide_data() */
@@ -159,7 +159,7 @@ quad_add_data (struct triple *point, struct quaddata *data, double dmin)
 
 
 
-int 
+int
 quad_intersect (struct quaddata *data_inter, struct quaddata *data)
 /* Checks if region defined by DATA intersects the region defined
   by data_inter. Called by tree function MT_region_data() */
@@ -193,7 +193,7 @@ quad_intersect (struct quaddata *data_inter, struct quaddata *data)
 
 
 
-int 
+int
 quad_division_check (struct quaddata *data, int kmax)
 /* Checks if DATA needs to be divided. If data->points is empty,
   returns -1; if its not empty but there aren't enough points
@@ -292,7 +292,7 @@ quad_divide_data (struct quaddata *data, int kmax, double dmin)
 	  quad_add_data (data->points+i, datas[NE], dmin);
           break;
         }
-      }  
+      }
     }
     data->points = NULL;
     return datas;
@@ -301,11 +301,11 @@ quad_divide_data (struct quaddata *data, int kmax, double dmin)
 
 
 
-int 
+int
 quad_get_points (struct quaddata *data_inter, struct quaddata *data, int MAX)
 /* Gets such points from DATA that lie within region determined by
  data_inter. Called by tree function region_data(). */
- 
+
 {
  int i,ind;
  int n=0;
@@ -330,10 +330,10 @@ quad_get_points (struct quaddata *data_inter, struct quaddata *data, int MAX)
 	    data_inter->points[ind].y = point->y;
             data_inter->points[ind].z = point->z;
             data_inter->points[ind].sm = point->sm;
-            l=l+1; 
+            l=l+1;
 
 	}
     }
     n = l;
     return (n);
-}	
+}

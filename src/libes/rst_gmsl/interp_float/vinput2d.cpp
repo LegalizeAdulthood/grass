@@ -1,12 +1,12 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Fall 1993
  * University of Illinois
- * US Army Construction Engineering Research Lab  
+ * US Army Construction Engineering Research Lab
  * Copyright 1993, H. Mitasova (University of Illinois),
- * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)   
+ * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995  
+ * modified by Mitasova in August 1995
  * modofied by Mitasova in Nov 1999 (dmax fix)
  *
  */
@@ -20,6 +20,8 @@
 #include "linkm.h"
 
 #include "interpf.h"
+#include <cstdlib>
+#include <cstring>
 
 int IL_vector_input_data_2d (
     struct interp_params *params,
@@ -50,7 +52,7 @@ int IL_vector_input_data_2d (
   int npoint, OUTRANGE;
   int totsegm;
   struct quaddata *data = (struct quaddata *) info->root->data;
-  register int i1;
+  int i1;
   double *xptr, *yptr, xprev, yprev, x1, y1, d1, xt, yt;
   static struct line_pnts *Points;
   char *p;

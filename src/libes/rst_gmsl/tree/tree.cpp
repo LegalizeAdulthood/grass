@@ -1,11 +1,11 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Fall 1993
  * University of Illinois
- * US Army Construction Engineering Research Lab  
+ * US Army Construction Engineering Research Lab
  * Copyright 1993, H. Mitasova (University of Illinois),
- * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)   
+ * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
  *
- *  updated by Mitasova Nov. 96, no changes necessary 
+ *  updated by Mitasova Nov. 96, no changes necessary
  */
 
 #include <stdio.h>
@@ -106,7 +106,7 @@ int MT_insert (struct triple *point,
         j=MT_insert(point,info,tree->leafs[comp-1],n_leafs);
       }
       else {
-        if (i==0) { 
+        if (i==0) {
 	    j=info->functions->add_data (point, tree->data, info->dmin);
 	}
       }
@@ -142,7 +142,7 @@ int MT_divide (struct tree_info *info, struct multtree *tree, int n_leafs)
    struct multtree **leafs;
 
    datas=info->functions->divide_data(tree->data,info->kmax,info->dmin);
-   if (datas==NULL) 
+   if (datas==NULL)
    {
       fprintf(stderr,"datas is NULL\n");
       return -7;
@@ -190,8 +190,8 @@ and get_points() to get points from such leafs. */
     {
 	if (tree->leafs != NULL)
 	{
-          for(j=0;j<n_leafs;j++)  { 
-            if((n = n+MT_region_data(info,tree->leafs[j],data,MAX-n,n_leafs))>MAX) 
+          for(j=0;j<n_leafs;j++)  {
+            if((n = n+MT_region_data(info,tree->leafs[j],data,MAX-n,n_leafs))>MAX)
               return n;
           }
         }
@@ -203,10 +203,3 @@ and get_points() to get points from such leafs. */
     }
     return 0;
 }
-
-
-
-
-
-
-

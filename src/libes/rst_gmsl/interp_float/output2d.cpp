@@ -1,10 +1,10 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Summer 1992
- * Copyright 1992, H. Mitasova 
- * I. Kosinovsky,  and D.Gerdes    
+ * Copyright 1992, H. Mitasova
+ * I. Kosinovsky,  and D.Gerdes
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995  
+ * modified by Mitasova in August 1995
  * modified by Mitasova in August 1999 (fix for elev color)
  * modified by Brown in September 1999 (fix for Timestamps)
  * Modified by Mitasova in Nov. 1999 (write given tension into hist)
@@ -19,6 +19,10 @@
 #include "linkm.h"
 
 #include "interpf.h"
+
+static char any_mapset[] = "";
+#include <cstdlib>
+#include <cstring>
 #define MULT 100000
 
 int IL_output_2d (
@@ -275,7 +279,7 @@ int IL_output_2d (
   if (cf6)
     G_close_cell (cf6);
 
- 
+
   /* colortable for elevations */
 
   G_init_colors (&colors);
@@ -310,7 +314,7 @@ int IL_output_2d (
   }
   if (params->elev != NULL)
   {
-    mapset = G_find_file ("cell", params->elev, "");
+    mapset = G_find_file ("cell", params->elev, any_mapset);
     if (mapset == NULL)
     {
       fprintf (stderr, "file [%s] not found\n", params->elev);
@@ -383,7 +387,7 @@ int IL_output_2d (
 
     if (params->slope != NULL)
     {
-      mapset = G_find_file ("cell", params->slope, "");
+      mapset = G_find_file ("cell", params->slope, any_mapset);
       if (mapset == NULL)
       {
 	fprintf (stderr, "file [%s] not found\n", params->slope);
@@ -461,7 +465,7 @@ int IL_output_2d (
 
     if (params->aspect != NULL)
     {
-      mapset = G_find_file ("cell", params->aspect, "");
+      mapset = G_find_file ("cell", params->aspect, any_mapset);
       if (mapset == NULL)
       {
 	fprintf (stderr, "file [%s] not found\n", params->aspect);
@@ -526,7 +530,7 @@ int IL_output_2d (
 
       if (params->pcurv != NULL)
       {
-	mapset = G_find_file ("cell", params->pcurv, "");
+	mapset = G_find_file ("cell", params->pcurv, any_mapset);
 	if (mapset == NULL)
 	{
 	  fprintf (stderr, "file [%s] not found\n", params->pcurv);
@@ -554,7 +558,7 @@ int IL_output_2d (
 
       if (params->tcurv != NULL)
       {
-	mapset = G_find_file ("cell", params->tcurv, "");
+	mapset = G_find_file ("cell", params->tcurv, any_mapset);
 	if (mapset == NULL)
 	{
 	  fprintf (stderr, "file [%s] not found\n", params->tcurv);
@@ -582,7 +586,7 @@ int IL_output_2d (
 
       if (params->mcurv != NULL)
       {
-	mapset = G_find_file ("cell", params->mcurv, "");
+	mapset = G_find_file ("cell", params->mcurv, any_mapset);
 	if (mapset == NULL)
 	{
 	  fprintf (stderr, "file [%s] not found\n", params->mcurv);
@@ -613,7 +617,7 @@ int IL_output_2d (
 
   if (params->elev != NULL)
   {
-    mapset = G_find_file ("cell", params->elev, "");
+    mapset = G_find_file ("cell", params->elev, any_mapset);
     if (mapset == NULL)
     {
       fprintf (stderr, "file [%s] not found\n", params->elev);
@@ -638,7 +642,7 @@ int IL_output_2d (
         else
             sprintf (hist.edhist[0], "giventension=%f, smoothing=%f",
                  params->fi * 1000. / dnorm, params->rsm);
-        
+
         }
     else
         {

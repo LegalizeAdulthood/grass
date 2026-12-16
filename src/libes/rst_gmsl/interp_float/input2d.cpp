@@ -1,12 +1,12 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Fall 1993
  * University of Illinois
- * US Army Construction Engineering Research Lab  
+ * US Army Construction Engineering Research Lab
  * Copyright 1993, H. Mitasova (University of Illinois),
- * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)   
+ * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995  
+ * modified by Mitasova in August 1995
  * modified by Mitasova in November 1996 to include variable smoothing
  * modified by Brown in June 1999 - added elatt & smatt
  *
@@ -22,6 +22,10 @@
 #include "linkm.h"
 
 #include "interpf.h"
+
+static char any_mapset[] = "";
+#include <cstdlib>
+#include <cstring>
 
 int IL_input_data_2d (
   struct interp_params *params,
@@ -66,7 +70,7 @@ int IL_input_data_2d (
   if (G_site_describe (params->fdinp, &dims, &cat, &strs, &dbls) != 0)
       G_fatal_error ("failed to guess site format");
 
-  if ((site = G_site_new_struct (cat, dims, strs, dbls)) == NULL) 
+  if ((site = G_site_new_struct (cat, dims, strs, dbls)) == NULL)
       G_fatal_error ("Memory error for site struct");
   }
 
@@ -78,7 +82,7 @@ int IL_input_data_2d (
     x = site->east;
     y = site->north;
     z = site->dbl_att[params->elatt - 1] * params->zmult;
-    if (params->smatt) sm=site->dbl_att[params->smatt - 1] * params->zmult; 
+    if (params->smatt) sm=site->dbl_att[params->smatt - 1] * params->zmult;
     c1 = x - data->x_orig;
     c2 = data->xmax - x;
     c3 = y - data->y_orig;
@@ -187,7 +191,7 @@ int IL_input_data_2d (
 }
 
 
-struct BM * 
+struct BM *
 IL_create_bitmask (struct interp_params *params)
 
 /** Creates a bitmap mask from given raster file **/
@@ -203,12 +207,12 @@ IL_create_bitmask (struct interp_params *params)
     MASK = NULL;
 
   if (params->maskmap != NULL || MASK != NULL)
-  {    
+  {
     bitmask = BM_create (params->nsizc, params->nsizr);
-     
+
     if (params->maskmap != NULL)
     {
-      mapsetm = G_find_cell2 (params->maskmap, "");
+      mapsetm = G_find_cell2 (params->maskmap, any_mapset);
       if (!mapsetm)
         G_fatal_error ("mask raster file [%s] not found\n", params->maskmap);
       cellmask = G_allocate_cell_buf ();
@@ -216,11 +220,11 @@ IL_create_bitmask (struct interp_params *params)
     }
     else
       cellmask = NULL;
-     
+
     for (i = 0; i < params->nsizr; i++)
     {
-      irev = params->nsizr - i - 1;      
-      if(cellmask) 
+      irev = params->nsizr - i - 1;
+      if(cellmask)
         G_get_map_row (cfmask, cellmask, i);
       if(MASK)
         G_get_map_row (MASKfd, MASK, i);

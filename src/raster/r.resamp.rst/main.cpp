@@ -4,7 +4,7 @@
  * US Army Construction Engineering Research Lab
  * Copyright 1993, H. Mitasova (University of Illinois),
  * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
- * 
+ *
  *
  *This program is free software; you can redistribute it and/or
  *modify it under the terms of the GNU General Public License
@@ -28,10 +28,11 @@
  */
 
 
-#include <stdio.h>
+#include <cstdio>
 #include <math.h>
 #include <stdlib.h>
-#include <unistd.h>
+#include <cstring>
+#include "local_proto.h"
 
 #include "gis.h"
 #include "linkm.h"
@@ -39,17 +40,19 @@
 #include "surf.h"
 #include "interpf.h"
 
+static char any_mapset[] = "";
+
 /*
  * flexible, normalized segmented processing surface analysis program with
  * tension and smoothing
- * 
+ *
  */
 
 double /* pargr */ ns_res, ew_res, inp_ew_res, inp_ns_res;
 int inp_rows, inp_cols;
 double x_orig, y_orig;
 double inp_x_orig, inp_y_orig;
-double dmin, ertre, deltx, delty;
+double dmin, deltx, delty;
 int nsizr, nsizc;
 int KMAX2 /* , KMIN, KMAX */ ;
 
@@ -87,7 +90,7 @@ int fdinp, fdsmooth = -1;
  * interpolated values z for output grid adx,ady, ... - estimation of
  * derivatives for output grid nsizr,nsizc - number of rows and columns
  * for output grid xmin ... - coordinates of corners of output grid
- * 
+ *
  * subroutines input_data - input of data x,y,z (test function or measured
  * data) iterpolate - interpolation of z-values and derivatives to grid
  * secpar_loop- computation of secondary(morphometric) parameters output -
@@ -127,7 +130,7 @@ struct Cell_head outhd;
 struct Cell_head smhd;
 
 void create_temp_files(void);
-void clean_fatal_error(char *);
+void clean_fatal_error(const char *message);
 
 int main (int argc, char *argv[])
 {
@@ -415,56 +418,56 @@ int main (int argc, char *argv[])
   mapset = NULL;
   if (smooth != NULL)
   {
-    mapset = G_find_file ("cell", smooth, "");
+    mapset = G_find_file ("cell", smooth, any_mapset);
     fprintf(stderr,"mapset for smooth [%s], \n",mapset);
     if (mapset == NULL)
     {
       sprintf (msg, "file [%s] not found", smooth);
-      G_fatal_error (msg);
+      G_fatal_error("%s", msg);
     }
     if ((fdsmooth = G_open_cell_old (smooth, mapset)) < 0)
     {
       sprintf (msg, "Cannot open %s", smooth);
-      G_fatal_error (msg);
+      G_fatal_error("%s", msg);
     }
-    if (G_get_cellhd(smooth,mapset,&smhd)<0) 
-    { 
-      sprintf (msg, "[%s]: Cannot read header", smooth); 
-      G_fatal_error (msg); 
-    } 
-    if ((winhd.ew_res!=smhd.ew_res)||(winhd.ns_res!=smhd.ns_res)) 
-    { 
-      sprintf (msg, "[%s]: Wrong resolution", smooth); 
-      G_fatal_error (msg); 
-    } 
-    if (G_read_fp_range(smooth,mapset,&range) >=0) 
-      G_get_fp_range_min_max(&range,&cellmin,&cellmax); 
+    if (G_get_cellhd(smooth,mapset,&smhd)<0)
+    {
+      sprintf (msg, "[%s]: Cannot read header", smooth);
+      G_fatal_error("%s", msg);
+    }
+    if ((winhd.ew_res!=smhd.ew_res)||(winhd.ns_res!=smhd.ns_res))
+    {
+      sprintf (msg, "[%s]: Wrong resolution", smooth);
+      G_fatal_error("%s", msg);
+    }
+    if (G_read_fp_range(smooth,mapset,&range) >=0)
+      G_get_fp_range_min_max(&range,&cellmin,&cellmax);
     fcellmin = (float) cellmin;
-    if (G_is_f_null_value(&fcellmin) || fcellmin < 0.0)  
-    { 
-      sprintf(msg, "Incorrect value of smoothing - negative or is NULL"); 
-      G_fatal_error(msg); 
-    } 
+    if (G_is_f_null_value(&fcellmin) || fcellmin < 0.0)
+    {
+      sprintf(msg, "Incorrect value of smoothing - negative or is NULL");
+      G_fatal_error("%s", msg);
+    }
   }
   mapset = NULL;
-  mapset = G_find_file ("cell", input, "");
+  mapset = G_find_file ("cell", input, any_mapset);
   fprintf(stderr, "mapset for input %s\n",mapset);
   if (mapset == NULL)
   {
     sprintf (msg, "file [%s] not found", input);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
   }
   if (G_get_cellhd (input, mapset, &inphd) < 0)
   {
     sprintf (msg, "[%s]: Cannot read header", input);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
   }
   if ((winhd.ew_res != inphd.ew_res) || (winhd.ns_res != inphd.ns_res))
     fprintf (stderr, "Warning: input map resolution differs from current region resolution!\n");
   if ((fdinp = G_open_cell_old (input, mapset)) < 0)
   {
     sprintf (msg, "Cannot open %s", input);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
   }
 
   sdisk = 0;
@@ -498,7 +501,7 @@ int main (int argc, char *argv[])
     smc = -9999;
   else
     smc=0.01;
- 
+
 
   if (G_read_fp_range (input, mapset, &range) >= 0)
   {
@@ -514,7 +517,7 @@ int main (int argc, char *argv[])
       if (ret_val < 0)
       {
 	sprintf (msg, "Cannot get row %d (return value = %d)", m1, ret_val);
-	G_fatal_error (msg);
+	G_fatal_error("%s", msg);
       }
       G_row_update_fp_range (cellrow, m1, &range, FCELL_TYPE);
     }
@@ -524,7 +527,7 @@ int main (int argc, char *argv[])
   if (G_is_f_null_value (&fcellmin))
   {
     sprintf (msg, "Max value of a cell file is NULL");
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
   }
 
   zmin = (double) cellmin *zmult;
@@ -537,18 +540,18 @@ int main (int argc, char *argv[])
   create_temp_files ();
 
   IL_init_params_2d (&params, NULL, 1,1, zmult, KMIN, KMAX, maskmap, outhd.rows,
-		     outhd.cols, az, adx, ady, adxx, adyy, adxy, fi, 
+		     outhd.cols, az, adx, ady, adxx, adyy, adxy, fi,
                      MAXPOINTS, SCIK1, SCIK2, SCIK3,
-		     smc, elev, slope, aspect, pcurv, tcurv, mcurv, dmin, 
+		     smc, elev, slope, aspect, pcurv, tcurv, mcurv, dmin,
                      inp_x_orig, inp_y_orig, deriv, theta, scalex,
-                     Tmp_fd_z, Tmp_fd_dx, Tmp_fd_dy, Tmp_fd_xx, 
+                     Tmp_fd_z, Tmp_fd_dx, Tmp_fd_dy, Tmp_fd_xx,
                      Tmp_fd_yy, Tmp_fd_xy,NULL,NULL);
-/*  In the above line, the penultimate argument is supposed to be a 
+/*  In the above line, the penultimate argument is supposed to be a
      deviations file pointer.  None is obvious, so I used NULL. */
 /*  The 3rd and 4th argument are int-s, elatt and smatt (from the function
      definition.  The value 1 seemed like a good placeholder...  or not. */
 
-  IL_init_func_2d (&params, IL_grid_calc_2d, IL_matrix_create, 
+  IL_init_func_2d (&params, IL_grid_calc_2d, IL_matrix_create,
                    IL_check_at_points_2d,
 		   IL_secpar_loop_2d, IL_crst, IL_crstg, IL_write_temp_2d);
 
@@ -592,7 +595,7 @@ int main (int argc, char *argv[])
   }
   fprintf (stderr, "dnorm in mainc after grid before out2= %f \n", dnorm);
   if (IL_resample_output_2d (&params, zmin, zmax, zminac, zmaxac, c1min,
-			     c1max, c2min, c2max, gmin, gmax, ertot, input, 
+			     c1max, c2min, c2max, gmin, gmax, ertot, input,
                              &dnorm, &outhd, &winhd, smooth, NPOINT) < 0)
     clean_fatal_error ("Cannot write cell files--try increasing cell size");
   free (zero_array_cell);
@@ -610,17 +613,17 @@ int main (int argc, char *argv[])
     fclose (Tmp_fd_xy);
 
   if (elev != NULL)
-    unlink (Tmp_file_z);
+    std::remove(Tmp_file_z);
   if (slope != NULL)
-    unlink (Tmp_file_dx);
+    std::remove(Tmp_file_dx);
   if (aspect != NULL)
-    unlink (Tmp_file_dy);
+    std::remove(Tmp_file_dy);
   if (pcurv != NULL)
-    unlink (Tmp_file_xx);
+    std::remove(Tmp_file_xx);
   if (tcurv != NULL)
-    unlink (Tmp_file_yy);
+    std::remove(Tmp_file_yy);
   if (mcurv != NULL)
-    unlink (Tmp_file_xy);
+    std::remove(Tmp_file_xy);
   if (fd4)
     fclose (fd4);
   G_close_cell (fdinp);
@@ -646,10 +649,10 @@ void create_temp_files (void)
   if (elev != NULL)
   {
     Tmp_file_z = G_tempfile ();
-    if (NULL == (Tmp_fd_z = fopen (Tmp_file_z, "w+")))
+    if (NULL == (Tmp_fd_z = fopen (Tmp_file_z, "w+b")))
     {
       sprintf (msg, "Can't open temp file [%s] ", Tmp_file_z);
-      G_fatal_error (msg);
+      G_fatal_error("%s", msg);
     }
     for (i = 0; i < nsizr; i++)
     {
@@ -660,7 +663,7 @@ void create_temp_files (void)
   if (slope != NULL)
   {
     Tmp_file_dx = G_tempfile ();
-    if (NULL == (Tmp_fd_dx = fopen (Tmp_file_dx, "w+")))
+    if (NULL == (Tmp_fd_dx = fopen (Tmp_file_dx, "w+b")))
     {
       sprintf (msg, "Can't open temp file [%s] ", Tmp_file_dx);
       clean_fatal_error (msg);
@@ -674,7 +677,7 @@ void create_temp_files (void)
   if (aspect != NULL)
   {
     Tmp_file_dy = G_tempfile ();
-    if (NULL == (Tmp_fd_dy = fopen (Tmp_file_dy, "w+")))
+    if (NULL == (Tmp_fd_dy = fopen (Tmp_file_dy, "w+b")))
     {
       sprintf (msg, "Can't open temp file [%s] ", Tmp_file_dy);
       clean_fatal_error (msg);
@@ -689,7 +692,7 @@ void create_temp_files (void)
   if (pcurv != NULL)
   {
     Tmp_file_xx = G_tempfile ();
-    if (NULL == (Tmp_fd_xx = fopen (Tmp_file_xx, "w+")))
+    if (NULL == (Tmp_fd_xx = fopen (Tmp_file_xx, "w+b")))
     {
       sprintf (msg, "Can't open temp file [%s] ", Tmp_file_xx);
       clean_fatal_error (msg);
@@ -703,7 +706,7 @@ void create_temp_files (void)
   if (tcurv != NULL)
   {
     Tmp_file_yy = G_tempfile ();
-    if (NULL == (Tmp_fd_yy = fopen (Tmp_file_yy, "w+")))
+    if (NULL == (Tmp_fd_yy = fopen (Tmp_file_yy, "w+b")))
     {
       sprintf (msg, "Can't open temp file [%s] ", Tmp_file_yy);
       clean_fatal_error (msg);
@@ -717,7 +720,7 @@ void create_temp_files (void)
   if (mcurv != NULL)
   {
     Tmp_file_xy = G_tempfile ();
-    if (NULL == (Tmp_fd_xy = fopen (Tmp_file_xy, "w+")))
+    if (NULL == (Tmp_fd_xy = fopen (Tmp_file_xy, "w+b")))
     {
       sprintf (msg, "Can't open temp file [%s] ", Tmp_file_xy);
       clean_fatal_error (msg);
@@ -732,37 +735,37 @@ void create_temp_files (void)
   return;
 }
 
-void clean_fatal_error (char *str)
+void clean_fatal_error (const char *str)
 {
   if (Tmp_fd_z)
   {
     fclose (Tmp_fd_z);
-    unlink (Tmp_file_z);
+    std::remove(Tmp_file_z);
   }
   if (Tmp_fd_dx)
   {
     fclose (Tmp_fd_dx);
-    unlink (Tmp_file_dx);
+    std::remove(Tmp_file_dx);
   }
   if (Tmp_fd_dy)
   {
     fclose (Tmp_fd_dy);
-    unlink (Tmp_file_dy);
+    std::remove(Tmp_file_dy);
   }
   if (Tmp_fd_xx)
   {
     fclose (Tmp_fd_xx);
-    unlink (Tmp_file_xx);
+    std::remove(Tmp_file_xx);
   }
   if (Tmp_fd_yy)
   {
     fclose (Tmp_fd_yy);
-    unlink (Tmp_file_yy);
+    std::remove(Tmp_file_yy);
   }
   if (Tmp_fd_xy)
   {
     fclose (Tmp_fd_xy);
-    unlink (Tmp_file_xy);
+    std::remove(Tmp_file_xy);
   }
-  G_fatal_error (str);
+  G_fatal_error("%s", str);
 }

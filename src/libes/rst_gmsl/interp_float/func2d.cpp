@@ -1,22 +1,22 @@
 /*-
  *
  * Original program and various modifications:
- * Lubos Mitas 
+ * Lubos Mitas
  *
  * GRASS4.1 version of the program and GRASS4.2 modifications:
  * H. Mitasova,
  * I. Kosinovsky, D. Gerdes
- * D. McCauley 
+ * D. McCauley
  *
  * Copyright 1993, 1995:
  * L. Mitas ,
  * H. Mitasova ,
- * I. Kosinovsky, 
- * D.Gerdes 
- * D. McCauley 
+ * I. Kosinovsky,
+ * D.Gerdes
+ * D. McCauley
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995, Nov. 1996  
+ * modified by Mitasova in August 1995, Nov. 1996
  *
  */
 
@@ -24,6 +24,8 @@
 #include <math.h>
 #include "gis.h"
 #include "interpf.h"
+#include <cstdlib>
+#include <cstring>
 
 double IL_crst (double r, double fi)
 /*
@@ -71,7 +73,7 @@ double IL_crst (double r, double fi)
 
 
 
-int 
+int
 IL_crstg (
     double r,
     double fi,

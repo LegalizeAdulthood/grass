@@ -1,22 +1,23 @@
 /*-
  * Written by H. Mitasova, L. Mitas, I. Kosinovsky, D. Gerdes Fall 1994
  * University of Illinois
- * US Army Construction Engineering Research Lab  
+ * US Army Construction Engineering Research Lab
  * Copyright 1994, H. Mitasova (University of Illinois),
  * L. Mitas (University of Illinois),
- * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)   
+ * I. Kosinovsky, (USA-CERL), and D.Gerdes (USA-CERL)
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995  
+ * modified by Mitasova in August 1995
  *
  */
 
 #include <stdio.h>
 #include <math.h>
-#include <unistd.h>
 #include "gis.h"
 #include "bitmap.h"
 #include "interpf.h"
+#include <cstdlib>
+#include <cstring>
 
 int IL_secpar_loop_2d (
     struct interp_params *params,

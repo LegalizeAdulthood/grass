@@ -1,18 +1,18 @@
 /*-
  *
  * Original program and various modifications:
- * Lubos Mitas 
+ * Lubos Mitas
  *
  * GRASS4.1 version of the program and GRASS4.2 modifications:
  * H. Mitasova,
  * I. Kosinovsky, D. Gerdes
- * D. McCauley 
+ * D. McCauley
  *
  * Copyright 1993, 1995:
  * L. Mitas ,
  * H. Mitasova,
  * I. Kosinovsky,
- * D.Gerdes 
+ * D.Gerdes
  * D. McCauley
  *
  * modified by McCauley in August 1995
@@ -24,11 +24,12 @@
 
 #include <stdio.h>
 #include <math.h>
-#include <unistd.h>
 #include "gis.h"
 #include "bitmap.h"
 
 #include "interpf.h"
+#include <cstdlib>
+#include <cstring>
 
 #define CEULER .57721566
 
@@ -96,7 +97,7 @@ int IL_grid_calc_2d (
         rsin = sin(teta); rcos = cos(teta);
 	}
   if(params->scalex) scale = params->scalex;
-	
+
   ns_res = (((struct quaddata *) (data))->ymax -
 	    ((struct quaddata *) (data))->y_orig) / data->n_rows;
   ew_res = (((struct quaddata *) (data))->xmax -
@@ -104,7 +105,7 @@ int IL_grid_calc_2d (
 
 /*  tfsta2 = fstar2 * 2.; modified after removing normalization of z */
   tfsta2 = (fstar2 * 2.)/dnorm;
-  tfstad = tfsta2 / dnorm; 
+  tfstad = tfsta2 / dnorm;
   points = data->points;
 
   /*
@@ -154,7 +155,7 @@ int IL_grid_calc_2d (
     }
     for (l = ngstc; l <= nszc; l++)
     {
-      if (bitmask != NULL) 
+      if (bitmask != NULL)
 /*      if(params->maskmap != NULL)  PK Apr 03 MASK support */
 	bmask = BM_get (bitmask, l-1, k-1); /*fixed by helena jan 97*/
 /*    if(bmask==0 || bmask==-1) fprintf(stderr, "bmask=%d, at (%d,%d)\n", bmask, l, k);*/
@@ -183,10 +184,10 @@ int IL_grid_calc_2d (
           rfsta2 = scale*xx2 + w2[m];
 	} else
 	     {
-	  	xx2 = xx * xx;
-	  	r2 = xx2 + w2[m];
-	  	r = r2;
-	  	rfsta2 = xx2 + w2[m];
+                xx2 = xx * xx;
+                r2 = xx2 + w2[m];
+                r = r2;
+                rfsta2 = xx2 + w2[m];
 	     }
 
 	  h = h + b[m] * params->interp (r, params->fi);
@@ -206,7 +207,7 @@ int IL_grid_calc_2d (
 	    }
 	  }
 	}
-       
+
 /*	zz = (h * dnorm) + zmin; replaced by helena jan. 97 due to removing norma
                                  lization of z and zm in segmen2d.c */
 	zz = h + zmin;
@@ -249,23 +250,23 @@ int IL_grid_calc_2d (
 	  }
 	}
 
-      } 
+      }
       else
       {
-          G_set_d_null_value(params->az+l,1); 
+          G_set_d_null_value(params->az+l,1);
 /*          fprintf (stderr, "zz=%f, az[l]=%f, c=%d\n", zz, params->az[l], l); */
 
-           if (cond1) 
+           if (cond1)
            {
               G_set_d_null_value(params->adx+l,1);
-              G_set_d_null_value(params->ady+l,1); 
-              if (cond2) 
+              G_set_d_null_value(params->ady+l,1);
+              if (cond2)
               {
                  G_set_d_null_value(params->adxx+l,1);
                  G_set_d_null_value(params->adyy+l,1);
-                 G_set_d_null_value(params->adxy+l,1); 
-              } 
-           } 
+                 G_set_d_null_value(params->adxy+l,1);
+              }
+           }
        }
 
     }

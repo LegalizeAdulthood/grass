@@ -1,6 +1,6 @@
 /*
-**  Written by H. Mitasova, I. Kosinovsky, D. Gerdes Fall 1993 
-**  Copyright  H. Mitasova, I. Kosinovsky, D.Gerdes  
+**  Written by H. Mitasova, I. Kosinovsky, D. Gerdes Fall 1993
+**  Copyright  H. Mitasova, I. Kosinovsky, D.Gerdes
 */
 
 #include <stdio.h>
@@ -9,6 +9,9 @@
 #include "gis.h"
 
 #include "interpf.h"
+#include "gmath.h"
+#include <cstdlib>
+#include <cstring>
 
 static double  smallest_segment( struct multtree *, int);
 
@@ -43,7 +46,7 @@ Recursively processes each segment in a tree by
   d) computing grid for this segment using points and interp() by calling
      grid_calc().
 */
-    
+
 {
     double          xmn, xmx, ymn, ymx, distx, disty, distxp, distyp, temp1,
                     temp2;
@@ -80,26 +83,26 @@ Recursively processes each segment in a tree by
         IL_interp_segments_2d(params,info,tree->leafs[i],
           bitmask,zmin,zmax,zminac,zmaxac,gmin,gmax,
           c1min,c1max,c2min,c2max,ertot,totsegm,offset1,dnorm);
-      }       
+      }
       return 1;
     }
     else
     {
-        distx = (((struct quaddata *)(tree->data))->n_cols 
+        distx = (((struct quaddata *)(tree->data))->n_cols
                     * ew_res) * 0.1;
-	disty = (((struct quaddata *)(tree->data))->n_rows 
+	disty = (((struct quaddata *)(tree->data))->n_rows
                     * ns_res) * 0.1;
 	distxp = 0;
 	distyp = 0;
 	xmn = ((struct quaddata *)(tree->data))->x_orig;
-	xmx = ((struct quaddata *)(tree->data))->xmax;  
+	xmx = ((struct quaddata *)(tree->data))->xmax;
 	ymn = ((struct quaddata *)(tree->data))->y_orig;
-	ymx = ((struct quaddata *)(tree->data))->ymax; 
+	ymx = ((struct quaddata *)(tree->data))->ymax;
 	i = 0;
 	MAXENC = 0;
 /* data is a window with zero points; some fields don't make sence in this case
    so they are zero (like resolution,dimentions */
-/* CHANGE */  
+/* CHANGE */
 /* Calcutaing kmin for surrent segment (depends on the size) */
 /*****if (smseg <= 0.00001) MINPTS=params->kmin; else {} ***/
         pr = pow(2.,(xmx-xmn)/smseg-1.);
@@ -163,13 +166,13 @@ Recursively processes each segment in a tree by
 	  G_percent (cursegm, totsegm, 1);
 	}
         data->n_rows = ((struct quaddata *)(tree->data))->n_rows;
-        data->n_cols = ((struct quaddata *)(tree->data))->n_cols; 
+        data->n_cols = ((struct quaddata *)(tree->data))->n_cols;
 
 /* for printing out overlapping segments */
-        ((struct quaddata *)(tree->data))->x_orig = xmn-distx; 
-        ((struct quaddata *)(tree->data))->y_orig = ymn-disty; 
-        ((struct quaddata *)(tree->data))->xmax = xmx+distx; 
-        ((struct quaddata *)(tree->data))->ymax = ymx+disty; 
+        ((struct quaddata *)(tree->data))->x_orig = xmn-distx;
+        ((struct quaddata *)(tree->data))->y_orig = ymn-disty;
+        ((struct quaddata *)(tree->data))->xmax = xmx+distx;
+        ((struct quaddata *)(tree->data))->ymax = ymx+disty;
 
         data->x_orig = xmn;
         data->y_orig = ymn;
@@ -200,7 +203,7 @@ Recursively processes each segment in a tree by
 	  data->points[i].x = (data->points[i].x-data->x_orig) / dnorm;
 	  data->points[i].y = (data->points[i].y-data->y_orig) / dnorm;
 /* commented out by Helena january 1997 as this is not necessary
- 	  data->points[i].z = data->points[i].z / dnorm;
+          data->points[i].z = data->points[i].z / dnorm;
           if (params->rsm < 0.) data->points[i].sm = data->points[i].sm / dnorm;
 */
         }
@@ -223,7 +226,7 @@ Recursively processes each segment in a tree by
             c1min,c1max,c2min,c2max,ertot,b,offset1,dnorm)<0)
               return -1;
         }
- 
+
 	/* show after to catch 100% */
 	cursegm++;
 if (totsegm < cursegm) fprintf(stderr,"%d %d\n",totsegm,cursegm);
@@ -253,7 +256,7 @@ static double smallest_segment (struct multtree *tree, int n_leafs)
 	return 0;
     if (tree->data == NULL)
 	return 0;
-    if (tree->leafs != NULL) 
+    if (tree->leafs != NULL)
     {
       for (ii=0;ii<n_leafs;ii++)  {
         side = smallest_segment(tree->leafs[ii],n_leafs);
@@ -275,6 +278,3 @@ static double smallest_segment (struct multtree *tree, int n_leafs)
 /*    fprintf(stderr, "OUT side=%lf, minside=%lf,\n", side, minside);*/
     return minside;
 }
-
-
-

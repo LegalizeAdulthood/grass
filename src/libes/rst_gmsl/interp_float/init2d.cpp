@@ -1,26 +1,27 @@
 /*-
  * Written by H. Mitasova, I. Kosinovsky, D. Gerdes Fall 1993
  * Copyright 1993, H. Mitasova ,
- * I. Kosinovsky, and D.Gerdes   
+ * I. Kosinovsky, and D.Gerdes
  *
  * modified by McCauley in August 1995
- * modified by Mitasova in August 1995  
- * modified by Brown in June 1999 - added elatt & smatt 
+ * modified by Mitasova in August 1995
+ * modified by Brown in June 1999 - added elatt & smatt
  *
  */
 
 #include <stdio.h>
 #include <math.h>
-#include <unistd.h>
 #include "gis.h"
 #include "interpf.h"
+#include <cstdlib>
+#include <cstring>
 
 void IL_init_params_2d (
 /* initialize parameters */
     struct interp_params *params,
     FILE *inp,			/* input stream */
     int elatt,                    /* which fp att in sites file? 1 = first */
-    int smatt,                    /* which fp att in sites file to use for 
+    int smatt,                    /* which fp att in sites file to use for
 				   * smoothing? (if zero use sm) 1 = first */
     double zm,			/* multiplier for z-values */
     int k1,			/* min number of points per segment for
@@ -113,13 +114,13 @@ void IL_init_params_2d (
 
 void IL_init_func_2d (
     struct interp_params *params,
-    int (*grid_f)(void),		/* calculates grid for given segm */
-    int (*matr_f)(void),		/* creates matrix for a given segm */
-    int (*point_f)(void),		/* checks interp. func. at points */
-    int (*secp_f)(void),		/* calculates aspect,slope,curv. */
-    double (*interp_f)(void),	/* radial  basis function */
-    int (*interpder_f)(void),	/* derivatives of radial basis func.*/
-    int (*temp_f)(void)		/* writes temp files */
+    IL_grid_calc_fn grid_f,		/* calculates grid for given segm */
+    IL_matrix_create_fn matr_f,		/* creates matrix for a given segm */
+    IL_check_points_fn point_f,		/* checks interp. func. at points */
+    IL_secpar_fn secp_f,		/* calculates aspect,slope,curv. */
+    IL_interp_fn interp_f,	/* radial  basis function */
+    IL_interpder_fn interpder_f,	/* derivatives of radial basis func.*/
+    IL_wr_temp_fn temp_f		/* writes temp files */
 )
 
 /* initialize functions */
