@@ -5,16 +5,17 @@
 int maskinfo (void)
 {
     struct Reclass reclass;
-    char text[80];
-    char *label;
-    static char *mainlabel = "masking category(ies):";
+    char text[96];
+    const char *label;
+    static const char *mainlabel = "masking category(ies):";
     int next;
     int len;
 
     len = strlen (mainlabel);
     fprintf (stdout,"%-*s %s\n", len, "current mask:", G_mask_info());
 
-    if (G_get_reclass ("MASK", G_mapset(), &reclass) <= 0)
+    char mask[] = "MASK";
+    if (G_get_reclass(mask, G_mapset(), &reclass) <= 0)
 	    return 0;
 
     next = 0;
@@ -45,7 +46,7 @@ int reclass_text (char *text, struct Reclass *reclass, int next)
     first = -1;
     for (i = next; i < n; i++)
     {
-	if (reclass->table[i])
+	if (reclass->table[i] && !G_is_c_null_value(&reclass->table[i]))
 	{
 	    if (first < 0)
 		first = i;

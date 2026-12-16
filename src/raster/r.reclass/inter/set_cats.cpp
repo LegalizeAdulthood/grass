@@ -1,4 +1,4 @@
-#include "gis.h"
+#include "r.reclass.h"
 /* returns max category values or null if there are no non-null values */
 
 CELL set_new_cats(
@@ -17,7 +17,7 @@ CELL set_new_cats(
 	if (!G_is_c_null_value(&table[j-min]))
 	     break;
     }
-    if (j >= (long)max) return table[0];
+    if (j > (long)max) return table[0];
     /* no non-null values */
 
     /* compute table min and max values */

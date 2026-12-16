@@ -4,13 +4,28 @@
  *    Change the current mask
  */
 
-#include <unistd.h>
+#include <chrono>
+#include <cstring>
+#include <thread>
 #include <stdlib.h>
-#include "gis.h"
+#define MAIN
+#include "list.h"
 #include "r.reclass.h"
 static int title(void);
 
-int 
+static bool remove_mask()
+{
+    read_list(0);
+    for (int index = 0; index < nlist; ++index) {
+        if (std::strcmp(list[index].element[0], "cell") == 0) {
+            char mask[] = "MASK";
+            return do_remove(index, mask) == 0;
+        }
+    }
+    return false;
+}
+
+int
 main (int argc, char *argv[])
 {
     char buf[80]  ;
@@ -32,17 +47,16 @@ main (int argc, char *argv[])
 	fprintf (stdout,"\n> ") ;
         fflush(stdout);
 
-	if (!G_gets(buf)) continue ;
+	if (!G_gets(buf)) return 0;
 
 	G_strip(buf);
 	if (strcmp (buf,"1") == 0)
 	{
-	    if (system ("g.remove rast=MASK") == 0) {
-	    	sleep (1);
+	    if (remove_mask()) {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
 	    } else {
-	    	sprintf(buf, "%s: Error removing MASK", G_program_name());
-	    	G_fatal_error(buf);
-	    	exit(1);
+            G_fatal_error("%s: Error removing MASK", G_program_name());
+            exit(1);
 	    }
 	}
 	else if (strcmp (buf,"2") == 0)

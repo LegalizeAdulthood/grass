@@ -1,13 +1,15 @@
+#include <cstdint>
+#include <limits>
+#include <vector>
 #include "gis.h"
 #include "r.reclass.h"
 
 int makemask (void)
 {
-    CELL *table;
     int i ;
     int ncats;
-    char old_name[64], *old_mapset ;
-    char real_name[64], real_mapset[64];
+    char old_name[256], *old_mapset ;
+    char real_name[256], real_mapset[256];
     int reclassed;
 
     struct Categories cats;
@@ -15,8 +17,8 @@ int makemask (void)
 
 
 /* Get names for old and new files ********************************************/
-    old_mapset = G_ask_cell_old(
-	    "Enter name of data layer to be used for mask", old_name) ;
+    char prompt[] = "Enter name of data layer to be used for mask";
+    old_mapset = G_ask_cell_old(prompt, old_name);
     if (old_mapset == NULL)
 	return 0;
 
@@ -29,14 +31,16 @@ int makemask (void)
 	return 0;
 
 /* allocate the reclass table */
-    i = cats.num + 1;
-    if (i != (cats.num+1))
+    if (cats.num < 0 || cats.num == std::numeric_limits<CELL>::max())
 	G_fatal_error ("Too many categories");
 
-    table = (CELL *) G_calloc (i, sizeof(long));
+    std::vector<CELL> table(static_cast<size_t>(cats.num) + 1);
 
 /* let the user build reclass table */
-    maketable (&cats, table, 0, cats.num, 1) ; 
+    if (maketable(&cats, table.data(), 0, cats.num, 1)) {
+        G_free_cats(&cats);
+        return 0;
+    }
     ncats = -1;
     for (i=0; i <= cats.num; i++)
 	if (table[i])
@@ -46,7 +50,6 @@ int makemask (void)
 	}
     if (ncats < 0)
     {
-	G_free (table);
 	G_free_cats (&cats);
 	fprintf (stdout,"No new categories specified. Mask not created\n");
 	fflush(stdout);
@@ -55,14 +58,17 @@ int makemask (void)
     }
 
 /* prepare the new category labels */
-    G_init_cats ((CELL)1, "", &new_cats);
-    G_set_cat ((CELL)1, "Mask data", &new_cats);
+    char title[] = "";
+    char label[] = "Mask data";
+    G_init_cats(1, title, &new_cats);
+    G_set_cat(1, label, &new_cats);
 
 /* run reclass now */
-    do_reclass (old_name, old_mapset, "MASK", &cats, &new_cats, table, 0, cats.num);
+    char target[] = "MASK";
+    const int status = do_reclass(old_name, old_mapset, target, &new_cats, table.data(), 0, cats.num);
     G_free_cats (&cats);
-    G_free_cats (&new_cats);
-    G_free(table);
+    if (status)
+        return 0;
 
 /* Tell the user what they have just done *************************************/
     if (reclassed)
@@ -78,7 +84,7 @@ int makemask (void)
     return 1;
 }
 
-int 
+int
 hitreturn (void)
 {
     char buf[128];

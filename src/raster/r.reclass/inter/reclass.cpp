@@ -1,20 +1,22 @@
-#include <unistd.h>
+#include <chrono>
+#include <thread>
 #include <stdlib.h>
+#include <cstdint>
+#include <limits>
+#include <vector>
 #include "gis.h"
 #include "edit.h"
 #include "r.reclass.h"
 
-CELL set_new_cats( struct Categories *,struct Categories *,CELL *,CELL,CELL);
 
 
 int main( int argc, char *argv[] )
 {
-    CELL *table;
     int i ;
     int ncats;
-    char old_name[64], *old_mapset ;
-    char new_name[64], *new_mapset ;
-    char real_name[64], real_mapset[64];
+    char old_name[256], *old_mapset ;
+    char new_name[256], *new_mapset ;
+    char real_name[256], real_mapset[256];
     int reclassed;
 
     struct Categories cats;
@@ -30,16 +32,16 @@ int main( int argc, char *argv[] )
     fprintf(stderr,"\n\nRECLASS:  Program for reassigning category codes") ;
 
 /* Get names for old and new files ********************************************/
-    old_mapset = G_ask_cell_old(
-	    "Enter name of data layer to be reclassified", old_name) ;
+    char input_prompt[] = "Enter name of data layer to be reclassified";
+    old_mapset = G_ask_cell_old(input_prompt, old_name);
     if (old_mapset == NULL)
 	exit(0);
     reclassed = G_is_reclass (old_name, old_mapset, real_name, real_mapset);
     if (reclassed < 0)
 	exit(1);
 
-    new_mapset = G_ask_cell_new(
-	    "Enter name of NEW RECLASSIFIED map", new_name) ;
+    char output_prompt[] = "Enter name of NEW RECLASSIFIED map";
+    new_mapset = G_ask_cell_new(output_prompt, new_name);
     if (new_mapset == NULL)
 	exit(0);
 
@@ -56,14 +58,17 @@ int main( int argc, char *argv[] )
  * we won't be able to malloc a table big enough since
  * malloc only can handle ints
  */
-    i = max - min + 1;
-    if (i != (max - min+1))
+    if (G_is_c_null_value(&min) || G_is_c_null_value(&max))
+        G_fatal_error("The source raster has no categories");
+    const std::int64_t count = static_cast<std::int64_t>(max) - min + 1;
+    if (count >= std::numeric_limits<int>::max() || max == std::numeric_limits<CELL>::max())
 	G_fatal_error ("Too many categories");
-    table = (CELL *) G_calloc (i, sizeof(long));
+    std::vector<CELL> table(static_cast<size_t>(count));
 
 /* let the user build reclass table */
-    maketable (&cats, table, min, max, 0) ; 
-    ncats = 0;     
+    if (maketable(&cats, table.data(), min, max, 0))
+        return 0;
+    ncats = 0;
     i = min;
 
     while (!ncats && i <= max) {
@@ -75,18 +80,22 @@ int main( int argc, char *argv[] )
     if (!ncats)
     {
 	fprintf (stdout,"No new categories specified. [%s] not created\n", new_name);
-	sleep(3);
+	std::this_thread::sleep_for(std::chrono::seconds(3));
 	exit(1);
     }
 
 /* prepare the new category labels */
-    G_init_cats (0, "", &new_cats);
-    max_cat = set_new_cats (&cats, &new_cats, table, min, max);
+    char title[] = "";
+    G_init_cats(0, title, &new_cats);
+    max_cat = set_new_cats(&cats, &new_cats, table.data(), min, max);
     if(!G_is_c_null_value(&max_cat))
         E_edit_cats (new_name, &new_cats, -1);
 
 /* run reclass now */
-    do_reclass (old_name, old_mapset, new_name, &cats, &new_cats, table, min, max);
+    const int status = do_reclass(old_name, old_mapset, new_name, &new_cats, table.data(), min, max);
+    G_free_cats(&cats);
+    if (status)
+        return status;
 
 /* Tell the user what they have just done *************************************/
     fprintf (stdout,"\n\nYou have just reclassified map [%s in %s]\n", old_name, old_mapset) ;

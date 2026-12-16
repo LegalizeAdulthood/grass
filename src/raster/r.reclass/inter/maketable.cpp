@@ -2,7 +2,10 @@
  * Section of reclass that establishes the reclassification lookup table
  */
 
+#include <array>
+#include <cstdlib>
 #include <string.h>
+#include <vector>
 #include "gis.h"
 #include "vask.h"
 #include "r.reclass.h"
@@ -15,31 +18,22 @@ int maketable ( struct Categories *cats, CELL *table,
     long catnum[NLINES] ;
     char name[NLINES][80] ;
     char next[20];
-    char tmp_buf[500];
-    char next_line[80];
-    static char **char_table;
-    static int nalloc=0;
+    char next_line[100];
     int i ;
     int atnum ;
     int line;
     int startcat ;
     int endcat ;
 
-    if(!nalloc)
-	char_table = (char **) G_calloc((max-min+1), sizeof(char *));
-    else
-	char_table = (char **) G_realloc((char **) char_table, (max-min+1) * sizeof(char *));
-
-/* Bugfix is i=nalloc-1 -> i=nalloc - LP 2/11/1999 */
-    for(i=nalloc; i< max-min +1; i++)
-	char_table[i] = G_malloc(5 * sizeof(char));
+    /* Allocate zero-based storage for this table, as in the 1999 fix. */
+    std::vector<std::array<char, 16>> char_table(max - min + 1);
 
 /* initialize the table to zero */
     for (i=0; i <= max - min; i++)
     {
-	*char_table[i] = '0' ;
+	*char_table[i].data() = '0' ;
 	table[i] = (CELL)0 ;
-        sprintf(char_table[i], "%d", table[i]);
+        sprintf(char_table[i].data(), "%d", table[i]);
     }
 
 /* reclass, ask user how table whould be initialized */
@@ -65,18 +59,18 @@ int maketable ( struct Categories *cats, CELL *table,
 	if (set==1)
 	    for (i=0; i <= max - min; i++)
 	    {
-		table[i] = min + i; 
-		sprintf(char_table[i], "%d", table[i]);
+		table[i] = min + i;
+		sprintf(char_table[i].data(), "%d", table[i]);
             }
 
 	if (set==2)
 	    for (i=0; i <= max - min; i++)
-		sprintf(char_table[i], "null");
+		sprintf(char_table[i].data(), "null");
     }
 
 
     startcat = min;
-    while (startcat >= min && startcat <= max) 
+    while (startcat >= min && startcat <= max)
     {
 	V_clear() ;
 	if (MASK)
@@ -92,7 +86,7 @@ int maketable ( struct Categories *cats, CELL *table,
 	    V_line ( 3, "                                                                    NUM   NUM" ) ;
 	}
 
-	endcat = startcat+NLINES <= max+1 ? startcat+NLINES : max+1 ;
+	endcat = max - startcat >= NLINES ? startcat + NLINES : max + 1 ;
 
 	atnum = 0;
 	line = 5;
@@ -101,7 +95,7 @@ int maketable ( struct Categories *cats, CELL *table,
 	    dots (G_get_cat((CELL)i,cats), name[atnum], 65);
 	    V_line  (line, name[atnum]) ;
 	    V_const (&catnum[atnum], 'l', line, 68, 5) ;
-	    V_ques  (char_table[i-min], 's', line, 74, 5) ;
+	    V_ques  (char_table[i-min].data(), 's', line, 74, 5) ;
 	    atnum++;
 	    line++;
 	}
@@ -119,7 +113,7 @@ int maketable ( struct Categories *cats, CELL *table,
 
 	V_intrpt_ok();
 	if(!V_call())
-	    exit(0);
+	    return 1;
 
 	if (*next == 0) break;
 	if (strcmp (next, "end") == 0) break;
@@ -137,24 +131,24 @@ int maketable ( struct Categories *cats, CELL *table,
     if (MASK)
     {
 	for (i = min ; i <= max; i++)
-	    if (*char_table[i-min] != '0')
+	    if (*char_table[i-min].data() != '0')
 		table[i-min] = (CELL)1;
     }
     else
 	for (i = min ; i <= max; i++)
 	{
-	    if (*char_table[i-min])
+	    if (*char_table[i-min].data())
 	    {
-		fprintf (stdout,"%d %s\n", i, char_table[i-min]);
-		if(sscanf(char_table[i-min], "%d", &table[i-min]) != 1)
+		fprintf (stdout,"%d %s\n", i, char_table[i-min].data());
+		if(sscanf(char_table[i-min].data(), "%d", &table[i-min]) != 1)
 		{
-		    if(strncmp(char_table[i-min], "null", 4) == 0 ||
-		       strncmp(char_table[i-min], "NULL", 4) == 0)
+		    if(strncmp(char_table[i-min].data(), "null", 4) == 0 ||
+		       strncmp(char_table[i-min].data(), "NULL", 4) == 0)
 		       G_set_c_null_value((CELL *) &table[i-min], 1);
-                    else 
-		    { 
-			sprintf(tmp_buf, "Illegal filed: %s!, assuming NULL", char_table[i-min]);
-			G_warning(tmp_buf);
+                    else
+		    {
+			G_warning("Invalid category <%s>, using NULL", char_table[i-min].data());
+			G_set_c_null_value(&table[i-min], 1);
                     }
                 }
             }
