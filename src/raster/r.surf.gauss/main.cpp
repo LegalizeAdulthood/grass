@@ -5,10 +5,12 @@
 **
 */
 
+#include <cmath>
+#include <cstdlib>
 #include "gis.h"
 #include "local_proto.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
 
@@ -19,7 +21,7 @@ main (int argc, char *argv[])
 
 	struct GModule *module;
     struct Option 	*out;		/* Structures required for the G_parser()	*/
-   					/* call. These can be filled with the		*/
+                                        /* call. These can be filled with the		*/
     struct Option	*mean;		/* various defaults, mandatory paramters	*/
 					/* etc. for the GRASS user interface.		*/
     struct Option	*sigma;
@@ -52,12 +54,14 @@ main (int argc, char *argv[])
     mean->key		= "mean";
     mean->description	= "Distribution mean";
     mean->type		=  TYPE_DOUBLE;
-    mean->answer	= "0.0";
+    char default_mean[] = "0.0";
+    mean->answer = default_mean;
 
     sigma->key		= "sigma";
     sigma->description	= "Standard deviation";
     sigma->type		= TYPE_DOUBLE;
-    sigma->answer	= "1.0";
+    char default_sigma[] = "1.0";
+    sigma->answer = default_sigma;
 
 
     if (G_parser(argc,argv))
@@ -65,19 +69,22 @@ main (int argc, char *argv[])
 
     sscanf(mean->answer,"%lf",&gauss_mean);
     sscanf(sigma->answer,"%lf",&gauss_sigma);
+    if (!std::isfinite(gauss_mean) || !std::isfinite(gauss_sigma) || gauss_sigma < 0)
+        G_fatal_error("Mean and standard deviation must be finite and sigma nonnegative");
 
 
     /****** CHECK THE CELL FILE (OUT) DOES NOT ALREADY EXIST******/
 
-    if (G_legal_filename(out->answer)=='\0')
+    if (G_legal_filename(out->answer) < 0)
     {
 	char err[256];
 	sprintf(err,"Illegal file name. Please try another.");
-	G_fatal_error(err);
+	G_fatal_error("%s", err);
     }
     else
     {
-	if (G_find_cell(out->answer,"") !=NULL)
+        char any_mapset[] = "";
+	if (G_find_cell(out->answer, any_mapset) !=NULL)
 	{
 	    G_fatal_error("Raster map [%s] already exists.\nPlease try another.",out->answer);
 	}
@@ -88,5 +95,5 @@ main (int argc, char *argv[])
 
     gaussurf(out->answer,gauss_mean,gauss_sigma);
 
-    exit(0);
+    return 0;
 }
