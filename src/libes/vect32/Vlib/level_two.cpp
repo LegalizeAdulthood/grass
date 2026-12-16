@@ -183,41 +183,33 @@ Vect_P_init_new_plus ( struct Map_info *map, char *name)
     /*  set up level_one access to head structure */
     /*dig_set_head (map->dig_fp, &(map->head));*/
 
-    Vect_read_head_binary(map, &(map->head));
+    if (Vect_read_head_binary(map, &map->head) < 0)
+    {
+        fclose(map->dig_fp);
+        map->dig_fp = nullptr;
+        return const_cast<char *>("Cannot read digit header");
+    }
 
+    /* Upgrade version 3 geometry before opening it for editing. */
+    if (map->head.Version_Major < 4)
+    {
+        fprintf(stderr, "Converting %s from 3.0 to 4.0\n", name);
+        fclose(map->dig_fp);
+        map->dig_fp = nullptr;
 
-/*  If file is 3.x format, need to first update it to 4.0 before
-**   editing it.
-*/
-        if (map->head.Version_Major < 4)
+        if (Vect_upgrade_from_3(name) < 0)
+            return const_cast<char *>("Cannot upgrade legacy digit file");
+
+        map->dig_fp = fopen(map->digit_file, RW_str);
+        if (!map->dig_fp)
+            return const_cast<char *>("Cannot reopen upgraded digit file");
+        if (Vect_read_head_binary(map, &map->head) < 0)
         {
-            char buf[200];
-            int ret;
-
-/*DEBUG*/ fprintf (stderr, "Converting %s from 3.0 to 4.0\n", name);
-            /* call  etc/v.from.3 to update file */
-
-            /* unset references to dig_head */
-            fclose (map->dig_fp);
-
-            sprintf (buf, "%s/etc/v.from.3 -p %s", G_gisbase(), name);
-            ret = system (buf);
-                if (ret & 0xff00) G_fatal_error ("File conversion failed. Possibly Disk Full.\n");
-
-
-            /* and get back to where we were */
-            if ( (map->dig_fp = fopen(map->digit_file, "r+b"))  ==  NULL)
-            {
-                fprintf(stderr,"Can't open vector file for update: %s\n",
-                    map->digit_file);
-                fprintf(stderr,"Contact your GRASS system administrator\n");
-                exit(-1) ;
-            }
-	    Vect_read_head_binary(map, &(map->head));
+            fclose(map->dig_fp);
+            map->dig_fp = nullptr;
+            return const_cast<char *>("Cannot read upgraded digit header");
         }
-
-
-
+    }
 
     map->Line = NULL;
     map->Area = NULL;
