@@ -2,7 +2,7 @@
 #include "list.h"
 #include "local_proto.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
     int n;
@@ -13,7 +13,7 @@ main (int argc, char *argv[])
 
     G_set_list_hit_return(1);
     while((n = menu(LIST)) >= 0)
-	do_list (n,"");
+	do_list(n, nullptr);
 
     return 0;
 }
