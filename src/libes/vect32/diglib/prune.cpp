@@ -101,9 +101,7 @@ int dig_prune ( struct line_pnts *points, double thresh )
 		cur_x = *nx++ ; cur_y = *ny++ ;
 		n_num++ ; at_num++ ;
 
-		while (*ox == cur_x && *oy == cur_y) {
-			if (at_num == o_num)
-				break ;
+		while (at_num < o_num && *ox == cur_x && *oy == cur_y) {
 			at_num++ ;  ox++ ;  oy++ ;
 		}
 	}

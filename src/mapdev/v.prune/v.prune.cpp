@@ -7,6 +7,10 @@
 */
 #include    <stdio.h>
 #include <stdlib.h>
+#include <cstring>
+#ifdef DEBUG
+#include <cstdarg>
+#endif
 #include    <math.h>
 #include    "gis.h"
 #include    "Vect.h"
@@ -41,22 +45,22 @@ struct Command_keys vars[] = {
 
 #endif /*OLDPARSE*/
 
-double dig_unit_conversion ();
-int debugf(char *, ...);
-int export(char *, char *, char *);
-int doit(struct Map_info *, struct Map_info *);
-int get_line_center(double *, double *, struct line_pnts *);
-int get_pruned_area_points(struct Map_info *, int, struct line_pnts *);
-int get_pruned_isle_points(struct Map_info *, int, struct line_pnts *);
+double dig_unit_conversion(void);
+int debugf(const char *format, ...);
+int export_pruned(char *name, char *mapset, char *output);
+int doit(struct Map_info *input, struct Map_info *output);
+int get_line_center(double *x, double *y, struct line_pnts *points);
+int get_pruned_area_points(struct Map_info *map, int area, struct line_pnts *points);
+int get_pruned_isle_points(struct Map_info *map, int isle, struct line_pnts *points);
 static	int   snapped = 0 ;
 
 int main (int argc, char **argv)
 {
 	char *mapset;
-	char errmsg[100];
+	char errmsg[4096];
 
 	struct GModule *module;
-	struct Option *old, *new, *thresh;
+	struct Option *old, *output, *thresh;
 	struct Flag *inch_flag;
 
 	G_gisinit(argv[0]);
@@ -76,12 +80,12 @@ int main (int argc, char **argv)
 	old->multiple 		= NO;
 	old->description 	= "vector file to be pruned";
 
-	new = G_define_option();
-	new->key 			= "output";
-	new->type 			= TYPE_STRING;
-	new->required 		= YES;
-	new->multiple 		= NO;
-	new->description 	= "new pruned vector file";
+	output = G_define_option();
+	output->key 			= "output";
+	output->type 			= TYPE_STRING;
+	output->required 		= YES;
+	output->multiple 		= NO;
+	output->description 	= "new pruned vector file";
 
 	thresh = G_define_option();
 	thresh->key 		= "thresh";
@@ -98,7 +102,7 @@ int main (int argc, char **argv)
 
 	/*unnecessary, but done to preserve old names*/
 	dig_name = G_store(old->answer) ;
-	out_name = G_store(new->answer) ;
+	out_name = G_store(output->answer) ;
 	threshold = atof (thresh->answer) ;
 
 
@@ -159,13 +163,13 @@ int main (int argc, char **argv)
 
 	if ((mapset = G_find_vector2 (dig_name, "")) == NULL)
 	{
-		sprintf (errmsg, "Could not find DIG file %s\n", dig_name);
-		G_fatal_error (errmsg);
+		snprintf(errmsg, sizeof(errmsg), "Could not find DIG file %s", dig_name);
+		G_fatal_error ("%s", errmsg);
 		/*
 		G_fatal_error ("Could not find DIG file %s\n", dig_name);
 		*/
 	}
-	export (dig_name, mapset, out_name);
+	export_pruned (dig_name, mapset, out_name);
 	exit (0);
 }
 
@@ -184,7 +188,7 @@ static int load_args (int position, char *str)
 		threshold = atof (str) ;
 		if (str[strlen(str)-1] == 'i')
 			inches = 1;
-		else 
+		else
 			inches = 0;
 		break ;
 	default:
@@ -196,12 +200,12 @@ static int load_args (int position, char *str)
 #endif /*OLDPARSE*/
 
 #ifdef DEBUG
-int debugf (char *format, a)
+int debugf(const char *format, ...)
 {
-	va_list a;
-	va_start(format,a);
-	fprintf (stderr, format, a);
-	va_end(format,a);
+	std::va_list args;
+	va_start(args, format);
+	vfprintf(stderr, format, args);
+	va_end(args);
 
 	return 0;
 }
@@ -213,38 +217,34 @@ struct Map_info Map;
 /*ORIGINAL struct head Head; */
 struct dig_head d_head;
 
-int export (char *dig_name, char *mapset, char *out_name)
+int export_pruned (char *dig_name, char *mapset, char *out_name)
 {
 	FILE *In;
 	double x,y;
 	int cat;
 	char type;
 	long offset;
-	char errmsg[200];
-	struct Map_info InMap, OutMap;
+	struct Map_info InMap = {}, OutMap = {};
 
 	if ( ! mapset)
 	{
 		G_fatal_error ("No mapset specified.\n");
 	}
 
-	if (0 > Vect_open_old (&InMap, dig_name, mapset))
-	{
-		sprintf(errmsg, "Not able to open vector file <%s>\n", dig_name) ;
-		G_fatal_error (errmsg);
+	char source_name[4096], source_mapset[4096];
+	if (!G_name_is_fully_qualified(dig_name, source_name, source_mapset)) {
+	    snprintf(source_name, sizeof(source_name), "%s", dig_name);
+	    snprintf(source_mapset, sizeof(source_mapset), "%s", mapset);
 	}
-        /* added v.support check 6.7.98 */
-        if (2 > Vect_open_old (&InMap, dig_name, mapset))
-	{
-		sprintf(errmsg, "Must first run v.support on vector file <%s>\n", dig_name) ;
-		G_fatal_error (errmsg);
-	}
+	if (strcmp(source_name, out_name) == 0 && strcmp(source_mapset, G_mapset()) == 0)
+	    G_fatal_error("Input and output vector names must differ");
 
-	if (0 > Vect_open_new (&OutMap, out_name))
-	{
-		sprintf(errmsg, "Not able to open vector file <%s>\n", out_name) ;
-		G_fatal_error (errmsg);
-	}
+	/* A vector requires v.support before pruning. */
+	if (Vect_open_old(&InMap, source_name, source_mapset) < 2)
+	    G_fatal_error("Must first run v.support on vector file <%s>", dig_name);
+
+	if (Vect_open_new(&OutMap, out_name) < 0)
+	    G_fatal_error("Unable to open vector file <%s>", out_name);
 
 	Vect_copy_head_data (&InMap.head, &OutMap.head);
 
@@ -257,7 +257,7 @@ int export (char *dig_name, char *mapset, char *out_name)
 	threshold = threshold / 2.;
 
 	/* first process points attributes */
-	if (NULL == (In = G_fopen_old ("dig_att", dig_name, mapset)))
+	if (NULL == (In = G_fopen_old ("dig_att", source_name, source_mapset)))
 	{
 		fprintf (stderr, "Cannot find attribute file.\n");
 		exit (1);
@@ -269,19 +269,29 @@ int export (char *dig_name, char *mapset, char *out_name)
 	}
 
 
-	while (read_att(In, &type, &x, &y, &cat, &offset)!=1)
-	{
-	   if (type == FILE_DOT) /* point attribute */
+	int status;
+	while ((status = read_att(In, &type, &x, &y, &cat, &offset)) == 0)
+	    if (type == FILE_DOT) /* point attribute */
 	        write_att (Out, FILE_DOT, x, y, cat);
-        }
+	if (status != 1)
+	    G_fatal_error("Unable to read attributes for <%s>", dig_name);
 
-	doit (&InMap, &OutMap);
+	if (doit(&InMap, &OutMap) < 0)
+	    G_fatal_error("Unable to prune vector file <%s>", dig_name);
 
 	Vect_close (&OutMap);
 	Vect_close (&InMap);
 
 	fclose (Out);
 	fclose (In);
+
+	if (G_find_file2("dig_cats", source_name, source_mapset)) {
+	    struct Categories labels = {};
+	    if (G_read_vector_cats(source_name, source_mapset, &labels) < 0 ||
+	        G_write_vector_cats(out_name, &labels) < 0)
+	        G_fatal_error("Unable to preserve categories for <%s>", out_name);
+	    G_free_cats(&labels);
+	}
 
 	fprintf (stderr, "\nDone.\n");
 
@@ -292,7 +302,7 @@ int export (char *dig_name, char *mapset, char *out_name)
 int doit (struct Map_info *InMap, struct Map_info *OutMap)
 {
 	struct line_pnts *Points, *AreaPoints, **IslesPoints;
-	register int old_n_points, area, line, type;
+	int old_n_points, area, line, type;
 	int att_ind, i;
 	double att_x, att_y, x1;
 	int point_found;
@@ -327,7 +337,6 @@ int doit (struct Map_info *InMap, struct Map_info *OutMap)
 			}
 			else /* EOF */
 			{
-				Vect_destroy_line_struct (Points);
 				break;
 			}
 		}
@@ -336,6 +345,9 @@ int doit (struct Map_info *InMap, struct Map_info *OutMap)
 		if(old_n_points > Points->n_points) pruned[line] = 1;
 		diff += old_n_points - Points->n_points;
 		att_ind = InMap->Line[line].att;
+		/* Point attributes have already been copied from the attribute file. */
+		if (type == DOT)
+		    att_ind = 0;
 
 		if(Points->n_points != old_n_points)
 		/* line has been pruned, need to reattach attribute */
@@ -349,12 +361,13 @@ int doit (struct Map_info *InMap, struct Map_info *OutMap)
 		else
 		{
 		   if(att_ind != 0)
-		       write_att(Out, FILE_LINE, 
-			       InMap->Att[att_ind].x, InMap->Att[att_ind].y, 
+		       write_att(Out, FILE_LINE,
+			       InMap->Att[att_ind].x, InMap->Att[att_ind].y,
 			       InMap->Att[att_ind].cat);
 		}
 		left += Points->n_points;
-		Vect_write_line (OutMap, type, Points);
+		if (Vect_write_line(OutMap, type, Points) < 0)
+		    return -1;
 	}
 
 	/* now reattach the area attributes when needed */
@@ -364,8 +377,10 @@ int doit (struct Map_info *InMap, struct Map_info *OutMap)
 	{
 	   fprintf(stderr, "Processing area %5d of: %5d\r", area, InMap->n_areas);
 	   att_ind = InMap->Area[area].att;
+	   if (att_ind <= 0)
+	       continue;
            if(0>(AreaPoints->n_points=get_pruned_area_points (InMap, area, AreaPoints)))
-	   { 
+	   {
 	      fprintf (stdout,"Warning ! Can't read area %d",area);
 	      continue;
            }
@@ -384,7 +399,6 @@ int doit (struct Map_info *InMap, struct Map_info *OutMap)
               }
 	      for(i=0;i<InMap->Area[area].n_isles;i++)
 	      {
-	         IslesPoints[i]->alloc_points = 0; 
 		 IslesPoints[i]->n_points = get_pruned_isle_points(InMap, InMap->Area[area].isles[i], IslesPoints[i]);
 		 if(IslesPoints[i]->n_points==0) fprintf (stdout,"WARNING ");
               } /* isles loop */
@@ -394,9 +408,9 @@ int doit (struct Map_info *InMap, struct Map_info *OutMap)
 				     AreaPoints, IslesPoints,
 			 	     InMap->Area[area].n_isles, &att_x, &att_y);
               else
-	           point_found = Vect_get_point_in_poly_isl(AreaPoints, NULL, 0, 
+	           point_found = Vect_get_point_in_poly_isl(AreaPoints, NULL, 0,
 					        &att_x, &att_y);
-          		   
+
               /* end of looking for new point inside area */
 	      if(point_found>=0)
 	      {
@@ -407,21 +421,24 @@ int doit (struct Map_info *InMap, struct Map_info *OutMap)
 	   else
 	   {
 	       if(x1<0.0) fprintf (stdout,"couldn't read the line!\n");
-		   write_att(Out, FILE_AREA, 
-		       InMap->Att[att_ind].x, InMap->Att[att_ind].y, 
+		   write_att(Out, FILE_AREA,
+		       InMap->Att[att_ind].x, InMap->Att[att_ind].y,
 		       InMap->Att[att_ind].cat);
 
            }
 
 	} /* done processing areas */
+	Vect_destroy_line_struct(Points);
 	Vect_destroy_line_struct(AreaPoints);
 	for (i=0;i<max_n_isles;i++)
 	   Vect_destroy_line_struct(IslesPoints[i]);
+	G_free(IslesPoints);
+	G_free(pruned);
 
 	return 0;
 }
 
-/* 
+/*
 ** find a fast approximate point on a chain to place a label
 **  uses a city block distance approximation to choose the point
 **  In other words use distance x+y to approximate len of hypot
@@ -436,9 +453,9 @@ int get_line_center (
     double *x,double *y,
     struct line_pnts *Points)
 {
-    register int i;
-    register int n_points;
-    register double *ux, *uy;
+    int i;
+    int n_points;
+    double *ux, *uy;
     double dist;		/* running total of line length */
     double half_dist;		/* half total line length */
     double len;			/* tmp length of current line seg */
@@ -456,7 +473,7 @@ int get_line_center (
 	*y = Points->y[0];
 	return (0);
     }
-	
+
     dist = 0.0;
     /* get total dist */
     for (i = 1 ; i < n_points ; i++)
@@ -509,10 +526,10 @@ int get_line_center (
 static int first_time = 1;	/* zero at startup */
 static struct line_pnts TPoints;
 
-int 
+int
 get_pruned_area_points (struct Map_info *Map, int area, struct line_pnts *BPoints)
 {
-	register int i, line;
+	int i, line;
 	int start, end, to, from, inc;
 	P_AREA *Area;
 	int done_yet;
@@ -524,7 +541,7 @@ get_pruned_area_points (struct Map_info *Map, int area, struct line_pnts *BPoint
 	if (first_time == 1)
 	{
 		TPoints.alloc_points = 0;	/* executed only once */
-		first_time = 0; 
+		first_time = 0;
 	}
 
 
@@ -534,7 +551,7 @@ get_pruned_area_points (struct Map_info *Map, int area, struct line_pnts *BPoint
 
 		if (0 > V2_read_line (Map, &TPoints, line))
 			return (-1);
-                if(pruned[line]) 
+                if(pruned[line])
 		     TPoints.n_points = dig_prune(&TPoints, threshold);
 
 		if (0 > dig_alloc_points (BPoints, TPoints.n_points + BPoints->n_points + 1))
@@ -568,10 +585,10 @@ get_pruned_area_points (struct Map_info *Map, int area, struct line_pnts *BPoint
 	return (BPoints->n_points);
 }
 
-int 
+int
 get_pruned_isle_points (struct Map_info *Map, int isle, struct line_pnts *BPoints)
 {
-	register int i, line;
+	int i, line;
 	int start, end, to, from, inc;
 	P_ISLE *Isle;
 	int done_yet;
@@ -584,7 +601,7 @@ get_pruned_isle_points (struct Map_info *Map, int isle, struct line_pnts *BPoint
 	if (first_time == 1)
 	{
 		TPoints.alloc_points = 0;	/* executed only once */
-		first_time = 0; 
+		first_time = 0;
 	}
 
 
