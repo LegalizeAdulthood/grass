@@ -19,20 +19,20 @@ struct COOR
 /*    CELL right, left;		 */	/* areas to right and left of line */
 
 };
-/* extr_lines.c */
-int join_lines(struct COOR *, struct COOR *);
-int extend_line(struct COOR *, struct COOR *);
-int stop_line(struct COOR *, struct COOR *);
+/* extr_lines.cpp */
+int join_lines(struct COOR *first, struct COOR *second);
+int extend_line(struct COOR *first, struct COOR *second);
+int stop_line(struct COOR *first, struct COOR *second);
 struct COOR *get_ptr(void);
 int extract_lines(void);
-int alloc_bufs(int);
-/* io.c */
-int write_line(struct COOR *);
-int syntax(int, char *[], char *, char *);
-int read_row(void *);
-int open_file(char *, char *);
+int alloc_bufs(int length);
+/* io.cpp */
+int write_line(struct COOR *line);
+int syntax(int argc, char *argv[], char **input, char **output);
+int read_row(void *buffer);
+int open_file(char *raster, char *vector);
 int close_file(void);
 int fill_head(void);
-void *xmalloc(int, char *);
-int xfree(void *, char *);
-void *xrealloc(char *, int, char *);
+void *xmalloc(int size, const char *label);
+int xfree(void *buffer, const char *label);
+void *xrealloc(char *buffer, int size, const char *label);

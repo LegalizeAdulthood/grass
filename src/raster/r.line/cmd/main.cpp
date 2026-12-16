@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* Raster-file line extraction */
 
 /* Mike Baba */
@@ -13,17 +14,16 @@
 /* March 1988 */
 
 #include <stdio.h>
-#include <unistd.h>
 #include "gis.h"
 #include "extr_lines.h"
 
 int main (int argc, char *argv[])
 {
-  char input[40], output[40];
+  char *input, *output;
 
   G_gisinit(argv[0]);
 
-  syntax(argc,argv,input,output) ;
+  syntax(argc,argv,&input,&output) ;
 
   fprintf(stdout,"Opening files\n");
   open_file(input,output);
@@ -31,6 +31,5 @@ int main (int argc, char *argv[])
   extract_lines();
   fprintf(stdout,"Closing files\n");
   close_file();
-  exit(0);
+  return 0;
 }
-

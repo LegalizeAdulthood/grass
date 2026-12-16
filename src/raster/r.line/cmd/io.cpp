@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*
  * $id$
  */
@@ -57,7 +58,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <sys/wait.h>
 #include "gis.h"
 #include "Vect.h"
 #include "extr_lines.h"
@@ -76,6 +76,7 @@ int data_type;
 int data_size;
 
 static struct Map_info Map;
+static char any_mapset[] = "";
 static struct line_pnts *Points;
 
 static struct Cell_head cell_head;
@@ -100,7 +101,7 @@ static FILE *open_it (char *);
 
 int write_line (struct COOR *seed)
 {
-	struct COOR *point, *begin, *end, *find_end(), *move();
+	struct COOR *point, *begin, *end;
 	int dir, line_type, n, n1;
 
 	point = seed;
@@ -206,7 +207,7 @@ static int write_ln (
     /* now free all the pointers */
     p = begin;
 
-    for (i = 1; i < n; i++) 
+    for (i = 1; i < n; i++)
     {
     /*
 	if( i<10)
@@ -230,7 +231,8 @@ static int write_ln (
     if(p!=NULL)
 	G_free(p);
 
-	Vect_write_line (&Map, type, Points);
+	if (Vect_write_line (&Map, type, Points) < 0)
+        G_fatal_error("Could not write extracted vector line");
 
 	return 0;
 }
@@ -305,7 +307,7 @@ static int at_end(struct COOR *ptr)
 /* default line type is lines (not area edges), anything */
 /* other than default produces only the specific files requested */
 
-int syntax (int argc, char *argv[], char *input, char *output)
+int syntax (int argc, char *argv[], char **input, char **output)
 {
 	struct GModule *module;
 	struct Option *opt1, *opt2, *opt4 ;
@@ -334,18 +336,19 @@ int syntax (int argc, char *argv[], char *input, char *output)
 	opt4->key        = "type" ;
 	opt4->type       = TYPE_STRING ;
 	opt4->required    = NO;
-	opt4->answer      = "line";
+	char default_type[] = "line";
+	opt4->answer      = default_type;
 	opt4->description= "Line type of the extracted vectors";
 	opt4->options    = "line,area" ;
 
 	which_outputs = BINARY;
 	edge_type = LINE_EDGE;
 
-	if (G_parser(argc, argv)) 
+	if (G_parser(argc, argv))
 	    exit(-1);
 
-	strcpy(input, opt1->answer);
-	strcpy(output, opt2->answer);
+	*input = opt1->answer;
+	*output = opt2->answer;
 
 	which_outputs = BINARY;
 
@@ -386,10 +389,11 @@ int read_row (void *buf)
 			/* bytes and cast the buf variable to char * before */
 			/* incrementing */
 			p = ((char *) buf) + data_size;
-			G_get_raster_row(input_fd,p,row_count++,data_type);
+			if (G_get_raster_row(input_fd,p,row_count++,data_type) < 0)
+			    G_fatal_error("Could not read input raster row");
 			p = buf;
 			G_set_null_value(p,1,data_type);
-			
+
 			/* Again we need to cast p to char * under the */
 			/* assumption that the increment is the proper */
 			/* number of bytes. */
@@ -403,7 +407,7 @@ int read_row (void *buf)
 static int blank_line(void *buf)
 {
 	G_set_null_value(buf, row_length + 2,data_type);
-	
+
 	return 0;
 }
 
@@ -412,7 +416,7 @@ int open_file (char *cell,char *digit)
 	char *mapset;
 
 	/* open cell file */
-	if ((mapset = G_find_cell(cell,"")) == NULL)
+	if ((mapset = G_find_cell(cell,any_mapset)) == NULL)
 	{
 		fprintf(stderr,"%s:  open_file:  cell file %s not found\n",error_prefix,cell);
 		exit(-1);
@@ -438,7 +442,7 @@ int open_file (char *cell,char *digit)
 
 	if (which_outputs & BINARY)
 	    Vect_open_new (&Map, digit);
-	
+
 	Points = Vect_new_line_struct ();
 
 	G_file_name (lab_name, "dig_att", digit, G_mapset());
@@ -472,7 +476,7 @@ int close_file (void)
 
     if (which_outputs & BINARY)
 	Vect_close (&Map);
-	
+
 
 	return 0;
 }
@@ -507,15 +511,15 @@ int fill_head (void)
 	return 0;
 }
 
-void *xmalloc(int size,char *label)
+void *xmalloc(int size,const char *label)
 {
-	char *addr;
+	void *addr;
 
 	addr = G_malloc(size);
 	return(addr);
 }
 
-int xfree(void *addr,char *label)
+int xfree(void *addr,const char *label)
 {
 	/* free(addr);*/
 	G_free(addr);
@@ -523,9 +527,9 @@ int xfree(void *addr,char *label)
 	return 0;
 }
 
-void *xrealloc(char *addr, int size, char *label)
+void *xrealloc(char *addr, int size, const char *label)
 {
-	char *addr2;
+	void *addr2;
 
 	addr2 = G_realloc(addr,size);
 	return(addr2);

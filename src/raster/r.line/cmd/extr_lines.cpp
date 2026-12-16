@@ -1,11 +1,12 @@
+#include <cstdlib>
 /* -*-c-basic-offset: 4-*-
  * Cell-file line extraction
  *   Line-tracing algorithm
  *
- * Mike Baba 
+ * Mike Baba
  * DBA Systems
- * Farfax, VA 
- * Jan 1990 
+ * Farfax, VA
+ * Jan 1990
  *
  * Jean Ezell
  * US Army Corps of Engineers
@@ -29,7 +30,6 @@
  * Pierre de Mouveaux - 20 april 2000.
  */
 #include <stdio.h>
-#include <unistd.h>
 #include "gis.h"
 #include "extr_lines.h"
 
@@ -131,7 +131,7 @@ int extract_lines (void)
 						update_list(nabors());
 					}
 				}
-			}			
+			}
 			break;
 		}
 	}
@@ -222,14 +222,14 @@ static int update_list(int count)
 	 v_list[col].center = end_line(v_list[col].center,1);
       else if (tr != 0 && tc != 0)   /* bend |/ */
 	 v_list[col].center = end_line(v_list[col].center,1);
-      else if (tl != 0 && ml != 0)   
+      else if (tl != 0 && ml != 0)
 	 h_ptr = end_line(h_ptr, 1);
 
       /* now take care of the cases when non-zero neighbours
       are next to nonzero neighbours in a top-left corner */
-      else if (bl != 0 && ml != 0)   
+      else if (bl != 0 && ml != 0)
 	 v_list[col].center = start_line(1);
-      else if (tr != 0 && mr != 0)   
+      else if (tr != 0 && mr != 0)
 	 h_ptr = start_line(1);
 
       else if (!((tc != 0 && bc != 0) || (ml != 0 && mr != 0)))
@@ -249,7 +249,7 @@ static int update_list(int count)
           }
           else if (tl)
           {
-	    if(v_list[col].left==NULL) 
+	    if(v_list[col].left==NULL)
 		   fprintf(stderr, "Warning! v_list[col].left is NULL!");
 	   /* this should never happen by the logic of algorithm */
             extend_line(v_list[col].left,new_ptr1);
@@ -257,7 +257,7 @@ static int update_list(int count)
           }
           else if (tc)
           {
-	    if(v_list[col].center==NULL) 
+	    if(v_list[col].center==NULL)
 		   fprintf(stderr, "Warning! v_list[col].center is NULL!");
 	   /* this should never happen by the logic of algorithm */
             extend_line(v_list[col].center,new_ptr1);
@@ -265,7 +265,7 @@ static int update_list(int count)
           }
           else/* tr */
           {
-	    if(v_list[col].right==NULL) 
+	    if(v_list[col].right==NULL)
 		   fprintf(stderr, "Warning! v_list[col].right is NULL!");
 	   /* this should never happen by the logic of algorithm */
             extend_line(v_list[col].right,new_ptr1);
@@ -282,11 +282,11 @@ static int update_list(int count)
             v_list[col - 1].right = new_ptr1;
         }
         else
-        {/* lower-left */	
+        {/* lower-left */
 	  /* if the non-zero neigbours are adjacent */
-	  if (mr && br) 
+	  if (mr && br)
 		h_ptr = start_line(1);
-	  else if ((br && bc) || (bl && bc)) 
+	  else if ((br && bc) || (bl && bc))
 		v_list[col].center = start_line(1);
 	  else
 	  /* the non-zero neigbours are not adjacent */
@@ -297,7 +297,7 @@ static int update_list(int count)
              new_ptr1->fptr = new_ptr2;
              new_ptr1->bptr = new_ptr3;
              new_ptr3->bptr = new_ptr2->bptr = new_ptr1;
-	     if (mr && bc) 
+	     if (mr && bc)
 	     {
                h_ptr = new_ptr2;
 	       v_list[col].center = new_ptr3;
@@ -317,20 +317,20 @@ static int update_list(int count)
         }
       }
       break;
-    case 3:	
+    case 3:
         if (ml || tl || tc || (tr && !mr))
         {
           if (ml)                         /* stop horz. and vert. lines */
                h_ptr = end_line(h_ptr,1);
           if (tc)
-            v_list[col].center = end_line(v_list[col].center,1);          
+            v_list[col].center = end_line(v_list[col].center,1);
 
                                        /* stop diag lines if no horz,vert */
           if ((tl) && (!ml) && (!tc))
              v_list[col].left = end_line(v_list[col].left,1);
           if ((tr) && (!mr) && (!tc))
-             v_list[col].right = end_line(v_list[col].right,1); 
-        } 
+             v_list[col].right = end_line(v_list[col].right,1);
+        }
 
         if (mr)                       /* start horz. and vert */
            h_ptr = start_line(1);
@@ -348,7 +348,7 @@ static int update_list(int count)
           h_ptr = end_line(h_ptr,1);
         if (tc)
           v_list[col].center = end_line(v_list[col].center,1);
-                           
+
                                        /* end diag lines only if no horz,vert*/
         if ((tl) && (!ml) && (!tc))
           v_list[col].left = end_line(v_list[col].left,1);
@@ -374,7 +374,7 @@ static int update_list(int count)
           h_ptr = end_line(h_ptr,1);
        if (tc)
           v_list[col].center = end_line(v_list[col].center,1);
-                          
+
                                        /* end diag lines only if no horz,vert*/
        if ((tl) && (!ml) && (!tc))
           v_list[col].left = end_line(v_list[col].left,1);
@@ -398,7 +398,7 @@ static int update_list(int count)
           h_ptr = end_line(h_ptr,1);
         if (tc)
           v_list[col].center = end_line(v_list[col].center,1);
-                           
+
                                        /* end diag lines only if no horz,vert*/
        if ((tl) && (!ml) && (!tc))
           v_list[col].left = end_line(v_list[col].left,1);
@@ -418,7 +418,7 @@ static int update_list(int count)
     default:
       fprintf(stderr,"update_list:  crowded cell %xH (%d,%d)\n",count,row,col);
       sprintf (buf,"cell file is not thinned properly. \nPlease run r.thin\n");
-      G_fatal_error (buf);
+      G_fatal_error("%s", buf);
       exit (-1);
 
   }					/* switch count */
