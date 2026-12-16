@@ -3,10 +3,6 @@
 
 #include "gis.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 char *G_get_gisrc_file(void);
 char *G_internal_mapset(void);
 char *G_internal_unit_name(int unit, int plural);
@@ -63,9 +59,5 @@ struct Quant_table *G_quant_get_rule_for_d_raster_val(struct Quant *quant,
 void G_init_null_patterns(void);
 void G_internal_set_null_value(void *raster, int count, int null_is_zero,
     RASTER_MAP_TYPE data_type);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

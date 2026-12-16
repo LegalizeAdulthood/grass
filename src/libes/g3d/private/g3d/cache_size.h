@@ -3,14 +3,6 @@
 
 #include "G3d.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 int G3d_computeCacheSize(G3D_Map *map, int cache_code);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
