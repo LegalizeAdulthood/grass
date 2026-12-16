@@ -1,6 +1,6 @@
 #include "mkappa.h"
 
-readin_data()
+void readin_data()
 {
   int i, j;
   FILE *fd;
@@ -14,7 +14,7 @@ readin_data()
     }
 
 /* read in data from the input file or stdin */
-  if (fscanf (fd, "%d\n", &ncat) != 1)
+  if (fscanf (fd, "%d\n", &ncat) != 1 || ncat <= 0)
     G_fatal_error ("ERROR: reading error matrix size");
   if ((mat = (long **) G_malloc (ncat * sizeof (long *))) == NULL)
     G_fatal_error ("ERROR: can't allocate memory");
@@ -28,5 +28,6 @@ readin_data()
       if (fscanf (fd, "%ld\n", &mat[i][j]) != 1)
 	G_fatal_error ("ERROR: read in error matrix data");
 
-  fclose (fd);
+  if (input != NULL)
+    fclose (fd);
 }

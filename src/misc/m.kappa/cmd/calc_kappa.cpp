@@ -1,6 +1,6 @@
 #include "mkappa.h"
 
-calc_kappa()
+int calc_kappa()
 {
   int i,j;
   double *pi, *pj, *pii, p0, pC;
@@ -28,7 +28,7 @@ calc_kappa()
     fprintf (stderr,
 	"ERROR: can't open <%s> to write kappa and relevant parameters\n",
 	output);
-    return;
+    return 1;
   }
 
 /* calculate the parameters of the kappa-calculation */
@@ -54,7 +54,7 @@ calc_kappa()
     pC += pi[i] * pj[i];
   }
 
-  for (i=0; i<ncat; ++i) 
+  for (i=0; i<ncat; ++i)
     if ((pi[i] == 0) || (pj[i] == 0))
       kpp[i] = -999;
     else
@@ -79,7 +79,7 @@ calc_kappa()
   }
 
   kp = (p0 - pC) /(1 - pC);
-  vkp = (inter1 + pow((1-p0), 2.)*inter2 -  pow((p0*pC - 2*pC +p0), 2.)) / 
+  vkp = (inter1 + pow((1-p0), 2.)*inter2 -  pow((p0*pC - 2*pC +p0), 2.)) /
 	pow((1-pC), 4.) / total;
   fprintf(fd, "Kappa\t\tKappa Variance\n");
   fprintf(fd, "%lf\t%lf\n", kp, vkp);
@@ -88,10 +88,10 @@ calc_kappa()
   fprintf(fd, "Obs Correct\tTotal Obs\t%% Observed Correct\n");
   fprintf(fd, "%ld\t\t%ld\t\t%lf\n", (long) obs, total, 100*obs/total);
 
-  if (output != NULL)
-    fclose(fd);
+  const int status = output != NULL ? fclose(fd) : fflush(fd);
   free(pi);
   free(pj);
   free(pii);
   free(kpp);
+  return status == 0 ? 0 : 1;
 }

@@ -1,6 +1,6 @@
 #include "mkappa.h"
 
-prn_header()
+void prn_header()
 {
   FILE *fd;
 

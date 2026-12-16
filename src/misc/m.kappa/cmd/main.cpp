@@ -1,17 +1,15 @@
 #define GLOBAL
 #include "mkappa.h"
 
-main (argc, argv)
- int argc;
- char *argv[];
+int main(int argc, char *argv[])
 {
- int i;
  struct GModule *module;
- struct { 
+ static char default_title[] = "Error matrix and kappa";
+ struct {
    struct Option *input, *output, *titles;
  } parms;
 
- struct { 
+ struct {
    struct Flag *h;
  } flags;
 
@@ -39,7 +37,7 @@ main (argc, argv)
  parms.titles->type		=TYPE_STRING;
  parms.titles->required		=NO;
  parms.titles->description	="Title for error matrix and kappa";
- parms.titles->answer		="Error matrix and kappa";
+ parms.titles->answer		=default_title;
 
  flags.h = G_define_flag();
  flags.h->key = 'h';
@@ -59,11 +57,11 @@ main (argc, argv)
  }
  else
    input=NULL;
- 
+
  if (parms.output->answer) {
    output=parms.output->answer;
    if (G_legal_filename (output) < 0) {
-     fprintf (stderr, "\nERROR: <%s> - illegal output file name\n", 
+     fprintf (stderr, "\nERROR: <%s> - illegal output file name\n",
 	parms.output->answer);
      G_usage();
      exit(1);
@@ -82,5 +80,5 @@ main (argc, argv)
    prn_header();
 
 /* generate the error matrix, kappa and variance */
- calc_kappa();
+ return calc_kappa();
 }
