@@ -3,7 +3,7 @@ r.sun: This program was writen by Jaro Hofierka in Summer 1993 and re-engineered
 in 1996-1999. In cooperation with Marcel Suri and Thomas Huld from JRC in Ispra
 a new version of r.sun was prepared using ESRA solar radiation formulas.
 See manual pages for details.
-(C) 2002 Copyright Jaro Hofierka, Gresaka 22, 085 01 Bardejov, Slovakia, 
+(C) 2002 Copyright Jaro Hofierka, Gresaka 22, 085 01 Bardejov, Slovakia,
               and GeoModel, s.r.o., Bratislava, Slovakia
 email: hofierka@geomodel.sk,marcel.suri@jrc.it,suri@geomodel.sk
 *******************************************************************************/
@@ -28,9 +28,10 @@ email: hofierka@geomodel.sk,marcel.suri@jrc.it,suri@geomodel.sk
 /*v. 2.0 July 2002, NULL data handling, JH */
 /*v. 2.1 January 2003, code optimization by Thomas Huld, JH */
 
-#define M2_PI    2. * M_PI
-#define RAD      360. / (2. * M_PI)
-#define DEG      (2. * M_PI)/360.
+#define M2_PI    2. * pi
+static constexpr double pi = 3.14159265358979323846;
+#define RAD      360. / (2. * pi)
+#define DEG      (2. * pi)/360.
 #define UNDEF    0.		/* undefined value for terrain aspect */
 #define UNDEFZ   -9999.		/* internal undefined value for NULL */
 #define SKIP    "1"
@@ -53,6 +54,9 @@ email: hofierka@geomodel.sk,marcel.suri@jrc.it,suri@geomodel.sk
 #include <math.h>
 #include "gis.h"
 #include "gprojects.h"
+#include <cstring>
+
+static char any_mapset[] = "";
 
 FILE *felevin, *faspin, *fslopein, *flinkein, *falbedo, *flatin;
 FILE *fincidout, *fbeam_rad, *finsol_time, *fdiff_rad, *frefl_rad;
@@ -83,8 +87,8 @@ struct History hist;
 
 int INPUT(void);
 int OUTGR(void);
-int min(int, int);
-int max(int, int);
+int min(int left, int right);
+int max(int left, int right);
 void com_par(void);
 void com_par_const(void);
 double lumcline2(void);
@@ -93,17 +97,17 @@ void joules2(void);
 int new_point(void);
 int searching(void);
 void where_is_point(void);
-void vertex(int, int);
-void line_x(int, int);
-void line_y(int, int);
-void cube(int, int);
-void (*func) (int, int);
+void vertex(int row, int col);
+void line_x(int row, int col);
+void line_y(int row, int col);
+void cube(int row, int col);
+void (*func)(int row, int col);
 
 void calculate(void);
-double com_sol_const(int);
-double com_declin(int);
-double brad(double);
-double drad(double);
+double com_sol_const(int day);
+double com_declin(int day);
+double brad(double angle);
+double drad(double angle);
 
 int shd, typ, n, m, ip, jp;
 float **z, **o, **s, **li, **a, **la, **cbhr, **cdhr;
@@ -208,7 +212,8 @@ int main(int argc, char *argv[])
 	parm.lin = G_define_option();
 	parm.lin->key = "lin";
 	parm.lin->type = TYPE_DOUBLE;
-	parm.lin->answer = LINKE;
+	static char default_lin[] = LINKE;
+	parm.lin->answer = default_lin;
 	parm.lin->required = NO;
 	parm.lin->description =
 	    "A single value of the Linke turbidity coefficient";
@@ -225,7 +230,8 @@ int main(int argc, char *argv[])
 	parm.alb = G_define_option();
 	parm.alb->key = "alb";
 	parm.alb->type = TYPE_DOUBLE;
-	parm.alb->answer = ALB;
+	static char default_alb[] = ALB;
+	parm.alb->answer = default_alb;
 	parm.alb->required = NO;
 	parm.alb->description = "A single value of the albedo coefficient";
     }
@@ -307,7 +313,8 @@ int main(int argc, char *argv[])
     parm.step = G_define_option();
     parm.step->key = "step";
     parm.step->type = TYPE_DOUBLE;
-    parm.step->answer = STEP;
+    static char default_step[] = STEP;
+    parm.step->answer = default_step;
     parm.step->required = NO;
     parm.step->description = "Time step computing all-day radiation";
 
@@ -328,7 +335,8 @@ int main(int argc, char *argv[])
     parm.dist = G_define_option();
     parm.dist->key = "dist";
     parm.dist->type = TYPE_DOUBLE;
-    parm.dist->answer = DIST;
+    static char default_dist[] = DIST;
+    parm.dist->answer = default_dist;
     parm.dist->required = NO;
     parm.dist->description = "Sampling distance step coefficient (0.5-1.5)";
 
@@ -411,7 +419,7 @@ int main(int argc, char *argv[])
 	/* Jenco (12-lum_time) * 15 */
 	if (tim < 0)
 	    tim += 360;
-	tim = M_PI * tim / 180;
+	tim = pi * tim / 180;
 	/* conv. to radians */
     }
 
@@ -442,7 +450,7 @@ int main(int argc, char *argv[])
 	sprintf(oproj.proj, "ll");
 	if ((oproj.pj = pj_latlong_from_proj(iproj.pj)) == NULL)
 	    G_fatal_error("Unable to set up lat/long projection parameters");
-       
+
     }
 
 /**********end of parser - ******************************/
@@ -451,7 +459,7 @@ int main(int argc, char *argv[])
     calculate();
     OUTGR();
 
-    return 1;
+    return 0;
 }
 
 
@@ -468,24 +476,24 @@ int INPUT(void)
     cell2 = G_allocate_f_raster_buf();
     cell3 = G_allocate_f_raster_buf();
 
-    z = (float **)malloc(sizeof(float) * (m));
-    o = (float **)malloc(sizeof(float) * (m));
-    s = (float **)malloc(sizeof(float) * (m));
+    z = (float **)G_malloc(sizeof(float *) * m);
+    o = (float **)G_malloc(sizeof(float *) * m);
+    s = (float **)G_malloc(sizeof(float *) * m);
 
     for (l = 0; l < m; l++) {
-	z[l] = (float *)malloc(sizeof(float) * (n));
-	o[l] = (float *)malloc(sizeof(float) * (n));
-	s[l] = (float *)malloc(sizeof(float) * (n));
+	z[l] = (float *)G_malloc(sizeof(float) * n);
+	o[l] = (float *)G_malloc(sizeof(float) * n);
+	s[l] = (float *)G_malloc(sizeof(float) * n);
 
     }
 
-    if ((mapset = G_find_cell(elevin, "")) == NULL)
+    if ((mapset = G_find_cell(elevin, any_mapset)) == NULL)
 	G_fatal_error("elevin cell file not found");
 
-    if ((mapset = G_find_cell(aspin, "")) == NULL)
+    if ((mapset = G_find_cell(aspin, any_mapset)) == NULL)
 	G_fatal_error("aspin cell file not found");
 
-    if ((mapset = G_find_cell(slopein, "")) == NULL)
+    if ((mapset = G_find_cell(slopein, any_mapset)) == NULL)
 	G_fatal_error("slopein cell file not found");
 
     fd1 = G_open_cell_old(elevin, mapset);
@@ -494,11 +502,11 @@ int INPUT(void)
 
     if (linkein != NULL) {
 	cell4 = G_allocate_f_raster_buf();
-	li = (float **)malloc(sizeof(float) * (m));
+	li = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++)
-	    li[l] = (float *)malloc(sizeof(float) * (n));
+	    li[l] = (float *)G_malloc(sizeof(float) * n);
 
-	if ((mapset = G_find_cell(linkein, "")) == NULL)
+	if ((mapset = G_find_cell(linkein, any_mapset)) == NULL)
 	    G_fatal_error("linkein cell file not found");
 
 	fd4 = G_open_cell_old(linkein, mapset);
@@ -506,11 +514,11 @@ int INPUT(void)
 
     if (albedo != NULL) {
 	cell5 = G_allocate_f_raster_buf();
-	a = (float **)malloc(sizeof(float) * (m));
+	a = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++)
-	    a[l] = (float *)malloc(sizeof(float) * (n));
+	    a[l] = (float *)G_malloc(sizeof(float) * n);
 
-	if ((mapset = G_find_cell(albedo, "")) == NULL)
+	if ((mapset = G_find_cell(albedo, any_mapset)) == NULL)
 	    G_fatal_error("albedo cell file not found");
 
 	fd5 = G_open_cell_old(albedo, mapset);
@@ -518,11 +526,11 @@ int INPUT(void)
 
     if (latin != NULL) {
 	cell6 = G_allocate_f_raster_buf();
-	la = (float **)malloc(sizeof(float) * (m));
+	la = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++)
-	    la[l] = (float *)malloc(sizeof(float) * (n));
+	    la[l] = (float *)G_malloc(sizeof(float) * n);
 
-	if ((mapset = G_find_cell(latin, "")) == NULL)
+	if ((mapset = G_find_cell(latin, any_mapset)) == NULL)
 	    G_fatal_error("latin cell file not found");
 
 	fd6 = G_open_cell_old(latin, mapset);
@@ -530,11 +538,11 @@ int INPUT(void)
 
     if (coefbh != NULL) {
 	rast1 = G_allocate_f_raster_buf();
-	cbhr = (float **)malloc(sizeof(float) * (m));
+	cbhr = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++)
-	    cbhr[l] = (float *)malloc(sizeof(float) * (n));
+	    cbhr[l] = (float *)G_malloc(sizeof(float) * n);
 
-	if ((mapset = G_find_cell(coefbh, "")) == NULL)
+	if ((mapset = G_find_cell(coefbh, any_mapset)) == NULL)
 	    G_fatal_error("coefbh cell file not found");
 
 	fr1 = G_open_cell_old(coefbh, mapset);
@@ -542,11 +550,11 @@ int INPUT(void)
 
     if (coefdh != NULL) {
 	rast2 = G_allocate_f_raster_buf();
-	cdhr = (float **)malloc(sizeof(float) * (m));
+	cdhr = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++)
-	    cdhr[l] = (float *)malloc(sizeof(float) * (n));
+	    cdhr[l] = (float *)G_malloc(sizeof(float) * n);
 
-	if ((mapset = G_find_cell(coefdh, "")) == NULL)
+	if ((mapset = G_find_cell(coefdh, any_mapset)) == NULL)
 	    G_fatal_error("coefdh cell file not found");
 
 	fr2 = G_open_cell_old(coefdh, mapset);
@@ -642,7 +650,7 @@ int INPUT(void)
 
 /*******transformation of angles from 0 to east counterclock
 		to 0 to north clocwise, for ori=0 upslope flowlines
-		turn the orientation 2*M_PI ************/
+		turn the orientation 2*pi ************/
 
     /* needs to be eliminated */
 
@@ -690,7 +698,7 @@ int OUTGR(void)
 	fd7 = G_open_fp_cell_new(incidout);
 	if (fd7 < 0) {
 	    sprintf(msg, "unable to create raster map %s", incidout);
-	    G_fatal_error(msg);
+	    G_fatal_error("%s", msg);
 	    exit(1);
 	}
     }
@@ -700,7 +708,7 @@ int OUTGR(void)
 	fd8 = G_open_fp_cell_new(beam_rad);
 	if (fd8 < 0) {
 	    sprintf(msg, "unable to create raster map %s", beam_rad);
-	    G_fatal_error(msg);
+	    G_fatal_error("%s", msg);
 	    exit(1);
 	}
     }
@@ -710,7 +718,7 @@ int OUTGR(void)
 	fd11 = G_open_fp_cell_new(insol_time);
 	if (fd11 < 0) {
 	    sprintf(msg, "unable to create raster map %s", insol_time);
-	    G_fatal_error(msg);
+	    G_fatal_error("%s", msg);
 	    exit(1);
 	}
     }
@@ -720,7 +728,7 @@ int OUTGR(void)
 	fd9 = G_open_fp_cell_new(diff_rad);
 	if (fd9 < 0) {
 	    sprintf(msg, "unable to create raster map %s", diff_rad);
-	    G_fatal_error(msg);
+	    G_fatal_error("%s", msg);
 	    exit(1);
 	}
     }
@@ -730,7 +738,7 @@ int OUTGR(void)
 	fd10 = G_open_fp_cell_new(refl_rad);
 	if (fd10 < 0) {
 	    sprintf(msg, "unable to create raster map %s", refl_rad);
-	    G_fatal_error(msg);
+	    G_fatal_error("%s", msg);
 	    exit(1);
 	}
     }
@@ -874,7 +882,7 @@ void com_par_const(void)
 	pom = -lum_C33 / lum_C31;
 	if (fabs(pom) <= 1) {
 	    pom = acos(pom);
-	    pom = (pom * 180) / M_PI;
+	    pom = (pom * 180) / pi;
 	    sunrise_time = (90 - pom) / 15 + 6;
 	    sunset_time = (pom - 90) / 15 + 18;
 	}
@@ -962,10 +970,10 @@ void com_par(void)
 	    printf("A0 = Nadir\n");
     }
 
-    if (A0 < 0.5 * M_PI)
-	angle = 0.5 * M_PI - A0;
+    if (A0 < 0.5 * pi)
+	angle = 0.5 * pi - A0;
     else
-	angle = 2.5 * M_PI - A0;
+	angle = 2.5 * pi - A0;
 
     stepsinangle = stepxy * sin(angle);
     stepcosangle = stepxy * cos(angle);
@@ -1208,16 +1216,14 @@ void where_is_point(void)
     }
 }
 
-void vertex(jmin, imin)
-    int jmin, imin;
+void vertex(int jmin, int imin)
 {
     zp = z[jmin][imin];
     if ((zp == UNDEFZ))
 	func = NULL;
 }
 
-void line_x(jmin, imin)
-    int jmin, imin;
+void line_x(int jmin, int imin)
 {
     double c1, c2;
     double d1, d2, e1, e2;
@@ -1245,8 +1251,7 @@ void line_x(jmin, imin)
 }
 
 
-void line_y(jmin, imin)
-    int jmin, imin;
+void line_y(int jmin, int imin)
 {
     double c1, c2;
     double d1, d2, e1, e2;
@@ -1275,8 +1280,7 @@ void line_y(jmin, imin)
 
 }
 
-void cube(jmin, imin)
-    int jmin, imin;
+void cube(int jmin, int imin)
 {
     int i, ig = 0;
     double x1, x2, y1, y2;
@@ -1378,9 +1382,9 @@ void calculate(void)
     fprintf(stderr, "\n\n");
 
     if (incidout != NULL) {
-	lumcl = (float **)malloc(sizeof(float) * (m));
+	lumcl = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++) {
-	    lumcl[l] = (float *)malloc(sizeof(float) * (n));
+	    lumcl[l] = (float *)G_malloc(sizeof(float) * n);
 	}
 	for (j = 0; j < m; j++) {
 	    for (i = 0; i < n; i++)
@@ -1389,9 +1393,9 @@ void calculate(void)
     }
 
     if (beam_rad != NULL) {
-	beam = (float **)malloc(sizeof(float) * (m));
+	beam = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++) {
-	    beam[l] = (float *)malloc(sizeof(float) * (n));
+	    beam[l] = (float *)G_malloc(sizeof(float) * n);
 	}
 
 	for (j = 0; j < m; j++) {
@@ -1401,9 +1405,9 @@ void calculate(void)
     }
 
     if (insol_time != NULL) {
-	insol = (float **)malloc(sizeof(float) * (m));
+	insol = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++) {
-	    insol[l] = (float *)malloc(sizeof(float) * (n));
+	    insol[l] = (float *)G_malloc(sizeof(float) * n);
 	}
 
 	for (j = 0; j < m; j++) {
@@ -1413,9 +1417,9 @@ void calculate(void)
     }
 
     if (diff_rad != NULL) {
-	diff = (float **)malloc(sizeof(float) * (m));
+	diff = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++) {
-	    diff[l] = (float *)malloc(sizeof(float) * (n));
+	    diff[l] = (float *)G_malloc(sizeof(float) * n);
 	}
 
 	for (j = 0; j < m; j++) {
@@ -1425,9 +1429,9 @@ void calculate(void)
     }
 
     if (refl_rad != NULL) {
-	refl = (float **)malloc(sizeof(float) * (m));
+	refl = (float **)G_malloc(sizeof(float *) * m);
 	for (l = 0; l < m; l++) {
-	    refl[l] = (float *)malloc(sizeof(float) * (n));
+	    refl[l] = (float *)G_malloc(sizeof(float) * n);
 	}
 
 	for (j = 0; j < m; j++) {
@@ -1505,10 +1509,10 @@ void calculate(void)
 		if (coefdh != NULL) {
 		    cdh = cdhr[j][i];
 		}
-		cos_u = cos(M_PI / 2 - slope);
-		sin_u = sin(M_PI / 2 - slope);
-		cos_v = cos(M_PI / 2 + aspect);
-		sin_v = sin(M_PI / 2 + aspect);
+		cos_u = cos(pi / 2 - slope);
+		sin_u = sin(pi / 2 - slope);
+		cos_v = cos(pi / 2 + aspect);
+		sin_v = sin(pi / 2 + aspect);
 
 		if (tt != NULL)
 		    lum_time = tim;
@@ -1707,13 +1711,13 @@ double drad(double sh)
 	r_sky = (1. + cosslope) / 2.;
 	a_ln = A0 - aspect;
 	ln = a_ln;
-	if (a_ln > M_PI)
+	if (a_ln > pi)
 	    ln = a_ln - M2_PI;
-	else if (a_ln < -M_PI)
+	else if (a_ln < -pi)
 	    ln = a_ln + M2_PI;
 	a_ln = ln;
 	fg = sinslope - slope * cosslope -
-	    M_PI * sin(slope / 2.) * sin(slope / 2.);
+	    pi * sin(slope / 2.) * sin(slope / 2.);
 	if (tien == 1 || sh <= 0.)
 	    fx = r_sky + fg * 0.252271;
 	else if (h0 >= 0.1) {
