@@ -4,7 +4,7 @@
 #include "externs.h"
 #include "local_proto.h"
 #include "gis.h"
-int 
+int
 main (int argc, char **argv)
 {
     G_gisinit (argv[0]);
@@ -12,16 +12,18 @@ main (int argc, char **argv)
     fprintf (stdout,"MAPSET SEARCH LIST UTILITY");
     fprintf (stdout,"     LOCATION: %s    MAPSET: %s\n\n", G_location(), G_mapset());
 
-    get_available_mapsets();
+    if (get_available_mapsets() != 0)
+        return 1;
+
+    std::vector<std::size_t> choices;
+    int action;
 
     do
     {
         display_mapset_path(1);
         display_available_mapsets(1);
     }
-    while (get_mapset_path() < 0);
+    while ((action = get_mapset_path(choices)) < 0);
 
-    set_mapset_path();
-
-    return 0;
+    return action == 0 || set_mapset_path(choices) == 0 ? 0 : 1;
 }
