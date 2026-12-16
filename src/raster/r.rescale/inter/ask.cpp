@@ -1,6 +1,8 @@
 #include "gis.h"
+#include <cstdlib>
+#include "local_proto.h"
 #include "vask.h"
-int 
+int
 ask (long *old_min, long *old_max, long *new_min, long *new_max, char *title)
 {
     char err1[50], err2[50];
