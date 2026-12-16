@@ -1,5 +1,5 @@
+#include "gis/gis_terminal.h"
 #include <string.h>
-#include <unistd.h>
 #include "gis.h"
 #include "globals.h"
 
@@ -54,10 +54,10 @@ char buf[512];
   while (1) {
     if (fp != stdin) {
       if (fgets(buf, 512, fp)==NULL) return 0;
-      buf[strlen(buf)-1] = '\0';
+      buf[strcspn(buf, "\r\n")] = '\0';
     }
     else {
-      if (isatty(fileno(stdin))) {
+      if (gis_isatty(0)) {
         if (!fun) {
           fprintf (stdout,".p(oints)  .a(reas)     .l(ines) .c(ode)list\n");
           fprintf (stdout,".s(trings) .m(atch)both .e(nd)   .ex(it) ");
@@ -75,7 +75,7 @@ char buf[512];
 /* decode strings of the form: .word key=string or: .word string */
 /*   .word deposited in com, string in f_name, key in f_type  */
       *com = *f_type = *f_name = '\0';
-      if (2 == sscanf(buf,"%s %[^=]=%s",com,f_type,f_name))
+      if (2 == sscanf(buf,"%49s %49[^=]=%49s",com,f_type,f_name))
       { /* key omitted */
         strcpy(f_name,f_type);
         *f_type = '\0';
@@ -103,7 +103,7 @@ char buf[512];
         both_conds_req = 1;
         G_tolcase(f_name);
         if (*f_name=='n') both_conds_req = 0;
-        if (isatty(fileno(stdin))) {
+        if (gis_isatty(0)) {
          fprintf (stdout,"Matches to both CFCC codes and specified strings (if any)\n");
          fprintf (stdout,"will be required to select a Landmark. [Turn off with .m no]\n");
         }
@@ -123,7 +123,7 @@ char buf[512];
         fun = 3;stop=0;continue;
       }
       if (!strncmp(com,".s",2)) { /* strings for matching  */
-        get_m_strings(f_name);stop=0;continue;
+        get_m_strings(fp, f_name);stop=0;continue;
       }
       if (!strncmp(com,".e",2)) stop = 1;
     }

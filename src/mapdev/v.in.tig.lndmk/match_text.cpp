@@ -1,7 +1,5 @@
-#include <unistd.h>
-#ifndef INTERPRO
-#include <strings.h>
-#endif
+#include <string.h>
+#include "gis/gis_terminal.h"
 #include "gis.h"
 #include "vask.h"
 #include "globals.h"
@@ -108,7 +106,7 @@ while (get_tiger_record(tiger[7].fp,'7',buf+1) != EOF) {
 fprintf(fp1,"\n\n%5d Landmark Records (Type 7) scanned.",pass);
 fprintf(fp1,"\n%5d Landmark Records matched your text strings.",num);
 
-if (! *ofile && isatty(fileno(stdin))) {
+if (! *ofile && gis_isatty(0)) {
   fprintf (stdout,"\n<RETURN> to continue...");
   fgets(buf,8,stdin);
 }
@@ -123,7 +121,7 @@ int is_a_match ( /* buff is start of CFCC field in input record */
     char *buff
 )
 {
-register int i;
+int i;
 char *p, *p1, *mcp, stemp[60];
 static char mtemp[NMATCHES][32],match_cat[NMATCHES][4];
 
@@ -131,7 +129,7 @@ static char mtemp[NMATCHES][32],match_cat[NMATCHES][4];
     for (i=0; i<NMATCHES; i++) {
       *mtemp[i] = '\0'; *match_cat[i] ='\0';
       G_strncpy(mtemp[i],match_string[i],31);
-      if(sscanf(match_string[i],"%[^:]:%s",match_cat[i],stemp)==2) {
+      if(sscanf(match_string[i],"%3[^:]:%59s",match_cat[i],stemp)==2) {
         G_strncpy(mtemp[i],stemp,31);
         G_strncpy(match_string[i],mtemp[i],31);
         if (strlen(match_cat[i]) > 3) {
@@ -178,33 +176,33 @@ int i;
     return 0;
 }
 
-int get_m_strings (char *outname)
+int get_m_strings (FILE *commands, char *outname)
 {
 int i;
 char buf[512];
 
   reset_m_strings();
-  if (isatty(fileno(stdin))) {
+  if (commands == stdin && gis_isatty(0)) {
     fprintf (stdout,"\nEnter up to 10 lines of 30 characters as the substrings");
     fprintf (stdout,"\nto match to Landmark Names (LANAME).  End with '.end'");
     fprintf (stdout,"\n(Use '!' as first character to force exact case match.)");
     fprintf (stdout,"\n\n");
   }
   for (i=0;i<=NMATCHES;i++) {
-    if (isatty(fileno(stdin)))
+    if (commands == stdin && gis_isatty(0))
       fprintf (stdout,"String %2d: ",i+1);
-    if (fgets(buf,8,stdin) == NULL) break;
+    if (fgets(buf,sizeof(buf),commands) == NULL) break;
     G_strip(buf);
     if (!strncmp(buf,".end",2)) break;
     if (i == NMATCHES) break; /* to allow '.end' after 10th line */
     G_strncpy(match_string[i],buf,30);
   }
-  if (isatty(fileno(stdin)))
+  if (commands == stdin && gis_isatty(0))
     if(G_yes("Do you want to see the matching strings before proceeding?",1))
       report_matches("");
   if (*outname) {
     report_matches(outname);
-    if (isatty(fileno(stdin)))
+    if (commands == stdin && gis_isatty(0))
       fprintf (stdout,"\nMatching Landmark names written to %s\n", outname);
   }
  

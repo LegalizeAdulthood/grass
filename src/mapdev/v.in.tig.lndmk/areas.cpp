@@ -1,5 +1,5 @@
+#include <filesystem>
 #include <string.h>
-#include <unistd.h>
 #include <stdlib.h>
 #include "gis.h"
 #include "globals.h"
@@ -8,21 +8,24 @@ struct landrec {
   int polyid;
   int land;
   double rep_x,rep_y;
+  bool has_point;
   char name[32];
 } *r1,*r2,*rstart,*rend,*r1tmp;
 
 /* for qsort of memory list by polyid */
 static int cmp_polyid (const void *qq1, const void *qq2)
 {
-    const struct landrec *q1 = qq1, *q2 = qq2;
-    return ( q1->polyid - q2->polyid );
+    const struct landrec *q1 = static_cast<const struct landrec *>(qq1);
+    const struct landrec *q2 = static_cast<const struct landrec *>(qq2);
+    return (q1->polyid > q2->polyid) - (q1->polyid < q2->polyid);
 }
 
 /* for qsort of int list */
 int cmp_int (const void *qq1, const void *qq2)
 {
-    const int *q1 = qq1, *q2 = qq2;
-    return ( *q1 - *q2 );
+    const int left = *static_cast<const int *>(qq1);
+    const int right = *static_cast<const int *>(qq2);
+    return (left > right) - (left < right);
 }
 
 
@@ -58,6 +61,7 @@ while (get_tiger_record(tiger[7].fp,'7',buff+1)!=EOF ){
         sscanf(buff+11,"%10d",&(r1->land) );
         nland++; /* count landmarks */
         r1->polyid = 0;
+        r1->has_point = false;
         r1++;
         if (r1 >= rend) {
           s1 = r1 - rstart; /* save offset of r1 */
@@ -71,9 +75,12 @@ while (get_tiger_record(tiger[7].fp,'7',buff+1)!=EOF ){
       }
     }
 }
-if (nland==0) return 0;
-r1tmp = r1;
 tig_close('7');
+if (nland == 0) {
+  free(rstart);
+  return 0;
+}
+r1tmp = r1;
 fprintf (stdout,"\n%d Landmark areas of requested type(s) found in Type 7 file.",nland);
 fprintf (stdout,"\nAreas: Step 2");
 /* Second get the polygon identification number(s) from Rec 8 */
@@ -89,6 +96,7 @@ while (get_tiger_record(tiger[8].fp,'8',buff+1)!=EOF) {
         strcpy(r1->name,r2->name);
         r1->land   = landid;
         r1->polyid = polid;
+        r1->has_point = false;
         r1++;
         if (r1 >= rend) {
           s1 = r1 - rstart; /* save relative positions of pointers */
@@ -120,6 +128,7 @@ while (get_tiger_record(tiger[11].fp,'P',buff+1)!=EOF){
     if ((j=r2->polyid) > polid) break; /* list is sorted */
     if (polid==j) {
       get_point_coords(buff+26,&(r2->rep_x),&(r2->rep_y));
+      r2->has_point = true;
       track(k++);
       break;
     }
@@ -155,22 +164,25 @@ fprintf (stdout,"\nAreas: Step 5");
 k = 0; natt = 0;
 fp1 = fopen(tmpfile1=G_tempfile(),"w");
 fp2 = fopen(tmpfile2=G_tempfile(),"w");
+if (!fp1 || !fp2)
+  G_fatal_error("Cannot create temporary TIGER polygon files");
 G_init_cats((CELL)0,"Tiger landmarks",&cats);
 tig_open('I');
 while (get_tiger_record(tiger[10].fp,'I',buff+1)!=EOF) {
   if (buff[21] != 'P') continue;
   buff[37] = '\0'; buff[52] = '\0'; /* terminate numbers */
+  polyl = polyr = 0;
   sscanf(buff+27,"%10d",&polyl);
   sscanf(buff+42,"%10d",&polyr);
   for (r2=rstart; r2<r1; r2++) {
     polid = r2->polyid;
-    if (polid == polyl || polid == polyr) { /* got one */
+    if (polid != 0 && (polid == polyl || polid == polyr)) { /* got one */
       track(k++);
       fprintf(fp1,"%.10s\n",buff+6); /* write the TLID */
       for (i=0; i<nunique; i++){
         if ((j = id[i]) == 0) continue; /* already used */
         if (j >  polid) break;
-        if (j == polid) {  /* write the attribute for the polygon */
+        if (j == polid && r2->has_point) {  /* write the attribute for the polygon */
           fprintf(fp2,"A %14.6f %14.6f %10d\n",
              r2->rep_x, r2->rep_y, r2->polyid);
           fprintf (stdout,"A %14.6f %14.6f %d %d %30s\n",
@@ -195,31 +207,23 @@ free (id);
 free (rstart);
 
   /* make v.in.tig.basic command */
-sprintf(cmd,"v.in.tig.basic t1=%s t2=%s out=%s tlid=%s ",
-    tiger[1].name, tiger[2].name, vect_name, tmpfile1);
-if (proj == PROJECTION_UTM) {
-  sprintf(buff,"spheroid=%s zone=%d",sphere,zone);
-  strcat(cmd, buff);
-}
-puts(cmd);puts("\n");
-G_system(cmd); /* run v.in.tig.basic */
+run_tiger_basic(tmpfile1);
 
-sprintf(buff,"%s/%s/dig_att/%s",G_location_path(),G_mapset(),vect_name);
-sprintf(cmd,"rm -f %s", buff);
-puts(cmd);puts("\n");
-G_system(cmd); /* remove vect atts file */
+  /* Replace the vector attributes with the landmark polygon attributes. */
+const std::filesystem::path attributes = std::filesystem::path(G_location_path()) /
+    G_mapset() / "dig_att" / vect_name;
+std::error_code error;
+std::filesystem::rename(tmpfile2, attributes, error);
+if (error)
+    G_fatal_error("Cannot move TIGER polygon attributes: %s", error.message().c_str());
 
-sprintf(cmd,"mv %s %s", tmpfile2, buff);
-puts(cmd);puts("\n");
-G_system(cmd); /* copy new vect atts file to map */
-
-sprintf(cmd,"v.support map=%s option=build",vect_name);
-puts(cmd);puts("\n");
-G_system(cmd); /* build topology */
+build_tiger_topology();
 
 G_write_vector_cats(vect_name,&cats);
 G_free_cats(&cats);
-unlink(tmpfile1);
+remove(tmpfile1);
+G_free(tmpfile1);
+G_free(tmpfile2);
 return (npoly);
 }
 

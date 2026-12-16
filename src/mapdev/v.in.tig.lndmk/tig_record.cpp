@@ -17,7 +17,7 @@ static int found_size[N_TIGERS+1]=
 static char record_type[N_TIGERS+1]=
           {'0','1','2','3','4','5','6','7','8','A','I','P','R'};
 
-register int c,j;
+int c,j;
 int i,k,rec_size;
 char msg[80];
 
@@ -36,8 +36,12 @@ char msg[80];
     }
   }
   for (j=1; j<rec_size; j++)  /* get rest */
-    if ( (buffer[j]=getc(fp)) < ' ')
+  {
+    const int value = getc(fp);
+    if (value == EOF || value < ' ')
       break;
+    buffer[j] = static_cast<char>(value);
+  }
 
   while (j<rec_size)    /* pad if necessary */
       buffer[j++] = ' ';

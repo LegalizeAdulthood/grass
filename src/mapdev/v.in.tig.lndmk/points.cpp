@@ -1,3 +1,4 @@
+#include <ctime>
 /*
  * Search Type 7 records for Points with required CFCC's. Write each to
  * GRASS site_list or vector file.
@@ -38,8 +39,7 @@ int point_yes (char *buf)
 
 int open_site_file (void)		/* open site list */
 {
-  char dat[20];
-  FILE *fp1;
+  char dat[20] = {};
   Site_head info;
 
   info.name = NULL;
@@ -55,9 +55,10 @@ int open_site_file (void)		/* open site list */
       G_fatal_error ("Could not open requested site list.");
     else
     {
-      fp1 = popen ("date +%m/%d/%y", "r");	/* get the current date */
-      fscanf (fp1, "%10s", dat);
-      pclose (fp1);
+      const std::time_t now = std::time(nullptr); /* get the current date */
+      const std::tm *date = std::localtime(&now);
+      if (date)
+          std::strftime(dat, sizeof(dat), "%m/%d/%y", date);
       info.desc=(char *)G_malloc(80*sizeof(char));
       sprintf (info.desc, "Census Landmark points extracted %s", dat);
       info.name=G_strdup(site_name);
@@ -86,6 +87,7 @@ int save_site (char *buf)
     G_strncpy (s->str_att[1],buf+25,30);
     G_squeeze (s->str_att[1]);	/* remove trailing blanks */
     G_site_put (sitefile, s);
+    G_site_free_struct(s);
   }
   else
     G_fatal_error ("No site file open to write to.");

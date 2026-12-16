@@ -1,5 +1,8 @@
+#include <chrono>
+#include <fstream>
+#include <iostream>
+#include <thread>
 #include <string.h>
-#include <unistd.h>
 #include "gis.h"
 #include "vask.h"
 #include "globals.h"
@@ -96,7 +99,7 @@ show_list ( /* f_nme ="!" to just make list */
     char *f_nme
 )
 {
-register int i;
+int i;
 char *file_out, list_yes[2],file_yes[20], buf[300], cmd[300];
 FILE *fp1;
 
@@ -234,7 +237,8 @@ while(1){
       }
       fclose(fp1);
       fprintf (stdout,"  CFCC's in\n%s\nwritten to <%s>\n\n", buf, cmd);
-      sleep(3);
+      if (interactive)
+        std::this_thread::sleep_for(std::chrono::seconds(3));
     }
     if (*f_nme) return (1);
   }
@@ -263,11 +267,15 @@ while(1){
       fprintf(fp1,"\nTotal Point Records: %d\n", n_points);
       }
       fclose(fp1);
-      sprintf(cmd,"cat %s | more",file_out);
-      G_system(cmd);
+      std::ifstream listing(file_out);
+      if (listing) {
+        std::cout << listing.rdbuf();
+        listing.close();
+      }
       fprintf (stdout,"\nEnter RETURN to continue...");
       fgets(cmd,8,stdin);
-      unlink(file_out);
+      remove(file_out);
+      G_free(file_out);
   }
   if (*list_yes == '\0' && *file_yes == '\0') return (1);
 } /* end of while */
@@ -279,7 +287,6 @@ decode (  /* read line for Dxx strings */
 )
 {
 int i, ncode;
-char *skip_to_CC();
 
   while ((p=skip_to_CC(p))!= NULL && (sscanf(p+1,"%2d",&ncode)==1) ) {
     for (i=1; i<NCFCC; i++) {

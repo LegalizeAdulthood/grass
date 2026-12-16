@@ -1,10 +1,11 @@
+#include <chrono>
+#include <thread>
 /*
 
 -i to force interactive running
 -s to read commands from stdin
 */
 
-#include <unistd.h>
 #define MAIN
 #include "gis.h"
 #include "globals.h"
@@ -55,6 +56,8 @@ else {             /* do command driven stuff */
     while (process(fpin))
       report(do_points(), do_areas(), do_lines() );
   }
+  if (fpin)
+    fclose(fpin);
   if (flag2->answer)
     while (process(stdin))
       report(do_points(), do_areas(), do_lines() );
@@ -77,7 +80,8 @@ if (n_areas)
              n_areas ,vect_name);
 if (n_lines) fprintf (stdout,"\n%7d Type 1 lines written to vector file <%s>\n",
              n_lines, vect_name);
-sleep(3);
+if (interactive)
+    std::this_thread::sleep_for(std::chrono::seconds(3));
 
   return 0;
 }

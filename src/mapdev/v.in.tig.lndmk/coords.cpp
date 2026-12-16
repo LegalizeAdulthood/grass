@@ -14,20 +14,14 @@ if (proj==PROJECTION_UTM) make_utms(x,y,&zone,1);
 int 
 ll_from_str (char *cp, double *lon, double *lat)
 {
-	char s[20];
-
-	/* avoid sscanf for speed */
-	strncpy(s,cp,4);     /* get int part  of lon */
-	*(s+4) = '.' ;       /* add dec. pt. */
-        strncpy(s+5,cp+4,6); /* get 6 dec's  */
-        *(s+10) = '\0';      /* add null */
-	*lon = atof(s); /* convert it */
-
-	strncpy(s,cp+10,3);  /* get int part  of lat */
-	*(s+3) = '.' ;       /* add dec. pt. */
-        strncpy(s+4,cp+13,6);/* get 6 dec's  */
-        *(s+10) = '\0';      /* add null */
-	*lat = atof(s); /* convert it */
+	/* Read the fixed-width fields as signed microdegrees. */
+    char east[11], north[10];
+    memcpy(east, cp, 10);
+    memcpy(north, cp + 10, 9);
+    east[10] = '\0';
+    north[9] = '\0';
+    *lon = strtol(east, nullptr, 10) / 1e6;
+    *lat = strtol(north, nullptr, 10) / 1e6;
 	return 0;
 }
 

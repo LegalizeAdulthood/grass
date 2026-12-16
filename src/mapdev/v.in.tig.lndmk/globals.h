@@ -102,50 +102,53 @@ extern char match_string[NMATCHES][32]; /* for matching strings */
 #endif
 
 /* areas.c */
-int cmp_int(const void *, const void *);
+int cmp_int(const void *left, const void *right);
 int do_areas(void);
-int area_yes(char *);
-int track(int);
+int area_yes(char *record);
+int track(int count);
 /* cats_stuff.c */
 int reset_cats(void);
 int ask_cfcc_list(void);
 int sub_actual_cat(void);
-int show_list(char *);
-int decode(char *);
-char *skip_to_CC(char *);
+int show_list(char *filename);
+int decode(char *input);
+char *skip_to_CC(char *input);
 /* cmd_parse.c */
-int process(FILE *);
+int process(FILE *commands);
 /* coords.c */
-int get_point_coords(char *, double *, double *);
-int ll_from_str(char *, double *, double *);
-int make_utms(double *, double *, int *, int);
+int get_point_coords(char *record, double *x, double *y);
+int ll_from_str(char *record, double *longitude, double *latitude);
+int make_utms(double *x, double *y, int *zone, int count);
 /* info_type.c */
 int ask_info_type(void);
 /* lines.c */
 int do_lines(void);
 /* main.c */
-int report(int, int, int);
+int report(int points, int areas, int lines);
 /* match_text.c */
 int vask_matches(void);
-int report_matches(char *);
-int is_a_match(char *, char *);
+int report_matches(char *output);
+int is_a_match(char *name, char *category);
 int reset_m_strings(void);
-int get_m_strings(char *);
+int get_m_strings(FILE *commands, char *output);
 int both_conds(void);
-int good_one(int, char *, int);
+int good_one(int kind, char *record, int conditions);
 /* parse_input.c */
-int parse_input(int, char *[]);
+int parse_input(int argc, char *argv[]);
 /* points.c */
 int do_points(void);
-int point_yes(char *);
+int point_yes(char *record);
 int open_site_file(void);
-int save_site(char *);
-int close_site_file(int);
+int save_site(char *record);
+int close_site_file(int count);
 /* tig_control.c */
-int tig_open(int);
-int make_open_file(int);
+int tig_open(int type);
+int make_open_file(int index);
 int tig_names(void);
-int tig_close(int);
-int tig_rewind(int);
+int tig_close(int type);
+int tig_rewind(int type);
 /* tig_record.c */
-int get_tiger_record(FILE *, int, char *);
+int get_tiger_record(FILE *input, int type, char *record);
+
+void run_tiger_basic(const char *selection);
+void build_tiger_topology();
