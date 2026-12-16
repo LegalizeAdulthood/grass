@@ -44,7 +44,7 @@ and writes one of the following:
 
 Any arithmetic expression combining constants with any of the more than
 900 hundred demographic (numeric) fields can be defined and
-will be evaluated (by the Unix <EM>bc -l</EM> utility) to compute the
+will be evaluated by the command to compute the
 value for each input record.
 
 
@@ -103,7 +103,7 @@ in formula (see below).
 <DT><B>ef=</B><EM>name</EM>
 <DD>Path/name of text file with formula expression(s)
 <DT><B>formula=</B><EM>map=expression</EM>
-<DD>mapname=Computation with STF1A columns, constants and <EM>bc</EM> operators
+<DD>mapname=Computation with STF1A columns, constants and arithmetic operators
 (see below).  mapname of vector or site map to make is required
 in all cases (but ignored for '-' or 'table:' output modes).
 <DT><B>name_field=</B><EM>name</EM>
@@ -150,9 +150,10 @@ in the demographic records.
 
 <P>
 
-The usual operators used in the <EM>expression</EM> include: +, -, *, /, and %.
-The user should review the Unix manual entry for the <EM>bc</EM> calculator
-for the complete list of available functions and other operators.
+The command evaluates +, -, *, /, %, and ^ with native floating-point
+arithmetic. It accepts the functions s (sine), c (cosine), a (arctangent),
+l (natural logarithm), e (exponential), and sqrt (square root).
+The j (Bessel) function is available when the C++ library provides it.
 
 
 <P>
@@ -169,7 +170,7 @@ The operands in the <EM>expression</EM> may consist of any mixture of:
 
      integer constants
      real constants
-     functions allowed by <EM>bc</EM>
+     the mathematical functions listed above
      numeric fields from the demographic records
 
 

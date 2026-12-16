@@ -77,7 +77,7 @@ void print_census_document(const char *name, std::ostream &output)
 {
     const std::filesystem::path path =
         std::filesystem::path(G_gisbase()) / "etc" / "census.docs" / name;
-    std::ifstream document(path, std::ios::binary);
+    std::ifstream document(path);
     if (!document || !(output << document.rdbuf()))
         throw std::runtime_error("Unable to print Census documentation: " +
                                  std::string(name));

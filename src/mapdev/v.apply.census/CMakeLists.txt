@@ -26,3 +26,11 @@ foreach(document IN ITEMS stf1_id stf1_matrix stf1_sumlev pl94_matrix)
     configure_file("${document}"
         "${PROJECT_BINARY_DIR}/etc/census.docs/${document}" COPYONLY)
 endforeach()
+
+add_executable(grass-v-apply-census main.cpp)
+target_link_libraries(grass-v-apply-census PRIVATE
+    grass-census-formula grass-census-output grass-gis)
+set_target_properties(grass-v-apply-census PROPERTIES
+    OUTPUT_NAME v.apply.census
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_folder(grass-v-apply-census "Vector")
