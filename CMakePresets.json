@@ -50,6 +50,20 @@
       "cacheVariables": {
         "VCPKG_MANIFEST_FEATURES": "win32"
       }
+    },
+    {
+      "name": "x11",
+      "displayName": "Configure for X11",
+      "description": "Use the host X11 SDK, including Xrender and Xi",
+      "inherits": "default",
+      "condition": {
+        "type": "inList",
+        "string": "${hostSystemName}",
+        "list": [ "Linux", "Darwin" ]
+      },
+      "cacheVariables": {
+        "VCPKG_MANIFEST_FEATURES": "x11"
+      }
     }
   ],
   "buildPresets": [
@@ -64,6 +78,12 @@
       "displayName": "Build for Windows",
       "inherits": "default",
       "configurePreset": "win32"
+    },
+    {
+      "name": "x11",
+      "displayName": "Build for X11",
+      "inherits": "default",
+      "configurePreset": "x11"
     }
   ],
   "testPresets": [
@@ -84,6 +104,12 @@
       "displayName": "Test on Windows",
       "inherits": "default",
       "configurePreset": "win32"
+    },
+    {
+      "name": "x11",
+      "displayName": "Test for X11",
+      "inherits": "default",
+      "configurePreset": "x11"
     }
   ],
   "workflowPresets": [
@@ -120,6 +146,24 @@
         {
           "type": "test",
           "name": "win32"
+        }
+      ]
+    },
+    {
+      "name": "x11",
+      "displayName": "Configure, build and test the X11 workstation",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "x11"
+        },
+        {
+          "type": "build",
+          "name": "x11"
+        },
+        {
+          "type": "test",
+          "name": "x11"
         }
       ]
     }

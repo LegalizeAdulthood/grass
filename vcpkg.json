@@ -52,6 +52,11 @@
       "dependencies": [ { "name": "gks", "features": [ "win32" ] } ],
       "supports": "windows"
     },
+    "x11": {
+      "description": "Enable the GKS X11 workstation",
+      "supports": "linux | osx",
+      "dependencies": [ { "name": "gks", "features": [ "x11" ] } ]
+    },
     "xdriver": {
       "description": "Build the legacy X11 workstation driver",
       "dependencies": [

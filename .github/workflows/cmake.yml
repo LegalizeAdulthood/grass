@@ -27,17 +27,18 @@ jobs:
         with:
           cmake-version: '4.3'
 
-      - name: Install Linux parser generators
+      - name: Install Linux build and X11 tools
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y bison flex
+          sudo apt-get install -y bison flex autoconf autoconf-archive automake libtool \
+            libx11-dev libxrender-dev libxi-dev
 
-      - name: Install macOS parser generators
+      - name: Install macOS build tools
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          brew install bison flex
+          brew install bison flex autoconf autoconf-archive automake libtool
           brew --prefix bison | sed 's|$|/bin|' >> "$GITHUB_PATH"
           brew --prefix flex | sed 's|$|/bin|' >> "$GITHUB_PATH"
 
@@ -66,6 +67,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
+
+      - name: Check the X11 workstation on Linux
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: |
+          cmake --preset x11 2>&1 | Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build --preset x11 --target test-gks-x11 test-gks-png 2>&1 |
+            Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --preset x11 -R '^GKS\.' 2>&1 |
+            Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Analyze vcpkg package cache
         if: always()
