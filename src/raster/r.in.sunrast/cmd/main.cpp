@@ -56,7 +56,7 @@ int main (int argc, char *argv[])
     quiet->description = "Run quietly";
 
     if (G_parser(argc,argv))
-	exit(1);
+	return 1;
 
     if (G_get_window(&window) < 0)
         G_fatal_error("Unable to read the current region");
