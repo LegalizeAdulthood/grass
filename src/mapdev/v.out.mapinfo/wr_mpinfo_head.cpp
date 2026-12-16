@@ -6,51 +6,13 @@
 *  R.L. GLENN, USDA, NRCS, 9/19/95
 */
 
-#include <stdio.h>
-#include <stdlib.h>
-#define UTM 1
-#define STP 2
-#define LATLONG 3
+#include "mapinfo_header.h"
 
-write_mpinfo_header (mpinfo,feature,proj,nad,zone)
-FILE *mpinfo;   /* POINTER TO MAPINFO IMPORT FILE */
-int feature;               /* TYPE: 1- SITE, 2-LINE, 3-AREA */
-int proj;                  /* PROJECTION TYPE */
-int nad;                   /* NAD TYPE */
-int zone;                  /* ZONE */
+#include <algorithm>
 
-{
-    int ret;
-    char buff[256];
+namespace {
 
-    ret = fprintf (mpinfo,"Version 2\015\n");
-    ret = fprintf (mpinfo,"Delimiter \",\"\015\n");
-    ret = fprintf (mpinfo,"Index 1\015\n");
-    ret = get_proj_info(buff,proj,nad,zone);
-    if (!ret) {
-       fprintf(stderr, "projection<%d>, zone<%d>, and nad<%d> \n",proj,zone,nad);
-       fprintf(stderr, "This combination of projection, zone, and nad is not\n");
-       fprintf(stderr, "available\n");
-       return(-1);
-    }
-    ret = fprintf (mpinfo,"CoordSys Earth Projection %s\015\n",buff);
-    if (feature == 3) {
-        ret = fprintf (mpinfo,"Columns 2\015\n");
-        ret = fprintf (mpinfo,"  Category integer\015\n");
-        ret = fprintf (mpinfo,"  Label Char(20)\015\n");
-        }
-    else {
-        ret = fprintf (mpinfo,"Columns 1\015\n");
-        ret = fprintf (mpinfo,"  Label Char(20)\015\n");
-        }
-    ret = fprintf (mpinfo,"Data\015\n\015\n");
-
-    return (ret);
-}
-
-#define NUMPROJ 302
-
-static char codes[][180] = {
+const char *const codes[] = {
 "1|27|1|8, 63, |m|, -177, 0, 0.9996, 500000, 0",
 "1|27|2|8, 63, |m|, -171, 0, 0.9996, 500000, 0",
 "1|27|3|8, 63, |m|, -165, 0, 0.9996, 500000, 0",
@@ -353,65 +315,39 @@ static char codes[][180] = {
 "2|83|4904|8, 74,|m|, -110.0833333333, 40.5, 0.9999375, 800000, 100000",
 "3|27|0|1, 62",
 "3|83|0|1, 74"
-} ;
+};
 
-get_proj_info(buff,proj,nad,zone)
-char buff[];
-int proj;                  /* PROJECTION TYPE */
-int nad;                   /* NAD TYPE */
-int zone;                  /* ZONE */
+}
+
+std::string mapinfo_projection(int projection, int datum, int zone)
 {
-    int i, j, k;
-    char bufr[512], *ptr1, *ptr2;
-char ans[5];
+    for (const char *entry : codes) {
+        int row_projection, row_datum, row_zone, offset = 0;
+        if (std::sscanf(entry, "%d|%d|%d|%n", &row_projection, &row_datum,
+                        &row_zone, &offset) != 3 || offset == 0)
+            continue;
 
-/*fprintf(stderr, "get_proj_info\n");*/
-    
-    *buff = 0;
-    for(i=0;i<NUMPROJ;i++) {
-      sprintf(bufr,codes[i]);
-      ptr1 = bufr;
-      ptr2 = ptr1;
-      while(*ptr1 != '\174') ptr1++;
-      *ptr1 = 0;
-/*fprintf(stderr, "1. code <%d>\n",i);*/
-/*fprintf(stderr, "  proj= %d,  ptr2= %s\ncontinue ?",proj,ptr2); gets(ans);*/
-      if (proj == atoi(ptr2)) {
-	 for(j=i;j<NUMPROJ;j++) {
-           sprintf(bufr,codes[j]);
-	   ptr1 = bufr; ptr1+=2;
-	   ptr2 = ptr1;
-	   while(*ptr1 != '\174') ptr1++;
-	   *ptr1 = 0;
-/*fprintf(stderr, "2. code <%d>\n",j);*/
-/*fprintf(stderr, "  nad= %d,  ptr2= %s\ncontinue ?",nad,ptr2); gets(ans);*/
-	   if (nad == atoi(ptr2)) {
-	      for(k=j;k<NUMPROJ;k++) {
-                sprintf(bufr,codes[k]);
-	        ptr1 = bufr; ptr1+=5;
-	        ptr2 = ptr1;
-	        while(*ptr1 != '\174') ptr1++;
-	        *ptr1 = 0;
-/*fprintf(stderr, "3. code <%d>\n",k);*/
-/*fprintf(stderr, "  zone= %d,  ptr2= %s\ncontinue ?",zone,ptr2); gets(ans);*/
-	        if (zone == atoi(ptr2)) {
-	           ptr1++;
-/*fprintf(stderr, "4. ptr1 <%s>\ncontinue ?",ptr1); gets(ans);*/
-                   sprintf(bufr,"%s",ptr1);
-		   ptr1 = bufr; ptr1++;
-		   for(i=0;i<3;i++) {
-		       /* look for remaining |'s, change to " */
-		      while(*ptr1 != '\174') *ptr1++;
-                      *ptr1 = '\042';
-		   }
-                   strcat(buff,bufr);
-                   return(1);
-                }
-              }
-            }
-         }
-       }
-    } /* end of NOT LATLONG */
+        if (row_projection == projection && row_datum == datum && row_zone == zone) {
+            /* Replace the table separator used to quote the unit name. */
+            std::string result(entry + offset);
+            std::replace(result.begin(), result.end(), '|', '"');
+            return result;
+        }
+    }
+    return {};
+}
 
-    return(0);
+bool write_mapinfo_header(FILE *output, const std::string &coordinate_system, bool categories)
+{
+    if (coordinate_system.empty())
+        return false;
+
+    std::fputs("Version 2\nDelimiter \",\"\nIndex 1\n", output);
+    std::fprintf(output, "CoordSys Earth Projection %s\n", coordinate_system.c_str());
+    if (categories)
+        std::fputs("Columns 2\n  Category integer\n", output);
+    else
+        std::fputs("Columns 1\n", output);
+    std::fputs("  Label Char(20)\nData\n\n", output);
+    return std::ferror(output) == 0;
 }
