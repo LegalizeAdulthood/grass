@@ -4,11 +4,11 @@
  * DATE:    September 29, 2001
  * PURPOSE: Translates simple COordinate GeOmetry with a format of
  *          "[label] <bearing> <distance>" to "X Y [label]".
- *          
+ *
  *          Example:  "P0001 S 88-44-56 W 6.7195"
  *                    "-6.7178980970 -0.1467153972 P0001"
- *                   
- *          The input formats are very limited.  
+ *
+ *          The input formats are very limited.
  * --------------------------------------------------------------------
  * COPYRIGHT: (C) 2000 by the GRASS Development Team
  *
@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include <mm.h>  /* memset - right one? */
+#include <cstring>  /* memset */
 #include "gis.h"
 
 #ifndef M_PI
@@ -31,16 +31,16 @@
 #define DEG2RAD(a) ((a) * M_PI / 180.0)
 #define RAD2DEG(a) ((a) * 180.0 / M_PI)
 #define DMS2DD(d,m,s) ((d) + ((m) / 60.0) + ((s) / 3600.0))
-#define FORMAT_1 " %s %1[NS] %d%c%d%c%lf %1[EW] %lf "  
+#define FORMAT_1 " %19s %1[NS] %d%c%d%c%lf %1[EW] %lf "
 #define FORMAT_2 " %1[NS] %d%c%d%c%lf %1[EW] %lf "
-#define FORMAT_3 " %lf %lf %s "
+#define FORMAT_3 " %lf %lf %19s "
 
 struct survey_record {
       char   label[20];
       int    haslabel;
       char   n_s[2];
       char   e_w[2];
-      int    deg; 
+      int    deg;
       int    min;
       double sec;
       double dist;
@@ -66,7 +66,7 @@ print_cogo (FILE *outfile, struct survey_record *in)
 {
    if (in->haslabel == YES)
       fprintf (outfile, "%s %s %d:%d:%.3f %s %f\n",
-               in->label, in->n_s, in->deg, in->min, in->sec, 
+               in->label, in->n_s, in->deg, in->min, in->sec,
                in->e_w, in->dist);
    else
       fprintf (outfile, "%s %d:%d:%.3f %s %f\n",
@@ -80,7 +80,7 @@ next_line (FILE *infile)
 {
    static char line[512];
    const char *cptr;
-   
+
    memset (line, 0, 512);
    cptr = fgets (line, 512, infile);
    return cptr;
@@ -91,19 +91,19 @@ parse_forward (const char *in, struct survey_record *out)
 {
    char dummy1;
    int status;
-  
+
    if (out->haslabel == YES)
    {
       status = sscanf (in, FORMAT_1, out->label, out->n_s, &out->deg, &dummy1,
                         &out->min, &dummy1, &out->sec, out->e_w, &out->dist);
    }
-   else 
+   else
    {
       status = sscanf (in, FORMAT_2, out->n_s, &out->deg, &dummy1,
                         &out->min, &dummy1, &out->sec, out->e_w, &out->dist);
    }
 
-   if ((status != 9 && out->haslabel == YES) || 
+   if ((status != 9 && out->haslabel == YES) ||
             (status != 8 && out->haslabel == NO))
       return 0;
 
@@ -168,7 +168,7 @@ parse_reverse (const char *in, struct survey_record *out)
    out->x = x;
    out->y = y;
    out->dd = RAD2DEG(out->rads);
-   
+
    if (out->rads >= 0.0)
    {
       out->n_s[0] = 'N';
@@ -179,7 +179,7 @@ parse_reverse (const char *in, struct survey_record *out)
       out->n_s[0] = 'S';
       out->n_s[1] = '\0';
    }
-   
+
    if (fabs(out->rads) >= M_PI_2)
    {
       out->e_w[0] = 'W';
@@ -217,11 +217,11 @@ parse_reverse (const char *in, struct survey_record *out)
    out->deg = (int) (out->dd);
    out->min = (int) ((out->dd - out->deg) * 60.0);
    out->sec =  (out->dd - out->deg - out->min / 60.0) * 3600.0;
-   
+
    return status;
 }
 
-int 
+int
 main (int argc, char **argv)
 {
    struct Option *input;
@@ -238,18 +238,18 @@ main (int argc, char **argv)
    int verbose = 1,linenum = 0;
    int (*parse_line)(const char *, struct survey_record *);
    void (*print_func) (FILE *, struct survey_record *);
-   
+
    G_gisinit(argv[0]);
 
    module                  = G_define_module();
    module->description     = "A simple utility for converting bearing and distance "\
                              "measurements to coordinates\n and vice versa. "
                              "It assumes a cartesian coordinate system";
-   
+
    format                  = G_define_flag();
    format->key             = 'l';
    format->description     = "Lines are labelled";
-   
+
    quiet                   = G_define_flag();
    quiet->key              = 'q';
    quiet->description      = "Suppress warnings";
@@ -271,7 +271,7 @@ main (int argc, char **argv)
    output->required        = NO;
    output->description     = "Path to an output file";
    output->answer          = "-";
-   
+
    coords                  = G_define_option();
    coords->key             = "coord";
    coords->key_desc        = "x,y";
@@ -293,7 +293,7 @@ main (int argc, char **argv)
    {
       infile = stdin;
    }
-   
+
    if (output->answer && output->answer[0] != '-')
    {
       outfile = fopen (output->answer, "w");
@@ -304,7 +304,7 @@ main (int argc, char **argv)
    {
       outfile = stdout;
    }
-   
+
    record.label[0] = '\0';
    if (format->answer)
    {
@@ -317,7 +317,7 @@ main (int argc, char **argv)
 
    if (quiet->answer)
       verbose = 0;
-  
+
    if (reverse->answer)
    {
       parse_line = parse_reverse;
@@ -328,7 +328,7 @@ main (int argc, char **argv)
       parse_line = parse_forward;
       print_func = print_coordinates;
    }
-   
+
    if (coords->answer)
    {
       record.x = strtod (coords->answers[0], &ss);
@@ -339,10 +339,10 @@ main (int argc, char **argv)
          G_fatal_error ("Converting starting coordinate pair");
    }
    else
-   {  
+   {
       record.x = record.y = 0.0;
    }
-   
+
    while ((cptr = next_line(infile)))
    {
       linenum++;
@@ -359,7 +359,7 @@ main (int argc, char **argv)
       fclose (infile);
    if (outfile != stdout)
       fclose (stdout);
-   
+
    return 0;
 }
 
