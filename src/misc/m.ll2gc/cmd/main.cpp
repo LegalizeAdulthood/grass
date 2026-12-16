@@ -8,9 +8,10 @@
 *    if the height is missing h=0 is assumed
 *          it will computed from the longitude
 ****************************************************************/
+#include <cstdlib>
 #include "gis.h"
 #include "CC.h"
-#include "local_proto.h"
+#include "geocentric_options.h"
 
 int main(int argc, char *argv[])
 {
