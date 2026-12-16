@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <math.h>
+#include <limits>
 #include <stdlib.h>
-#include <unistd.h>
 #include "gis.h"
 #include "method.h"
 
@@ -10,9 +10,8 @@
 int
 o_adev (char *basemap, char *covermap, char *outputmap, int usecats, struct Categories *cats)
 {
-    char command[1024];
     FILE *stats, *reclass;
-    int first, mem, i, count;
+    int first, mem, i, count = 0;
     long basecat, covercat, catb, catc;
     double value, adev, x;
     double *tab;
@@ -20,12 +19,13 @@ o_adev (char *basemap, char *covermap, char *outputmap, int usecats, struct Cate
     mem = MEM * sizeof(double);
     tab = (double *) G_malloc(mem);
 
-    sprintf(command, "r.stats -cn input='%s,%s' fs=space", basemap, covermap);
-
-    stats = popen(command,"r");
-
-    sprintf (command, "r.reclass i='%s' o='%s'", basemap, outputmap);
-    reclass = popen (command, "w");
+    std::string temporary_path;
+    stats = open_method_stats(basemap, covermap, "-cni", temporary_path);
+    reclass = tmpfile();
+    if (!reclass) {
+        close_method_stats(stats, temporary_path);
+        G_fatal_error("Unable to create temporary zonal rules");
+    }
 
     first = 1;
     while (read_stats(stats, &basecat, &covercat, &value))
@@ -48,10 +48,12 @@ o_adev (char *basemap, char *covermap, char *outputmap, int usecats, struct Cate
 	   count = 0;
         }
 
-        if(usecats)
-           sscanf (G_get_cat((CELL)covercat, cats), "%lf", &x);
+        if (usecats) {
+            if (sscanf(G_get_cat((CELL)covercat, cats), "%lf", &x) != 1)
+                continue;
+        }
         else
-           x = covercat;
+            x = covercat;
 
         for(i = 0; i < value; i++)
         {
@@ -71,14 +73,13 @@ o_adev (char *basemap, char *covermap, char *outputmap, int usecats, struct Cate
     }
     else
     {
-    	a_dev(tab, count, &adev);
-    	fprintf (reclass, "%ld = %ld %f\n", catb, catb, adev);
+        a_dev(tab, count, &adev);
+        fprintf (reclass, "%ld = %ld %f\n", catb, catb, adev);
     }
 
-    pclose(stats);
-    pclose(reclass); /**/
-
-    return(0);
+    close_method_stats(stats, temporary_path);
+    G_free(tab);
+    return apply_method_rules(reclass, basemap, outputmap);
 }
 
 /***********************************************************************
@@ -94,8 +95,9 @@ a_dev (double *data, int n, double *adev)
  double ave, s;
  int i;
 
-   if(n < 1)
+   if (n < 1)
    {
+    *adev = std::numeric_limits<double>::quiet_NaN();
     fprintf(stderr,"o_adev: No data in array\n");
     return (1);
    }

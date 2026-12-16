@@ -1,13 +1,14 @@
 #include <stdio.h>
+#include <stdlib.h>
 
-int 
+int
 read_stats (FILE *fd, long *cat1, long *cat2, double *value)
 {
     char buf[1024];
 
     if (fgets(buf, sizeof buf, fd) == NULL) return 0;
 
-    
+
     if (sscanf (buf, "%ld %ld %lf", cat1, cat2, value) == 3)
     {
 /*      fprintf(stdout,"base: %ld  cover: %ld  val: %lf\n", *cat1, *cat2, *value);
@@ -15,7 +16,7 @@ read_stats (FILE *fd, long *cat1, long *cat2, double *value)
       return 1;
     }
 
-    
+
     fprintf (stderr, "ERROR reading r.stats output\n");
     exit(1);
 }

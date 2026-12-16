@@ -1,22 +1,22 @@
 #include <stdlib.h>
-#include <unistd.h>
 #include "gis.h"
 #include "method.h"
 
-int 
+int
 o_mode (char *basemap, char *covermap, char *outputmap, int usecats, struct Categories *cats)
 {
-    char command[1024];
     FILE *stats, *reclass;
     int first;
     long basecat, covercat, catb, catc;
     double value, max;
 
-    sprintf(command, "r.stats -an input='%s,%s' fs=space", basemap, covermap);
-    stats = popen (command, "r");
-
-    sprintf (command, "r.reclass i='%s' o='%s'", basemap, outputmap);
-    reclass = popen (command, "w");
+    std::string temporary_path;
+    stats = open_method_stats(basemap, covermap, "-ani", temporary_path);
+    reclass = tmpfile();
+    if (!reclass) {
+        close_method_stats(stats, temporary_path);
+        G_fatal_error("Unable to create temporary zonal rules");
+    }
 
     first = 1;
 
@@ -52,8 +52,6 @@ o_mode (char *basemap, char *covermap, char *outputmap, int usecats, struct Cate
 
     write_reclass (reclass, catb, catc, G_get_cat (catc, cats), usecats);
 
-    pclose (stats);
-    pclose (reclass);
-
-    return(0);
+    close_method_stats(stats, temporary_path);
+    return apply_method_rules(reclass, basemap, outputmap);
 }

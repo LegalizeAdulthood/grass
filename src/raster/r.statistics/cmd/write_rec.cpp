@@ -1,7 +1,7 @@
 #include <stdio.h>
 
-int 
-write_reclass (FILE *fd, long cat1, long cat2, char *label, int usecats)
+int
+write_reclass (FILE *fd, long cat1, long cat2, const char *label, int usecats)
 {
     if (cat1 == 0)
     {

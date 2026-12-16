@@ -1,3 +1,5 @@
+#include <string>
+
 #define DISTRIB 0
 #define AVERAGE 1
 #define MODE    2
@@ -21,9 +23,9 @@ struct stats
 
 struct menu
 {
-    char *name;  	/* method name */
+    const char *name;  	/* method name */
     int  val;           /* number of function */
-    char *text;		/* menu display - full description */
+    const char *text;		/* menu display - full description */
 };
 
 
@@ -43,49 +45,67 @@ struct menu
     {"kurtosis",     KURTOSI, "Kurtosis of values in specified objects"},
     {"min",	    MIN,     "Minimum of values in specified objects"},
     {"max",	    MAX,     "Maximum of values in specified objects"},
-    {"sum",	    SUM,     "Sum of values in specified objects"},    
+    {"sum",	    SUM,     "Sum of values in specified objects"},
     {0,0,0} };
 
 #else
     extern struct menu menu[];
 #endif
 
-/* main.c */
-int is_ok(char *, char *);
-/* o_adev.c */
-int o_adev(char *, char *, char *, int, struct Categories *);
-int a_dev(double *, int, double *);
-/* o_average.c */
-int o_average(char *, char *, char *, int, struct Categories *);
-int out(FILE *, long, double, double);
-/* o_distrib.c */
-int o_distrib(char *, char *, char *, int);
-int o_out(FILE *, long, long);
-/* o_kurt.c */
-int o_kurt(char *, char *, char *, int, struct Categories *);
-int kurt(double *, int, double *);
-/* o_max.c */
-int o_max(char *, char *, char *, int, struct Categories *);
-/* o_median.c */
-int o_median(char *, char *, char *, int, struct Categories *);
-long median(struct stats *);
-/* o_min.c */
-int o_min(char *, char *, char *, int, struct Categories *);
-/* o_mode.c */
-int o_mode(char *, char *, char *, int, struct Categories *);
-/* o_sdev.c */
-int o_sdev(char *, char *, char *, int, struct Categories *);
-int s_dev(double *, int, double *);
-/* o_skew.c */
-int o_skew(char *, char *, char *, int, struct Categories *);
-int skew(double *, int, double *);
-/* o_sum.c */
-int o_sum(char *, char *, char *, int, struct Categories *);
-int sum_out(FILE *, long, double);
-/* o_var.c */
-int o_var(char *, char *, char *, int, struct Categories *);
-int m_var(double *, int, double *);
-/* read_stats.c */
-int read_stats(FILE *, long *, long *, double *);
-/* write_rec.c */
-int write_reclass(FILE *, long, long, char *, int);
+/* main.cpp */
+int is_ok(const char *method, char *map);
+/* o_adev.cpp */
+int o_adev(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+int a_dev(double *values, int count, double *result);
+/* o_average.cpp */
+int o_average(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+int out(FILE *rules, long category, double weighted_sum, double area);
+/* o_distrib.cpp */
+int o_distrib(char *base, char *cover, char *output, int use_categories);
+/* o_kurt.cpp */
+int o_kurt(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+int kurt(double *values, int count, double *result);
+/* o_max.cpp */
+int o_max(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+/* o_median.cpp */
+int o_median(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+long median(struct stats *values);
+/* o_min.cpp */
+int o_min(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+/* o_mode.cpp */
+int o_mode(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+/* o_sdev.cpp */
+int o_sdev(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+int s_dev(double *values, int count, double *result);
+/* o_skew.cpp */
+int o_skew(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+int skew(double *values, int count, double *result);
+/* o_sum.cpp */
+int o_sum(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+int sum_out(FILE *rules, long category, double sum);
+/* o_var.cpp */
+int o_var(char *base, char *cover, char *output, int use_categories,
+          struct Categories *categories);
+int m_var(double *values, int count, double *result);
+/* read_stats.cpp */
+int read_stats(FILE *source, long *base, long *cover, double *value);
+/* write_rec.cpp */
+int write_reclass(FILE *rules, long base, long cover, const char *label, int use_categories);
+
+
+/* method_io.cpp */
+extern const char *statistics_executable;
+FILE *open_method_stats(const char *base, const char *cover, const char *flags,
+                        std::string &temporary_path);
+void close_method_stats(FILE *source, const std::string &temporary_path);
+int apply_method_rules(FILE *rules, char *base, char *output);
