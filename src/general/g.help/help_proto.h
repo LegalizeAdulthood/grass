@@ -1,2 +1,2 @@
-/* do_leave.c */
-int do_leave(void);
+/* do_leave.cpp */
+[[noreturn]] void do_leave(void);

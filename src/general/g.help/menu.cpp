@@ -1,12 +1,15 @@
-#include "config.h"
-#include <unistd.h>
-#include <stdlib.h>
-#include <pwd.h>
-#include <sys/types.h>
-#include <sys/wait.h>
+#include <algorithm>
+#include <cstring>
+#include <ctime>
+#include <filesystem>
+#include <limits>
+#include <string>
 #include "menu.h"
 #include "help_proto.h"
 #include "gis.h"
+
+static int MENWINHITE;
+static int HELPWINHITE;
 
 /* Switched functions of BLANK and SPACE 7/98 Markus Neteler
  *                              neteler@geog.uni-hannover.de
@@ -75,14 +78,13 @@
  */
 
 int F_menu (
-char 	*Choicefile,char *Helpfile, int *Choice,
+const char *Choicefile, const char *Helpfile, int *Choice,
 char *Respbuf, int *Flags,
 int *curline, int *hilite )
 {
 char	*Men_strbuf;
 int	Usrcmnd;
-char	*F_universe() ;
-char	buffer[128] ;
+char buffer[128] = {};
 int	Menlength;
 int	Menstat, Hlpstat, Tmpstat;
 int	Curline ;
@@ -261,7 +263,7 @@ int	Maxlines;
 char	*Dumptr ,*Bufptr;
 
 	Maxlines = 0;
-	if ((Bufptr = malloc(80)) == NULL)	/* Get buffer */
+	if ((Bufptr = static_cast<char *>(malloc(80))) == NULL)	/* Get buffer */
 		return (Maxlines);
 
 	while ((Dumptr = fgets (Bufptr, 80, Fileptr)) != NULL)
@@ -279,11 +281,13 @@ char	*Dumptr ,*Bufptr;
  |
  */
 
-int P_menuinit ()
+int P_menuinit(void)
 {
 
 	signal (SIGINT, SIG_IGN);
+#ifdef SIGQUIT
 	signal (SIGQUIT, SIG_IGN);
+#endif
 
 	initscr ();
 	if (LINES < 15)
@@ -297,7 +301,7 @@ int P_menuinit ()
 		G_fatal_error("Sorry, screen must be 80 columns or wider") ;
 	}
 
-	crmode ();
+	cbreak ();
 	noecho ();
 
 /* ctrlz must be set after curses initialization */
@@ -365,9 +369,9 @@ int P_menuexit (void)
  |
  */
 
-char *F_universe (char	*Message)
+char *F_universe (const char	*Message)
 {
-long	Thismoment;
+std::time_t Thismoment;
 char	*Dumptr1, *Dumptr2;
 static char	Dumstring[256];
 
@@ -401,7 +405,7 @@ static char	Dumstring[256];
  |
  */
 
-int F_helpctrl (char	*Helpfile)
+int F_helpctrl (const char	*Helpfile)
 {
 char	*Hlp_strbuf, *Cmd_strbuf, *Strptr;
 int	Curline, Hlplength, Cmdlength, Hlpstat, Cmdstat;
@@ -553,7 +557,7 @@ int	Usrcmnd;
  |
  */
 
-int P_getusrinpt (char *Respbuf, char	*Prmptstr)
+int P_getusrinpt (char *Respbuf, const char *Prmptstr)
 {
 char	*Saveptr;
 int	Charcntr;
@@ -607,36 +611,15 @@ int	curx, cury;
  |	system call to the visual editor.
  */
 
-int F_longresponse ()
+int F_longresponse(void)
 {
-int	Procid, Status, Returnval;
-
-	switch (Procid = fork())
-		{
-		case -1:
-			{
-			return (~FRKERR_ERRNUM);
-			break;
-			}
-		case 0:
-			{
-			/*execl ("/usr/ucb/vi", "vi", TMPFILE);*/
-			execl ("vi", "vi", TMPFILE);
-			break;
-			}
-		default:
-			{
-			while ((Returnval = wait (&Status))
-				!= Procid && Returnval != -1)
-					;
-			clear ();
-			erase ();
-			refresh ();
-
-			break;
-			}
-		}
-	return (NOERR_ERRNUM);
+    char command[] = "vi " TMPFILE;
+    if (G_system(command) != 0)
+        return ~FRKERR_ERRNUM;
+    clear();
+    erase();
+    refresh();
+    return NOERR_ERRNUM;
 }
 
 /*---------------------------------------------------------------------
@@ -653,54 +636,37 @@ int	Procid, Status, Returnval;
  |
  */
 
-int F_fetchfile (char	*Filename,char **In_buf, int *Length)
+int F_fetchfile(const char *filename, char **buffer, int *lines)
 {
-FILE		*Fdesc;
-/* int		Linecntr, Index, Filength; */
-struct stat	Filestatus;
+    *buffer = nullptr;
+    *lines = 0;
+    std::error_code error;
+    const std::uintmax_t size = std::filesystem::file_size(filename, error);
+    if (error || size >= std::numeric_limits<std::size_t>::max())
+        return ~FILSTA_ERRNUM;
 
-	if ((stat (Filename, &Filestatus)) < 0)
-		{
-		*In_buf = NULL;
-		*Length = 0;
-		return (~FILSTA_ERRNUM);
-		}
-
-	if ((Fdesc = fopen (Filename, "r")) == NULL)
-		{
-		*In_buf = NULL;
-		*Length = 0;
-		return (~FILOPN_ERRNUM);
-		}
-
-	if ((*In_buf = malloc (Filestatus.st_size)) == NULL)
-		{
-		fclose (Fdesc);
-		*Length = 0;
-		return (~NOMEM_ERRNUM);
-		}
-
-	if ((*Length = F_linecnt (Fdesc)) == 0)
-		{
-		free (*In_buf);
-		fclose (Fdesc);
-		*In_buf = NULL;
-		return (~FILRED_ERRNUM);
-		}
-
-	if ((fread (*In_buf, sizeof (char),
-		 Filestatus.st_size, Fdesc)) < Filestatus.st_size)
-		{
-		free (*In_buf);
-		fclose (Fdesc);
-		*In_buf = NULL;
-		*Length = 0;
-		return (~FILRED_ERRNUM);
-		}
-
-	fclose (Fdesc);
-
-	return (NOERR_ERRNUM);
+    FILE *file = fopen(filename, "r");
+    if (!file)
+        return ~FILOPN_ERRNUM;
+    const int count = F_linecnt(file);
+    if (!count)
+    {
+        fclose(file);
+        return ~FILRED_ERRNUM;
+    }
+    char *text = static_cast<char *>(G_malloc(static_cast<std::size_t>(size) + 1));
+    const std::size_t copied = fread(text, 1, static_cast<std::size_t>(size), file);
+    const bool read_ok = !ferror(file) && copied > 0;
+    const bool closed = fclose(file) == 0;
+    if (!read_ok || !closed)
+    {
+        G_free(text);
+        return read_ok ? ~FILCLS_ERRNUM : ~FILRED_ERRNUM;
+    }
+    text[copied] = '\0';
+    *buffer = text;
+    *lines = count;
+    return NOERR_ERRNUM;
 }
 
 /*---------------------------------------------------------------------
@@ -726,7 +692,7 @@ struct stat	Filestatus;
  |
  */
 
-int P_writowin (WINDOW	*Windoname, char *Bufptr,
+int P_writowin (WINDOW	*Windoname, const char *Bufptr,
 int Firstline,int Buflength,int Numlines)
 {
 	int	Index, Maxlines;
@@ -747,8 +713,7 @@ int Firstline,int Buflength,int Numlines)
 	Numlines = (Numlines <= (Buflength - (Firstline - 1))) ?
 			Numlines : Buflength - (Firstline - 1);
 
-	Maxlines = ((short)Numlines <= Windoname->CURSES_MAXY) ?
-			Numlines : Windoname->CURSES_MAXY;
+	Maxlines = std::max(0, std::min(Numlines, getmaxy(Windoname) - 1));
 
 	Index = 1;
 	while (Index++ < Firstline)
@@ -761,7 +726,7 @@ int Firstline,int Buflength,int Numlines)
 
 	std_out_on = 0 ;
 	Index = 0;
-	while (Index++ < Maxlines)
+	while (*Bufptr && Index++ < Maxlines)
 	{
 		wmove (Windoname, Index, LEFTMARG+1);
 		while ((*Bufptr != LF) && (*Bufptr != '\0') &&
@@ -780,7 +745,7 @@ int Firstline,int Buflength,int Numlines)
 			else
 				waddch (Windoname, *Bufptr++);
 		}
-		if ((*Bufptr == LF) || (*Bufptr == '\0'))
+		if (*Bufptr == LF)
 			Bufptr++;
 	}
 
@@ -792,7 +757,7 @@ int Firstline,int Buflength,int Numlines)
 }
 
 int P_writo_Menu_win (
-	WINDOW *Windoname, char *Bufptr,
+	WINDOW *Windoname, const char *Bufptr,
 	int Firstline,int Buflength,int Numlines,
 	int *hilite, char *response)
 {
@@ -802,11 +767,11 @@ int P_writo_Menu_win (
 	int last_hilite ;
 	int do_hilite ;
 	int at_hilite ;
-	char	*bufptr ;
+	const char *bufptr;
 	int	curx, cury;
 
 
-	if (Bufptr == '\0')
+	if (Bufptr == nullptr)
 	{
 		box (Windoname, VERTCHAR, HORZCHAR);
 		wrefresh (Windoname);
@@ -819,8 +784,7 @@ int P_writo_Menu_win (
 	Numlines = (Numlines <= (Buflength - (Firstline - 1))) ?
 			Numlines : Buflength - (Firstline - 1);
 
-	Maxlines = ((short)Numlines <= Windoname->CURSES_MAXY) ?
-			Numlines : Windoname->CURSES_MAXY;
+	Maxlines = std::max(0, std::min(Numlines, getmaxy(Windoname) - 1));
 
 	if (hilite != NULL)
 	{
@@ -864,9 +828,10 @@ int P_writo_Menu_win (
 	at_hilite = 0 ;
 	std_out_on = 0 ;
 	Index = 0;
-	while (Index++ < Maxlines)
+	while (*Bufptr && Index++ < Maxlines)
 	{
-		char *ptr1, *ptr2 ;
+		const char *ptr1;
+		char *ptr2;
 		wmove (Windoname, Index, LEFTMARG+1);
 		while ((*Bufptr != LF) && (*Bufptr != '\0') &&
 				(getyx(Windoname, cury, curx), curx < (COLS - 3)))
@@ -883,7 +848,7 @@ int P_writo_Menu_win (
 						waddch (Windoname, '*') ;
 						ptr1 = Bufptr ;
 						ptr2 = response ;
-						while(*(++ptr1) != '\134')
+						while (*(++ptr1) && *ptr1 != '\134' && ptr2 - response < NCOLS - 1)
 							*ptr2++ = *ptr1 ;
 						*ptr2 = '\0' ;
 					}
@@ -901,7 +866,7 @@ int P_writo_Menu_win (
 			else
 				waddch (Windoname, *Bufptr++);
 		}
-		if ((*Bufptr == LF) || (*Bufptr == '\0'))
+		if (*Bufptr == LF)
 			Bufptr++;
 	}
 
@@ -947,10 +912,10 @@ int P_writo_Menu_win (
 
 int P_menuerror (
 int	Screwupnum,
-char	*Messg)
+const char *Messg)
 {
-char	*Dumptr, Dumstring[256];
-static char	*Screwupmsg[] = {
+char Dumstring[256];
+static const char *Screwupmsg[] = {
 				"",
 				"File not found",
 				"File open error",
@@ -967,18 +932,8 @@ static char	*Screwupmsg[] = {
 	if (Screwupnum > 7)
 		Screwupnum = 8;
 
-	if (*Messg != '\0')
-		{
-		Dumptr = Messg;
-		while ((*Dumptr != '\0') &&
-			   (*Dumptr != LF) &&
-				((Dumptr - Messg) < 35))
-					Dumptr++;
-		*Dumptr = '\0';
-		}
-
-	sprintf (Dumstring, "%d %-35s%35s", Screwupnum,
-					    Screwupmsg[Screwupnum],
+	snprintf(Dumstring, sizeof(Dumstring), "%d %-35s%35.35s", Screwupnum,
+	                                    Screwupmsg[Screwupnum],
 					    Messg);
 	P_writowin (ErrorW, Dumstring, 1, 1, 1);
 
@@ -991,13 +946,15 @@ int dump_window(void)
 {
 	int atrow, atcol ;
 	FILE *file ;
-	char home[80] ;
+	const char *home = G_home();
 	int curx, cury ;
 
-	sprintf(home,"%s/visual_ask", getpwuid(getuid())->pw_dir ) ;
+	if (!home)
+	    return -1;
+	const std::filesystem::path output = std::filesystem::path(home) / "visual_ask";
 
-	if ((file=fopen(home, "a")) == NULL)
-		return(-1) ;
+	if ((file = fopen(output.string().c_str(), "a")) == nullptr)
+	    return -1;
 
 	getyx(curscr, cury, curx) ;
 

@@ -22,8 +22,6 @@
 #define FRKERR_ERRNUM 6
 #define	IVLDCD_ERRNUM 7
  
-static int MENWINHITE ;
-static int HELPWINHITE ;
 #define TABLWINHITE   6
 #define CMDWINHITE   7
 #define MAXSHRTRESP   70
@@ -84,16 +82,19 @@ G_HELP_GLOBAL WINDOW	*MenuW, *PlanetW, *PrmptW, *TablW;
 G_HELP_GLOBAL WINDOW	*StatehelpW, *CommandhelpW, *ErrorW;
 
 
-int F_menu(char *, char *, int *, char *, int *, int *, int *);
-int P_writowin(WINDOW *, char *, int, int, int);
-int P_writo_Menu_win(WINDOW *, char *, int, int, int, int *, char *);
-int F_linecnt(FILE *);
+int F_menu(const char *choice_file, const char *help_file, int *choice,
+           char *response, int *flags, int *line, int *highlight);
+int P_writowin(WINDOW *window, const char *buffer, int first_line,
+              int buffer_lines, int lines);
+int P_writo_Menu_win(WINDOW *window, const char *buffer, int first_line,
+                    int buffer_lines, int lines, int *highlight, char *response);
+int F_linecnt(FILE *file);
 int P_menuinit(void);
 int P_menuexit(void);
-char *F_universe(char *);
-int F_helpctrl(char *);
-int P_getusrinpt(char *, char *);
+char *F_universe(const char *message);
+int F_helpctrl(const char *help_file);
+int P_getusrinpt(char *response, const char *prompt);
 int F_longresponse(void);
-int F_fetchfile(char *, char **, int *);
-int P_menuerror(int, char *);
+int F_fetchfile(const char *filename, char **buffer, int *lines);
+int P_menuerror(int error, const char *message);
 int dump_window(void);
