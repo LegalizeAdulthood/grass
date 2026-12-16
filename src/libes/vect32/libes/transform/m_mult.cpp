@@ -1,18 +1,17 @@
 /*  @(#)m_mult.c	2.1  6/26/87  */
-#include <stdio.h>
 #include "libtrans.h"
 
 #define		N	3
 
 /*
  * m_mult: matrix multiplication (return c = a * b)
- *  3x3 matric by 3x1 matric
+ *  3x3 matrix by 3x1 matrix
  */
 
-int 
+int
 m_mult (double a[N][N], double b[N], double c[N])
 {
-    register int i, j;
+    int i, j;
 
     for (i = 0; i < N; i++)
 	 {

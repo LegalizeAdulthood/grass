@@ -12,7 +12,7 @@ compute_transformation_coef (ax,ay,bx,by,use,n)
 
     double ax[], ay[];       coordinate from system a
     double bx[], by[];       coordinate from system b
-    char   use[];            use point flags
+    int    use[];            use point flags
     int n;                   number of points in ax,ay,bx,by
 
 The first step is to compute coefficients for a set of  equations
@@ -20,7 +20,7 @@ which  are then used to convert from the one system to the other.
 A set of x,y points from both systems is input into the  equation
 generator  which  determines the equation coefficients which most
 nearly represent the original points. These coefficients are kept
-in a static variables internal to this file.
+in thread-local variables internal to this file.
 
 note: use[i] must be true for ax[i],ay[i],bx[i],by[i] to be used
       in the equation
@@ -55,21 +55,21 @@ residuals_b_predicts_a (ax,ay,bx,by,use,n,residuals,rms)
 
     double ax[], ay[];       coordinate from system a
     double bx[], by[];       coordinate from system b
-    char   use[];            use point flags
+    int    use[];            use point flags
     int n;                   number of points in ax,ay,bx,by
     double residual[]        residual error for each point
     double *rms;             overall root mean square error
 ****************************************************************/
 
-#include <math.h>
+#include <algorithm>
+#include <cmath>
 #include "libtrans.h"
 
 /* the coefficients */
-static double A0,A1,A2,A3,A4,A5;
-static double B0,B1,B2,B3,B4,B5;
+static thread_local double a_coefficients[6], b_coefficients[6];
 
-static int resid(
-    double *,double *,double *,double *,int *,int,double *,double *,int);
+static int resid(double ax[], double ay[], double bx[], double by[],
+                 int use[], int n, double residuals[], double *rms, int atob);
 
 int compute_transformation_coef(
     double ax[],double ay[],double bx[],double by[],
@@ -84,7 +84,6 @@ int compute_transformation_coef(
     double bbr[3];
 
     double cc[3][3];
-    double x;
 
     count = 0;
     for (i = 0; i < n; i++)
@@ -126,7 +125,7 @@ int compute_transformation_coef(
     cc[2][1] = cc[1][2];
 
 /* aa and bb are solved */
-	
+
 	if ( inverse (cc) < 0)
 		return (-1) ;
 	if ( m_mult ( cc, aa, aar) < 0  ||  m_mult ( cc, bb, bbr) < 0)
@@ -134,29 +133,25 @@ int compute_transformation_coef(
 
 
 
-/* the equation coefficients */
+/* The equation coefficients and their inverse. */
+    const double determinant = aar[2] * bbr[1] - aar[1] * bbr[2];
+    if (!determinant || !std::isfinite(determinant))
+        return -1;
 
-    B0 = aar[0];
-    B1 = aar[1];
-    B2 = aar[2];
+    const double forward[] = {
+        (aar[1] * bbr[0] - aar[0] * bbr[1]) / determinant,
+        -aar[1] / determinant,
+        bbr[1] / determinant,
+        (aar[0] * bbr[2] - aar[2] * bbr[0]) / determinant,
+        aar[2] / determinant,
+        -bbr[2] / determinant
+    };
+    if (!std::all_of(forward, forward + 6, [](double value) { return std::isfinite(value); }))
+        return -1;
 
-    B3 = bbr[0];
-    B4 = bbr[1];
-    B5 = bbr[2];
-
-/* the inverse equation */
-
-    x = B2 * B4 - B1 * B5 ;
-
-    if( ! x)
-	return (-1) ;
-
-    A0 = (B1 * B3 - B0 * B4) / x ;
-    A1 = -B1 / x ;
-    A2 =  B4 / x ;
-    A3 = (B0 * B5 - B2 * B3) / x ;
-    A4 = B2 / x ;
-    A5 = -B5 / x ;
+    std::copy(forward, forward + 6, a_coefficients);
+    std::copy(aar, aar + 3, b_coefficients);
+    std::copy(bbr, bbr + 3, b_coefficients + 3);
 
     return 1;
 }
@@ -165,8 +160,8 @@ int transform_a_into_b(
     double ax,double ay,
     double *bx,double *by)
 {
-    *by = A0 + A1 * ax + A2 * ay ;
-    *bx = A3 + A4 * ax + A5 * ay ;
+    *by = a_coefficients[0] + a_coefficients[1] * ax + a_coefficients[2] * ay;
+    *bx = a_coefficients[3] + a_coefficients[4] * ax + a_coefficients[5] * ay;
 
     return 0;
 }
@@ -175,8 +170,8 @@ int transform_b_into_a(
     double bx,double by,
     double *ax,double *ay)
 {
-    *ay = B0  + B1 * bx + B2 * by ;
-    *ax = B3  + B4 * bx + B5 * by ;
+    *ay = b_coefficients[0] + b_coefficients[1] * bx + b_coefficients[2] * by;
+    *ax = b_coefficients[3] + b_coefficients[4] * bx + b_coefficients[5] * by;
 
     return 0;
 }
@@ -202,9 +197,7 @@ int residuals_a_predicts_b (
     double residuals[],
     double *rms)
 {
-    resid (ax,ay,bx,by,use,n,residuals,rms,1);
-
-    return 0;
+    return resid(ax, ay, bx, by, use, n, residuals, rms, 1);
 }
 
 int residuals_b_predicts_a(
@@ -214,9 +207,7 @@ int residuals_b_predicts_a(
     double residuals[],
     double *rms)
 {
-    resid (ax,ay,bx,by,use,n,residuals,rms,0);
-
-    return 0;
+    return resid(ax, ay, bx, by, use, n, residuals, rms, 0);
 }
 
 static int resid(
@@ -254,10 +245,12 @@ static int resid(
 	}
 
 	delta = dx * dx + dy * dy;
-	residuals[i] = sqrt (delta);
+	residuals[i] = std::sqrt (delta);
 	sum += delta;
     }
-    *rms = sqrt (sum / count);
+    if (!count)
+        return -2;
+    *rms = std::sqrt(sum / count);
 
     return 0;
 }

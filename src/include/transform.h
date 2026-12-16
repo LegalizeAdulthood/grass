@@ -1,3 +1,6 @@
+#ifndef GRASS_TRANSFORM_H
+#define GRASS_TRANSFORM_H
+
 /* This is the definition file for the libtrans functions.
     These are the tools that move data from one coordinate system into
     another.
@@ -7,14 +10,27 @@
  */
 #define DIM_matrix 3
 
-/* inverse.c */
-int inverse(double [DIM_matrix][DIM_matrix]);
-int isnull(double [DIM_matrix][DIM_matrix]);
-/* m_mult.c */
-int m_mult(double [DIM_matrix][DIM_matrix], double *, double *);
-/* transform.c */
-int compute_transformation_coef(double *, double *, double *, double *, int *, int);
-int transform_a_into_b(double, double, double *, double *);
-int transform_b_into_a(double, double, double *, double *);
-int residuals_a_predicts_b(double *, double *, double *, double *, int *, int, double *, double *);
-int residuals_b_predicts_a(double *, double *, double *, double *, int *, int, double *, double *);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* inverse.cpp */
+int inverse(double matrix[DIM_matrix][DIM_matrix]);
+int isnull(double matrix[DIM_matrix][DIM_matrix]);
+/* m_mult.cpp */
+int m_mult(double matrix[DIM_matrix][DIM_matrix], double *values, double *product);
+/* transform.cpp */
+int compute_transformation_coef(double *ax, double *ay, double *bx, double *by,
+                                int *use, int count);
+int transform_a_into_b(double ax, double ay, double *bx, double *by);
+int transform_b_into_a(double bx, double by, double *ax, double *ay);
+int residuals_a_predicts_b(double *ax, double *ay, double *bx, double *by,
+                           int *use, int count, double *residuals, double *rms);
+int residuals_b_predicts_a(double *ax, double *ay, double *bx, double *by,
+                           int *use, int count, double *residuals, double *rms);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -1,5 +1,5 @@
 /*  @(#)inverse.c	2.1  6/26/87  */
-#include <math.h>
+#include <cmath>
 #include "libtrans.h"
 
 #define EPSILON 1.0e-16
@@ -9,7 +9,7 @@
 
 /*
  * inverse: invert a square matrix (puts pivot elements on main diagonal).
- *          returns arg2 as the inverse of arg1.
+ *          replaces the matrix with its inverse.
  *
  *  This routine is based on a routine found in Andrei Rogers, "Matrix
  *  Methods in Urban and Regional Analysis", (1971), pp. 143-153.
@@ -19,7 +19,6 @@ int inverse (double m[N][N])
     int i, j, k, l, ir=0, ic=0 ;
     int ipivot[N], itemp[N][2];
     double pivot[N], t;
-    double fabs();
 
 
     if (isnull (m))
@@ -45,7 +44,7 @@ int inverse (double m[N][N])
                     case  0:
                         break;
                     case -1:
-                        if (fabs (t) < fabs (m[j][k]))
+                        if (std::fabs (t) < std::fabs (m[j][k]))
                         {
                             ir = j;
                             ic = k;
@@ -81,7 +80,7 @@ int inverse (double m[N][N])
         pivot[i] = m[ic][ic];
 
         /* check for zero pivot */
-        if (fabs (pivot[i]) < EPSILON)
+        if (std::fabs (pivot[i]) < EPSILON)
 		{
             return (-1);
 		}
@@ -121,7 +120,7 @@ int inverse (double m[N][N])
             m[k][ic] = t;
         }
     }
-    
+
     return 1;
 }
 
@@ -136,13 +135,12 @@ int inverse (double m[N][N])
 
 int isnull (double a[N][N])
 {
-    register int i, j;
-    double fabs();
+    int i, j;
 
 
     for (i = 0; i < N; i++)
         for (j = 0; j < N; j++)
-            if ((fabs (a[i][j]) - ZERO) > ZERO)
+            if ((std::fabs (a[i][j]) - ZERO) > ZERO)
                 return 0;
 
     return 1;

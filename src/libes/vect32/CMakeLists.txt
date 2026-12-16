@@ -59,3 +59,5 @@ target_include_directories(grass-vect32
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_link_libraries(grass-vect32 PRIVATE grass-dig-atts grass-linkm grass-gis)
 target_folder(grass-vect32 "Libraries")
+
+add_subdirectory(libes)
