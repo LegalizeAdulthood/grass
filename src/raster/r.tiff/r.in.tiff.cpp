@@ -9,7 +9,7 @@
  * Added support for Tiled TIFF input
  * Luca Cristelli (luca.cristelli@ies.it) 2/2001
  *
- * Added TIFF World file support, 
+ * Added TIFF World file support,
  * Fixed one segfault bug (tif_pos = ftell(...)
  * Eric G. Miller 4-Nov-2000
  *
@@ -19,18 +19,18 @@
  *
  * Updated 9/99 to true 24bit support.
  * The old version was limited to 256 colors.
- * 
+ *
  *  Incorporated color quantization to speed up GRASS.
  *   (GRASS is getting extremely slow with more than
  *     a few thousand categories/colors)
- *    
+ *
  *    Stefano Merler
  *    merler@irst.itc.it
  *
  * This r.tiff version uses the standard libtiff from your system.
  *  8. June 98 Marco Valagussa <marco@duffy.crcc.it>
  *
- * Original version: 
+ * Original version:
  * r.in.tiff - Converts from a Tagged Image File Format image to a Grass Raster.
  *
  * tif2ras.c - Converts from a Tagged Image File Format image to a Sun Raster.
@@ -53,7 +53,10 @@
 #include <string.h>
 #include <stdlib.h>
 #include <errno.h>
-#include <sys/types.h>
+#include <cstdint>
+#include <filesystem>
+#include <limits>
+#include <vector>
 #include "tiffio.h"
 #include "gis.h"
 
@@ -63,21 +66,18 @@
 #endif
 
 static void
-set_cellhd(char *fname, struct Cell_head *head, 
-    u_long height, u_long width, int verbose);
+set_cellhd(char *fname, struct Cell_head *head,
+    uint32_t height, uint32_t width, int verbose);
 
 typedef struct {
   int	type;
   int	length;
-  u_char	*map[3];
+  unsigned char	*map[3];
 } colormap_t;
 
 typedef int boolean;
 
-#ifdef __CYGWIN__
-#define uint16 unsigned short
-#endif
-#define	CVT(x)		((uint16)(((x) * 255) / ((1L<<16)-1)))
+#define	CVT(x)		((uint16_t)(((x) * 255) / ((1L<<16)-1)))
 
 #define READ_IMAGE_BY_TILE 1
 #define READ_IMAGE_BY_STRIPE 2
@@ -92,41 +92,42 @@ int main (int argc, char *argv[])
 {
   int         depth=0, numcolors;
   TIFF *tif;
-  u_char *inp, *outp = NULL;
+  const unsigned char *inp;
   int col, row, i;
-  u_char     *Map = NULL;
-  u_char     *buf, *tilebuf;
-  uint16 *redcmap, *greencmap, *bluecmap;
+  unsigned char     *Map = NULL;
+  std::vector<unsigned char> buf, tilebuf;
+  uint16_t *redcmap, *greencmap, *bluecmap;
 
   colormap_t  Colormap;	/* The Pixrect Colormap */
-  u_char      red[256], green[256], blue[256];
-  
+  unsigned char      red[256], green[256], blue[256];
+
   int readmode;
 
   int cellfp;
   CELL *cell;
-  struct Cell_head cellhd;
+  struct Cell_head cellhd{};
   struct Colors cellcolor;
-  struct Colors bwcolors, *pbwcolr;
-  int cellcol, cellnrows, cellncols;
+  struct Colors bwcolors;
+  struct Colors *pbwcolr = &bwcolors;
   struct Option *inopt, *outopt;
   struct Flag *vflag;
   struct GModule *module;
 
-  u_short	bitspersample,
+  uint16_t	bitspersample,
     samplesperpixel,
     photometric;
-  u_long	width,
+  uint32_t	width,
     height;
-  u_long tilewidth = 0, tilelength = 0, tilesize = 0, tilerowsize = 0;
+  uint32_t tilewidth = 0, tilelength = 0;
+  size_t tilesize = 0, tilerowsize = 0, tiles_across = 0;
   int Bands = 0;
   int x;
   int outred, outgrn, outblu;
   char mapred[300], mapgrn[300], mapblu[300];
   CELL *cellr, *cellg, *cellb;
-  
+
   G_gisinit(argv[0]);
-  
+
   /* Set description */
   module              = G_define_module();
   module->description = ""\
@@ -158,18 +159,23 @@ int main (int argc, char *argv[])
 
   /* default image tipe is SCANLINE */
   readmode = READ_IMAGE_BY_SCANLINE;
-  
+
   inf = inopt->answer;
   tif = TIFFOpen(inf, "r");
   if (tif == NULL)
     G_fatal_error("Error opening TIFF file.");
 
-  TIFFGetField(tif, TIFFTAG_BITSPERSAMPLE, &bitspersample);
-  TIFFGetField(tif, TIFFTAG_SAMPLESPERPIXEL, &samplesperpixel);
+  TIFFGetFieldDefaulted(tif, TIFFTAG_BITSPERSAMPLE, &bitspersample);
+  TIFFGetFieldDefaulted(tif, TIFFTAG_SAMPLESPERPIXEL, &samplesperpixel);
+  uint16_t planar;
+  TIFFGetFieldDefaulted(tif, TIFFTAG_PLANARCONFIG, &planar);
+  if (planar != PLANARCONFIG_CONTIG)
+    G_fatal_error("Only contiguous TIFF samples are supported.");
   if (Verbose)
     TIFFPrintDirectory(tif, stderr, 0l);
-  if (bitspersample > 8)
-    G_fatal_error("Can't handle more than 8-bits per sample.");
+  if (bitspersample != 1 && bitspersample != 2 &&
+      bitspersample != 4 && bitspersample != 8)
+    G_fatal_error("Only 1, 2, 4 and 8-bit TIFF samples are supported.");
 
   switch (samplesperpixel) {
   case 1:
@@ -180,32 +186,39 @@ int main (int argc, char *argv[])
     break;
   case 3:
   case 4:
+    if (bitspersample != 8)
+      G_fatal_error("Color TIFF samples must be 8-bit.");
     depth = 24;
     break;
   default:
     G_fatal_error("Only handle 1-channel gray scale or 3-channel color.");
   }
 
-  TIFFGetField(tif, TIFFTAG_IMAGEWIDTH,&width);
-  TIFFGetField(tif, TIFFTAG_IMAGELENGTH,&height);
+  if (!TIFFGetField(tif, TIFFTAG_IMAGEWIDTH, &width) ||
+      !TIFFGetField(tif, TIFFTAG_IMAGELENGTH, &height) ||
+      !width || !height || width > std::numeric_limits<int>::max() ||
+      height > std::numeric_limits<int>::max())
+    G_fatal_error("Invalid TIFF dimensions.");
 
-  cellnrows  = height;
-  cellncols  = width;
-  
   set_cellhd(inf, &cellhd, height, width, Verbose);
   if(G_set_window(&cellhd) < 0)
     G_fatal_error("couldn't set cellhd.");
   cell = G_allocate_cell_buf();
   outf = outopt->answer;
+  if (strlen(outf) + 2 >= sizeof(mapred))
+    G_fatal_error("Output raster name is too long.");
   G_set_cell_format(0);
   if (Verbose)
-    fprintf(stderr, "%ldx%ldx%d image\n ", width, height, depth);
+    fprintf(stderr, "%ux%ux%d image\n ", width, height, depth);
   if (Verbose)
     fprintf(stderr, "%d bits/sample, %d samples/pixel \n",
 	    bitspersample, samplesperpixel);
   numcolors = (1 << bitspersample);
 
-  TIFFGetField(tif, TIFFTAG_PHOTOMETRIC, &photometric);
+  if (!TIFFGetField(tif, TIFFTAG_PHOTOMETRIC, &photometric))
+    G_fatal_error("Missing TIFF photometric interpretation.");
+  if ((photometric == PHOTOMETRIC_RGB) != (samplesperpixel >= 3))
+    G_fatal_error("Unsupported TIFF channel layout.");
   if(photometric == PHOTOMETRIC_RGB)
   {
     Bands = 1;
@@ -225,62 +238,73 @@ int main (int argc, char *argv[])
   else
   {
     /*if (!(cellfp = G_open_cell_new_random( outf )))*/
-    if (!(cellfp = G_open_cell_new( outf )))
+    if ((cellfp = G_open_cell_new(outf)) < 0)
      G_fatal_error("New raster file couldn't be opened for writing.");
   }
-  
+
   G_init_colors(&cellcolor);
 
   if (TIFFIsTiled(tif)) {
-    
+
     if (Verbose) fprintf (stderr, "\ntiff file is TILED ");
     readmode = READ_IMAGE_BY_TILE;
-    
-    TIFFGetField(tif, TIFFTAG_TILEWIDTH, &tilewidth); 
-    TIFFGetField(tif, TIFFTAG_TILELENGTH, &tilelength);
-    
-    tilesize = TIFFTileSize(tif);
-    tilerowsize = TIFFTileRowSize(tif);
 
-    tilebuf = G_malloc(tilesize * (width / tilewidth + 1));
-    if (tilebuf == NULL)
-      G_fatal_error("Can't allocate memory for tiles buffer...");
-    
-    if (Verbose) fprintf (stderr, " (tiles are %ld x %ld)\n", tilewidth, tilelength);
-  } 
-  
-  buf = (u_char *) malloc(TIFFScanlineSize(tif)+tilerowsize);
-  if (buf == NULL)
-    G_fatal_error("Can't allocate memory for scanline buffer...");
-	
-  if (numcolors == 2) {
+    if (!TIFFGetField(tif, TIFFTAG_TILEWIDTH, &tilewidth) ||
+        !TIFFGetField(tif, TIFFTAG_TILELENGTH, &tilelength) ||
+        !tilewidth || !tilelength)
+      G_fatal_error("Invalid TIFF tile dimensions.");
+
+    const tmsize_t tile_bytes = TIFFTileSize(tif);
+    const tmsize_t tile_row_bytes = TIFFTileRowSize(tif);
+    tiles_across = (width - 1) / tilewidth + 1;
+    if (tile_bytes <= 0 || tile_row_bytes <= 0 ||
+        static_cast<size_t>(tile_bytes) > tilebuf.max_size() / tiles_across ||
+        static_cast<size_t>(tile_row_bytes) > buf.max_size() / tiles_across)
+      G_fatal_error("Invalid TIFF tile size.");
+    tilesize = static_cast<size_t>(tile_bytes);
+    tilerowsize = static_cast<size_t>(tile_row_bytes);
+    tilebuf.resize(tilesize * tiles_across);
+    buf.resize(tilerowsize * tiles_across);
+
+    if (Verbose)
+      fprintf(stderr, " (tiles are %u x %u)\n", tilewidth, tilelength);
+  }
+  else {
+    const tmsize_t scanline = TIFFScanlineSize(tif);
+    if (scanline <= 0)
+      G_fatal_error("Invalid TIFF scanline size.");
+    buf.resize(static_cast<size_t>(scanline));
+  }
+
+  if (numcolors == 2 && photometric != PHOTOMETRIC_PALETTE) {
     if (Verbose)
       fprintf(stderr, "monochrome\n ");
-    G_set_color((CELL)(0), 0, 0, 0, &cellcolor);
-    G_set_color((CELL)(1), 255, 255, 255, &cellcolor);
+    const int zero = photometric == PHOTOMETRIC_MINISWHITE ? 255 : 0;
+    G_set_color(0, zero, zero, zero, &cellcolor);
+    G_set_color(1, 255 - zero, 255 - zero, 255 - zero, &cellcolor);
     Colormap.map[0] = Colormap.map[1] = Colormap.map[2] = NULL;
   } else {
     switch (photometric) {
     case PHOTOMETRIC_MINISBLACK:
       if (Verbose)
 	fprintf(stderr, "%d graylevels (min=black)\n ", numcolors);
-      Map = (u_char *) malloc(numcolors * sizeof(u_char));
+      Map = (unsigned char *) malloc(numcolors * sizeof(unsigned char));
       for (i = 0; i < numcolors; i++){
-	Map[i] = (255 * i) / numcolors;
+	Map[i] = (255 * i) / (numcolors - 1);
 	G_set_color((CELL)(i), Map[i], Map[i], Map[i], &cellcolor);
       }
       break;
     case PHOTOMETRIC_MINISWHITE:
       if (Verbose)
 	fprintf(stderr, "%d graylevels (min=white)\n ", numcolors);
-      Map = (u_char *) malloc(numcolors * sizeof(u_char));
+      Map = (unsigned char *) malloc(numcolors * sizeof(unsigned char));
       for (i = 0; i < numcolors; i++){
-	Map[i] = 255 - ((255 * i) / numcolors);
+	Map[i] = 255 - ((255 * i) / (numcolors - 1));
 	G_set_color((CELL)(i), Map[i], Map[i], Map[i], &cellcolor);
       }
       break;
     case PHOTOMETRIC_RGB:
-      if (Verbose) fprintf (stdout, "RGB photometric; 3 band files...\n"); 
+      if (Verbose) fprintf (stdout, "RGB photometric; 3 band files...\n");
       break;
     case PHOTOMETRIC_PALETTE:
       if (Verbose)
@@ -310,42 +334,42 @@ int main (int argc, char *argv[])
   }
 
   for (row = 0; row < height; row++) {
-    
-    /* to support more tiff types (tiled and striped) 
+
+    /* to support more tiff types (tiled and striped)
      * we need to read some more data and then buil a scanline.
      * This way we don-t need to change the rest of the code.
      */
   if (Verbose)
     G_percent (row, height, 2);
- 
-    switch (readmode) 
+
+    switch (readmode)
     {
       case READ_IMAGE_BY_TILE:
-        if (row % tilelength == 0) 
+        if (row % tilelength == 0)
         {
         /* read all tiled required to build a pixel row */
-          for(i = 0; (i * tilewidth) < width; i++) 
+          for (size_t tile = 0; tile < tiles_across; ++tile)
           {
-            if (TIFFReadTile(tif, tilebuf + tilesize * i, 
-                  i * tilewidth, row, 0, 0) < 0 )
+            if (TIFFReadTile(tif, tilebuf.data() + tilesize * tile,
+                  static_cast<uint32_t>(tile * tilewidth), row, 0, 0) < 0 )
             {
-              fprintf(stderr, "Bad data read on tile: x = %ld, y = %d\n", 
-                  i * tilewidth, row);
+              fprintf(stderr, "Bad data read on tile: x = %u, y = %d\n",
+                  static_cast<uint32_t>(tile * tilewidth), row);
               exit(-1);
             }
           }
         }
         /* build row */
-        for(i = 0; ( i * tilewidth ) < width; i++) 
+        for (size_t tile = 0; tile < tiles_across; ++tile)
         {
-          memcpy(buf + i * tilerowsize, 
-              tilebuf + i * tilesize + ( row % tilelength ) * tilerowsize, 
+          memcpy(buf.data() + tile * tilerowsize,
+              tilebuf.data() + tile * tilesize + (row % tilelength) * tilerowsize,
               tilerowsize );
-        }  
+        }
         break;
       case READ_IMAGE_BY_STRIPE:
       case READ_IMAGE_BY_SCANLINE:
-        if (TIFFReadScanline(tif, buf, row, 0) < 0)
+        if (TIFFReadScanline(tif, buf.data(), row, 0) < 0)
         {
           fprintf(stderr, "Bad data read on line: %d\n", row);
           exit(-1);
@@ -354,16 +378,17 @@ int main (int argc, char *argv[])
       default:
         G_fatal_error("Unknown read mode.");
     }
-    
-    inp = buf;
-    switch (photometric) 
+
+    inp = buf.data();
+    switch (photometric)
     {
       case PHOTOMETRIC_RGB:
-        for (col = 0; col < width; col++) 
+        for (col = 0; col < width; col++)
         {
           cellr[col] = (int) *inp++;		/* Red */
           cellg[col] = (int) *inp++;		/* Green */
           cellb[col] = (int) *inp++;		/* Blue */
+          inp += samplesperpixel - 3;
         }
         if (G_put_raster_row(outred, cellr, CELL_TYPE) < 0 )
           G_fatal_error("Can't write new raster row!!");
@@ -374,86 +399,15 @@ int main (int argc, char *argv[])
         break;
       case PHOTOMETRIC_MINISWHITE:
       case PHOTOMETRIC_MINISBLACK:
-        switch (bitspersample) 
-        {
-          case 1:
-            {
-              int	sz_col = width/8;
-
-              if ( width%8 ) ++sz_col;
-              cellcol = 0;
-              for (col=0; col<sz_col; col++)
-              {
-                if ( cellcol<width ) 
-                {
-                  cell[cellcol++] = (CELL)((*inp >> 7) & 0x01);
-                  if ( cellcol<width ) 
-                  {
-                    cell[cellcol++] = (CELL)((*inp >> 6) & 0x01);
-                    if ( cellcol<width ) 
-                    {
-                      cell[cellcol++] = (CELL)((*inp >> 5) & 0x01);
-                      if ( cellcol<width ) 
-                      {
-                        cell[cellcol++] = (CELL)((*inp >> 4) & 0x01);
-                        if ( cellcol<width ) 
-                        {
-                          cell[cellcol++] = (CELL)((*inp >> 3) & 0x01);
-                          if ( cellcol<width ) 
-                          {
-                            cell[cellcol++] = (CELL)((*inp >> 2) & 0x01);
-                            if ( cellcol<width ) 
-                            {
-                              cell[cellcol++] = (CELL)((*inp >> 1) & 0x01);
-                              if ( cellcol<width )
-                                cell[cellcol++] = (CELL)(*inp++ & 0x01);
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-              G_put_raster_row(cellfp, cell, CELL_TYPE);
-              /* *outp++ = *inp++;*/
-              break;
-            }
-          case 2:
-            for (col = 0; col < ((width + 3) / 4); col++) 
-            {
-              *outp++ = (*inp >> 6) & 3;
-              *outp++ = (*inp >> 4) & 3;
-              *outp++ = (*inp >> 2) & 3;
-              *outp++ = *inp++ & 3;
-            }
-            break;
-          case 4:
-            cellcol = 0;
-            for (col = 0; col < width / 2; col++) 
-            {
-              /* *outp++ = *inp >> 4;
-               *outp++ = *inp++ & 0xf;*/
-              cell[cellcol++] = (CELL) (*inp >> 4);
-              cell[cellcol++] = (CELL) (*inp++ & 0xf);
-            }
-            G_put_raster_row(cellfp, cell, CELL_TYPE);
-            break;
-          case 8:
-            for (col = 0; col < width; col++)
-              cell[col] = (CELL) *inp++;
-            G_put_raster_row(cellfp, cell, CELL_TYPE);
-            break;
-          default:
-            fprintf(stderr, "%s: bad bits/sample: %d\n",
-                    G_program_name(),bitspersample);
-            exit(-1);
-        }
-        break;
       case PHOTOMETRIC_PALETTE:
-        for (col = 0; col < width; col++)
-          cell[col] = (CELL) *inp++;
-        G_put_raster_row(cellfp, cell, CELL_TYPE);
+        /* Extract packed samples from the most significant bits first. */
+        for (col = 0; col < width; ++col) {
+          const size_t bit = static_cast<size_t>(col) * bitspersample;
+          const int shift = 8 - bitspersample - bit % 8;
+          cell[col] = (inp[bit / 8] >> shift) & (numcolors - 1);
+        }
+        if (G_put_c_raster_row(cellfp, cell) < 0)
+          G_fatal_error("Can't write new raster row");
         break;
       default:
         fprintf(stderr, "%s: unknown photometric (write): %d\n",
@@ -462,22 +416,28 @@ int main (int argc, char *argv[])
     }
   }
 
-        
-  free((char *) buf);
+
+  TIFFClose(tif);
+  free(Map);
+  G_free(cell);
 
   if (Verbose)
     fprintf(stderr, "Creating SUPPORT Files for %s\n", outf);
 
   if(Bands){
-    G_close_cell(outred);
-    G_close_cell(outgrn);
-    G_close_cell(outblu);
+    if (G_close_cell(outred) < 0 || G_close_cell(outgrn) < 0 ||
+        G_close_cell(outblu) < 0)
+      G_fatal_error("Can't close RGB raster maps");
+    G_free(cellr);
+    G_free(cellg);
+    G_free(cellb);
   }
   else
   {
-    G_close_cell( cellfp );
+    if (G_close_cell(cellfp) < 0)
+      G_fatal_error("Can't close TIFF raster map");
   }
-	
+
   if(Bands)
   {
     G_init_colors(pbwcolr);
@@ -490,12 +450,15 @@ int main (int argc, char *argv[])
       G_fatal_error("Can't write color table!!");
     if(G_write_colors(mapblu, G_mapset(), pbwcolr) < 0)
       G_fatal_error("Can't write color table!!");
+    G_free_colors(pbwcolr);
   }
   else
   {
-    G_write_colors( outf, G_mapset(), &cellcolor);
-  }      
+    if (G_write_colors(outf, G_mapset(), &cellcolor) < 0)
+      G_fatal_error("Can't write color table");
+  }
 
+  G_free_colors(&cellcolor);
   if (Verbose)
     fprintf(stderr, "done.\n");
 
@@ -512,57 +475,37 @@ int main (int argc, char *argv[])
 #define  AFFINE_NPARAMS (6)
 
 static void
-set_cellhd(char *fname, struct Cell_head *head, 
-    u_long height, u_long width, int verbose)
+set_cellhd(char *fname, struct Cell_head *head,
+    uint32_t height, uint32_t width, int verbose)
 {
-  int i, len, has_tfw = 0;
-  char *tfw, *dir, *ptr, atiff[4][5] = {".tif", ".tiff", ".TIFF", ".TIF"},
-                  atifw[4][5] = {".tfw", ".tifw", ".TIFW", ".TFW"};
   double params[AFFINE_NPARAMS];
-  FILE *ftfw;
+  FILE *ftfw = nullptr;
 
-  if (fname == NULL || head == NULL)
+  if (fname == nullptr || head == nullptr)
     G_fatal_error("Got NULL filename or Cell_head structure");
-  
-  if(verbose)
+
+  if (verbose)
     fprintf(stderr, "  Looking for TIFF World file ...   ");
 
-  len = strlen(fname) + 6;
-  tfw = G_calloc(len,1);
-  strncpy(tfw, fname, len - 6);
+  /* Make sure our file name search doesn't get a directory. */
+  std::filesystem::path base(fname);
+  /* Find the extension (if it exists). */
+  std::string extension = base.extension().string();
+  for (char &ch : extension)
+    if (ch >= 'A' && ch <= 'Z')
+      ch += 'a' - 'A';
+  if (extension == ".tif" || extension == ".tiff")
+    base.replace_extension();
 
-  /* Make sure our file name search doesn't get a directory */
-  dir = strrchr(tfw, '/');  /* TODO: Make this OS independent */
-  if (dir == NULL)
-    dir = tfw;
-  else
-    dir++;
-
-  /* Find the extension (if exists) */
-  for (i = 0; i < 4; i++)
-  {
-    ptr = strstr(dir, atiff[i]);
-    if (ptr != NULL)
+  /* Find the world file if it exists. */
+  for (const char *suffix : {".tfw", ".tifw", ".TIFW", ".TFW"}) {
+    const std::string world = base.string() + suffix;
+    ftfw = fopen(world.c_str(), "r");
+    if (ftfw)
       break;
   }
 
-  /* If it wasn't found, move ptr to the end of the string */
-  if(i == 4)
-    ptr = strchr(tfw,'\0');
-
-  /* Find the world file if exists */
-
-  for (i = 0; i < 4; i++)
-  {
-    strncpy(ptr, atifw[i], 5);
-    ftfw = fopen(tfw, "r");
-    if (ftfw != NULL) {
-      has_tfw = 1;
-      break;
-    }
-  }
-  
-  if (has_tfw) {
+  if (ftfw) {
     if (fscanf (ftfw, "%lf%lf%lf%lf%lf%lf",
                 &params[AFFINE_XSCALE],
                 &params[AFFINE_XSHIFT],
@@ -574,6 +517,7 @@ set_cellhd(char *fname, struct Cell_head *head,
         G_fatal_error ("reading TIFF world file");
     }
 
+    fclose(ftfw);
     if (params[AFFINE_XSHIFT] != 0.0
         || params[AFFINE_YSHIFT] != 0.0)
     {
@@ -591,7 +535,6 @@ set_cellhd(char *fname, struct Cell_head *head,
       head->south = head->north - head->ns_res * height;
       head->zone = G_zone();
       head->proj = G_projection();
-      fclose(ftfw);
       if (verbose)
         fprintf(stderr, "Found it!\n");
     }
@@ -613,9 +556,7 @@ force_xy:
   head->format = 0;
   head->compressed = 0; /* Is this necessary? */
 
-  G_free(tfw);
-
 }
-  
-    
+
+
 /* vim: set softtabstop=2 shiftwidth=2 expandtab: */
