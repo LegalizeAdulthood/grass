@@ -1,15 +1,15 @@
 /******************************************************************************
  * vmap_import.h [v.in.shape]
  * Import ESRI Shapefile: main import routine
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 27th. Feb. 2002
  * Last updated 27th. Mar. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -27,7 +27,7 @@
 #include "import.h"
 #include "gis.h"
 #include "Vect.h"
-#include "shapefil.h"
+#include <shapefil.h>
 
 #define IS_NULL_TYPE( Z ) ((Z) == 0)
 #define IS_ARC_TYPE( Z ) ((Z) == 3 || (Z) == 13 || (Z) == 23)
@@ -39,13 +39,12 @@
 
 /* Prototypes */
 
-int vmap_import(param_import_ctrl *);
-int shp_extract_line(SHPObject *, int, struct line_pnts **);
-int shp_add_third_point(struct line_pnts *);
-int get_vmap_bounds(double *, double *, double *, double *);
-int shp_get_field_idx(DBFHandle, param_import_ctrl *, int *, int *);
-int shp_write_fields(param_import_ctrl *, FILE *, DBFHandle, struct Categories *, 
-		     const int, const int, const int, const double, const double, char);
+int vmap_import(param_import_ctrl *pic0);
+int shp_extract_line(SHPObject *shp0, int idx, struct line_pnts **lpt0);
+int shp_add_third_point(struct line_pnts *lpt0);
+int get_vmap_bounds(double *eb0, double *nb0, double *wb0, double *sb0);
+int shp_get_field_idx(DBFHandle hDBF, param_import_ctrl *paric0, int *att0, int *cat0);
+int shp_write_fields(param_import_ctrl *paric0, FILE *att_fp, DBFHandle hDBF, struct Categories *cats, const int rec_num, const int att_num, const int cat_num, const double x_coord0, const double y_coord0, char cov_type);
 
 #endif  /* VMAP_IMPORT_H_  */
 

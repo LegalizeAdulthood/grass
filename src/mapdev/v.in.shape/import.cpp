@@ -1,15 +1,15 @@
 /******************************************************************************
  * import.c [v.in.shape]
  * Import ESRI Shapefile: Routines to manipulate importer.
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 26th. Feb. 2002
  * Last updated 26th. Feb. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -73,9 +73,9 @@ void import_ctrl_destroy(param_import_ctrl *pic0) {
  *                                                                            *
  ******************************************************************************/
 
-void import_ctrl_construct(param_import_ctrl *pic0, char *s_name, char *d_name, FILE *fp0, 
+void import_ctrl_construct(param_import_ctrl *pic0, char *s_name, char *d_name, FILE *fp0,
 			   const int owr, const int vl, const int forcele, const int u_val,
-			   const int mapscale, 
+			   const int mapscale,
 			   const double snapdist, const double atol,
 			   char *attfield, char *catfield) {
 

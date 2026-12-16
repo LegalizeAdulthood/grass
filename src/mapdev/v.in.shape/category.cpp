@@ -1,5 +1,5 @@
 /******************************************************************************
- * category.c 
+ * category.c
  * Routines to handle category structures.
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
@@ -7,8 +7,8 @@
  * Last updated 19th. Feb. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.

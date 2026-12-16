@@ -1,15 +1,15 @@
 /******************************************************************************
  * basename.c [v.in.shape]
  * Find a file's basename without the extension
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 26th. Feb. 2002
  * Last updated 27th. Feb. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "basename.h"
+#include "gis.h"
 
 
 int get_file_basename(char *retstr, char *instr, char *exts0) {
@@ -50,10 +51,14 @@ int get_file_basename(char *retstr, char *instr, char *exts0) {
   strncpy(exts1, exts0, 63);
 
   chptr1 = strtok(exts1, ":");
-  strncpy(ec1->extensions[0], chptr1, 10);
+  if (!chptr1) {
+    ext_ctrl_destroy(ec1);
+    return -1;
+  }
+  snprintf(ec1->extensions[0], 11, "%.10s", chptr1);
 
-  while( (chptr1 = strtok(NULL, ":")) ) {
-    strncpy(ec1->extensions[n_exts++], chptr1, 10);
+  while (n_exts < ec1->alloc_extensions && (chptr1 = strtok(NULL, ":"))) {
+    snprintf(ec1->extensions[n_exts++], 11, "%.10s", chptr1);
   }
 
   ec1->n_extensions = n_exts;
@@ -75,7 +80,7 @@ int get_file_basename(char *retstr, char *instr, char *exts0) {
 
     /* Check that there is no '/' after the dot, if there is again we have no dot */
     chptr3 = chptr2;
-    
+
     while(*(++chptr3) != '\0' ) {
       if(*chptr3 == '/' || *chptr3 == '\\') {
 	no_dot = 1;
@@ -91,7 +96,7 @@ int get_file_basename(char *retstr, char *instr, char *exts0) {
 
     /* Check this string - case insensitive - against each provided extension */
     for(ia = 0; ia < ec1->n_extensions; ia++) {
-      if(!strncasecmp(test_ext, ec1->extensions[ia], 10)) {
+      if(!G_strcasecmp(test_ext, ec1->extensions[ia])) {
 	/* Found a matching extension - so we will remove it */
 	with_ext = 1;
 	*chptr2 = '\0'; /* Null terminate on the extension dot */
@@ -108,10 +113,11 @@ int get_file_basename(char *retstr, char *instr, char *exts0) {
   */
 
   chptr1 = &teststr[0];
-  chptr3 = chptr2;
+  chptr3 = teststr + strlen(teststr);
 
   while(chptr3 > chptr1) {
-    if(*(--chptr3) == '/') {
+    --chptr3;
+    if (*chptr3 == '/' || *chptr3 == '\\') {
       strcpy(retstr, chptr3 + 1);
       with_path = 1;
       break;
@@ -125,7 +131,7 @@ int get_file_basename(char *retstr, char *instr, char *exts0) {
   ext_ctrl_destroy(ec1);
 
   return(0);
-  
+
 }
 
 

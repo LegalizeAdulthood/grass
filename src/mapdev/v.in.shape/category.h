@@ -1,14 +1,14 @@
 /******************************************************************************
  * category.h (declaration of category structure)
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 19th. Feb. 2002
  * Last updated 19th. Feb. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -59,7 +59,7 @@ typedef struct category_struct_  {
 /* Prototypes */
 
 category_ctrl *category_ctrl_init(void);
-void category_ctrl_destroy(category_ctrl *);
+void category_ctrl_destroy(category_ctrl *cac0);
 
 #endif  /* CATEGORY_STRUCT_H_  */
 

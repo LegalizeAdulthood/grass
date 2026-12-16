@@ -7,8 +7,8 @@
  * Last updated 9th Mar 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -30,6 +30,8 @@
 #include <string.h>
 #include <math.h>
 
+static constexpr double pi = 3.14159265358979323846;
+
 #include "polygon.h"
 #include "category.h"
 #include "vmap_import.h"
@@ -41,8 +43,8 @@
 #define POLYGON_RING_INCR_BLOCKSIZE 10
 
 /* To set an angle to the range ( -pi < THETA <= +pi )  */
-#define Correct_Angle(A) while((A)>=M_PI||(A)<(-M_PI)) {if((A)>=M_PI){(A)-=2*M_PI;} \
-else if((A)<(-M_PI)){(A)+=2*M_PI;}}
+#define Correct_Angle(A) while((A)>=pi||(A)<(-pi)) {if((A)>=pi){(A)-=2*pi;} \
+else if((A)<(-pi)){(A)+=2*pi;}}
 
 static double phi_old = 0.0;
 
@@ -130,7 +132,7 @@ int polygon_ctrl_append_ring(polygon_ctrl *pgc0, struct line_pnts *lpt0) {
   int ia;  /* loop */
 
   double *x_copy, *y_copy;
-  
+
   if(! ring_is_closed(lpt0))
     return(-1);
 
@@ -300,9 +302,9 @@ int polygon_ctrl_allocate_hulls(polygon_ctrl * pgc0, const int nh) {
   }
 
   else {
-    
+
     num1 = polygon_next_alloc_blocksize(nh, pgc0->alloc_hulls);
-    
+
     lpt1 = (struct line_pnts *) realloc( pgc0->hulls, num1 * sizeof(struct line_pnts) );
     iptr = (int *) realloc(pgc0->holes_per_hull, num1 * sizeof(int) );
 
@@ -318,7 +320,7 @@ int polygon_ctrl_allocate_hulls(polygon_ctrl * pgc0, const int nh) {
   return (0);
 
 
-    
+
 }
 
 int polygon_ctrl_allocate_holes(polygon_ctrl * pgc0, const int nh) {
@@ -338,9 +340,9 @@ int polygon_ctrl_allocate_holes(polygon_ctrl * pgc0, const int nh) {
   }
 
   else {
-    
+
     num1 = polygon_next_alloc_blocksize(nh, pgc0->alloc_holes);
-    
+
     lpt1 = (struct line_pnts *) realloc( pgc0->holes, num1 * sizeof(struct line_pnts) );
     iptr = (int *) realloc(pgc0->hole_idxs, num1 * sizeof(int) );
 
@@ -355,7 +357,7 @@ int polygon_ctrl_allocate_holes(polygon_ctrl * pgc0, const int nh) {
 
   return (0);
 
-    
+
 }
 
 
@@ -374,9 +376,9 @@ int polygon_ctrl_allocate_tmp_holes(polygon_ctrl * pgc0, const int nh) {
   }
 
   else {
-    
+
     num1 = polygon_next_alloc_blocksize(nh, pgc0->alloc_tmp_holes);
-    
+
     lpt1 = (struct line_pnts *) realloc( pgc0->tmp_holes, num1 * sizeof(struct line_pnts) );
 
   }
@@ -389,7 +391,7 @@ int polygon_ctrl_allocate_tmp_holes(polygon_ctrl * pgc0, const int nh) {
 
   return (0);
 
-    
+
 }
 
 int ring_mbr1_in_mbr2(struct line_pnts *lpt0a, struct line_pnts *lpt0b) {
@@ -399,7 +401,7 @@ int ring_mbr1_in_mbr2(struct line_pnts *lpt0a, struct line_pnts *lpt0b) {
      in most coverages, so the test for `point-in-poly' would have
      to be applied - thus this is just unnecessary over-head.
   */
-  
+
   double xa1, xa2, xb1, xb2, ya1, ya2, yb1, yb2;
 
   get_ring_mbr(lpt0a, &xa1, &xb1, &ya1, &yb1);
@@ -409,14 +411,14 @@ int ring_mbr1_in_mbr2(struct line_pnts *lpt0a, struct line_pnts *lpt0b) {
     return(1);
   else
     return(0);
-  
+
 }
 
 
 int ring_point_is_inside(struct line_pnts *lpt0, const double x,
 			 const double y, int *circ0) {
 
-  /* Return 1 if point is inside, and 0 if point is outside 
+  /* Return 1 if point is inside, and 0 if point is outside
      Return -1 if value cannot be interpreted properly.
      In event of a return of 1, also put the circulation
      +/-1 in the field `circ0'
@@ -452,7 +454,7 @@ double ring_angle_at_segment(struct line_pnts *lpt0, const double x,
 
   double xa, xb, ya, yb, phi1, phi2, delta;
 
-  if(k < 0 || k > lpt0->n_points - 2) 
+  if(k < 0 || k > lpt0->n_points - 2)
     return(-9.0);
 
   if(k == 0) {
@@ -495,9 +497,9 @@ int get_ring_circulation(struct line_pnts *lpt0, const double xa, const double y
   for(ia = 0; ia < lpt0->n_points - 1; ia++)
     alpha += ring_angle_at_segment(lpt0, xa, ya, ia);
 
-  if(fabs(alpha - 2 * M_PI) < REAL_EPSILON)
+  if(fabs(alpha - 2 * pi) < REAL_EPSILON)
     return(1);
-  else if(fabs(alpha + 2 * M_PI) < REAL_EPSILON)
+  else if(fabs(alpha + 2 * pi) < REAL_EPSILON)
     return(-1);
   else if(fabs(alpha) < REAL_EPSILON)
     return 0;
@@ -532,8 +534,8 @@ int get_ring_intrinsic_circulation(struct line_pnts *lpt0, int *icirc0) {
   double xs, ys;
 
   double alpha = 0.0;
-  
-  if(! ring_is_closed(lpt0)) 
+
+  if(! ring_is_closed(lpt0))
     return (-1);
 
   if(lpt0->n_points == 1)
@@ -553,11 +555,11 @@ int get_ring_intrinsic_circulation(struct line_pnts *lpt0, int *icirc0) {
       alpha += ring_angle_at_segment(lpt0, xs, ys, ia);
     }
 
-    if(fabs(alpha - M_PI) < REAL_EPSILON) {
+    if(fabs(alpha - pi) < REAL_EPSILON) {
       *icirc0 = 1;
       return(1);
     }
-    else if(fabs(alpha + M_PI) < REAL_EPSILON) {
+    else if(fabs(alpha + pi) < REAL_EPSILON) {
       *icirc0 = -1;
       return(1);
     }
@@ -570,7 +572,7 @@ int get_ring_intrinsic_circulation(struct line_pnts *lpt0, int *icirc0) {
     return(-1);
 
 }
-  
+
 ringset *polygon_holes_to_ringset(polygon_ctrl *pgc0, const int hull_idx, int *err_code0) {
 
   /* Put the list of holes for a given hull into a ringset */
@@ -586,7 +588,7 @@ ringset *polygon_holes_to_ringset(polygon_ctrl *pgc0, const int hull_idx, int *e
     *err_code0 = 1;
     return (NULL);
   }
-  
+
   num_holes = pgc0->holes_per_hull[hull_idx];
 
   if(num_holes == 0) {
@@ -608,7 +610,7 @@ ringset *polygon_holes_to_ringset(polygon_ctrl *pgc0, const int hull_idx, int *e
   for(ia = 0; ia < pgc0->n_holes; ia++) {
 
     if(pgc0->hole_idxs[ia] == hull_idx) {
-      
+
       if(++hole_cnt > num_holes) {
 	/* Format error in polygon controller. Error code 2 */
 	*err_code0 = 2;
@@ -653,11 +655,11 @@ void polygon_ctrl_dump(FILE *lf0, polygon_ctrl *pgc0, const int label0) {
   if(pgc0->struct_status & POLY_WITH_CENTROID)
     fprintf(lf0, "  An area point is supplied at %16.6f | %16.6f.\n",
 	    pgc0->centroid_x, pgc0->centroid_y);
-  else 
+  else
     fprintf(lf0, "  Area point is not provided.\n");
   if(pgc0->struct_status & POLY_WITH_Z)
     fprintf(lf0, "  Height co-ordinates are supplied for the vertices.\n");
-  else 
+  else
     fprintf(lf0, "  No height co-ordinates are supplied for the vertices.\n");
 
   for(ia = 0; ia < pgc0->n_hulls; ia++) {
@@ -712,7 +714,7 @@ ringset *ringset_init(int nr0) {
 
 void ringset_destroy(ringset *rs0) {
 
-  if(rs0->alloc_rings > 0) 
+  if(rs0->alloc_rings > 0)
     free(rs0->rings);
 
   free(rs0);
@@ -736,7 +738,7 @@ static int polygon_init_alloc_blocksize(int ix) {
     iz = ix / POLYGON_RING_BLOCKSIZE ;
     return ((iz + 1) * POLYGON_RING_BLOCKSIZE);
   }
-    
+
 }
 
 static int polygon_next_alloc_blocksize(int ix, int jx) {
@@ -750,5 +752,5 @@ static int polygon_next_alloc_blocksize(int ix, int jx) {
     iz = ix / POLYGON_RING_INCR_BLOCKSIZE ;
     return ((iz + 1) * POLYGON_RING_INCR_BLOCKSIZE);
   }
-    
+
 }

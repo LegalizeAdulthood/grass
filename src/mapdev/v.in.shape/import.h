@@ -1,15 +1,15 @@
 /******************************************************************************
  * import.h [v.in.shape]
  * Import ESRI Shapefile: Import parameters held in this struct
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 26th. Feb. 2002
  * Last updated 26th. Feb. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -41,12 +41,12 @@ typedef struct parameters_importer_ {
 /* Prototypes */
 
 param_import_ctrl *import_ctrl_init(void);
-void import_ctrl_destroy(param_import_ctrl *);
+void import_ctrl_destroy(param_import_ctrl *pic0);
 void import_ctrl_construct(param_import_ctrl *, char *, char *,
 			   FILE *, const int, const int,
 			   const int, const int, const int, const double, const double,
 			   char *, char *);
-  
+
 
 #endif  /*  IMPORT_SHP_H_  */
 

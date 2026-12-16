@@ -34,6 +34,11 @@ if(GRASS_BUILD_RASTER_SHAPE)
     list(APPEND VCPKG_MANIFEST_FEATURES raster-shape)
 endif()
 
+option(GRASS_BUILD_VECTOR_SHAPE "Build Shapefile vector commands" ON)
+if(GRASS_BUILD_VECTOR_SHAPE)
+    list(APPEND VCPKG_MANIFEST_FEATURES vector-shape)
+endif()
+
 option(GRASS_BUILD_RASTER_TIFF "Build TIFF raster import and export" OFF)
 if(GRASS_BUILD_RASTER_TIFF)
     list(APPEND VCPKG_MANIFEST_FEATURES raster-tiff)

@@ -1,15 +1,15 @@
 /******************************************************************************
  * lines.h [v.in.shape]
  * Import lines to a vbase.
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 27th. Feb. 2002
  * Last updated 22nd. Mar. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -63,25 +63,25 @@ typedef struct repository_ {
 
 /* Prototypes */
 
-int vertices_vload(polygon_ctrl *, param_import_ctrl *);
-int repository_init(char *);
+int vertices_vload(polygon_ctrl *pgc0, param_import_ctrl *par1);
+int repository_init(char *rname);
 int repository_close(void);
-int vbase_add_line(struct line_pnts *);
-vertex *vertex_init(const double, const double);
-void vertex_free(vertex *);
-int vertex_add_link(vertex *, long);
-int vertex_links_update(vertex *, vertex *, long, long);
-int vertex_links_remove(vertex *, vertex *, long, long);
-int vertex_delete_link(vertex *, int);
+int vbase_add_line(struct line_pnts *lpt0);
+vertex *vertex_init(const double xpos0, const double ypos0);
+void vertex_free(vertex *v0);
+int vertex_add_link(vertex *vptr0, long offs0);
+int vertex_links_update(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b);
+int vertex_links_remove(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b);
+int vertex_delete_link(vertex *vt0, int idl0);
 repository *get_repository_ptr(void);
 int close_repository(void);
 int delete_repository(void);
 BTREE *get_keybase_ptr(void);
 int clear_keybase(void);
-int vmap_write_area_edges(struct Map_info *);
-int vbase_extract_line(vertex *, const int, struct line_pnts *, long);
-int vbase_extract_simple_island(vertex *, struct line_pnts *, long);
-void vmap_dump_line(struct line_pnts *, FILE *);
+int vmap_write_area_edges(struct Map_info *Map0);
+int vbase_extract_line(vertex *vptr0, const int idx0, struct line_pnts *lpt0, long offs0);
+int vbase_extract_simple_island(vertex *vptr0, struct line_pnts *lpt0, long offs0);
+void vmap_dump_line(struct line_pnts *lp0, FILE *fp0);
 
 #endif  /* IMPORT_LINES_H_  */
 

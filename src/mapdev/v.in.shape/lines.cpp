@@ -1,15 +1,15 @@
 /******************************************************************************
  * lines.c [v.in.shape]
  * Import lines to a vbase.
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 27th. Feb. 2002
  * Last updated 22nd. Mar. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -23,9 +23,11 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <unistd.h>
+#include "dig_atts.h"
 #include <string.h>
 #include <math.h>
+
+static constexpr double pi = 3.14159265358979323846;
 #include "lines.h"
 #include "vmap_import.h"
 
@@ -47,9 +49,9 @@ static int n_decs;
 /* Static routines */
 
 static int vkey_cmp(const char *key1, const char *key2);
-static char *get_vkey( double, double, double, int, double, double);
+static char *get_vkey(double xa, double ya, double sr, int decs, double efalse, double nfalse);
 static void set_region_params(void);
-static void set_parameter_import_ctrl(param_import_ctrl *);
+static void set_parameter_import_ctrl(param_import_ctrl *param0);
 
 int vertices_vload(polygon_ctrl *pgc0, param_import_ctrl *par1) {
 
@@ -87,7 +89,7 @@ int vertices_vload(polygon_ctrl *pgc0, param_import_ctrl *par1) {
   }
 
 
-  v_old = -1; 
+  v_old = -1;
 
   /* Run through the rings of this polygon and add the lines to the vbase */
 
@@ -137,7 +139,7 @@ int repository_init(char *rname) {
       fprintf(stderr, "Unable to initialise vertex key database.\n");
       return (-1);
     }
-      
+
     res1 = btree_create(bt1, vkey_cmp, VBASE_INCR);
 
     if(!res1) {
@@ -164,7 +166,7 @@ int repository_destroy(void) {
     fclose(rp1->fp);
   }
 
-  unlink(rp1->repname);
+  remove(rp1->repname);
 
   free(rp1);
   btree_free(bt1);
@@ -230,7 +232,7 @@ int vbase_add_line(struct line_pnts *lpt0) {
 
       offs1 = (long *) malloc( sizeof(long) );
       if(offs1 == NULL) {
-	free(vptr1);  
+	free(vptr1);
 	return (-1);
       }
 
@@ -257,8 +259,8 @@ int vbase_add_line(struct line_pnts *lpt0) {
 
       wres = fwrite(vptr1, sizeof(vertex), 1, rp1->fp);
       if(!wres) {
-	free(vptr1);  
-	free(offs1);  
+	free(vptr1);
+	free(offs1);
 	return (-1);
       }
 
@@ -268,7 +270,7 @@ int vbase_add_line(struct line_pnts *lpt0) {
 
       ures = btree_update(bt1, vk1, 33, (char *)offs1, sizeof(long) );
 
-      free(vptr1);  
+      free(vptr1);
       free(offs1);
 
       if(! ures) {
@@ -284,7 +286,7 @@ int vbase_add_line(struct line_pnts *lpt0) {
       */
 
       offs1 = (long *) data1;
-    
+
       sres = fseek(rp1->fp, *offs1 * sizeof(vertex), SEEK_SET);
       if(sres) {
 	return (-1);
@@ -319,7 +321,7 @@ int vbase_add_line(struct line_pnts *lpt0) {
 	    }
 	  }
 	}
-	
+
 	/* If not, we can go ahead and add the link */
 	if(!old_link) {
 	  vres = vertex_add_link(&vt1, *offs1);
@@ -340,7 +342,7 @@ int vbase_add_line(struct line_pnts *lpt0) {
       v_old = *offs1;  /* Mark this vertex's offset as `previous' */
 
       /* Now write out the modified structure. Find the current vertex's
-	 offset again 
+	 offset again
       */
 
       fseek(rp1->fp, *offs1 * sizeof(vertex), SEEK_SET);
@@ -351,7 +353,7 @@ int vbase_add_line(struct line_pnts *lpt0) {
 	/* Resource allocation error */
 	return (-1);
       }
-      
+
     }
   }
 
@@ -524,7 +526,7 @@ int vertex_links_update(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b) 
     /* Find the direction */
 
     phi = atan2(vptr2->ypos - vptr1->ypos, vptr2->xpos - vptr1->xpos);
-    if(phi < 0.0) phi += 2 * M_PI;
+    if(phi < 0.0) phi += 2 * pi;
     if(vptr1->n_links >= 4) {
       vptr1->direct2[n_extra - 1] = phi;
     }
@@ -543,12 +545,12 @@ int vertex_links_update(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b) 
 
     /* Update the number of links */
     vptr1->n_links++;
-    
+
   }
 
   return (0);
 }
-  
+
 
 int vertex_links_remove(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b) {
 
@@ -556,7 +558,7 @@ int vertex_links_remove(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b) 
   long idx1, idx2;
   int res1;
   int idx_located;
- 
+
   /* loop */
 
   int i, ix;
@@ -590,7 +592,7 @@ int vertex_links_remove(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b) 
 	  break;
 	}
       }
-      
+
       for(ix = 0; ix < vptr1->alloc_extra_links; ix++) {
 
 	if(vptr1->links2[ix] == idx2) {
@@ -619,7 +621,7 @@ int vertex_links_remove(vertex *vptr0a, vertex *vptr0b, long idx0a, long idx0b) 
 		idx1, idx2);
       }
     }
-      
+
   }
 
   return (0);
@@ -643,7 +645,7 @@ repository *get_repository_ptr(void) {
 int close_repository(void) {
 
   int res1;
-  
+
   res1 = fclose(rp1->fp);
 
   return (res1);
@@ -654,7 +656,7 @@ int delete_repository(void) {
 
   int res1;
 
-  res1 = unlink(rp1->repname);
+  res1 = remove(rp1->repname);
 
   return (res1);
 }
@@ -706,7 +708,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
 
   btree_rewind(bt1);
 
-  
+
   /* Scan the keybase to pick out nodes */
 
   while(btree_next(bt1, &key1, &data1) != 0) {
@@ -717,7 +719,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
       /* Critical error. */
       return (-1);
     }
-    
+
     res1 = fread(&vt1, sizeof(vertex), 1, rp1->fp);
     if(!res1) {
       /* Critical read error. */
@@ -737,7 +739,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
 	/* Critical error. */
 	return (-1);
       }
-      
+
       res1 = fread(&vt2, sizeof(vertex), 1, rp1->fp);
       if(!res1) {
 	/* Critical read error. */
@@ -776,7 +778,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
 	  /* Critical error. */
 	  return (-1);
 	}
-      
+
 	res1 = fread(&vt2, sizeof(vertex), 1, rp1->fp);
 	if(!res1) {
 	  /* Critical read error. */
@@ -805,7 +807,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
 	  Vect_destroy_line_struct(linex);
 	}
 
-	
+
       }
     }
 
@@ -834,7 +836,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
       /* Critical error. */
       return (-1);
     }
-    
+
     res1 = fread(&vt1, sizeof(vertex), 1, rp1->fp);
     if(!res1) {
       /* Critical read error. */
@@ -858,7 +860,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
 	  vmap_dump_line(linex, asciimap);
 	}
       }
-      
+
       Vect_destroy_line_struct(linex);
     }
   }
@@ -868,7 +870,7 @@ int vmap_write_area_edges(struct Map_info *Map0) {
   }
 
   return (0);
-    
+
 }
 
 
@@ -884,7 +886,7 @@ int vbase_extract_line(vertex *vptr0, const int idx0, struct line_pnts *lpt0,
   /* Get the position of the parent point */
 
   Vect_append_point(lpt0, vptr0->xpos, vptr0->ypos);
-  
+
 
   /* Move the first two vertices into position: remember that there are
      at least three vertices
@@ -892,7 +894,7 @@ int vbase_extract_line(vertex *vptr0, const int idx0, struct line_pnts *lpt0,
 
   memcpy(&vert1, vptr0, sizeof(vertex) );
   offs1 = offs0;
-  
+
   if(idx0 > 3) {
     offs2 = vert1.links2[idx0 - 4];
   }
@@ -913,7 +915,7 @@ int vbase_extract_line(vertex *vptr0, const int idx0, struct line_pnts *lpt0,
     if(!res1) {
       /* Critical read error. */
       return (-1);
-    }    
+    }
 
     Vect_append_point(lpt0, vert2.xpos, vert2.ypos);
 
@@ -928,7 +930,7 @@ int vbase_extract_line(vertex *vptr0, const int idx0, struct line_pnts *lpt0,
       /* Critical error. */
       return (-1);
     }
-  
+
     if(vert2.links[0] == offs1)
       offs3 = vert2.links[1];
     else
@@ -945,7 +947,7 @@ int vbase_extract_line(vertex *vptr0, const int idx0, struct line_pnts *lpt0,
   }
 
   if(v_cnt > MAX_VERTICES_PER_LINE) {
-    
+
     /* probably there was a runaway line, or there is a bug */
     fprintf(paric1->logptr, "  WARNING: There was a runaway line (> 50,000 vertices) in open line extraction.\n");
     fprintf(paric1->logptr, "  If this is a possible scenario, consider increasing the vertex limit.\n");
@@ -983,7 +985,7 @@ int vbase_extract_simple_island(vertex *vptr0, struct line_pnts *lpt0, long offs
     /* Critical error. */
     return (-1);
   }
-  
+
   /* Move the first two vertices into position: remember that there are
      at least four vertices
   */
@@ -1006,7 +1008,7 @@ int vbase_extract_simple_island(vertex *vptr0, struct line_pnts *lpt0, long offs
     if(!res1) {
       /* Critical read error. */
       return (-1);
-    }    
+    }
 
     Vect_append_point(lpt0, vert2.xpos, vert2.ypos);
 
@@ -1039,7 +1041,7 @@ int vbase_extract_simple_island(vertex *vptr0, struct line_pnts *lpt0, long offs
   }
 
   if(v_cnt > MAX_VERTICES_PER_LINE) {
-    
+
     /* probably there was a runaway line, or there is a bug */
     fprintf(paric1->logptr, "  WARNING: There was a runaway line (> 50,000 vertices) in closed line extraction.\n");
     fprintf(paric1->logptr, "  If this is a possible scenario, consider increasing the vertex limit.\n");
@@ -1060,7 +1062,7 @@ void vmap_dump_line(struct line_pnts *lp0, FILE *fp0) {
 
   for(ia = 0; ia < lp0->n_points; ia++) {
     fprintf(fp0, "%16.6f  %16.6f\n", lp0->y[ia], lp0->x[ia]);
-  }  
+  }
 }
 
 /* Definitions of static routines */
@@ -1101,7 +1103,7 @@ static char *get_vkey( double xa, double ya, double sr, int decs, double efalse,
   idigits = 16 - decs;
 
   retbuf = (char *)malloc( 33 );
-  
+
   sprintf( xbuf, "%065.20f", xtmp );
   sprintf( ybuf, "%065.20f", ytmp );
 
@@ -1133,7 +1135,7 @@ static void set_region_params(void) {
   res1 = get_vmap_bounds(&east1, &north1, &west1, &south1);
   ew_extent = east1 - west1;
   ns_extent = north1 - south1;
-  
+
   /* Expand the keyed region to +10% on all sides of the input region. */
 
   east1 += (EXPANSION_FRACT / 100.0) * ew_extent;

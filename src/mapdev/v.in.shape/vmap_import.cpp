@@ -1,15 +1,15 @@
 /******************************************************************************
  * vmap_import.c [v.in.shape]
  * Import ESRI Shapefile: main import routine
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 27th. Feb. 2002
  * Last updated 27th. Mar. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -23,11 +23,12 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include "dig_atts.h"
 #include <string.h>
 #include <math.h>
 #include "vmap_import.h"
 #include "lines.h"
-#include "shapefil.h"
+#include <shapefil.h>
 #include "basename.h"
 
 /* Static variables for information about this theme */
@@ -43,9 +44,9 @@ static int unique_atts = 0;
 
 /* Static routines */
 
-static void set_force_line_extract(int);
-static void set_unique_atts(int);
-static void trim_space(char *, char *);
+static void set_force_line_extract(int fle_val);
+static void set_unique_atts(int unique0);
+static void trim_space(char *dest, char *src);
 
 /* Main routine. */
 
@@ -95,10 +96,10 @@ int vmap_import(param_import_ctrl *pic0) {
   hshp = SHPOpen(shp_basename, "rb");
 
   if(hshp == NULL) {
-    
+
     if(verb > 0) {
       fprintf(hlog, "Couldn't open input file. ");
-      
+
       if(res1 == 1) {
 	fprintf(hlog, "You did not supply a full path in the input name.\n");
 	fprintf(hlog, "Could that be an error?\n");
@@ -117,7 +118,7 @@ int vmap_import(param_import_ctrl *pic0) {
     if(verb > 0) {
       fprintf(hlog, "Couldn't open input database file.\n");
     }
-    
+
     SHPClose(hshp);
     return(-1);
   }
@@ -151,7 +152,7 @@ int vmap_import(param_import_ctrl *pic0) {
   }
 
   /* Initialise cat structure if it is likely going to be required */
-  
+
   sprintf(cat_title, "Vector map: %s", pic0->dest);
 
   G_init_cats(1, cat_title, &cats1);
@@ -171,7 +172,7 @@ int vmap_import(param_import_ctrl *pic0) {
 
 
   /* Scan Shapefile. */
-  
+
 
   if(verb > 0) {
     fprintf(hlog, "\nFile `%s.shp' is of Type ", buffer1);
@@ -202,7 +203,7 @@ int vmap_import(param_import_ctrl *pic0) {
       fprintf(hlog, "Point location classes ");
     }
   }
-	
+
   else if(IS_ARC_TYPE(theme_type)) {
     if(verb > 0) {
       fprintf(hlog, "Line (Arc) ");
@@ -220,13 +221,13 @@ int vmap_import(param_import_ctrl *pic0) {
       fprintf(hlog, "Unknown. \n\nAborting.\n ");
     }
     go_out = 1;
-  }	
+  }
 
 
   if(go_out) {
     SHPClose(hshp);
     DBFClose(hdbf);
-    Vect_close(&Map1); 
+    Vect_close(&Map1);
     if(fatt) fclose(fatt);
     return(-1);
   }
@@ -262,7 +263,7 @@ int vmap_import(param_import_ctrl *pic0) {
     }
 
     else {
-      if(verb > 1) { 
+      if(verb > 1) {
 	if(IS_ARC_TYPE(shpobj->nSHPType)) {
 	  fprintf(hlog, "Line Shape with %d vertices.\n", shpobj->nVertices);
 	}
@@ -284,7 +285,7 @@ int vmap_import(param_import_ctrl *pic0) {
 
       if(IS_POLYGON_TYPE(shpobj->nSHPType) && !force_line_extract) {
 	pgc1 = polygon_ctrl_init();
-      
+
 	if(pgc1 == NULL) {
 	  if(verb > 0) {
 	    fprintf(hlog, "    ERROR: Memory allocation error.\n\n");
@@ -292,7 +293,7 @@ int vmap_import(param_import_ctrl *pic0) {
 	  SHPDestroyObject(shpobj);
 	  SHPClose(hshp);
 	  DBFClose(hdbf);
-	  Vect_close(&Map1); 
+	  Vect_close(&Map1);
 	  if(fatt) fclose(fatt);
 	  return(-1);
 	}
@@ -307,7 +308,7 @@ int vmap_import(param_import_ctrl *pic0) {
 	  part_cnt++;
 
 	  if(verb > 2) {
-	    fprintf(hlog, "    Vertex: %16.6f  %16.6f\n", 
+	    fprintf(hlog, "    Vertex: %16.6f  %16.6f\n",
 		    shpobj->padfX[ib], shpobj->padfY[ib]);
 	  }
 
@@ -365,17 +366,17 @@ int vmap_import(param_import_ctrl *pic0) {
 	    Vect_close(&Map1);
 	    return(-1);
 	  }
-	    
+
 	  Vect_destroy_line_struct(lp1);
 	}
       }
 
-      else {   
+      else {
 
 	for(ib = 0; ib < shpobj->nParts; ib++) {
 
 	  part_cnt++;
-	
+
 	  if(verb > 2) {
 	    fprintf(hlog, "  Part %d\n", ib + 1);
 	  }
@@ -407,7 +408,7 @@ int vmap_import(param_import_ctrl *pic0) {
 
 	  /* Write the line */
 
-	  if(IS_ARC_TYPE(shpobj->nSHPType) || 
+	  if(IS_ARC_TYPE(shpobj->nSHPType) ||
 	     (IS_POLYGON_TYPE(shpobj->nSHPType) && force_line_extract)) {
 
 	    if(IS_ARC_TYPE(shpobj->nSHPType)) {
@@ -453,7 +454,7 @@ int vmap_import(param_import_ctrl *pic0) {
 	  else if(IS_POLYGON_TYPE(shpobj->nSHPType) && !force_line_extract) {
 
 	    res1 = polygon_ctrl_append_ring(pgc1, lp1);
-	    
+
 	    if(res1 < 0) {
 	      if(verb > 0) {
 		fprintf(hlog, "    ERROR: Polygon controller contained error.\n\n");
@@ -471,7 +472,7 @@ int vmap_import(param_import_ctrl *pic0) {
 
 	  for(ic = 0; ic < lp1->n_points; ic++) {
 	    /* Just assume lp2 has the same number of entries */
-	  
+
 	    if(verb > 2) {
 	      fprintf(hlog, "    %16.6f  %16.6f\n", lp1->x[ic], lp1->y[ic]);
 	    }
@@ -482,7 +483,7 @@ int vmap_import(param_import_ctrl *pic0) {
 
 	} /* ib */
       }
-	
+
     }
 
     if(IS_POLYGON_TYPE(shpobj->nSHPType) && !force_line_extract) {
@@ -565,9 +566,9 @@ int vmap_import(param_import_ctrl *pic0) {
 	if(fatt) fclose(fatt);
 	return (-1);
       }
-      
+
       /* Write out polygon structure metadata to log file */
-      
+
       if(verb > 1) {
 	polygon_ctrl_dump(hlog, pgc1, ia + 1);
       }
@@ -699,14 +700,14 @@ int shp_add_third_point(struct line_pnts *lpt0) {
 
 }
 
-int shp_get_field_idx(DBFHandle hDBF, param_import_ctrl *paric0, 
+int shp_get_field_idx(DBFHandle hDBF, param_import_ctrl *paric0,
 		      int *att0, int *cat0) {
 
   /* This is minimal, and could probably be better handled. */
 
   char attname[64] = "";
   char catname[64] = "";
-  
+
   trim_space(attname, paric0->att);
   trim_space(catname, paric0->cat);
 

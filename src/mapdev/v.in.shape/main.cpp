@@ -1,15 +1,15 @@
 /******************************************************************************
  * main.c [v.in.shape]
  * Import ESRI Shapefile.
- * 
+ *
 
  * @Copyright David D.Gray <ddgray@armadce.demon.co.uk>
  * 26th. Feb. 2002
  * Last updated 9th. Mar. 2002
  *
 
- * This file is part of GRASS GIS. It is free software. You can 
- * redistribute it and/or modify it under the terms of 
+ * This file is part of GRASS GIS. It is free software. You can
+ * redistribute it and/or modify it under the terms of
  * the GNU General Public License as published by the Free Software
  * Foundation; either version 2 of the License, or (at your option)
  * any later version.
@@ -27,7 +27,7 @@
 #include "gis.h"
 #include "import.h"
 #include "basename.h"
-#include "shapefil.h"
+#include <shapefil.h>
 #include "vmap_import.h"
 
 int main(int argc, char *argv[]) {
@@ -55,7 +55,7 @@ int main(int argc, char *argv[]) {
   G_gisinit(argv[0]);
 
   module = G_define_module();
-  module->description = "Test routine for developing MIF import.";
+  module->description = "Imports an ESRI Shapefile as a GRASS vector map.";
 
   iput = G_define_option() ;
   iput->key        = "input";
@@ -113,14 +113,14 @@ int main(int argc, char *argv[]) {
   attribute->required   = NO;
   attribute->description= "Name of attribute to use as category";
   attribute->answer     = "";
-    
+
   catlabel = G_define_option() ;
   catlabel->key        = "label";
   catlabel->type       = TYPE_STRING;
   catlabel->required   = NO;
   catlabel->description= "Name of attribute to use as category label";
   catlabel->answer     = "";
-    
+
   oflag = G_define_flag();
   oflag->key         = 'o';
   oflag->description = "Allow overwrite of existing vector map with the same name";
@@ -143,8 +143,12 @@ int main(int argc, char *argv[]) {
 
   if (G_parser(argc, argv))
     exit(-1);
-    
 
+
+  if (strlen(iput->answer) >= sizeof(src_file)
+      || strlen(oput->answer) >= sizeof(vmap)
+      || strlen(lfile->answer) >= sizeof(log_file))
+    G_fatal_error("Shapefile, output map, or log file name is too long");
   strcpy(src_file, iput->answer);
   strcpy(vmap, oput->answer);
   strcpy(log_file, lfile->answer);
@@ -170,11 +174,12 @@ int main(int argc, char *argv[]) {
   if(!strcmp(vmap, "")) {
     /* Vector map not specified - use the prefix */
 
-    get_file_basename(base0, src_file, shp_extension);
+    if (get_file_basename(base0, src_file, shp_extension) != 0)
+      G_fatal_error("Cannot determine the Shapefile name");
     strncpy(vmap, base0, 511);
   }
 
-  if(G_legal_filename(vmap) < 0 ) {
+  if(!listflag->answer && G_legal_filename(vmap) < 0 ) {
     fprintf(stderr, "\nCan't find a suitable name for resulting vector map (output parameter).\n");
     exit(1);
   }
@@ -209,7 +214,7 @@ int main(int argc, char *argv[]) {
   /* Examine the `-d' flag */
   if(listflag->answer) {
       int	i;
-        
+
       hDBF = DBFOpen( src_file, "r" );
       if( hDBF == NULL )
         G_fatal_error("%s - DBF not found, or wrong format.\n", src_file);
@@ -218,24 +223,27 @@ int main(int argc, char *argv[]) {
       for( i = 0; i < DBFGetFieldCount(hDBF); i++ )
         {
 	  char	field_name[15];
-	  int   field_width; 
-	  char  *fld=NULL; 
+	  int   field_width;
+	  const char *fld = nullptr;
           DBFFieldType ftype;
 
           ftype=DBFGetFieldInfo( hDBF, i, field_name, &field_width, NULL );
 
 	  switch (ftype) {
-		case 0:
+		case FTString:
 			fld="text";
 		break;
-		case 1:
+		case FTInteger:
 			if (field_width<=7) fld="int4";
 				else fld="int8";
 		break;
-		case 2:
+		case FTDouble:
 			fld="float4";
 		break;
-		case 3:
+		case FTLogical:
+			fld="logical";
+			break;
+		default:
             		G_fatal_error ("Invalid field type - bailing out");
 		break;
 	  }
@@ -243,7 +251,7 @@ int main(int argc, char *argv[]) {
 	  DBFGetFieldInfo( hDBF, i, field_name, NULL, NULL );
 	  fprintf (stdout, "%i: %s [%s:%i]\n", (i+1), field_name, fld , field_width);
         }
-        
+
       DBFClose( hDBF );
       exit (0);
   } /* -d list */
@@ -281,7 +289,7 @@ int main(int argc, char *argv[]) {
   import_ctrl_construct(ctr1, src_file, vmap, lf, do_overwrite, verbosity,
 			force_le, u_val, scale1, snap1, sliver1, attribute->answer,
 			catlabel->answer);
-  
+
 
   /* Now pass parameters to import routine */
 
@@ -289,14 +297,14 @@ int main(int argc, char *argv[]) {
 
   switch(ires) {
 
-  case 1: 
+  case 1:
     {
       fprintf(stderr, "\n\nERROR: Map `%s' already exists.\n", vmap);
       fprintf(stderr, "If you wish to over-write, use the `-o' flag.\n");
       break;
     }
 
-  case -1: 
+  case -1:
     {
       fprintf(stderr, "\n\nFATAL ERROR: There was a problem importing the map.\n");
       if(! print_to_error) {
@@ -305,7 +313,7 @@ int main(int argc, char *argv[]) {
       break;
     }
 
-  case -2: 
+  case -2:
     {
       fprintf(stderr, "\n\nWARNING. Map `%s' imported, but there were problems.\n", vmap);
       if(! print_to_error) {
@@ -314,12 +322,12 @@ int main(int argc, char *argv[]) {
       break;
     }
 
-  default: 
+  default:
     {
       fprintf(stderr, "\n\nMap `%s' imported, apparently without problems.\n", vmap);
       if(! print_to_error) {
         fprintf(stderr, "Please consult the log file `%s' for details.\n", log_file);
-      }    
+      }
     }
   }
 
@@ -328,6 +336,6 @@ int main(int argc, char *argv[]) {
 
   import_ctrl_destroy(ctr1);
 
-  return(0);
+  return ires == 0 || ires == -2 ? EXIT_SUCCESS : EXIT_FAILURE;
 
 }
