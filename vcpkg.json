@@ -12,6 +12,10 @@
       "description": "Build Fourier transform support",
       "dependencies": [ "fftw3" ]
     },
+    "gdal": {
+      "description": "Build the GDAL raster importer",
+      "dependencies": [ { "name": "gdal", "default-features": false } ]
+    },
     "linalg": {
       "description": "Build the BLAS and LAPACK matrix wrappers",
       "dependencies": [ "blas", "lapack" ]

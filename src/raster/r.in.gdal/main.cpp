@@ -10,19 +10,17 @@
  */
 
 #include <stdlib.h>
-#include <unistd.h>
+#include <limits>
+#include <string>
 #include <math.h>
 #include <string.h>
 #include "gis.h"
 #include "imagery.h"
 #include "gprojects.h"
 
-#ifdef USE_GDAL_H
-#  include "gdal.h"
-#  include "ogr_srs_api.h"
-#else
-#  include "gdalbridge.h"
-#endif
+#include "gdal.h"
+#include "cpl_conv.h"
+#include "ogr_srs_api.h"
 
 #ifndef MAX
 #  define MIN(a,b)      ((a<b) ? a : b)
@@ -30,15 +28,15 @@
 #endif
 
 static int
-wkt_to_grass( const char * wkt, 
-              struct Cell_head *cellhd, 
-              struct Key_Value **proj_info, 
+wkt_to_grass( const char * wkt,
+              struct Cell_head *cellhd,
+              struct Key_Value **proj_info,
               struct Key_Value **proj_units );
 
-static void ImportBand( GDALRasterBandH hBand, const char *output,
+static void ImportBand( GDALRasterBandH hBand, char *output,
                         struct Ref *group_ref );
 static void SetupReprojector( const char *pszSrcWKT, const char *pszDstLoc,
-                              struct pj_info *iproj, 
+                              struct pj_info *iproj,
                               struct pj_info *oproj );
 
 static int l1bdriver;
@@ -52,7 +50,7 @@ int main (int argc, char *argv[])
     char *input;
     char *output;
     char *title;
-    struct Cell_head cellhd, loc_wind, def_wind;
+    struct Cell_head cellhd{}, loc_wind{}, def_wind{};
     struct Key_Value *proj_info=NULL, *proj_units=NULL;
     struct Key_Value *loc_proj_info, *loc_proj_units;
     GDALDatasetH  hDS;
@@ -139,7 +137,7 @@ int main (int argc, char *argv[])
     input = parm.input->answer;
 
     output = parm.output->answer;
-    if(title = parm.title->answer)
+    if ((title = parm.title->answer) != nullptr)
         G_strip (title);
 
 /* -------------------------------------------------------------------- */
@@ -152,21 +150,15 @@ int main (int argc, char *argv[])
     }
 
 /* -------------------------------------------------------------------- */
-/*      Initialize GDAL Bridge, and open the file.                      */
+/*      Initialize GDAL and open the file.                             */
 /* -------------------------------------------------------------------- */
-#ifndef USE_GDAL_H
-    sprintf( error_msg, "%s/lib", getenv( "GISBASE" ) );                  
-    if( !GDALBridgeInitialize( error_msg, stderr ) )
-    {
-        G_fatal_error( "Unable to initialize GDAL bridge (check libgdal installation/LD_LIBRARY_PATH variable).\n" );
-        exit( 10 );
-    }
-#endif
 
     GDALAllRegister();
     hDS = GDALOpen( input, GA_ReadOnly );
-    if( hDS == NULL )
+    if (!hDS)
         return 1;
+    if (GDALGetRasterCount(hDS) <= 0)
+        G_fatal_error("Dataset <%s> contains no raster bands", input);
     hDriver = GDALGetDatasetDriver( hDS ); /* needed for AVHRR data */
     if ( strcmp(GDALGetDriverShortName(hDriver),"L1B") !=0 )
         l1bdriver=0;
@@ -205,7 +197,8 @@ int main (int argc, char *argv[])
 	   but not for all formats... (MN: I don't like it at all) */
         /* for hDriver names see gdal/frmts/gdalallregister.cpp */
 
-        if ( l1bdriver || ( strcmp(GDALGetDriverShortName(hDriver),"GTiff") ||  strcmp(GDALGetDriverShortName(hDriver),"JPEG") ) == 0 )
+        if ( l1bdriver || (strcmp(GDALGetDriverShortName(hDriver), "GTiff") == 0 ||
+                            strcmp(GDALGetDriverShortName(hDriver), "JPEG") == 0) )
         {
           /* e.g. L1B - NOAA/AVHRR data must be treated differently */
           /* define positive xy coordinate system to avoid GCPs confusion */
@@ -234,7 +227,7 @@ int main (int argc, char *argv[])
 /* -------------------------------------------------------------------- */
     if( parm.outloc->answer != NULL )
     {
-        G_make_location( parm.outloc->answer, &cellhd, 
+        G_make_location( parm.outloc->answer, &cellhd,
                          proj_info, proj_units, NULL );
     }
 
@@ -250,14 +243,14 @@ int main (int argc, char *argv[])
     {
         cellhd.proj = loc_wind.proj;
         cellhd.zone = loc_wind.zone;
-    } 
+    }
     else if( loc_wind.proj != cellhd.proj
-               || (projcomp_error=G_compare_projections( loc_proj_info, loc_proj_units, 
+               || (projcomp_error=G_compare_projections( loc_proj_info, loc_proj_units,
                                           proj_info, proj_units )) < 0 )
     {
         int     i_value;
 
-        strcpy( error_msg, 
+        strcpy( error_msg,
                 "Projection of dataset does not"
                 " appear to match current location.\n\n");
 
@@ -265,10 +258,10 @@ int main (int argc, char *argv[])
         if( loc_proj_info != NULL )
         {
             strcat( error_msg, "LOCATION PROJ_INFO is:\n" );
-            for( i_value = 0; 
-                 loc_proj_info != NULL && i_value < loc_proj_info->nitems; 
+            for( i_value = 0;
+                 loc_proj_info != NULL && i_value < loc_proj_info->nitems;
                  i_value++ )
-                sprintf( error_msg + strlen(error_msg), "%s: %s\n", 
+                sprintf( error_msg + strlen(error_msg), "%s: %s\n",
                          loc_proj_info->key[i_value],
                          loc_proj_info->value[i_value] );
             strcat( error_msg, "\n" );
@@ -277,10 +270,10 @@ int main (int argc, char *argv[])
         if( proj_info != NULL )
         {
             strcat( error_msg, "Dataset PROJ_INFO is:\n" );
-            for( i_value = 0; 
-                 proj_info != NULL && i_value < proj_info->nitems; 
+            for( i_value = 0;
+                 proj_info != NULL && i_value < proj_info->nitems;
                  i_value++ )
-                sprintf( error_msg + strlen(error_msg), "%s: %s\n", 
+                sprintf( error_msg + strlen(error_msg), "%s: %s\n",
                          proj_info->key[i_value],
                          proj_info->value[i_value] );
             strcat( error_msg, "\nERROR: ");
@@ -295,34 +288,34 @@ int main (int argc, char *argv[])
         else
         {
             if( cellhd.proj == PROJECTION_XY )
-                sprintf( error_msg + strlen(error_msg), 
-                         "cellhd.proj = %d (unreferenced)\n", 
+                sprintf( error_msg + strlen(error_msg),
+                         "cellhd.proj = %d (unreferenced)\n",
                          cellhd.proj );
             else if( cellhd.proj == PROJECTION_LL )
-                sprintf( error_msg + strlen(error_msg), 
-                         "cellhd.proj = %d (lat/long)\n", 
+                sprintf( error_msg + strlen(error_msg),
+                         "cellhd.proj = %d (lat/long)\n",
                          cellhd.proj );
             else if( cellhd.proj == PROJECTION_UTM )
-                sprintf( error_msg + strlen(error_msg), 
-                         "cellhd.proj = %d (UTM), zone = %d\n", 
+                sprintf( error_msg + strlen(error_msg),
+                         "cellhd.proj = %d (UTM), zone = %d\n",
                          cellhd.proj, cellhd.zone );
             else if( cellhd.proj == PROJECTION_SP )
-                sprintf( error_msg + strlen(error_msg), 
-                         "cellhd.proj = %d (State Plane), zone = %d\n", 
+                sprintf( error_msg + strlen(error_msg),
+                         "cellhd.proj = %d (State Plane), zone = %d\n",
                          cellhd.proj, cellhd.zone );
-            else 
-                sprintf( error_msg + strlen(error_msg), 
-                         "cellhd.proj = %d (unknown), zone = %d\n", 
+            else
+                sprintf( error_msg + strlen(error_msg),
+                         "cellhd.proj = %d (unknown), zone = %d\n",
                          cellhd.proj, cellhd.zone );
         }
-        strcat( error_msg, 
+        strcat( error_msg,
          "\nYou can use the -o flag to r.in.gdal to override this check and use the location definition for the dataset.\n" );
-        strcat( error_msg, 
+        strcat( error_msg,
          "Consider to generate a new location with 'location' parameter"
          " from input data set.\n" );
-        G_fatal_error( error_msg );
+        G_fatal_error("%s", error_msg);
     }
-    
+
 /* -------------------------------------------------------------------- */
 /*      Set the active window to match the available data.              */
 /* -------------------------------------------------------------------- */
@@ -342,18 +335,18 @@ int main (int argc, char *argv[])
     if( !force_imagery )
     {
         int	nBand = 1;
-        
+
         if( parm.band->answer != NULL )
             nBand = atoi(parm.band->answer);
-        
-        hBand = GDALGetRasterBand(hDS,1);
+
+        hBand = GDALGetRasterBand(hDS, nBand);
         if( hBand == NULL )
         {
-            sprintf( error_msg, "Selected band (%d) does not exist.\n", 
+            sprintf( error_msg, "Selected band (%d) does not exist.\n",
                      nBand );
-            G_fatal_error( error_msg );
+            G_fatal_error("%s", error_msg);
         }
-        
+
         ImportBand( hBand, output, NULL );
 
         if (title)
@@ -364,18 +357,17 @@ int main (int argc, char *argv[])
 /*      Complete case, import a set of raster bands as an imagery       */
 /*      group.                                                          */
 /* -------------------------------------------------------------------- */
-    else 
+    else
     {
         struct Ref ref;
         char	szBandName[512];
         int     nBand;
-        char    colornamebuf[512], colornamebuf2[512];
+        char    colornamebuf[512], colornamebuf2[512]{};
 
         I_init_group_ref( &ref );
 
         for( nBand = 1; nBand <= GDALGetRasterCount(hDS); nBand++ )
         {
-            hBand = GDALGetRasterBand( hDS, nBand );
             hBand = GDALGetRasterBand( hDS, nBand );
             if( !flag_k->answer ){
               /* use channel color names if present: */
@@ -390,14 +382,14 @@ int main (int argc, char *argv[])
 
               /* avoid bad color names; in case of 'Gray' often all channels are named 'Gray' */
               if ( strcmp(colornamebuf,"Undefined") == 0 || strcmp(colornamebuf,"Gray") == 0 )
-                   sprintf( szBandName, "%s.%d", output, nBand);
+                   snprintf(szBandName, sizeof(szBandName), "%s.%d", output, nBand);
               else
               {
                    G_tolcase(colornamebuf);
-                   sprintf( szBandName, "%s.%s", output, colornamebuf);
+                   snprintf(szBandName, sizeof(szBandName), "%s.%s", output, colornamebuf);
               }
             } else
-	        sprintf( szBandName, "%s.%d", output, nBand);
+	        snprintf(szBandName, sizeof(szBandName), "%s.%d", output, nBand);
 
             ImportBand( hBand, szBandName, &ref );
             if (title)
@@ -428,28 +420,28 @@ int main (int argc, char *argv[])
             sPoints.e2 = sPoints.e1 + 2 * sPoints.count;
             sPoints.n2 = sPoints.e1 + 3 * sPoints.count;
             sPoints.status = (int *) malloc(sizeof(int) * sPoints.count);
-            
-            fprintf (stderr, "COPYING %d GCPS IN POINTS FILE FOR %s\n", 
+
+            fprintf (stderr, "COPYING %d GCPS IN POINTS FILE FOR %s\n",
                      sPoints.count, output );
-            if( GDALGetGCPProjection(hDS) != NULL 
+            if( GDALGetGCPProjection(hDS) != NULL
                 && strlen(GDALGetGCPProjection(hDS)) > 0 )
             {
-                fprintf(stderr, 
+                fprintf(stderr,
                     "\n"
                     "GCPs have the following OpenGIS WKT Coordinate System:\n"
-                    "%s\n", 
+                    "%s\n",
                     GDALGetGCPProjection( hDS ) );
             }
 
             if (parm.target->answer)
             {
-                SetupReprojector( GDALGetGCPProjection(hDS), 
-                                  parm.target->answer, 
+                SetupReprojector( GDALGetGCPProjection(hDS),
+                                  parm.target->answer,
                                   &iproj, &oproj );
                 fprintf(stderr, "Re-projecting GCPs table:\n");
-                fprintf(stderr, " Input projection for GCP table:  %s\n", 
+                fprintf(stderr, " Input projection for GCP table:  %s\n",
                         iproj.proj);
-                fprintf(stderr, " Output projection for GCP table: %s\n", 
+                fprintf(stderr, " Output projection for GCP table: %s\n",
                         oproj.proj);
             }
 
@@ -465,7 +457,7 @@ int main (int argc, char *argv[])
                   sPoints.e1[iGCP] = pasGCPs[iGCP].dfGCPPixel;    /* pos. xy */
                   sPoints.n1[iGCP] = pasGCPs[iGCP].dfGCPLine;
                 }
-                
+
                 sPoints.e2[iGCP] = pasGCPs[iGCP].dfGCPX;          /* target */
                 sPoints.n2[iGCP] = pasGCPs[iGCP].dfGCPY;
                 sPoints.status[iGCP] = 1;
@@ -477,7 +469,7 @@ int main (int argc, char *argv[])
                     if(pj_do_proj( &(sPoints.e2[iGCP]), &(sPoints.n2[iGCP]),
                                    &iproj, &oproj) < 0)
                         G_fatal_error("Error in pj_do_proj (can't "
-                                      "re-projection GCP %i)\n", 
+                                      "re-projection GCP %i)\n",
                                       iGCP);
                 }
             } /* for all GCPs*/
@@ -501,18 +493,21 @@ int main (int argc, char *argv[])
         def_wind.west  = MIN(def_wind.west, cellhd.west);
         def_wind.east  = MAX(def_wind.east, cellhd.east);
 
-        def_wind.rows = (int) ceil((def_wind.north - def_wind.south) 
+        def_wind.rows = (int) ceil((def_wind.north - def_wind.south)
                                    / def_wind.ns_res);
         def_wind.south = def_wind.north - def_wind.rows * def_wind.ns_res;
-        
-        def_wind.cols = (int) ceil((def_wind.east - def_wind.west) 
+
+        def_wind.cols = (int) ceil((def_wind.east - def_wind.west)
                                    / def_wind.ew_res);
         def_wind.east = def_wind.west + def_wind.cols * def_wind.ew_res;
-        
-        G_internal_put_window( &def_wind, "../PERMANENT", "DEFAULT_WIND" );
-    } 
 
-    exit (0);
+        char permanent[] = "../PERMANENT";
+        char name[] = "DEFAULT_WIND";
+        G_internal_put_window(&def_wind, permanent, name);
+    }
+
+    GDALClose(hDS);
+    return 0;
 }
 
 /************************************************************************/
@@ -520,7 +515,7 @@ int main (int argc, char *argv[])
 /************************************************************************/
 
 static void SetupReprojector( const char *pszSrcWKT, const char *pszDstLoc,
-                              struct pj_info *iproj, 
+                              struct pj_info *iproj,
                               struct pj_info *oproj )
 
 {
@@ -567,9 +562,9 @@ static void SetupReprojector( const char *pszSrcWKT, const char *pszDstLoc,
         strcat(errbuf, permissions == 0
                ? "permission denied\n"
                : "not found\n");
-        G_fatal_error(errbuf);
+        G_fatal_error("%s", errbuf);
     } /* permission check */
-                
+
     /* And switch back to original location */
     G_switch_env();
 }
@@ -579,20 +574,20 @@ static void SetupReprojector( const char *pszSrcWKT, const char *pszDstLoc,
 /*                             ImportBand()                             */
 /************************************************************************/
 
-static void ImportBand( GDALRasterBandH hBand, const char *output,
+static void ImportBand( GDALRasterBandH hBand, char *output,
                         struct Ref *group_ref )
 
 {
     RASTER_MAP_TYPE data_type;
     GDALDataType    eGDT, eRawGDT;
     int row, nrows, ncols, complex;
-    int cf, cfR, cfI, bNoDataEnabled;
+    int cf = -1, cfR = -1, cfI = -1, bNoDataEnabled;
     int indx;
-    CELL *cell,*cellReal,*cellImg;
-    float *bufComplex;
+    void *cell = nullptr, *cellReal = nullptr, *cellImg = nullptr;
+    float *bufComplex = nullptr;
     double dfNoData;
-    char msg[100];
-    char outputReal[200], outputImg[200];
+    char msg[640];
+    char outputReal[640], outputImg[640];
     char *nullFlags = NULL;
     int (*raster_open_new_func)(char *, RASTER_MAP_TYPE) = G_open_raster_new;
 
@@ -600,7 +595,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 /*      Select a cell type for the new cell.                            */
 /* -------------------------------------------------------------------- */
     eRawGDT = GDALGetRasterDataType( hBand );
-    
+
     switch(eRawGDT) {
       case GDT_Float32:
       case GDT_Float64:
@@ -633,7 +628,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 	G_set_cell_format(3);
         break;
     }
-    
+
 /* -------------------------------------------------------------------- */
 /*      Create the new raster(s)                                          */
 /* -------------------------------------------------------------------- */
@@ -647,7 +642,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
         if (cfR < 0)
 	{
             sprintf (msg, "unable to create raster map %s", outputReal);
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
 	}
         sprintf( outputImg, "%s.imaginary", output);
@@ -656,7 +651,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
         if (cfI < 0)
 	{
             sprintf (msg, "unable to create raster map %s", outputImg);
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
 	}
 
@@ -676,7 +671,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
         if (cf < 0)
 	{
             sprintf (msg, "unable to create raster map %s", output);
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
 	}
 
@@ -707,22 +702,22 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
     {
         if( complex )  /* CEOS SAR et al.: import flipped to match GRASS coordinates */
         {
-            GDALRasterIO( hBand, GF_Read, 0, row-1, ncols, 1, 
+            GDALRasterIO( hBand, GF_Read, 0, row-1, ncols, 1,
                           bufComplex, ncols, 1, eGDT, 0, 0 );
-            
+
             for( indx=ncols-1; indx >= 0; indx-- ) /* CEOS: flip east-west during import - MN */
             {
                 if( eGDT == GDT_Int32 )
                 {
-                    ((GInt32 *) cellReal)[ncols-indx] = 
+                    ((GInt32 *) cellReal)[ncols-1-indx] =
                         ((GInt32 *) bufComplex)[indx*2];
-                    ((GInt32 *) cellImg)[ncols-indx]  = 
+                    ((GInt32 *) cellImg)[ncols-1-indx]  =
                         ((GInt32 *) bufComplex)[indx*2+1];
                 }
                 else
                 {
-                    ((float *) cellReal)[ncols-indx] = bufComplex[indx*2];
-                    ((float *) cellImg)[ncols-indx]  = bufComplex[indx*2+1];
+                    ((float *) cellReal)[ncols-1-indx] = bufComplex[indx*2];
+                    ((float *) cellImg)[ncols-1-indx]  = bufComplex[indx*2+1];
                 }
             }
             G_put_raster_row (cfR, cellReal, data_type);
@@ -730,8 +725,11 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
         } /* end of complex */
         else
         {   /* single band */
-            GDALRasterIO( hBand, GF_Read, 0, row-1, ncols, 1, 
-                          cell, ncols, 1, eGDT, 0, 0 );
+            if (GDALRasterIO(hBand, GF_Read, 0, row - 1, ncols, 1,
+                             cell, ncols, 1, eGDT, 0, 0) != CE_None) {
+                G_unopen_cell(cf);
+                G_fatal_error("Cannot read raster row %d", row);
+            }
 
             if( nullFlags != NULL )
             {
@@ -739,9 +737,11 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 
                 if( eGDT == GDT_Int32 )
                 {
-                    for( indx=0; indx < ncols; indx++ ) 
+                    for( indx=0; indx < ncols; indx++ )
                     {
-                        if( ((GInt32 *) cell)[indx] == (GInt32) dfNoData )
+                        if (dfNoData >= std::numeric_limits<GInt32>::min() &&
+                            dfNoData <= std::numeric_limits<GInt32>::max() &&
+                            static_cast<double>(static_cast<const GInt32 *>(cell)[indx]) == dfNoData)
                         {
                             nullFlags[indx] = 1;
                         }
@@ -749,7 +749,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
                 }
                 else if( eGDT == GDT_Float32 )
                 {
-                    for( indx=0; indx < ncols; indx++ ) 
+                    for( indx=0; indx < ncols; indx++ )
                     {
                         if( ((float *) cell)[indx] == (float) dfNoData )
                         {
@@ -760,8 +760,11 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 
                 G_insert_null_values( cell, nullFlags, ncols, data_type);
             }
-            
-            G_put_raster_row (cf, cell, data_type);
+
+            if (G_put_raster_row(cf, cell, data_type) < 0) {
+                G_unopen_cell(cf);
+                G_fatal_error("Cannot write raster row %d", row);
+            }
         } /* end of not complex */
 
         G_percent(row, nrows, 2);
@@ -772,8 +775,11 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
     /* AVHRR - read from south to north to match GCPs*/
     for (row = nrows; row > 0; row--)
     {
-            GDALRasterIO( hBand, GF_Read, 0, row-1, ncols, 1, 
-                          cell, ncols, 1, eGDT, 0, 0 );
+            if (GDALRasterIO(hBand, GF_Read, 0, row - 1, ncols, 1,
+                             cell, ncols, 1, eGDT, 0, 0) != CE_None) {
+                G_unopen_cell(cf);
+                G_fatal_error("Cannot read raster row %d", row);
+            }
 
             if( nullFlags != NULL )
             {
@@ -781,9 +787,11 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 
                 if( eGDT == GDT_Int32 )
                 {
-                    for( indx=0; indx < ncols; indx++ ) 
+                    for( indx=0; indx < ncols; indx++ )
                     {
-                        if( ((GInt32 *) cell)[indx] == (GInt32) dfNoData )
+                        if (dfNoData >= std::numeric_limits<GInt32>::min() &&
+                            dfNoData <= std::numeric_limits<GInt32>::max() &&
+                            static_cast<double>(static_cast<const GInt32 *>(cell)[indx]) == dfNoData)
                         {
                             nullFlags[indx] = 1;
                         }
@@ -791,7 +799,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
                 }
                 else if( eGDT == GDT_Float32 )
                 {
-                    for( indx=0; indx < ncols; indx++ ) 
+                    for( indx=0; indx < ncols; indx++ )
                     {
                         if( ((float *) cell)[indx] == (float) dfNoData )
                         {
@@ -802,8 +810,11 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 
                 G_insert_null_values( cell, nullFlags, ncols, data_type);
             }
-            
-            G_put_raster_row (cf, cell, data_type);
+
+            if (G_put_raster_row(cf, cell, data_type) < 0) {
+                G_unopen_cell(cf);
+                G_fatal_error("Cannot write raster row %d", row);
+            }
         }
 
         G_percent(row, nrows, 2);
@@ -811,7 +822,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 /* -------------------------------------------------------------------- */
 /*      Cleanup                                                         */
 /* -------------------------------------------------------------------- */
-    if( complex ) 
+    if( complex )
     {
         fprintf (stderr, "CREATING SUPPORT FILES FOR %s\n", outputReal);
         G_close_cell (cfR);
@@ -819,12 +830,16 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
         fprintf (stderr, "CREATING SUPPORT FILES FOR %s\n", outputImg);
         G_close_cell (cfI);
 
-        G_free( bufComplex );
+        G_free(bufComplex);
+        G_free(cellReal);
+        G_free(cellImg);
     }
     else
     {
         fprintf (stderr, "CREATING SUPPORT FILES FOR %s\n", output);
-        G_close_cell (cf);
+        if (G_close_cell(cf) < 0)
+            G_fatal_error("Cannot finish raster <%s>", output);
+        G_free(cell);
     }
 
     if( nullFlags != NULL )
@@ -842,7 +857,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
         fprintf (stderr, "COPYING COLOR TABLE FOR %s\n", output );
 
         hCT = GDALGetRasterColorTable( hBand );
-        
+
         G_init_colors (&colors);
         for (iColor = 0; iColor < GDALGetColorEntryCount( hCT ); iColor++ )
         {
@@ -854,7 +869,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 
             G_set_color(iColor, sEntry.c1, sEntry.c2, sEntry.c3, &colors);
         }
-        
+
         G_write_colors( (char *) output, G_mapset(), &colors);
     }
     else /* no color table present */
@@ -864,7 +879,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
         {
            /* found 0..255 data: we set to grey scale: */
            struct Colors    colors;
-        
+
            fprintf (stderr, "SETTING GREY COLOR TABLE FOR %s (8bit, full range)\n", output );
 
            G_init_colors (&colors);
@@ -877,7 +892,7 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
            struct Colors    colors;
            struct Range     range;
            CELL             min, max;
-        
+
            fprintf (stderr, "SETTING GREY COLOR TABLE FOR %s (16bit, image range)\n", output );
            G_read_range( (char *) output, G_mapset(), &range) ;
            G_get_range_min_max (&range, &min, &max);
@@ -893,20 +908,23 @@ static void ImportBand( GDALRasterBandH hBand, const char *output,
 /*                            wkt_to_grass()                            */
 /************************************************************************/
 
-static int 
-wkt_to_grass( const char * wkt, 
-              struct Cell_head *cellhd, 
-              struct Key_Value **proj_info, 
+static int
+wkt_to_grass( const char * wkt,
+              struct Cell_head *cellhd,
+              struct Key_Value **proj_info,
               struct Key_Value **proj_units )
 
 {
     OGRSpatialReferenceH  hSRS = NULL;
     char *pszProj4 = NULL, *pszRemaining;
-    char *pszProj = NULL;
+    const char *pszProj = nullptr;
+    char defined[] = "defined";
+    char geographic[] = "ll";
 
     hSRS = OSRNewSpatialReference(NULL);
-    
-    if( OSRImportFromWkt( hSRS, (char **) &wkt ) != OGRERR_NONE )
+
+    char *wkt_cursor = const_cast<char *>(wkt);
+    if (!wkt || !*wkt || OSRImportFromWkt(hSRS, &wkt_cursor) != OGRERR_NONE)
         goto default_to_xy;
 
 /* -------------------------------------------------------------------- */
@@ -931,7 +949,7 @@ wkt_to_grass( const char * wkt,
             if( !bNorth )
                 cellhd->zone *= -1;
         }
-        else 
+        else
         {
             cellhd->proj = PROJECTION_OTHER;
             cellhd->zone = 0;
@@ -955,7 +973,7 @@ wkt_to_grass( const char * wkt,
         char 	*pszToken, *pszValue;
 
         pszRemaining++;
-        
+
         /* Advance pszRemaining to end of this token[=value] pair */
         pszToken = pszRemaining;
         while( *pszRemaining != ' ' && *pszRemaining != '\0' )
@@ -975,12 +993,12 @@ wkt_to_grass( const char * wkt,
             pszValue++;
         }
         else
-            pszValue = "defined";
-        
+            pszValue = defined;
+
         /* The latlong projection is known as ll in GRASS */
         if( G_strcasecmp(pszToken,"proj") == 0
             && G_strcasecmp(pszValue,"longlat") == 0 )
-            pszValue = "ll";
+            pszValue = geographic;
 
         if( G_strcasecmp(pszToken,"proj") == 0 )
             pszProj = pszValue;
@@ -991,7 +1009,7 @@ wkt_to_grass( const char * wkt,
             G_tolcase( pszValue );
 
         /* We will handle units separately */
-        if( G_strcasecmp(pszToken,"to_meter") == 0 
+        if( G_strcasecmp(pszToken,"to_meter") == 0
             || G_strcasecmp(pszToken,"units") == 0 )
             continue;
 
@@ -1005,7 +1023,9 @@ wkt_to_grass( const char * wkt,
         char	path[4095];
         char    name[80];
 
-        sprintf(path,"%s/etc/projections",G_gisbase());
+        snprintf(path, sizeof(path), "%s/etc/projections", G_gisbase());
+        if (!pszProj)
+            pszProj = "unknown";
         if( G_lookup_key_value_from_file(path,pszProj,name,sizeof(name)) > 0 )
             G_set_key_value( "name", name, *proj_info );
         else
@@ -1027,8 +1047,9 @@ wkt_to_grass( const char * wkt,
             double	es, flat;
             char	es_str[100];
 
-            flat = 1 / atof(pszInvFlat);
-            
+            const double inverse = atof(pszInvFlat);
+            flat = inverse ? 1 / inverse : 0;
+
             es = flat * (2.0 - flat);
 
             sprintf( es_str, "%.10f", es );
@@ -1036,13 +1057,13 @@ wkt_to_grass( const char * wkt,
         }
     }
 
-    free( pszProj4 ); /* hopefully the same as CPLFree()! */
+    CPLFree(pszProj4);
 
 /* -------------------------------------------------------------------- */
 /*      Set the linear units.                                           */
 /* -------------------------------------------------------------------- */
     *proj_units = G_create_key_value();
-    
+
     if( OSRIsGeographic( hSRS ) )
     {
         /* We assume degrees ... someday we will be wrong! */
@@ -1050,14 +1071,14 @@ wkt_to_grass( const char * wkt,
         G_set_key_value( "units", "degrees", *proj_units );
         G_set_key_value( "meters", "1.0", *proj_units );
     }
-    else 
+    else
     {
         char	szFormatBuf[256];
         char    *pszUnitsName = NULL;
         double  dfToMeters;
 
         dfToMeters = OSRGetLinearUnits( hSRS, &pszUnitsName );
-        
+
         G_set_key_value( "unit", pszUnitsName, *proj_units );
         sprintf( szFormatBuf, "%ss", pszUnitsName );
         G_set_key_value( "units", szFormatBuf, *proj_units );
@@ -1066,6 +1087,7 @@ wkt_to_grass( const char * wkt,
 
     }
 
+    OSRDestroySpatialReference(hSRS);
     return TRUE;
 
 /* -------------------------------------------------------------------- */
@@ -1083,7 +1105,6 @@ wkt_to_grass( const char * wkt,
 
     *proj_info = NULL;
     *proj_units = NULL;
-    
+
     return FALSE; /* error */
 }
-

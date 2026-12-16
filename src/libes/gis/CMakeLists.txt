@@ -30,6 +30,7 @@ add_library(grass-gis STATIC
     gisdbase.cpp
     legal_name.cpp
     location.cpp
+    make_loc.cpp
     mapset.cpp
     mapset_msc.cpp
     mapset_nme.cpp
