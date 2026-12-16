@@ -1,19 +1,18 @@
 /****** drawline.c *****************************************************
 
-	Function to draw a line segment defined by points (row, col) 
+	Function to draw a line segment defined by points (row, col)
 	and (backrow, backcol) using Bresenham's Algorithm.
-	Note: 	do not draw the end point (backrow, backcol) 
-		except when it is the same as the beginning point 
+	Note: 	do not draw the end point (backrow, backcol)
+		except when it is the same as the beginning point
 		(row, col) in order to be able utilize path segments
 		drawn before the current path segment.
-		 
+
  ***********************************************************************/
 #include "segment.h"
+#include "spreadpath.h"
 
-drawline (x1, y1, x2, y2)
-int x1, y1, x2, y2;
+void drawline(int x1, int y1, int x2, int y2)
 {
-	extern char *value;
 	extern SEGMENT out_seg;
 
 	int dx, dy, i, e;
@@ -30,11 +29,10 @@ int x1, y1, x2, y2;
 	x = x1;
 	y = y1;
 
-	value = (char *) &data;
 
 	if (dx > dy)
 	{
-		segment_put (&out_seg, value, x, y);
+		segment_put (&out_seg, &data, x, y);
 /*debug: printf("put1-(%d,%d) ",x,y);*/
 		e = 2*dy - dx;
 		inc1 = 2*(dy - dx);
@@ -48,12 +46,12 @@ int x1, y1, x2, y2;
 			}
 			else e += inc2;
 			x += incx;
-			segment_put (&out_seg, value, x, y);
+			segment_put (&out_seg, &data, x, y);
 /*debug:printf("put2-(%d,%d) ",x,y);*/
 		}
 	} else
 	{
-		segment_put (&out_seg, value, x, y);
+		segment_put (&out_seg, &data, x, y);
 /*debug:printf("put3-(%d,%d) ",x,y);*/
 		e = 2*dx - dy;
 		inc1 = 2*(dx - dy);
@@ -67,9 +65,9 @@ int x1, y1, x2, y2;
 			}
 			else e += inc2;
 			y += incy;
-			segment_put (&out_seg, value, x, y);
+			segment_put (&out_seg, &data, x, y);
 /*debug:rintf("put4-(%d,%d) ",x,y);*/
 		}
-	}		
+	}
 }
 

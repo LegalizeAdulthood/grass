@@ -1,7 +1,8 @@
-/**********************************************************************/ 
+#include "gis/gis_fd.h"
+/**********************************************************************/
 /*                                                                    */
 /*      This is the main program for tracing out the shortest path(s) */
-/*      based on the raster map showing back path cells from which the*/ 
+/*      based on the raster map showing back path cells from which the*/
 /*	cumulative costs were determined.			      */
 /*                                                                    */
 /**********************************************************************/
@@ -10,9 +11,14 @@
 #include <stdlib.h>
 #include <fcntl.h>
 #include "segment.h"
+#include "spreadpath.h"
 #include "gis.h"
 #define MAIN
 #include "stash.h"
+
+#include <cstring>
+
+static char any_mapset[] = "";
 
 struct Cell_head window;
 char *value;
@@ -20,21 +26,19 @@ double east, north, west;
 int nrows, ncols;
 SEGMENT in_row_seg, in_col_seg, out_seg;
 
-int main(argc,argv)
-int argc;
-char *argv[];
+int main(int argc, char *argv[])
 {
 	int n, verbose = 1,
 	backrow, backcol,
-	col, row, 
+	col, row,
 	len, flag,
 	srows, scols,
 	backrow_fd, backcol_fd, path_fd,
-	in_row_fd, in_col_fd, out_fd, 
+	in_row_fd, in_col_fd, out_fd,
 	stash_away();
 	char *current_mapset,
 	*search_mapset,
-	*path_mapset, 
+	*path_mapset,
 	*backrow_mapset,
 	*backcol_mapset,
 	*in_row_file, *in_col_file, *out_file,
@@ -46,7 +50,7 @@ char *argv[];
 	struct GModule *module;
 
 	G_gisinit (argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -81,9 +85,9 @@ char *argv[];
 	opt4->gisprompt  = "new,cell,raster" ;
 	opt4->description= "Name of spread path raster map" ;
 
-     	flag1 = G_define_flag();
-    	flag1->key = 'v';
-     	flag1->description = "Run verbosly";
+        flag1 = G_define_flag();
+        flag1->key = 'v';
+        flag1->description = "Run verbosly";
 
 	/*   Do command line parsing	*/
 
@@ -99,10 +103,10 @@ char *argv[];
 	if(G_get_window (&window) < 0)
 	{
 		sprintf (buf,"can't read current window parameters");
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
-	
+
         verbose = flag1->answer;
 
 	/*  Check if backrow layer exists in data base  */
@@ -111,21 +115,21 @@ char *argv[];
 	strcpy(backrow_layer, opt2->answer);
 	strcpy(backcol_layer, opt1->answer);
 
-	backrow_mapset = G_find_cell 
+	backrow_mapset = G_find_cell
 	    (backrow_layer, search_mapset);
-	backcol_mapset = G_find_cell 
+	backcol_mapset = G_find_cell
 	    (backcol_layer, search_mapset);
 
 	if (backrow_mapset == NULL)
 	{
 		sprintf(buf, "%s - not found", backrow_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 	if (backcol_mapset == NULL)
 	{
 		sprintf(buf, "%s - not found", backcol_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
@@ -148,7 +152,7 @@ char *argv[];
 	if (backrow_fd < 0)
 	{
 		sprintf (buf, "%s - can't open raster file", backrow_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 	backcol_fd = G_open_cell_old
@@ -157,7 +161,7 @@ char *argv[];
 	if (backcol_fd < 0)
 	{
 		sprintf (buf, "%s - can't open raster file", backcol_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 
@@ -167,34 +171,34 @@ char *argv[];
 	srows = nrows/4 + 1;
 	scols = ncols/4 + 1;
 
-	if (verbose) 
+	if (verbose)
         {
                 fprintf (stderr, "\nReading the input map -%s- and -%s- and creating some temporary files...", backrow_layer, backcol_layer);
                 fflush (stderr);
         }
 
 	/* Create segmented files for back cell and output layers  */
-	in_row_fd = creat(in_row_file,0666);
+	in_row_fd = gis_fd_open(in_row_file, O_CREAT | O_TRUNC | O_WRONLY);
 	segment_format(in_row_fd, nrows, ncols, srows, scols, len);
-	close(in_row_fd);
-	in_col_fd = creat(in_col_file,0666);
+	gis_fd_close(in_row_fd);
+	in_col_fd = gis_fd_open(in_col_file, O_CREAT | O_TRUNC | O_WRONLY);
 	segment_format(in_col_fd, nrows, ncols, srows, scols, len);
-	close(in_col_fd);
+	gis_fd_close(in_col_fd);
 
-	out_fd = creat(out_file,0666);
+	out_fd = gis_fd_open(out_file, O_CREAT | O_TRUNC | O_WRONLY);
 	segment_format(out_fd, nrows, ncols, srows, scols, len);
-	close(out_fd);
+	gis_fd_close(out_fd);
 
 	/*   Open initialize and segment all files  */
-	in_row_fd = open(in_row_file,2);
+	in_row_fd = gis_fd_open(in_row_file, O_RDWR);
 	segment_init(&in_row_seg,in_row_fd,4);
-	in_col_fd = open(in_col_file,2);
+	in_col_fd = gis_fd_open(in_col_file, O_RDWR);
 	segment_init(&in_col_seg,in_col_fd,4);
 
-	out_fd = open(out_file,2);
+	out_fd = gis_fd_open(out_file, O_RDWR);
 	segment_init(&out_seg,out_fd,4);
 
-	/*   Write the back cell layers in the segmented files, and  
+	/*   Write the back cell layers in the segmented files, and
 	 *   Change UTM coordinates to ROWs and COLUMNs */
 	for( row=0 ; row<nrows ; row++ )
 	{
@@ -212,7 +216,7 @@ char *argv[];
 				cell[col] = (cell[col] - window.west)/window.ew_res/* - 0.5*/;
 		segment_put_row(&in_col_seg, cell, row);
 	}
-	
+
 	/* Convert easting and northing from the command line to row and col */
 	if (opt3->answer) {
 		for(n=0; opt3->answers[n] != NULL; n+=2) {
@@ -221,21 +225,21 @@ char *argv[];
 			row = (window.north - north) / window.ns_res;
 			col = (east - window.west) / window.ew_res;
 			/* ignore pt outside window */
-          		if(east < window.west || east > window.east ||
-             			north < window.south || north > window.north) {
-               			fprintf(stderr,"Warning, ignoring point outside window: \n") ;
-               			fprintf(stderr,"   %.4f,%.4f\n", east, north) ;
-               			continue ;
-          		}
+                        if(east < window.west || east > window.east ||
+                                north < window.south || north > window.north) {
+                                fprintf(stderr,"Warning, ignoring point outside window: \n") ;
+                                fprintf(stderr,"   %.4f,%.4f\n", east, north) ;
+                                continue ;
+                        }
 
 			value = (char *) &backrow;
-			segment_get (&in_row_seg, value, row, col); 
+			segment_get (&in_row_seg, value, row, col);
 			/* ignore pt in no-data area */
-         		if(backrow < 0) {
-               			fprintf(stderr,"Warning, ignoring point in NO-DATA area : \n") ;
-               			fprintf(stderr,"   %.4f,%.4f\n", east, north) ;
-               			continue ;
-          		}
+                        if(backrow < 0) {
+                                fprintf(stderr,"Warning, ignoring point in NO-DATA area : \n") ;
+                                fprintf(stderr,"   %.4f,%.4f\n", east, north) ;
+                                continue ;
+                        }
 			value = (char *)&backcol;
 			segment_get (&in_col_seg, value, row, col);
 
@@ -263,7 +267,7 @@ char *argv[];
 		if (G_legal_filename (path_layer) < 0)
 		{
 			sprintf(buf, "%s - illegal name", path_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
@@ -276,7 +280,7 @@ char *argv[];
 		if (path_fd < 0)
 		{
 			sprintf (buf, "%s -can't open raster file", path_layer);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 
@@ -293,11 +297,11 @@ char *argv[];
 					value = (char *)&backrow;
 					segment_get (&in_row_seg, value, row, col);
 					/* ignore pt in no-data area */
-         				if(backrow < 0) {
-               					fprintf(stderr,"Warning, ignoring point in NO-DATA area : \n") ;
-               				fprintf(stderr,"   %.4f,%.4f\n", window.west + window.ew_res*(col + 0.5), window.north - window.ns_res*(row + 0.5)) ;
-               			continue ;
-          		}
+                                        if(backrow < 0) {
+                                                fprintf(stderr,"Warning, ignoring point in NO-DATA area : \n") ;
+                                        fprintf(stderr,"   %.4f,%.4f\n", window.west + window.ew_res*(col + 0.5), window.north - window.ns_res*(row + 0.5)) ;
+                                continue ;
+                        }
 					value = (char *)&backcol;
 					segment_get (&in_col_seg, value, row, col);
 					insert (&PRESENT_PT, row, col, backrow, backcol);
@@ -311,7 +315,7 @@ char *argv[];
 
 
 	/* loop over the starting points to find the least cost paths */
-	if (verbose) 
+	if (verbose)
         {
                 fprintf (stderr, "\nFinding the least cost paths ...");
                 fflush (stderr);
@@ -330,7 +334,7 @@ char *argv[];
 	/* Write pending updates by segment_put() to outputmap */
 	segment_flush(&out_seg);
 
-	if (verbose) 
+	if (verbose)
         {
                 fprintf (stderr, "\nWriting the output map  -%s-...", path_layer);
                 fflush (stderr);
@@ -348,17 +352,17 @@ char *argv[];
 	segment_release(&in_col_seg);
 	segment_release(&out_seg);
 
-	close(in_row_fd);               /* close all files */
-	close(in_col_fd);
-	close(out_fd);
+	gis_fd_close(in_row_fd);               /* close all files */
+	gis_fd_close(in_col_fd);
+	gis_fd_close(out_fd);
 
 	G_close_cell(path_fd);
 	G_close_cell(backrow_fd);
 	G_close_cell(backcol_fd);
 
-	unlink(in_row_file);       /* remove submatrix files  */
-	unlink(in_col_file);
-	unlink(out_file);
+	std::remove(in_row_file);       /* remove submatrix files  */
+	std::remove(in_col_file);
+	std::remove(out_file);
 
 	exit(0);
 }
