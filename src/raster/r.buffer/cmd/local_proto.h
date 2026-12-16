@@ -1,25 +1,25 @@
-/* execute.c */
-int execute_distance(int);
-/* find_dist.c */
-int begin_distance(int);
-int find_distances(int);
+/* execute.cpp */
+int execute_distance(int quiet);
+/* find_dist.cpp */
+int begin_distance(int row);
+int find_distances(int row);
 int reset_distances(void);
-int find_ll_distance_ncols(int);
-/* init.c */
+int find_ll_distance_ncols(int row);
+/* init.cpp */
 int init_grass(void);
-/* parse_dist.c */
-int parse_distances(char **, double);
-/* process_at.c */
-int process_at(int, int, int, int);
-/* process_left.c */
-int process_left(int, int, int, int);
-/* process_rite.c */
-int process_right(int, int, int, int);
-/* process_row.c */
-int process_row(int, int);
-/* read_map.c */
-int read_input_map(char *, char *, int, int);
-/* support.c */
-int make_support_files(char *, char *);
-/* write_map.c */
-int write_output_map(char *, int, int);
+/* parse_dist.cpp */
+int parse_distances(char **zones, double to_meters);
+/* process_at.cpp */
+int process_at(int from_row, int to_row, int start_col, int first_zone);
+/* process_left.cpp */
+int process_left(int from_row, int to_row, int start_col, int first_zone);
+/* process_rite.cpp */
+int process_right(int from_row, int to_row, int start_col, int first_zone);
+/* process_row.cpp */
+int process_row(int row, int start_col);
+/* read_map.cpp */
+int read_input_map(char *input, char *mapset, int quiet, int use_zero);
+/* support.cpp */
+int make_support_files(char *output, char *units);
+/* write_map.cpp */
+int write_output_map(char *output, int offset, int quiet);

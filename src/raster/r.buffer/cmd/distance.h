@@ -31,7 +31,7 @@ GLOBAL double meters_to_grid INIT(1.0);
 GLOBAL double ns_to_ew_squared;
 GLOBAL int count_rows_with_data;
 
-#define MAPINDEX(r,c) (r * window.cols + c)
+#define MAPINDEX(r,c) (static_cast<size_t>(r) * window.cols + (c))
 #define ZONE_INCR 2
 
 #define FEET_TO_METERS 0.3048

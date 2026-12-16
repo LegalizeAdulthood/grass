@@ -14,19 +14,17 @@
 #define GLOBAL
 #include "distance.h"
 #include "local_proto.h"
+#include <string>
 
 int main (int argc, char *argv[])
 {
     struct Distance *pd;
     char *input, *output, *mapset;
-    char *type;
     char **zone_list;
-    char buf[512];
-    double dd;
     double to_meters;
     char *units;
     int offset;
-    int count, i, k;
+    int count;
     int step, nsteps;
     struct History hist;
     int quiet;
@@ -49,7 +47,7 @@ int main (int argc, char *argv[])
 
     opt1 = G_define_option() ;
     opt1->key        = "input" ;
-    opt1->type       = TYPE_DOUBLE;
+    opt1->type       = TYPE_STRING;
     opt1->required   = YES ;
     opt1->gisprompt  = "old,cell,raster" ;
     opt1->description= "Name of input map" ;
@@ -81,7 +79,7 @@ int main (int argc, char *argv[])
     flag1->description = "Run quietly";
 
     flag2 = G_define_flag() ;
-    flag2->key         = 'z' ;  
+    flag2->key         = 'z' ;
     flag2->description = "Ignore zero (0) data cells instead of NULL cells" ;
 
     if (G_parser(argc, argv))
@@ -92,16 +90,17 @@ int main (int argc, char *argv[])
 	/* get input, output map names */
 
 
-    input     = opt1->answer; 
-    output    = opt2->answer; 
+    input     = opt1->answer;
+    output    = opt2->answer;
     zone_list = opt3->answers;
     units     = opt4->answer;
 
     quiet = flag1->answer;
     ZEROFLAG = 0; /* default: use NULL for non-data cells */
-    ZEROFLAG = (flag2->answer);                                               
-        
-    mapset = G_find_cell (input, "");
+    ZEROFLAG = (flag2->answer);
+
+    char any_mapset[] = "";
+    mapset = G_find_cell(input, any_mapset);
     if (mapset == NULL)
     {
 	fprintf (stderr, "%s: %s - not found\n", pgm_name, input);
@@ -115,12 +114,12 @@ int main (int argc, char *argv[])
     }
 
 /* Initialze History */
-	type = "raster";
-	G_short_history(output, type, &hist);
+	char raster[] = "raster";
+	G_short_history(output, raster, &hist);
 
         /* parse units */
-    if (opt4->answer == NULL)
-	units = "meters";
+    if (!units)
+	units = G_store("meters");
 
     if (strcmp(units, "meters") == 0)
 	to_meters = 1.0;
@@ -162,25 +161,28 @@ int main (int argc, char *argv[])
 
     nsteps = (count - 1) / MAX_DIST + 1;
 
-/* Write out History Structure History */
-	sprintf(hist.title, "%s", output);
-	sprintf(hist.datsrc_1, "%s", input);
-	sprintf(hist.edhist[0], "Created from: r.buffer");
-	sprintf(hist.edhist[1], "input=%s output=%s units=%s", input, output, units);
-	sprintf(hist.edhist[2], "distances=");
+    /* Write out the history. */
+    snprintf(hist.title, sizeof(hist.title), "%s", output);
+    snprintf(hist.datsrc_1, sizeof(hist.datsrc_1), "%s", input);
+    snprintf(hist.edhist[0], sizeof(hist.edhist[0]), "Created from: r.buffer");
+    snprintf(hist.edhist[1], sizeof(hist.edhist[1]), "input=%s output=%s units=%s",
+             input, output, units);
+    hist.edlinecnt = 2;
+    std::string line = "distances=";
+    for (int index = 0; index < count && hist.edlinecnt < MAXEDLINES; ++index) {
+        const std::string value = zone_list[index];
+        if (line.size() + value.size() + 1 >= sizeof(hist.edhist[0])) {
+            snprintf(hist.edhist[hist.edlinecnt++], sizeof(hist.edhist[0]), "%s", line.c_str());
+            line.clear();
+        }
+        if (value.size() + 1 < sizeof(hist.edhist[0]))
+            line += value + ' ';
+    }
+    if (!line.empty() && hist.edlinecnt < MAXEDLINES)
+        snprintf(hist.edhist[hist.edlinecnt++], sizeof(hist.edhist[0]), "%s", line.c_str());
+    /* Done with history. */
 
-	for (i=0; opt3->answers[i]; i++) {
-	k = i;
-	}
-	for (i=0; i <= k ; i++) {
-	sscanf(opt3->answers[i], "%lf", &dd);
-	sprintf(buf, "%.2f ", dd);
-	strcat(hist.edhist[2], buf);
-	}
-	hist.edlinecnt = k+1;
-/* Done with history */
 
-	
     pd = distances;
     for (step = 1; count > 0; step++)
     {
@@ -189,7 +191,7 @@ int main (int argc, char *argv[])
         ndist = count;
 	if (ndist > MAX_DIST)
 	    ndist = MAX_DIST;
-	if(count_rows_with_data > 0) 
+	if(count_rows_with_data > 0)
 	      execute_distance(quiet);
 	write_output_map(output, offset, quiet);
 	offset += ndist;
@@ -197,10 +199,13 @@ int main (int argc, char *argv[])
 	count -= ndist;
     }
     distances = pd;
+    ndist = offset;
     make_support_files (output, units);
 
 /* Write out New History */
 	G_write_history (output, &hist);
 
-    exit(0);
+    G_free(map);
+    G_free(distances);
+    return 0;
 }

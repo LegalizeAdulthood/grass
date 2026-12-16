@@ -1,8 +1,9 @@
 #include <stdlib.h>
+#include <cmath>
 #include "distance.h"
 
-static int cmp (const void *, const void *);
-static int scan_dist (char *, double *);
+static int cmp(const void *left, const void *right);
+static int scan_dist(char *text, double *distance);
 
 int parse_distances (char **zone_list, double to_meters)
 {
@@ -54,7 +55,8 @@ int parse_distances (char **zone_list, double to_meters)
 
 static int cmp (const void *aa, const void *bb)
 {
-    const struct Distance *a = aa, *b = bb;
+    const struct Distance *a = static_cast<const struct Distance *>(aa);
+    const struct Distance *b = static_cast<const struct Distance *>(bb);
     if (a->dist < b->dist) return -1;
     return a->dist > b->dist;
 }
@@ -66,6 +68,6 @@ static int scan_dist (char *s, double *dist)
     *dummy = 0;
     if (sscanf (s, "%lf%1s", dist, dummy) != 1) return 0;
     if (*dummy) return 0;
-    if (*dist <= 0.0) return 0;
+    if (!std::isfinite(*dist) || *dist <= 0.0) return 0;
     return 1;
 }

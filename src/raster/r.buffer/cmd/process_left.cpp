@@ -2,9 +2,9 @@
 
 int process_left (int from_row, int to_row, int start_col, int first_zone)
 {
-    register int i,col,cur_zone;
-    register MAPTYPE *to_ptr, *from_ptr;
-    register int ncols,incr,farthest;
+    int i,col,cur_zone;
+    MAPTYPE *to_ptr, *from_ptr;
+    int ncols,incr,farthest;
 
 
 	/* find cells to the left

@@ -7,9 +7,9 @@ int write_output_map (char *output, int offset, int quiet)
 {
     int fd_in=0, fd_out;
     int row;
-    register int col;
-    register CELL *cell;
-    register MAPTYPE *ptr;
+    int col;
+    CELL *cell;
+    MAPTYPE *ptr;
     int k;
 
     fd_out = G_open_cell_new (output);

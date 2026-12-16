@@ -2,12 +2,12 @@
 
 int process_right (int from_row, int to_row, int start_col, int first_zone)
 {
-    register int i,col,cur_zone;
-    register MAPTYPE *to_ptr, *from_ptr;
-    register int ncols;
-    register int xcol;
-    register int incr;
-    register int farthest;
+    int i,col,cur_zone;
+    MAPTYPE *to_ptr, *from_ptr;
+    int ncols;
+    int xcol;
+    int incr;
+    int farthest;
 
 
 	/* find cells to the right

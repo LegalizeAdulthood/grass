@@ -5,10 +5,11 @@
 #include <string.h>
 #include "vask.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 #define MAXDIST 60
 
-static char *valid_units[] = {"meters", "kilometers", "feet", "miles", NULL};
+static const char *const valid_units[] = {"meters", "kilometers", "feet", "miles", "nautmiles", NULL};
 
 double *
 getdists (int *ndist, char *units)

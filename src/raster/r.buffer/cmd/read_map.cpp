@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <limits>
 #include "distance.h"
 
     /* read the input map. convert non-nulls to 1 */
@@ -8,11 +9,14 @@ int read_input_map (char *input, char *mapset, int quiet, int ZEROFLAG)
     int fd;
     int row;
     int hit;
-    register int col;
-    register CELL *cell;
-    register MAPTYPE *ptr;
+    int col;
+    CELL *cell;
+    MAPTYPE *ptr;
 
-    map = (MAPTYPE *) G_malloc (window.rows * window.cols * sizeof(MAPTYPE));
+    if (window.rows <= 0 || window.cols <= 0 ||
+        std::numeric_limits<size_t>::max() / window.rows < static_cast<size_t>(window.cols))
+        G_fatal_error("Invalid buffer raster dimensions");
+    map = static_cast<MAPTYPE *>(G_malloc(static_cast<size_t>(window.rows) * window.cols));
 
     fd = G_open_cell_old (input, mapset);
     if (fd < 0)
@@ -47,7 +51,7 @@ int read_input_map (char *input, char *mapset, int quiet, int ZEROFLAG)
 	{
 	    if (ZEROFLAG)
 	    {
-	      if(*ptr++ = (*cell++ != 0))
+	      if ((*ptr++ = (!G_is_c_null_value(cell) && *cell != 0)))
 		    {
 			if (minrow < 0) minrow = row;
 			maxrow = row;
@@ -59,6 +63,7 @@ int read_input_map (char *input, char *mapset, int quiet, int ZEROFLAG)
 			    hit = 1;
 			}
 	      }
+              ++cell;
 	    }
 	    else /* use NULL */
 	    {

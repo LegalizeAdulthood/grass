@@ -1,2 +1,2 @@
-/* getdists.c */
-double *getdists(int *, char *);
+/* getdists.cpp */
+double *getdists(int *count, char *units);

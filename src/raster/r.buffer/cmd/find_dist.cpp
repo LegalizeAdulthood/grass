@@ -4,7 +4,7 @@
 
 static int cur_row;
 
-int 
+int
 begin_distance (int row)
 {
     cur_row = row;
@@ -21,7 +21,7 @@ begin_distance (int row)
      * Note: modifies distances structure (global)
      */
 
-int 
+int
 find_distances (int row)
 {
     int i;
@@ -48,7 +48,7 @@ find_distances (int row)
 	else /* note - see parse_dist.c for more info  */
 	{
 	    for (i = 0; i < ndist; i++)
-		distances[i].ncols = distances[i].prev_ncols 
+		distances[i].ncols = distances[i].prev_ncols
 		    = (int) distances[i].dist;
 	}
     }
@@ -78,10 +78,10 @@ find_distances (int row)
     return -1;
 }
 
-int 
+int
 reset_distances (void)
 {
-    register int i;
+    int i;
 
     for (i = 0; i < ndist; i++)
 	distances[i].ncols = distances[i].prev_ncols ;
@@ -89,13 +89,13 @@ reset_distances (void)
     return 0;
 }
 
-int 
+int
 find_ll_distance_ncols (int i)
 {
     int col;
     double lon;
-    register double d;
-    register double dist;
+    double d;
+    double dist;
 
 	/* use the ncols from previous distances as a starting point
 	 * to figure the new ncols
