@@ -19,11 +19,11 @@
 #include <stdio.h>
 #include <string.h>
 #include "gis.h"
-#include "display.h"
-#include "raster.h"
+
+static char any_mapset[] = "";
 #include "his.h"
 
-int 
+int
 main (int argc, char **argv)
 {
 	unsigned char *hue_n, *hue_r, *hue_g, *hue_b;
@@ -125,7 +125,7 @@ main (int argc, char **argv)
 	/* Get name of layer to be used for hue */
 	name_h = opt_h->answer;
 
-	mapset = G_find_cell2(name_h, "");
+	mapset = G_find_cell2(name_h, any_mapset);
 	if (mapset == NULL)
 		G_fatal_error("%s: <%s> cell file not found\n",
 			      G_program_name(),
@@ -136,12 +136,12 @@ main (int argc, char **argv)
 		G_fatal_error("Not able to open cellfile for [%s]",
 			      name_h) ;
 
-	hue_r = G_malloc(window.cols);
-	hue_g = G_malloc(window.cols);
-	hue_b = G_malloc(window.cols);
-	hue_n = G_malloc(window.cols);
+	hue_r = static_cast<unsigned char *>(G_malloc(window.cols));
+	hue_g = static_cast<unsigned char *>(G_malloc(window.cols));
+	hue_b = static_cast<unsigned char *>(G_malloc(window.cols));
+	hue_n = static_cast<unsigned char *>(G_malloc(window.cols));
 
-	dummy = G_malloc(window.cols);
+	dummy = static_cast<unsigned char *>(G_malloc(window.cols));
 
 	/* Reading color lookup table */
 	if (G_read_colors(name_h, mapset, &hue_colors) == -1)
@@ -154,7 +154,7 @@ main (int argc, char **argv)
 	{
 		/* Get name of layer to be used for intensity */
 		name_i = opt_i->answer;
-		mapset = G_find_cell2(name_i, "");
+		mapset = G_find_cell2(name_i, any_mapset);
 		if (mapset != NULL)
 		{
 			int_used = 1 ;
@@ -163,8 +163,8 @@ main (int argc, char **argv)
 				G_fatal_error("Not able to open cellfile for [%s]",
 					      name_i) ;
 
-			int_r = G_malloc(window.cols);
-			int_n = G_malloc(window.cols);
+			int_r = static_cast<unsigned char *>(G_malloc(window.cols));
+			int_n = static_cast<unsigned char *>(G_malloc(window.cols));
 
 			/* Reading color lookup table */
 			if (G_read_colors(name_i, mapset, &int_colors) == -1)
@@ -182,7 +182,7 @@ main (int argc, char **argv)
 	{
 		/* Get name of layer to be used for saturation */
 		name_s = opt_s->answer;
-		mapset = G_find_cell2 (name_s, "");
+		mapset = G_find_cell2 (name_s, any_mapset);
 		if (mapset != NULL)
 		{
 			sat_used = 1 ;
@@ -192,8 +192,8 @@ main (int argc, char **argv)
 				G_fatal_error("Not able to open cellfile for [%s]",
 					      name_s) ;
 
-			sat_r = G_malloc(window.cols);
-			sat_n = G_malloc(window.cols);
+			sat_r = static_cast<unsigned char *>(G_malloc(window.cols));
+			sat_n = static_cast<unsigned char *>(G_malloc(window.cols));
 
 			/* Reading color lookup table */
 			if (G_read_colors(name_s, mapset, &sat_colors) == -1)
@@ -211,7 +211,7 @@ main (int argc, char **argv)
 	{
 		name_r = opt_r->answer;
 
-		mapset = G_find_cell2( name_r, "");
+		mapset = G_find_cell2( name_r, any_mapset);
 		if (mapset != NULL)
 		{
 			if (flg1->answer)
@@ -221,7 +221,7 @@ main (int argc, char **argv)
 					      G_program_name(), name_r);
 		}
 		if ((r_file = G_open_cell_new (name_r)) < 0)
-			r_used = 0;
+			G_fatal_error("Could not create red raster");
 		else
 			r_used = 1;
 	}
@@ -232,7 +232,7 @@ main (int argc, char **argv)
 	{
 		name_g = opt_g->answer;
 
-		mapset = G_find_cell2( name_g, "");
+		mapset = G_find_cell2( name_g, any_mapset);
 		if (mapset != NULL)
 		{
 			if (flg1->answer)
@@ -242,7 +242,7 @@ main (int argc, char **argv)
 					      G_program_name(), name_g);
 		}
 		if ((g_file = G_open_cell_new (name_g)) < 0)
-			g_used = 0;
+			G_fatal_error("Could not create green raster");
 		else
 			g_used = 1;
 	}
@@ -253,7 +253,7 @@ main (int argc, char **argv)
 	{
 		name_b = opt_b->answer;
 
-		mapset = G_find_cell2(name_b, "");
+		mapset = G_find_cell2(name_b, any_mapset);
 		if (mapset != NULL)
 		{
 			if (flg1->answer)
@@ -263,7 +263,7 @@ main (int argc, char **argv)
 					      G_program_name(), name_b);
 		}
 		if ((b_file = G_open_cell_new (name_b)) < 0)
-			b_used = 0;
+			G_fatal_error("Could not create blue raster");
 		else
 			b_used = 1;
 	}
@@ -319,24 +319,41 @@ main (int argc, char **argv)
 
 		if (r_used)
 			if(G_put_raster_row (r_file, r_array, CELL_TYPE) < 0)
-				r_used = 0;
+				G_fatal_error("Could not write red raster");
 
 		if (g_used)
 			if(G_put_raster_row (g_file, g_array, CELL_TYPE) < 0)
-				g_used = 0;
+				G_fatal_error("Could not write green raster");
 
 		if (b_used)
 			if(G_put_raster_row (b_file, b_array, CELL_TYPE) < 0)
-				b_used = 0;
+				G_fatal_error("Could not write blue raster");
 	}
 	G_percent (window.rows, window.rows, 5);
 
 	/* Close the cell files */
-	G_close_cell(hue_file) ;
-	if (int_used)
-		G_close_cell(int_file) ;
-	if (sat_used)
-		G_close_cell(sat_file) ;
+	G_close_cell(hue_file);
+	G_free_colors(&hue_colors);
+	G_free(hue_r);
+	G_free(hue_g);
+	G_free(hue_b);
+	G_free(hue_n);
+	G_free(dummy);
+	G_free(r_array);
+	G_free(g_array);
+	G_free(b_array);
+	if (int_used) {
+		G_close_cell(int_file);
+		G_free_colors(&int_colors);
+		G_free(int_r);
+		G_free(int_n);
+	}
+	if (sat_used) {
+		G_close_cell(sat_file);
+		G_free_colors(&sat_colors);
+		G_free(sat_r);
+		G_free(sat_n);
+	}
 	if (r_used)
 	{
 		G_close_cell(r_file);
@@ -353,5 +370,6 @@ main (int argc, char **argv)
 		G_write_colors (name_b, G_mapset(), &gray_colors);
 	}
 
+	G_free_colors(&gray_colors);
 	return 0;
 }

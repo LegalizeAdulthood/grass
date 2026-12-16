@@ -1,5 +1,6 @@
 
 #include "gis.h"
+#include "his.h"
 
 /****************************************************************************
  * HIS_to_RGB() returns the R/G/B values for the proper HIS color associated
@@ -13,10 +14,10 @@
  *    SATURATION:
  *       S     saturation val:  0 (gray) to 255 (full color)
  *
- * make_gray_scale() generates a gray-scale color lookup table 
+ * make_gray_scale() generates a gray-scale color lookup table
  ****************************************************************************/
 
-int HIS_to_RGB (
+void HIS_to_RGB (
     int R,     /* red percent. for hue: value 0 - 255 */
     int G,     /* grn percent. for hue: value 0 - 255 */
     int B,     /* blu percent. for hue: value 0 - 255 */
@@ -68,4 +69,3 @@ int make_gray_scale (struct Colors *gray)
 
 	return 0;
 }
-
