@@ -1,3 +1,6 @@
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include "geo.h"
 #include "local_proto.h"
 
@@ -19,7 +22,6 @@ int getargs (int argc, char *argv[], struct GEO *geo, char **infile, char **outf
 	struct Flag *s;
     } flag;
     char corner_description[256];
-    char *G_lat_format_string(), *G_lon_format_string();
 
 	module = G_define_module();
 	module->description =
@@ -132,12 +134,12 @@ int getargs (int argc, char *argv[], struct GEO *geo, char **infile, char **outf
     }
 
 /* resolution */
-    if (sscanf(LATRES, "%lf", &geo->lat_res) != 1 || geo->lat_res <= 0.0)
+    if (sscanf(LATRES, "%lf", &geo->lat_res) != 1 || !std::isfinite(geo->lat_res) || geo->lat_res <= 0.0)
     {
 	fprintf(stderr, "ERROR: <%s>: illegal latitude resolution\n", LATRES);
 	usage(1);
     }
-    if (sscanf(LONRES, "%lf", &geo->lon_res) != 1 || geo->lon_res <= 0.0)
+    if (sscanf(LONRES, "%lf", &geo->lon_res) != 1 || !std::isfinite(geo->lon_res) || geo->lon_res <= 0.0)
     {
 	fprintf(stderr, "ERROR: <%s>: illegal longitude resolution\n", LONRES);
 	usage(1);
@@ -149,23 +151,23 @@ int getargs (int argc, char *argv[], struct GEO *geo, char **infile, char **outf
  */
     if(strcmp(CORNER,"nw") == 0)
     {
-	geo->lat = lat + 0.5;
-	geo->lon = lon + 0.5;
+	geo->lat = lat + 0.5 * geo->lat_res;
+	geo->lon = lon + 0.5 * geo->lon_res;
     }
     else if(strcmp(CORNER,"ne") == 0)
     {
-	geo->lat = lat + 0.5;
-	geo->lon = lon + geo->ncols * geo->lon_res - 0.5;
+	geo->lat = lat + 0.5 * geo->lat_res;
+	geo->lon = lon + (geo->ncols - 0.5) * geo->lon_res;
     }
     else if(strcmp(CORNER,"se") == 0)
     {
-	geo->lat = lat + geo->nrows * geo->lat_res - 0.5;
-	geo->lon = lon + geo->ncols * geo->lon_res - 0.5;
+	geo->lat = lat + (geo->nrows - 0.5) * geo->lat_res;
+	geo->lon = lon + (geo->ncols - 0.5) * geo->lon_res;
     }
     else if(strcmp(CORNER,"sw") == 0)
     {
-	geo->lat = lat + geo->nrows * geo->lat_res - 0.5;
-	geo->lon = lon + 0.5;
+	geo->lat = lat + (geo->nrows - 0.5) * geo->lat_res;
+	geo->lon = lon + 0.5 * geo->lon_res;
     }
     else
     {
@@ -174,7 +176,7 @@ int getargs (int argc, char *argv[], struct GEO *geo, char **infile, char **outf
     }
 
 /* bpc */
-    if (sscanf (BPC, "%d", &geo->bpc) != 1 || geo->bpc < 1)
+    if (sscanf (BPC, "%d", &geo->bpc) != 1 || geo->bpc < 1 || geo->bpc > 4)
     {
 	fprintf(stderr, "ERROR: <%s>: illegal number of bytes per cell\n", BPC);
 	usage(1);
@@ -183,7 +185,7 @@ int getargs (int argc, char *argv[], struct GEO *geo, char **infile, char **outf
     return 1;
 }
 
-int 
+int
 usage (int full)
 {
 	if (full) G_usage();

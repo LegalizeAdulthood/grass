@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "rowio.h"
 struct GEO
 {
     double lon;
@@ -12,12 +13,10 @@ struct GEO
     double a,e;	/* spheroid parameters */
 };
 
-#ifdef GRASS_ROWIO_H
 /* geo_value.c */
-int geo_value(double, double, struct GEO *, ROWIO *);
-#endif
+int geo_value(double lat, double lon, struct GEO *geo, ROWIO *rows);
 
 /* getargs.c */
-int getargs(int, char *[], struct GEO *, char **, char **);
+int getargs(int argc, char *argv[], struct GEO *geo, char **input, char **output);
 /* row_col.c */
-int row_col(struct GEO *, double, double, int *, int *);
+int row_col(struct GEO *geo, double lat, double lon, int *row, int *col);

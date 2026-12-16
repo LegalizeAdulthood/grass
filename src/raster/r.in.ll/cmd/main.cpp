@@ -1,9 +1,7 @@
-#include <unistd.h>
-#include <sys/types.h>
-#include <unistd.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
+#include <algorithm>
+#include <cstdlib>
+#include <limits>
+#include <gis/gis_fd.h>
 #include "CC.h"
 #include "rowio.h"
 #include "geo.h"
@@ -11,7 +9,7 @@
 
 int main (int argc, char *argv[])
 {
-    ROWIO geo_data;
+    ROWIO geo_data{};
     CELL *utm_data, *uptr;
 
     struct Cell_head utm;
@@ -20,7 +18,7 @@ int main (int argc, char *argv[])
     int cell_fd;
     char *infile;
     char *outfile;
-    int n, nr;
+    std::int64_t n, nr;
     double north, east;
     double lat, lon;
     int row, col;
@@ -41,22 +39,25 @@ int main (int argc, char *argv[])
 	exit(1);
     }
 
-    if ((ll_fd = open (infile, 0)) < 0)
-    {	
+    if ((ll_fd = gis_fd_open(infile, O_RDONLY)) < 0)
+    {
 	perror (infile);
 	exit(1);
     }
 
 /* check input file size */
-    nr = geo.nrows * geo.ncols * geo.bpc;
-    n = lseek (ll_fd, 0L, 2);
-    if (n < nr)
+    if (geo.ncols > std::numeric_limits<int>::max() / geo.bpc)
+        G_fatal_error("Input rows exceed the supported size");
+    const int row_size = geo.ncols * geo.bpc;
+    const std::int64_t expected = static_cast<std::int64_t>(geo.nrows) * row_size;
+    const std::int64_t size = gis_fd_seek(ll_fd, 0, SEEK_END);
+    if (size < expected)
     {
-	fprintf (stderr, "%s - file size to small for input specifications\n",
+	fprintf (stderr, "%s - file size too small for input specifications\n",
 		infile);
 	exit(1);
     }
-    if (n > nr)
+    if (size > expected)
     {
 	fprintf (stderr,"warning: %s - file bigger than input specifications\n",
 		infile);
@@ -85,10 +86,12 @@ int main (int argc, char *argv[])
     n -= lrow;
     if (n < 0) n = -n;
     if (n > nr) nr = n;
-    nr += 4;	/* a bit extra */
+    const int cache_rows = static_cast<int>(std::min<std::int64_t>(geo.nrows, nr + 4));
+    /* A few extra rows allow for the slant across the UTM region. */
 
 /* set up the input paging */
-    rowio_setup (&geo_data, ll_fd, nr, geo.ncols * geo.bpc, getrow, NULL);
+    if (rowio_setup(&geo_data, ll_fd, cache_rows, row_size, getrow, nullptr) < 0)
+        G_fatal_error("Cannot allocate input row cache");
 
     cell_fd = G_open_cell_new (outfile);
     if (cell_fd < 0)
@@ -113,18 +116,23 @@ int main (int argc, char *argv[])
 	    *uptr++ = geo_value (lat, lon, &geo, &geo_data);
 	    east += utm.ew_res;
 	}
-	G_put_raster_row (cell_fd, utm_data, CELL_TYPE);
+	if (G_put_raster_row(cell_fd, utm_data, CELL_TYPE) < 0) {
+	    G_unopen_cell(cell_fd);
+	    G_fatal_error("Cannot write raster row %d", row);
+	}
 	north -= utm.ns_res ;
     }
-    G_close_cell (cell_fd);
-    exit(0);
+    G_free(utm_data);
+    rowio_release(&geo_data);
+    gis_fd_close(ll_fd);
+    return G_close_cell(cell_fd) < 0 ? 1 : 0;
 }
 
-int 
+int
 getrow (int fd, char *buf, int row, int len)
 {
-    lseek (fd, (long) row*len, 0);
-    if(read (fd, buf, len) == len)
+    if (gis_fd_seek(fd, static_cast<std::int64_t>(row) * len, SEEK_SET) >= 0 &&
+        gis_fd_read(fd, buf, len) == len)
 	return 1;
     fprintf (stderr, "WARNING: error reading row %d of input file\n", row);
     G_zero (buf, len);

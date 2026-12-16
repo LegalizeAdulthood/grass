@@ -1,5 +1,5 @@
-#include "gis.h"
-int 
+#include "local_proto.h"
+int
 scan_lat (char *buf, double *result)
 {
     if (!G_scan_northing (buf, result, PROJECTION_LL))
@@ -7,7 +7,7 @@ scan_lat (char *buf, double *result)
     *result *= 3600 ; /* conver to arc seconds for CC library */;
     return 1;
 }
-int 
+int
 scan_lon (char *buf, double *result)
 {
     if (!G_scan_easting (buf, result, PROJECTION_LL))
