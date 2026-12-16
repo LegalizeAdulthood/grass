@@ -1,3 +1,4 @@
+#include "gis/gis_fd.h"
 #include <stdlib.h>
 #include <math.h>
 #include <limits.h>
@@ -28,7 +29,7 @@ void check(CELL newdir, CELL *dir, void *center, void *edge, double cnst, double
    return;
 
 }
- 
+
 /* determine the flow direction at each cell on one row */
 void build_one_row(int i, int nl, int ns, struct band3 *bnd, CELL *dir, struct metrics m)
 {
@@ -49,10 +50,10 @@ void build_one_row(int i, int nl, int ns, struct band3 *bnd, CELL *dir, struct m
          G_set_c_null_value(dir+j,1);
          continue;
       }
-     
+
       sdir=0;
       /* slope=HUGE; */
-      slope=HUGE_VAL; 
+      slope=HUGE_VAL;
       if(i==0)
       {
          sdir=128;
@@ -96,7 +97,7 @@ void build_one_row(int i, int nl, int ns, struct band3 *bnd, CELL *dir, struct m
       dir[j]=sdir;
    }
    return;
-} 
+}
 
 void filldir(int fe, int fd, int nl, struct band3 *bnd, struct metrics* m)
 {
@@ -106,21 +107,21 @@ void filldir(int fe, int fd, int nl, struct band3 *bnd, struct metrics* m)
 /* determine the flow direction in each cell.  On outer rows and columns
  * the flow direction is always directly out of the map */
 
-   dir=calloc(bnd->ns,sizeof(CELL));
+   dir=static_cast<CELL *>(G_calloc(bnd->ns, sizeof(CELL)));
    bufsz=bnd->ns*sizeof(CELL);
 
-   lseek(fe,0,SEEK_SET);
-   lseek(fd,0,SEEK_SET);
+   gis_fd_seek(fe,0,SEEK_SET);
+   gis_fd_seek(fd,0,SEEK_SET);
    advance_band3(fe,bnd);
    for(i=0;i<nl;i+=1)
    {
       advance_band3(fe,bnd);
       build_one_row(i,nl,bnd->ns,bnd,dir,m[i]);
-      write(fd,dir,bufsz);
+      gis_fd_write(fd,dir,bufsz);
    }
    advance_band3(fe,bnd);
    build_one_row(i,nl,bnd->ns,bnd,dir,m[i]);
-   write(fd,dir,bufsz);
+   gis_fd_write(fd,dir,bufsz);
 
    free(dir);
 

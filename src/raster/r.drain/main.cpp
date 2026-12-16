@@ -1,3 +1,4 @@
+#include "gis/gis_fd.h"
 /****************************************************************************
 * COPYRIGHT:    (C) 2000 by the GRASS Development Team
 *
@@ -8,7 +9,7 @@
 *****************************************************************************/
 
 /* This is the original attribution from r.drain */
-/************************************************************************ 
+/************************************************************************
 *                                                                       *
 *      This is the main program for tracing out the path that a         *
 *      drop of water would take if released at a certain location       *
@@ -35,12 +36,13 @@
 /* for using the "open" statement */
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 
 /* for using the close statement */
-#include <unistd.h>
 
 #include "gis.h"
+
+static char any_mapset[] = "";
 
 #define DEBUG
 #include "tinf.h"
@@ -98,7 +100,7 @@ main(int argc, char **argv)
    opt1->required   = YES ;
    opt1->gisprompt  = "old,cell,raster" ;
    opt1->description= "Name of existing raster map containing elevation surface" ;
-   
+
    opt2 = G_define_option() ;
    opt2->key        = "output" ;
    opt2->type       = TYPE_STRING ;
@@ -117,11 +119,11 @@ main(int argc, char **argv)
    flag1 = G_define_flag();
    flag1->key = 'c';
    flag1->description = "Copy input cell values on output";
-   
+
    flag2 = G_define_flag();
    flag2->key = 'a';
    flag2->description = "Accumulate input values along the path";
-   
+
    flag3 = G_define_flag();
    flag3->key = 'n';
    flag3->description = "Count cell numbers along the path";
@@ -133,10 +135,10 @@ main(int argc, char **argv)
    strcpy(new_map_name, opt2->answer);
 
 /* get the name of the elevation map layer for filling */
-   map_mapset = G_find_cell(map_name,"");
+   map_mapset = G_find_cell(map_name,any_mapset);
    if (!map_mapset) {
       sprintf(buf,"Could not access %s layer.", map_name);
-      G_fatal_error (buf);
+      G_fatal_error("%s", buf);
       exit(0);
    }
 
@@ -152,7 +154,7 @@ main(int argc, char **argv)
    if(mode>1)
    {
       sprintf(buf, "Specify just one of the -c, -a and -n flags");
-      G_fatal_error (buf) ;
+      G_fatal_error("%s", buf) ;
    }
 
    mode=0;
@@ -167,10 +169,10 @@ main(int argc, char **argv)
 
 /* calculate true cell resolution */
    m = (struct metrics*) malloc(nrows*sizeof(struct metrics));
-   
+
    if (m==NULL)
       G_fatal_error("Metrics allocation");
-   
+
    G_begin_distance_calculations();
    {
       double e1,n1,e2,n2;
@@ -190,16 +192,16 @@ main(int argc, char **argv)
 /* buffers for internal use */
    bndC.ns=ncols;
    bndC.sz=sizeof(CELL)*ncols;
-   bndC.b[0]=calloc(ncols,sizeof(CELL));
-   bndC.b[1]=calloc(ncols,sizeof(CELL));
-   bndC.b[2]=calloc(ncols,sizeof(CELL));
+   bndC.b[0]=static_cast<char *>(G_calloc(ncols,sizeof(CELL)));
+   bndC.b[1]=static_cast<char *>(G_calloc(ncols,sizeof(CELL)));
+   bndC.b[2]=static_cast<char *>(G_calloc(ncols,sizeof(CELL)));
 
 /* buffers for external use */
    bnd.ns=ncols;
    bnd.sz=ncols*bpe();
-   bnd.b[0]=calloc(ncols,bpe());
-   bnd.b[1]=calloc(ncols,bpe());
-   bnd.b[2]=calloc(ncols,bpe());
+   bnd.b[0]=static_cast<char *>(G_calloc(ncols,bpe()));
+   bnd.b[1]=static_cast<char *>(G_calloc(ncols,bpe()));
+   bnd.b[2]=static_cast<char *>(G_calloc(ncols,bpe()));
 
 /* an input buffer */
    in_buf = get_buf();
@@ -211,14 +213,16 @@ main(int argc, char **argv)
    tempfile1 = G_tempfile();
    tempfile2 = G_tempfile();
 
-   fe=open(tempfile1,O_RDWR|O_CREAT);
-   fd=open(tempfile2,O_RDWR|O_CREAT);
+   fe=gis_fd_open(tempfile1,O_RDWR|O_CREAT);
+   fd=gis_fd_open(tempfile2,O_RDWR|O_CREAT);
+   if (fe < 0 || fd < 0)
+       G_fatal_error("Unable to create drainage scratch files");
 
 /* transfer the input map to a temp file */
    for(i=0;i<nrows;i++)
    {
       get_row(map_id,in_buf,i);
-      write(fe,in_buf,bnd.sz);
+      gis_fd_write(fe,in_buf,bnd.sz);
    }
    G_close_cell(map_id);
 
@@ -226,7 +230,7 @@ main(int argc, char **argv)
    filldir(fe,fd,nrows,&bnd,m);
 
 /* determine flow directions for more ambiguous cases */
-   resolve(fd,nrows,&bndC); 
+   resolve(fd,nrows,&bndC);
 
 /* free the buffers already used */
    free(bndC.b[0]);
@@ -245,7 +249,7 @@ main(int argc, char **argv)
    thispoint->next=NULL;
 
 /* repeat for each starting point */
-   for(i=0; opt3->answers[i] != NULL; i+=2) 
+   for(i=0; opt3->answers[i] != NULL; i+=2)
    {
       G_scan_easting  (opt3->answers[i  ], &east, G_projection()) ;
       G_scan_northing (opt3->answers[i+1], &north, G_projection()) ;
@@ -318,7 +322,7 @@ main(int argc, char **argv)
             thispoint=thispoint->next;
          }
          G_put_c_raster_row(new_id,out_buf);
-   
+
       }
    }
    else   /* mode = 1 or 2 */
@@ -327,7 +331,7 @@ main(int argc, char **argv)
 /* Output will be of the same type as input */
 /* open a new file and allocate an output buffer */
       new_id=G_open_raster_new(new_map_name,in_type);
-      out_buf=get_buf();
+      out_buf=static_cast<CELL *>(get_buf());
       bsz=ncols*bpe();
 
 /* loop through each point in the list and store the map values */
@@ -339,8 +343,8 @@ main(int argc, char **argv)
             thispoint=thispoint->next;
             continue;
          }
-         lseek(fe,thispoint->row*bsz,SEEK_SET);
-         read(fe,in_buf,bsz);
+         gis_fd_seek(fe,thispoint->row*bsz,SEEK_SET);
+         gis_fd_read(fe,in_buf,bsz);
          memcpy(&thispoint->value,(char *)in_buf+bpe()*thispoint->col,bpe());
          thispoint=thispoint->next;
       }
@@ -381,15 +385,17 @@ main(int argc, char **argv)
 
 /* close files and free buffers */
    G_close_cell(new_id);
-   close(fe);
-   close(fd);
+   gis_fd_close(fe);
+   gis_fd_close(fd);
 
-   unlink(tempfile1);
-   unlink(tempfile2);
+   std::remove(tempfile1);
+   std::remove(tempfile2);
+   G_free(tempfile1);
+   G_free(tempfile2);
    G_free (in_buf);
    G_free (out_buf);
 
-   exit (0);
+   return 0;
 }
 
 struct point* drain(int fd, struct point *list, int nrow, int ncol)
@@ -407,8 +413,8 @@ struct point* drain(int fd, struct point *list, int nrow, int ncol)
    {
 
 /* find flow direction at this point */
-      lseek(fd,list->row*ncol*sizeof(CELL),SEEK_SET);
-      read(fd,dir,ncol*sizeof(CELL));
+      gis_fd_seek(fd,list->row*ncol*sizeof(CELL),SEEK_SET);
+      gis_fd_read(fd,dir,ncol*sizeof(CELL));
       direction=*(dir+list->col);
       go=0;
 
@@ -421,9 +427,9 @@ struct point* drain(int fd, struct point *list, int nrow, int ncol)
 
          if(direction==64 || direction==128 || direction==1)next_row-=1;
          else if(direction==4 || direction==8 || direction==16)next_row+=1;
-      
+
          if(next_col>=0 && next_col<ncol
-            && next_row>=0 && next_row<nrow) 
+            && next_row>=0 && next_row<nrow)
          {
 /* allocate and fill the next point structure */
             list->next=(struct point*)malloc(sizeof(struct point));

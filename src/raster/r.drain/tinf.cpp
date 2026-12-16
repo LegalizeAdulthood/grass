@@ -1,3 +1,4 @@
+#include "gis/gis_fd.h"
 #include <math.h>
 #include "gis.h"
 #define TINF_MAIN
@@ -7,7 +8,7 @@
 
 /* To add a new multitype function, use the function below to initialize
  * the function pointer to each of the three typed functions.  The function
- * pointers and the function prototypes are defined in a header file.   
+ * pointers and the function prototypes are defined in a header file.
  * The actual functions follow. */
 
 void set_func_pointers(int in_type)
@@ -49,7 +50,7 @@ void set_func_pointers(int in_type)
          quot=quot_f;
          prod=prod_f;
          set_null_value=set_null_value_f;
-         
+
          break;
 
       case DCELL_TYPE :
@@ -196,8 +197,8 @@ void *get_buf_d()
 
 /* initialize memory to a minimum value */
 void set_min_c(void *v){ *(CELL *)v=INT_MIN; }
-void set_min_f(void *v){ *(FCELL *)v=FLT_MIN; }
-void set_min_d(void *v){ *(DCELL *)v=DBL_MIN; }
+void set_min_f(void *v){ *(FCELL *)v=-FLT_MAX; }
+void set_min_d(void *v){ *(DCELL *)v=-DBL_MAX; }
 
 /* initialize memory to a maximum value */
 void set_max_c(void *v){ *(CELL *)v=INT_MAX; }
@@ -273,14 +274,14 @@ double slope_d(void *line1, void *line2, double cnst)
 int advance_band3(int fh, struct band3 *bnd)
 {
    int rc;
-   void *hold;
+   char *hold;
 
    hold=bnd->b[0];
    bnd->b[0]=bnd->b[1];
    bnd->b[1]=bnd->b[2];
    bnd->b[2]=hold;
    if(fh==0)rc=0;
-   else rc=read(fh,bnd->b[2],bnd->sz);
+   else rc=gis_fd_read(fh,bnd->b[2],bnd->sz);
    return rc;
 }
 
@@ -289,8 +290,8 @@ int advance_band3(int fh, struct band3 *bnd)
 int retreat_band3(int fh, struct band3 *bnd)
 {
    int rc;
-   void *hold;
-   
+   char *hold;
+
    hold=bnd->b[2];
    bnd->b[2]=bnd->b[1];
    bnd->b[1]=bnd->b[0];
@@ -298,8 +299,8 @@ int retreat_band3(int fh, struct band3 *bnd)
    if(fh==0)rc=0;
    else
    {
-      rc=read(fh,bnd->b[0],bnd->sz);
-      lseek(fh,-2*bnd->sz,SEEK_CUR);
+      rc=gis_fd_read(fh,bnd->b[0],bnd->sz);
+      gis_fd_seek(fh,-2*bnd->sz,SEEK_CUR);
    }
    return rc;
 }
