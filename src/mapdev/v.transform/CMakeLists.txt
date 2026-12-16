@@ -12,3 +12,11 @@ add_library(grass-vector-control-transform STATIC transform_vector.cpp)
 target_link_libraries(grass-vector-control-transform PRIVATE
     grass-vector-coordinate-output grass-vector-transform grass-vect32 grass-gis)
 target_folder(grass-vector-control-transform "Vector")
+
+add_executable(grass-v-transform main.cpp)
+target_link_libraries(grass-v-transform PRIVATE
+    grass-vector-control-points grass-vector-registration-form grass-vector-control-transform grass-gis)
+set_target_properties(grass-v-transform PROPERTIES
+    OUTPUT_NAME v.transform
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_folder(grass-v-transform "Vector")
