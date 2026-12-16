@@ -49,6 +49,7 @@ add_subdirectory(v.transform)
 add_subdirectory(v.from.3)
 add_subdirectory(v.timestamp)
 add_subdirectory(v.apply.census)
+add_subdirectory(v.stats)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
