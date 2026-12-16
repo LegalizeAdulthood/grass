@@ -1,6 +1,6 @@
-/* die.c */
-int die(char *, char *, char *);
+/* die.cpp */
+void die(const char *name, const char *mapset, const char *message);
 /* percent.c */
-int percent(int, int, int);
-/* read_map.c */
-CELL *read_map(char *, char *, int, int, int);
+int percent(int count, int total, int increment);
+/* read_map.cpp */
+CELL *read_map(char *name, char *mapset, int no_mask, int rows, int cols);

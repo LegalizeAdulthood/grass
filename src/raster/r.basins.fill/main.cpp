@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*====================================================================*/
 /* program to propogate the link label into the hillslope areas;      */
 /* processes CELL files only and works on window derived from link    */
@@ -6,13 +7,15 @@
 #include <string.h>
 #include <stdio.h>
 #include "gis.h"
+
+static char any_mapset[] = "";
 #include "local_proto.h"
 
 #define NOMASK 1
 
 static int nrows, ncols;
 
-int main (int argc, char *argv[]) 
+int main (int argc, char *argv[])
 {
     int partfd;
     char msg[100];
@@ -22,7 +25,6 @@ int main (int argc, char *argv[])
     CELL *drain, *ridge;
     struct Cell_head window;
     int row, col, npass, tpass;
-    char mg[100]; 
 	struct GModule *module;
     struct Option *opt1, *opt2, *opt3, *opt4 ;
 
@@ -65,14 +67,14 @@ int main (int argc, char *argv[])
         exit(-1);
 
     sscanf(opt1->answer, "%d", &tpass) ;
- 
-    strcpy(drain_name, opt2->answer); 
-    drain_mapset = G_find_cell2(drain_name, "");
+
+    strcpy(drain_name, opt2->answer);
+    drain_mapset = G_find_cell2(drain_name, any_mapset);
     if (drain_mapset == NULL)
     {
-        sprintf(mg, "%s: <%s> raster file not found\n", G_program_name(),
+        snprintf(msg, sizeof(msg), "%s: <%s> raster file not found\n", G_program_name(),
                 opt2->answer);
-        G_fatal_error(msg);
+        G_fatal_error("%s", msg);
 	exit(1);
     }
 
@@ -83,25 +85,25 @@ int main (int argc, char *argv[])
     nrows = G_window_rows();
     ncols = G_window_cols();
 
-   
+
     strcpy (ridge_name, opt3->answer);
-    ridge_mapset = G_find_cell2(ridge_name, "");
+    ridge_mapset = G_find_cell2(ridge_name, any_mapset);
     if (ridge_mapset == NULL)
     {
-        sprintf(mg, "%s: <%s> raster file not found\n", G_program_name(),
+        snprintf(msg, sizeof(msg), "%s: <%s> raster file not found\n", G_program_name(),
                 opt3->answer);
-        G_fatal_error(msg);
+        G_fatal_error("%s", msg);
         exit(1);
     }
 
 
     strcpy (part_name, opt4->answer);
-    part_mapset = G_find_cell2(part_name,"");
+    part_mapset = G_find_cell2(part_name,any_mapset);
     if (part_mapset != NULL)
     {
-        sprintf(mg, "%s: <%s> raster file exists already\n", G_program_name(),
+        snprintf(msg, sizeof(msg), "%s: <%s> raster file exists already\n", G_program_name(),
                 opt4->answer);
-        G_fatal_error(msg); 
+        G_fatal_error("%s", msg);
 	exit(1);
     }
 
@@ -112,10 +114,10 @@ int main (int argc, char *argv[])
     if (partfd < 0)
     {
 	sprintf (msg, "unable to create %s", part_name);
-	G_fatal_error (msg);
+	G_fatal_error ("%s", msg);
     }
 
-/* run through file and set streams to zero at locations where ridges exist*/ 
+/* run through file and set streams to zero at locations where ridges exist*/
     for (row = 0; row < nrows; row++)
     {
 	for (col = 0; col < ncols; col++)
@@ -128,12 +130,12 @@ int main (int argc, char *argv[])
 	{
 	 for (col = 1; col < ncols-1; col++)
 	  {
-	   if(drain[row*ncols+col] == 0 && ridge[row*ncols+col] == 0)  
+	   if(drain[row*ncols+col] == 0 && ridge[row*ncols+col] == 0)
 	    {
-	    if(drain[(row-1)*ncols+col] != 0 && ridge[(row-1)*ncols+col] == 0) 
-	     drain[row*ncols+col] = drain[(row-1)*ncols+col];  
-	    if(drain[row*ncols+(col-1)] !=0 && ridge[row*ncols+(col-1)] == 0 ) 
-	     drain[row*ncols+col] = drain[row*ncols+(col-1)]; 
+	    if(drain[(row-1)*ncols+col] != 0 && ridge[(row-1)*ncols+col] == 0)
+	     drain[row*ncols+col] = drain[(row-1)*ncols+col];
+	    if(drain[row*ncols+(col-1)] !=0 && ridge[row*ncols+(col-1)] == 0 )
+	     drain[row*ncols+col] = drain[row*ncols+(col-1)];
 	    }
 	  }
 	}
@@ -143,25 +145,25 @@ int main (int argc, char *argv[])
 	{
 	 for (col = ncols-3; col > 1; --col)
 	  {
-	   if(drain[row*ncols+col] == 0 && ridge[row*ncols+col] == 0)  
+	   if(drain[row*ncols+col] == 0 && ridge[row*ncols+col] == 0)
 	    {
-	    if(drain[(row+1)*ncols+col] != 0 && ridge[(row+1)*ncols+col] == 0) 
-	     drain[row*ncols+col] = drain[(row+1)*ncols+col]; 
-	    if(drain[row*ncols+(col+1)] != 0 && ridge[row*ncols+(col+1)] == 0) 
-	     drain[row*ncols+col] = drain[row*ncols+(col+1)]; 
+	    if(drain[(row+1)*ncols+col] != 0 && ridge[(row+1)*ncols+col] == 0)
+	     drain[row*ncols+col] = drain[(row+1)*ncols+col];
+	    if(drain[row*ncols+(col+1)] != 0 && ridge[row*ncols+(col+1)] == 0)
+	     drain[row*ncols+col] = drain[row*ncols+(col+1)];
 	    }
 	   }
 	}
-        fprintf (stdout,"reverse sweep complete\n");    
+        fprintf (stdout,"reverse sweep complete\n");
      }
 
 /* write out partitioned watershed map */
 for (row = 0; row<nrows; row++)
  G_put_raster_row (partfd, drain+(row*ncols), CELL_TYPE);
-      
+
     fprintf (stdout,"creating support files for %s\n", part_name);
     G_close_cell (partfd);
 
-    exit(0);
+    return 0;
 
 }

@@ -6,10 +6,10 @@ CELL *read_map (char *name, char *mapset, int nomask, int nrows, int ncols)
     int fd;
     CELL *map;
     int row;
-    int (*get_row)();
+    int (*get_row)(int fd, CELL *buffer, int row);
 
 /* allocate entire map */
-    map = (CELL *)G_malloc (nrows*ncols*sizeof(CELL));
+    map = (CELL *)G_malloc (static_cast<size_t>(nrows) * ncols * sizeof(CELL));
 
 /* open the map */
     if ((fd = G_open_cell_old (name, mapset)) < 0)
