@@ -130,7 +130,9 @@ void write_scs_dlg_head(struct Map_info *map, FILE *fp)
     ScsCoordinate geographic[4] = {grid[0], grid[1], grid[2], grid[3]};
     /* Compute latitude and longitude for each corner. */
     if (keys) {
-        scs_project_corners(keys, geographic);
+        ScsExportProjection transform(keys);
+        for (ScsCoordinate &corner : geographic)
+            corner = transform.geographic(corner.x, corner.y);
         G_free_key_value(keys);
     }
     const char *names[4] = {"SW", "NW", "NE", "SE"};
