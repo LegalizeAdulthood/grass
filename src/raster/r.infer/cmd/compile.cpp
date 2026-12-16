@@ -9,10 +9,10 @@
 int Curline;
 int State;
 
-int 
-compile (register FILE *fp)
+int
+compile (FILE *fp)
 {
-	register int key;
+	int key;
 	char line[STRSIZE];
 
 	Curline = 0;
@@ -40,18 +40,18 @@ compile (register FILE *fp)
 
 /* newstate --- if switching from CON to ANT, start a new rule */
 
-int 
-newstate (register int new)
+int
+newstate (int next_state)
 {
-	if (new != ANT && new != CON) {     /* paranoia */
-		fprintf (stderr, "%s: bad new val: %d\n","infer", new);
+	if (next_state != ANT && next_state != CON) {     /* paranoia */
+		fprintf (stderr, "%s: bad new val: %d\n","infer", next_state);
 		exit (1);
 	}
 
-	if (State != new) {
+	if (State != next_state) {
 		if (State == CON)
 			rulealloc ();
-		State = new;
+		State = next_state;
 	}
 
 	return 0;
@@ -59,10 +59,10 @@ newstate (register int new)
 
 /* push --- add an element to this rule */
 
-int 
-push (register int type, register STR *ptr)
+int
+push (int type, STR *ptr)
 {
-	register ELEMENT_T *e, *last;
+	ELEMENT_T *e, *last;
 
 	if (ptr == 0)   /* keyword only, ignore */
 		return 0;
@@ -99,8 +99,8 @@ push (register int type, register STR *ptr)
 STR *
 savestr (int key, char *line)
 {
-	register char *s;
-	register STR *sp;
+	char *s;
+	STR *sp;
 	MAPS *map ;
 	char name[64] ;
 	char *nme ;
@@ -108,7 +108,6 @@ savestr (int key, char *line)
 	int hypval ;
 	short mapnum ;
 	struct Cell_stats *cats;
-	struct Cell_stats *make_cats();
 
 	cats = NULL;
 	for (s = line; *s; s++)     /* skip to 1st space */
@@ -162,7 +161,7 @@ savestr (int key, char *line)
 
 		if (SP != NULL)
 			for (sp = SP; sp != NULL ; sp = sp->next)    /* is string already present? */
-				if (equal (sp->p, name))
+				if (sp->p && sp->cats && equal (sp->p, name))
 					if (! catmatch (sp->cats, cats))
 					{
 						freecats(cats);
@@ -172,7 +171,7 @@ savestr (int key, char *line)
 	else
 	{
 		for (sp = SP; sp; sp = sp->next)    /* is string already present? */
-			if (equal (sp->p, s))
+			if (sp->p && equal (sp->p, s))
 				return (sp);
 	}
 
@@ -203,11 +202,11 @@ savestr (int key, char *line)
 
 /* getkey --- determine the keyword on this line */
 
-int 
+int
 getkey (char *line)
 {
-	register int i;
-	register char *s, *p;
+	int i;
+	char *s, *p;
 	char word[20];
 	static struct {
 		char    *name;
@@ -256,10 +255,10 @@ getkey (char *line)
 
 /* squeeze --- squeeze all c from s */
 
-int 
-squeeze (register char *s, int c)
+int
+squeeze (char *s, int c)
 {
-	register char *p;
+	char *p;
 
 	for (p = s; *s; s++)
 		if (*s != c)
@@ -271,10 +270,10 @@ squeeze (register char *s, int c)
 
 /* stripbl --- remove trailing blanks from s */
 
-int 
-stripbl (register char *s)
+int
+stripbl (char *s)
 {
-	register char *p;
+	char *p;
 
 	for (p = s; *s; s++)
 		if (*s != ' ')
@@ -287,7 +286,7 @@ stripbl (register char *s)
 
 /* rulealloc --- allocate a new rule, and advance the pointer */
 
-int 
+int
 rulealloc (void)
 {
 	if (nrules >= MAXRULE) {
@@ -311,7 +310,7 @@ emalloc (unsigned n)
 {
 	char *p;
 
-	if ((p = malloc (n)) == NULL) {
+	if ((p = static_cast<char *>(G_calloc(1, n))) == NULL) {
 		fprintf (stderr, "%s: Out of memory!\n", progname);
 		exit (1);
 	}
@@ -338,7 +337,7 @@ make_cats (char *s)
 			s++;
 		switch (sscanf (word, "%d-%d", &first, &last))
 		{
-		case 1: 
+		case 1:
 			last = first; /* FALLTHROUGH */
 		case 2:
 			mark_cats(cats, first, last) ;
@@ -348,7 +347,7 @@ make_cats (char *s)
 	return cats;
 }
 
-int 
+int
 mark_cats (struct Cell_stats *cats, int first, int last)
 {
 	CELL z;
@@ -370,7 +369,7 @@ mark_cats (struct Cell_stats *cats, int first, int last)
 	return 0;
 }
 
-int 
+int
 freecats (struct Cell_stats *cats)
 {
 	G_free_cell_stats (cats);
@@ -379,7 +378,7 @@ freecats (struct Cell_stats *cats)
 	return 0;
 }
 
-int 
+int
 catmatch (struct Cell_stats *cat1, struct Cell_stats *cat2)
 {
 	int ok1, ok2;
@@ -407,7 +406,7 @@ catmatch (struct Cell_stats *cat1, struct Cell_stats *cat2)
 
 /* equal - compare strings */
 
-int 
+int
 equal (char *a, char *b)
 {
 	return (a && b && (strcmp (a,b) == 0));

@@ -1,9 +1,11 @@
+#include <cstdlib>
 #include "infer.h"
 
 static struct Categories cats;
+static char any_mapset[] = "";
 static int do_cats = 0;
 
-int 
+int
 initialize_map_categories (void)
 {
     do_cats = 1;
@@ -13,7 +15,7 @@ initialize_map_categories (void)
     return 0;
 }
 
-int 
+int
 run_through_maps (void)
 {
     struct Cell_head window ;
@@ -67,7 +69,7 @@ for(j = 0; j < window.cols && j < 10; j++)
 	fprintf (stdout,"%d:", map->rbuf[j]);
     fprintf (stdout,"%d:\n", new_row_buf[j]);
 }
-fprintf (stdout,"-->"); if (!gets(buf)) exit(0);
+fprintf (stdout,"-->"); if (!fgets(buf, sizeof(buf), stdin)) exit(0);
 }
 #endif
 	G_put_raster_row(newfd, new_row_buf, CELL_TYPE);
@@ -82,7 +84,7 @@ fprintf (stdout,"-->"); if (!gets(buf)) exit(0);
     return 0;
 }
 
-int 
+int
 test_infer (void)
 {
     int val ;
@@ -94,7 +96,7 @@ test_infer (void)
     return 0;
 }
 
-int 
+int
 open_maps (void)
 {
     MAPS *map ;
@@ -104,17 +106,17 @@ open_maps (void)
 /* Open maps */
     for(map = MAP; map; map = map->next)
     {
-	mapset = G_find_file("cell", map->p, "") ;
+	mapset = G_find_cell2(map->p, any_mapset) ;
 	if (! mapset)
 	{
 	    sprintf(buff,"Map [%s] not found to open", map->p) ;
-	    G_fatal_error(buff) ;
+	    G_fatal_error("%s", buff) ;
 	}
 	if( (map->fd = G_open_cell_old(map->p,mapset )) == -1)
 	{
 	    sprintf(buff,"Map [%s] in mapset [%s] not available",
 		    map->p, mapset) ;
-	    G_fatal_error(buff) ;
+	    G_fatal_error("%s", buff) ;
 	}
 	fprintf(stderr,"Map [%s] in mapset [%s] opened\n", map->p, mapset) ;
 	map->rbuf = G_allocate_cell_buf() ;
@@ -123,7 +125,7 @@ open_maps (void)
     return 0;
 }
 
-int 
+int
 tell_open_maps (void)
 {
     MAPS *map ;
@@ -133,7 +135,7 @@ tell_open_maps (void)
     fprintf(stderr,"\nMaps used:\n") ;
     for(map = MAP; map; map = map->next)
     {
-	mapset = G_find_file("cell", map->p, "") ;
+	mapset = G_find_cell2(map->p, any_mapset) ;
 	if (! mapset)
 	    fprintf(stderr,"Map [%s] not found\n", map->p) ;
 	else
@@ -143,7 +145,7 @@ tell_open_maps (void)
     return 0;
 }
 
-int 
+int
 close_maps (void)
 {
     MAPS *map ;
@@ -155,7 +157,7 @@ close_maps (void)
     return 0;
 }
 
-int 
+int
 read_maps (int row)
 {
     MAPS *map ;
@@ -169,7 +171,7 @@ read_maps (int row)
     return 0;
 }
 
-int 
+int
 incr_cols (void)
 {
     MAPS *map ;
@@ -180,11 +182,15 @@ incr_cols (void)
     return 0;
 }
 
-int 
-record_category_label (int n, char *label)
+int
+record_category_label (int n, const char *label)
 {
     if (do_cats && *label)
-	G_set_cat ((CELL)n, label, &cats);
+	{
+	    char *text = G_store(label);
+	    G_set_cat(static_cast<CELL>(n), text, &cats);
+	    G_free(text);
+	}
 
     return 0;
 }

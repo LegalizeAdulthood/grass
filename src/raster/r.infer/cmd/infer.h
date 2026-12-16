@@ -1,3 +1,5 @@
+#pragma once
+
 #include "gis.h"
 typedef struct MAPS {  /* GRASS maps used in analysis */
     char *p;               /* pointer to map name */
@@ -68,37 +70,37 @@ extern STR *SP;
 extern MAPS *MAP;
 extern RULE_T *Rule[];
 extern int nrules;
-int (*askmap)() ;
-int (*do_infer)() ;
+inline int (*askmap)(ELEMENT_T *element);
+inline int (*do_infer)();
 
 /* Prototypes from local sources */
 /* compile.c */
-int compile(register FILE *);
-int newstate(register int);
-int push(register int, register STR *);
-STR *savestr(int, char *);
-int getkey(char *);
-int squeeze(register char *, int);
-int stripbl(register char *);
+int compile(FILE *fp);
+int newstate(int next_state);
+int push(int type, STR *ptr);
+STR *savestr(int key, char *line);
+int getkey(char *line);
+int squeeze(char *s, int c);
+int stripbl(char *s);
 int rulealloc(void);
-char *emalloc(unsigned);
-struct Cell_stats *make_cats(char *);
-int mark_cats(struct Cell_stats *, int, int);
-int freecats(struct Cell_stats *);
-int catmatch(struct Cell_stats *, struct Cell_stats *);
-int equal(char *, char *);
+char *emalloc(unsigned n);
+struct Cell_stats *make_cats(char *s);
+int mark_cats(struct Cell_stats *cats, int first, int last);
+int freecats(struct Cell_stats *cats);
+int catmatch(struct Cell_stats *cat1, struct Cell_stats *cat2);
+int equal(char *a, char *b);
 /* infer.c */
-int main(int, char **);
+int main(int argc, char **argv);
 int infer(void);
-int verify(register RULE_T *);
-int prove(ELEMENT_T *);
-int askmap_map(register ELEMENT_T *);
-int askmap_person(register ELEMENT_T *);
-int prrule(register RULE_T *, FILE *);
-char *prstr(register ELEMENT_T *);
-char *prval(register ELEMENT_T *);
-char *prtype(int, register char *);
-int pushwhy(register RULE_T *);
+int verify(RULE_T *rule);
+int prove(ELEMENT_T *e);
+int askmap_map(ELEMENT_T *e);
+int askmap_person(ELEMENT_T *e);
+int prrule(RULE_T *rule, FILE *fp);
+const char *prstr(ELEMENT_T *e);
+const char *prval(ELEMENT_T *e);
+const char *prtype(int type, const char *word);
+int pushwhy(RULE_T *r);
 int popwhy(void);
 int showwhy(void);
 int prcirc(void);
@@ -110,6 +112,6 @@ int test_infer(void);
 int open_maps(void);
 int tell_open_maps(void);
 int close_maps(void);
-int read_maps(int);
+int read_maps(int row);
 int incr_cols(void);
-int record_category_label(int, char *);
+int record_category_label(int n, const char *label);

@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* infer --- inference engine */
 
 #include <stdio.h>
@@ -18,7 +19,7 @@ MAPS *MAP = 0;
 int verbose = 0 ;
 static int test = 0 ;
 
-int 
+int
 main (int argc, char **argv)
 {
 	FILE *fp;
@@ -30,6 +31,7 @@ main (int argc, char **argv)
 	SP = NULL ;
 
 	G_gisinit(argv[0]);
+	progname = argv[0];
 
 	module = G_define_module();
 	module->description =
@@ -91,10 +93,10 @@ main (int argc, char **argv)
 
 /* infer --- inference engine */
 
-int 
+int
 infer (void)
 {
-	register int i;
+	int i;
 	int proved;
 
 	for (i = 0; i < nrules; i++)       /* verify each CON */
@@ -110,7 +112,7 @@ infer (void)
 
 		if (verify (Rule[i]) == TRUE)
 		{
-			register ELEMENT_T *e;
+			ELEMENT_T *e;
 			for (e = Rule[i]->con; e; e = e->next)
 			{
 				if (e->type & MAPOP)
@@ -119,21 +121,21 @@ infer (void)
 					/*
 		    if (e->str->val == TRUE)
 			    continue;
-		    if (run (e) == TRUE) 
+		    if (run (e) == TRUE)
 		    {
 			    e->str->val = TRUE;
-			    if (e->type & HYP) 
+			    if (e->type & HYP)
 			    {
 			        return (0);
 			    }
 		    }
-		    else 
+		    else
 		    {
 			    e->str->val = FALSE;
 		    }
 	    */
 				}
-				else 
+				else
 				{
 					e->str->val = TRUE;
 					proved = TRUE;
@@ -149,7 +151,7 @@ infer (void)
 		}
 	}
 	/*
-    if (proved == FALSE) 
+    if (proved == FALSE)
     {
 	    fprintf (stdout,"I can't prove anything!!!\n");
 	    return (1);
@@ -160,11 +162,11 @@ infer (void)
 
 /* verify --- verify a CON.  May be called recursivly */
 
-int 
-verify (register RULE_T *rule)
+int
+verify (RULE_T *rule)
 {
-	register ELEMENT_T *e;
-	register int i;
+	ELEMENT_T *e;
+	int i;
 
 	/*
     pushwhy (rule);
@@ -197,7 +199,7 @@ verify (register RULE_T *rule)
 		if (i == nrules) {      /* NOT a CON */
 			if (prove (e) == TRUE)
 				continue;
-			else 
+			else
 			{
 				/*
 		            popwhy ();
@@ -205,7 +207,7 @@ verify (register RULE_T *rule)
 				return (FALSE);
 			}
 		}
-		else 
+		else
 		{
 			int anytrue = 0;
 			for (i = 0; i < nrules; i++)
@@ -224,7 +226,7 @@ verify (register RULE_T *rule)
 					Rule[i]->vfy = 0;
 					if (ret == TRUE)
 					{
-						register ELEMENT_T *f;
+						ELEMENT_T *f;
 						anytrue++;
 						for (f = Rule[i]->con; f; f = f->next)
 						{
@@ -238,7 +240,7 @@ verify (register RULE_T *rule)
 						}
 						if (prove (e) == TRUE)
 							break;
-						else 
+						else
 						{
 							/*
 			                      popwhy ();
@@ -251,7 +253,7 @@ verify (register RULE_T *rule)
 			if (!anytrue)
 				if (e->type & NOT)
 					continue;
-				else 
+				else
 				{
 					/*
 		            popwhy ();
@@ -274,7 +276,7 @@ verify (register RULE_T *rule)
 
 /* prove --- prove this ANT (may be already proven) */
 
-int 
+int
 prove (ELEMENT_T *e)
 {
 	if (e->str->val != UNKNOWN)
@@ -295,10 +297,10 @@ prove (ELEMENT_T *e)
 
 /* askmap --- get truth from map */
 
-int 
-askmap_map (register ELEMENT_T *e)
+int
+askmap_map (ELEMENT_T *e)
 {
-	register int value;
+	int value;
 	long count;
 
 	value = UNKNOWN;
@@ -310,11 +312,11 @@ askmap_map (register ELEMENT_T *e)
 	return (TRUTHVAL (e));
 }
 
-int 
-askmap_person (register ELEMENT_T *e)
+int
+askmap_person (ELEMENT_T *e)
 {
 	char line[80];
-	register int value;
+	int value;
 	CELL i ;
 	long count;
 
@@ -359,25 +361,24 @@ askmap_person (register ELEMENT_T *e)
 
 /* prrule --- print this rule in a readable form */
 
-int 
-prrule (register RULE_T *rule, FILE *fp)
+int
+prrule (RULE_T *rule, FILE *fp)
 {
-	register ELEMENT_T *e;
-	char *prval (), *prtype (), *prstr ();
+	ELEMENT_T *e;
 
 	for (e = rule->ant; e; e = e->next)
 		fprintf (fp, "%s %s (%s)\n", prtype (e->type, "IF"), prstr(e),
 		    prval (e));
 	for (e = rule->con; e; e = e->next)
-		fprintf (fp, "%s %s (%s)\n", prtype (e->type, "THEN"), prstr(e), 
+		fprintf (fp, "%s %s (%s)\n", prtype (e->type, "THEN"), prstr(e),
 		    prval (e));
 	fprintf (fp, "\n");
 
 	return 0;
 }
 
-char *
-prstr (register ELEMENT_T *e)
+const char *
+prstr (ELEMENT_T *e)
 {
 	static char buff[128] ;
 	char buf[20] ;
@@ -410,8 +411,8 @@ prstr (register ELEMENT_T *e)
 
 /* prval --- return the char representation of this value */
 
-char *
-prval (register ELEMENT_T *e)
+const char *
+prval (ELEMENT_T *e)
 {
 	if (e->str->val == UNKNOWN)
 		return ("UNKNOWN");
@@ -428,8 +429,8 @@ prval (register ELEMENT_T *e)
 
 /* prtype --- return the char representation of this type */
 
-char *
-prtype (int type, register char *word)
+const char *
+prtype (int type, const char *word)
 {
 	static char str_type[20];
 
@@ -445,8 +446,8 @@ prtype (int type, register char *word)
 
 /* pushwhy --- push this rule onto the "why" stack */
 
-int 
-pushwhy (register RULE_T *r)
+int
+pushwhy (RULE_T *r)
 {
 	if (nwhy >= MAXWHY)
 	{
@@ -460,7 +461,7 @@ pushwhy (register RULE_T *r)
 
 /* popwhy --- pop a value off of the "why" stack */
 
-int 
+int
 popwhy (void)
 {
 	if (--nwhy < 0)
@@ -474,10 +475,10 @@ popwhy (void)
 
 /* showwhy --- print the details of the "why" stack */
 
-int 
+int
 showwhy (void)
 {
-	register int i;
+	int i;
 
 	for (i = 0; i < nwhy; i++)
 		prrule (why[i], stdout);
@@ -487,10 +488,10 @@ showwhy (void)
 
 /* prcirc --- print the details of the circular loop */
 
-int 
+int
 prcirc (void)
 {
-	register int i;
+	int i;
 
 	for (i = 0; i < nrules; i++)
 		if (Rule[i]->vfy == 1)
@@ -499,10 +500,10 @@ prcirc (void)
 	return 0;
 }
 
-int 
+int
 clear_truths (void)
 {
-	register STR *sp;
+	STR *sp;
 
 	for (sp = SP; sp; sp = sp->next)
 		sp->val = UNKNOWN;
