@@ -64,6 +64,8 @@ project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 include(HostParsers)
 include(CTest)
 
+find_package(GKS 1 CONFIG REQUIRED)
+
 add_subdirectory(src)
 add_subdirectory(tools)
 
