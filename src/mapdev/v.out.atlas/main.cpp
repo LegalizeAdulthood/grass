@@ -18,33 +18,22 @@
 #include "gis.h"
 #include "Vect.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <string>
+#include "atlas_export.h"
 
-
-struct Map_info Map;
-
-int main(argc, argv)
-    int argc;
-    char **argv;
+int main(int argc, char **argv)
 {
-int	done=0, ret;
-char    prefix[1000],
-    	msg[1000],
-    	*mapset,
-    	name[1000],
-    	dig_filepath[1000],
-        dig_filename[1000],
-    	att_filename[1000],
-    	cat_filename[1000],
-    	lin_filename[1000];
-FILE	*dig_fp,
-	*lin_file;
+char *mapset;
+char prefix[4096];
+char mapset_search[] = "";
 
 struct Option *opt1;
 struct Option *opt2;
 struct Option *opt3;
 struct GModule *module;
 
-G_gisinit("Export ATLAS");
+G_gisinit(argv[0]);
 
 module = G_define_module();
 module->description =
@@ -78,20 +67,22 @@ opt3->options = "A,a,L,l";
 /* Show advertising */
     fprintf(stderr, "\n\n   Export from GRASS Vector to ATLAS GIS format.\n\n") ;
 
-    if ((mapset = G_find_file2 ("dig", opt1->answer, "")) == NULL)
+    if ((mapset = G_find_file2 ("dig", opt1->answer, mapset_search)) == NULL)
 	G_fatal_error ("Could not find DIG file %s\n", opt1->answer);
     
     G_make_mapset_element("atlas") ;
     G_file_name(prefix, "atlas", opt2->answer, G_mapset()) ;
 
-    G_strcpy(lin_filename,prefix);
-    G_strcat(lin_filename,".bna");
-
-    lin_file = fopen(lin_filename,"w");
+    const std::string filename = std::string(prefix) + ".bna";
+    FILE *output = fopen(filename.c_str(), "w");
+    if (!output)
+        G_fatal_error("Could not open ATLAS output file <%s>", filename.c_str());
 
     fprintf(stderr, "ATLAS data being created\n");
-    write_lines(opt1->answer,mapset,Map,lin_file,opt3->answer);
+    const int result = write_lines(opt1->answer, mapset, output, opt3->answer);
+    if (fclose(output) != 0 || result != 0)
+        G_fatal_error("Could not write ATLAS output file <%s>", filename.c_str());
 
     fprintf(stderr, "Done processing.\n");
-    exit(0);
+    return EXIT_SUCCESS;
 }

@@ -16,26 +16,20 @@
 
 #include "gis.h"
 #include "Vect.h"
+#include "atlas_export.h"
+#include <cstring>
 
-write_lines(name,mapset,map,lines_file,ctype)
-     char *name, *mapset;
-     struct Map_info map;
-     FILE *lines_file;
-     char *ctype;
-
+int write_lines(char *name, char *mapset, FILE *lines_file, const char *ctype)
 {
-  FILE *dig_fp;
-  double ax, ay, E, N;
+  struct Map_info map;
+  double E, N;
   double *xptr, *yptr;
-  int area, line, att_num, zone; 
-  int i, n, catflag=-1;
-  int NumAreas, NumLines, type, typ;
-  char att[1000];
+  int area, line, att_num;
+  int catflag;
+  int NumAreas, NumLines, typ;
   struct Categories cats;
-  struct dig_head head;
   struct line_pnts *Points;
-  
-  
+
   if ((catflag=G_read_vector_cats(name,mapset,&cats)) == -1)
     G_warning("   error %d reading vector cats\n",catflag);
   
@@ -43,11 +37,9 @@ write_lines(name,mapset,map,lines_file,ctype)
     G_fatal_error("Vector file was not opened at level 2.");
 
   Points = Vect_new_line_struct();
-  zone = map.head.plani_zone;
   
   /* LOOP through all lines in the dig file */
-  if(strcmp(ctype,"A")==0 || strcmp(ctype,"a")==0) type = AREA;
-  if(strcmp(ctype,"L")==0 || strcmp(ctype,"l")==0) type = LINE;
+  const int type = ctype[0] == 'A' || ctype[0] == 'a' ? AREA : LINE;
   switch(type)
     {
     case AREA: 
@@ -55,17 +47,17 @@ write_lines(name,mapset,map,lines_file,ctype)
       for (area = 1; area <= NumAreas; area++)
 	{
 	  att_num = V2_area_att( &map, area);
-	  G_strcpy(att, G_get_cat( att_num, &cats));
+	  const char *att = catflag == -1 ? "" : G_get_cat(att_num, &cats);
 	  typ = Vect_get_area_points(&map, area, Points);
 	  if(typ==-1)
 	    G_fatal_error("Out of Memory.\n");
-	  if(typ==-2) return (0);
+	  if(typ==-2) continue;
 	  
 	  fprintf(lines_file,"\"%s\",\"\",", att);
 	  fprintf(lines_file,"%d\n", Points->n_points);
 	  xptr = Points->x;
 	  yptr = Points->y;
-	  while (Points->n_points--){
+	  for (int vertex = 0; vertex < Points->n_points; ++vertex) {
 	    E = *xptr;
 	    N = *yptr;
 	    fprintf(lines_file, "%.4lf,%.4lf\n", E, N);
@@ -80,16 +72,16 @@ write_lines(name,mapset,map,lines_file,ctype)
       for (line= 1; line <= NumLines; line++)
 	{
 	  att_num = V2_line_att(&map, line);
-	  G_strcpy(att,G_get_cat(att_num, &cats));
+	  const char *att = catflag == -1 ? "" : G_get_cat(att_num, &cats);
 	  typ = V2_read_line(&map, Points, line);
 	  if(typ==-1)
 	    G_fatal_error("Out of Memory.\n");
-	  if(typ==-2) return(0);
+	  if(typ==-2) continue;
 	  fprintf(lines_file,"\"%s\",\"\",", att);
 	  fprintf(lines_file,"-%d\n", Points->n_points);
 	  xptr = Points->x;
 	  yptr = Points->y;
-	  while (Points->n_points--){
+	  for (int vertex = 0; vertex < Points->n_points; ++vertex) {
 	    E = *xptr;
 	    N = *yptr;
 	    fprintf(lines_file, "%.4lf,%.4lf\n", E, N);
@@ -101,5 +93,7 @@ write_lines(name,mapset,map,lines_file,ctype)
     }
   Vect_destroy_line_struct(Points);
   Vect_close(&map);
-  return (0);
+  if (catflag != -1)
+    G_free_cats(&cats);
+  return ferror(lines_file) ? -1 : 0;
 }
