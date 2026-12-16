@@ -9,3 +9,4 @@ endfunction()
 
 add_grass_manage_menu(copy copy.cpp)
 add_grass_manage_menu(list list.cpp)
+add_grass_manage_menu(rename rename.cpp)

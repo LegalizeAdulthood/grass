@@ -1,12 +1,14 @@
 #define MAIN
 #include "list.h"
 #include "local_proto.h"
+#include <stdlib.h>
 
-int 
+int
 main (int argc, char *argv[])
 {
     int n;
-    char new[300], old[300];
+    int status = 0;
+    char replacement[300], old[300];
     char prompt[300];
     char question[400];
 
@@ -25,14 +27,14 @@ main (int argc, char *argv[])
 	sprintf (prompt, "enter %s file to be renamed", list[n].desc[0]);
 	while(ask_in_mapset (n, prompt, old))
 	{
-	    if (ask_new (n, "", new))
+	    if (ask_new(n, "", replacement))
 	    {
-		sprintf (question, "Ok to rename [%s] to [%s]? ", old, new);
-		if (G_yes(question,-1))
-		    do_rename (n, old, new);
+		snprintf(question, sizeof(question), "Ok to rename [%s] to [%s]? ", old, replacement);
+		if (G_yes(question, -1) && do_rename(n, old, replacement) != 0)
+		    status = 1;
 	    }
 	}
     }
 
-    return 0;
+    return status;
 }
