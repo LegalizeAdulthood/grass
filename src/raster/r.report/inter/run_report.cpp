@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 #include "global.h"
-#include "../run_command.h"
+#include "run_command.h"
 
 #define PAGE_LENGTH 66
 
@@ -59,7 +59,7 @@ static int run(int full, int page_length, const char *path, bool scientific)
             arguments.emplace_back("-e");
         arguments.push_back(std::string("output=") + path);
     }
-    if (run_report_command(program, arguments) != 0) {
+    if (run_command(program, arguments) != 0) {
         G_warning("Error running r.report");
         return 1;
     }

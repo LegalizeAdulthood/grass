@@ -1,11 +1,11 @@
-#ifndef GRASS_R_REPORT_RUN_COMMAND_H
-#define GRASS_R_REPORT_RUN_COMMAND_H
+#ifndef GRASS_GENERAL_RUN_COMMAND_H
+#define GRASS_GENERAL_RUN_COMMAND_H
 
 #include <cerrno>
 #include <string>
 #include <vector>
 
-#ifdef HAVE_EXECVP
+#ifdef HAVE_FORK_EXEC_WAIT
 #include <sys/wait.h>
 #include <unistd.h>
 #elif defined(HAVE_SPAWNVP)
@@ -13,10 +13,10 @@
 #include "process_argument.h"
 #endif
 
-inline int run_report_command(const std::string &program,
+inline int run_command(const std::string &program,
                               std::vector<std::string> arguments)
 {
-#ifdef HAVE_EXECVP
+#ifdef HAVE_FORK_EXEC_WAIT
     std::vector<char *> argv;
     for (std::string &argument : arguments)
         argv.push_back(argument.data());

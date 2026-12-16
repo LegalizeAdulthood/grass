@@ -5,7 +5,7 @@
 #include <vector>
 #include "global.h"
 
-#include "../run_command.h"
+#include "run_command.h"
 
 static int run_stats(const char *report_program)
 {
@@ -32,7 +32,7 @@ static int run_stats(const char *report_program)
     if (!cat_ranges && nsteps != 255)
         arguments.push_back("nsteps=" + std::to_string(nsteps));
 
-    return run_report_command(program, arguments);
+    return run_command(program, arguments);
 }
 
 static void invalid_stats()

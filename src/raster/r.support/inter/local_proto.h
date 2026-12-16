@@ -21,8 +21,4 @@ int hitreturn(void);
 /* row_addr.cpp */
 int next_row_addr(int fd, std::int64_t *offset, int width);
 
-/* Legacy terminal menu declarations. */
-int check_stats(char *name);
-int do_histogram(char *name, char *mapset);
-
 #endif

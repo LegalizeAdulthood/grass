@@ -1,6 +1,4 @@
-include(CheckCXXSymbolExists)
-check_cxx_symbol_exists(execvp "unistd.h" HAVE_EXECVP)
-check_cxx_symbol_exists(_spawnvp "process.h" HAVE_SPAWNVP)
+include("${PROJECT_SOURCE_DIR}/src/general/private/ProcessFeatures.cmake")
 
 add_executable(grass-r-report
     main.cpp
@@ -14,12 +12,7 @@ add_executable(grass-r-report
     report.cpp
     stats.cpp
     sums.cpp)
-target_include_directories(grass-r-report PRIVATE
-    "${PROJECT_SOURCE_DIR}/src/general/private")
-target_compile_definitions(grass-r-report PRIVATE
-    GRASS_EXECUTABLE_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}"
-    $<$<BOOL:${HAVE_EXECVP}>:HAVE_EXECVP>
-    $<$<BOOL:${HAVE_SPAWNVP}>:HAVE_SPAWNVP>)
+target_process_features(grass-r-report)
 target_link_libraries(grass-r-report PRIVATE grass-gis)
 add_dependencies(grass-r-report grass-r-stats)
 set_target_properties(grass-r-report PROPERTIES
