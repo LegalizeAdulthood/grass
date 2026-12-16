@@ -6,6 +6,7 @@
 */
 
 
+#include <cstdlib>
 #include "cutter.h"
 #include "parse.h"
 
@@ -28,7 +29,7 @@ static int next_intersection;	/* Uniq ID for each intersection 1->N */
 
 struct table_base *build_table (struct Map_info *MapA, struct Map_info *MapB)
 {
-    register int i, j;
+    int i, j;
     struct line_pnts *APoints;
     struct line_pnts *BPoints;
     P_LINE *LineA, *LineB;
@@ -50,7 +51,7 @@ struct table_base *build_table (struct Map_info *MapA, struct Map_info *MapB)
     ** The alive flag just has to be non-zero
     **  So to save space, I am re-using it to keep track
     **  of which polygons do or do not have intersections
-    ** All that do not need to be tested for being interior to 
+    ** All that do not need to be tested for being interior to
     **  polgyons of other map.
     */
     {
@@ -60,7 +61,7 @@ struct table_base *build_table (struct Map_info *MapA, struct Map_info *MapB)
 	for (i = 1 ; i <= MapB->n_areas ; i++)
 	    MapB->Area[i].alive = POLY_NOINTERSECT;
 
-	for (i = 1 ; i <= MapA->n_isles ; i++)	
+	for (i = 1 ; i <= MapA->n_isles ; i++)
 	    MapA->Isle[i].alive = POLY_NOINTERSECT;
 
 	for (i = 1 ; i <= MapB->n_isles ; i++)
@@ -69,8 +70,8 @@ struct table_base *build_table (struct Map_info *MapA, struct Map_info *MapB)
 
 
     /*
-    ** since cutter map will tend to have much less data, 
-    ** reverse order of loops for optimizing G_percent () 
+    ** since cutter map will tend to have much less data,
+    ** reverse order of loops for optimizing G_percent ()
     */
 
     for (j = 1 ; j <= MapB->n_lines ; j++)
@@ -91,8 +92,8 @@ struct table_base *build_table (struct Map_info *MapA, struct Map_info *MapB)
 
 	    /* only interested in polygons on cutter */
 	    if (LineA->type != AREA)
-		continue;		
-				
+		continue;
+
 
 	    if (line_bboxes_cross (LineA, LineB))
 	    {
@@ -144,7 +145,7 @@ int intersect_table (
   struct line_t TempA, TempB;
   int method;	/* determines which path the code takes */
 
-  int A_subpoly;	
+  int A_subpoly;
   int B_subpoly;
 
   int Bool1, Bool2;
@@ -182,8 +183,8 @@ int intersect_table (
 
 /*
 **For vertex intersections, since there are 4 line sections coming in to it,
-**(2 in and 2 out) ignore all except the case where the TO points of each 
-**segment touch. 
+**(2 in and 2 out) ignore all except the case where the TO points of each
+**segment touch.
 ** e.g.:
 **
 **	A1-B1   NO
@@ -225,7 +226,7 @@ int intersect_table (
       if (ret > 0)
 	  {
 /* TODO  handle vertex-line  intersections */
-	    if ((x == ax1 && y == ay1) || (x == ax2 && y == ay2) || 
+	    if ((x == ax1 && y == ay1) || (x == ax2 && y == ay2) ||
 		(x == bx1 && y == by1) || (x == bx2 && y == by2))
 	    {
 	      do_vertex_intersection();
@@ -241,7 +242,7 @@ int intersect_table (
       */
       in_out = IN;
       switch (ret) {
-	case -1:	/* co-linear */		
+	case -1:	/* co-linear */
 
 /*DEBUG*/  fprintf (stderr, "*********  Co-linear intersection  (%d,%d)  Should never get here!\n", a, b);
 	  do_colinear_intersection();
@@ -296,7 +297,7 @@ int intersect_table (
 	}
 	else			/* island */
 	{
-	  register int i;
+	  int i;
 	  plus_t area;
 
 	  if (MapA->Isle[-aarea].area == 0) /* ignore if parent is universe */
@@ -314,7 +315,7 @@ int intersect_table (
   /*DEBUG*/   A_subpoly = -1;
 	  for (i = 0 ; i < Area->n_isles ; i++)
 	  {
-	      if (abs(aarea) == abs(Area->isles[i]))
+	      if (std::abs(aarea) == std::abs(Area->isles[i]))
 	      {
 		  A_subpoly = i+1;
 		  break;
@@ -324,11 +325,11 @@ int intersect_table (
   /*DEBUG*/ 	fprintf (stderr, "Bad island %d A\n", A_subpoly);
 	}
 /*1111AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*/
-	
+
 	/* this stuff was outside the if with aarea stuff, but
-	** was moved inside for optimization 
+	** was moved inside for optimization
 	*/
-	if (i == 0)  
+	if (i == 0)
 	{
 	  Adir = FORWARD;
 	  if (method == METHOD_VERTEX)
@@ -337,7 +338,7 @@ int intersect_table (
 	    TempA.p2.x = A.p2.x;  TempA.p2.y = A.p2.y;
 	  }
 	}
-	else       
+	else
 	{
 	  Adir = REVERSE;
 	  if (method == METHOD_VERTEX)
@@ -351,16 +352,16 @@ int intersect_table (
 	for (j = 0 ; j < 2 ; j++)
 	{
 
-	  if (j == 0)  
+	  if (j == 0)
 	    barea = MapB->Line[bline].right;
 	  else
 	    barea = MapB->Line[bline].left;
 
 	  /* TODO */
 	  if (barea == 0)
-	    continue; 
+	    continue;
 
-	  if (barea > 0) 	
+	  if (barea > 0)
 	  {
 	    B_subpoly = 0;
 
@@ -373,7 +374,7 @@ int intersect_table (
 	  }
 	  else			/* island */
 	  {
-	    register int i;
+	    int i;
 	    plus_t area;
 	    P_AREA *Area;
 
@@ -396,7 +397,7 @@ int intersect_table (
   /*DEBUG*/   B_subpoly = -1;
 	    for (i = 0 ; i < Area->n_isles ; i++)
 	    {
-		if (abs(barea) == abs(Area->isles[i]))
+		if (std::abs(barea) == std::abs(Area->isles[i]))
 		{
 		    B_subpoly = i+1;
 		    break;
@@ -411,7 +412,7 @@ int intersect_table (
 	    Bdir = FORWARD;
 	  else
 	    Bdir = REVERSE;
-	  
+
 
 	  if (method == METHOD_MIDLINE)
 	  {
@@ -423,7 +424,7 @@ int intersect_table (
   **	AL,BR:	-in_out
   **	AL,BL:	+in_out
   */
-	    FLAG = i^j ? -in_out : in_out;	
+	    FLAG = i^j ? -in_out : in_out;
 	    VERTEX = 0;
 
 	    {
@@ -443,12 +444,12 @@ int intersect_table (
 	    double tx, ty;
 	    int res1, res2;
 
-	    if (j == 0)  
+	    if (j == 0)
 	    {
 	      TempB.p1.x = B.p1.x;  TempB.p1.y = B.p1.y;
 	      TempB.p2.x = B.p2.x;  TempB.p2.y = B.p2.y;
 	    }
-	    else       
+	    else
 	    {
 	      TempB.p1.x = B.p2.x;  TempB.p1.y = B.p2.y;
 	      TempB.p2.x = B.p1.x;  TempB.p2.y = B.p1.y;
@@ -490,7 +491,7 @@ int intersect_table (
 	      PLANE = RIGHT;
 	      COLIN = 0;
 
-    /* what I want to do is, if there is a co-linear pair, to 
+    /* what I want to do is, if there is a co-linear pair, to
     **  flip the tribbles around until co-linear is on segs A1 and B1
     **  so that I only have to code for one case.
     */
@@ -537,19 +538,19 @@ int intersect_table (
 */
 
 /*
-	      Bool1 = (seg_colinear (&At.p2, &At.p3, &Bt.p1, &Bt.p2) << 1) | 
+	      Bool1 = (seg_colinear (&At.p2, &At.p3, &Bt.p1, &Bt.p2) << 1) |
 		      seg_colinear (&At.p2, &At.p3, &Bt.p2, &Bt.p3);
 
 
-	      Bool2 = (seg_colinear (&At.p1, &At.p2, &Bt.p1, &Bt.p2) << 1) | 
+	      Bool2 = (seg_colinear (&At.p1, &At.p2, &Bt.p1, &Bt.p2) << 1) |
 		      seg_colinear (&At.p1, &At.p2, &Bt.p2, &Bt.p3);
 */
 
-      Bool1 = ((tmp1 = seg_colinear (&At.p2, &At.p3, &Bt.p1, &Bt.p2)) << 1) | 
+      Bool1 = ((tmp1 = seg_colinear (&At.p2, &At.p3, &Bt.p1, &Bt.p2)) << 1) |
 	      (tmp2 = seg_colinear (&At.p2, &At.p3, &Bt.p2, &Bt.p3));
 
 
-      Bool2 = ((tmp1 = seg_colinear (&At.p1, &At.p2, &Bt.p1, &Bt.p2)) << 1) | 
+      Bool2 = ((tmp1 = seg_colinear (&At.p1, &At.p2, &Bt.p1, &Bt.p2)) << 1) |
 	      (tmp2 = seg_colinear (&At.p1, &At.p2, &Bt.p2, &Bt.p3));
 
 
@@ -568,7 +569,7 @@ int intersect_table (
 	      }
 
 
-	    
+
 	      if ( !((Bool1|Bool2) & 2) && ((Bool1 | Bool2) & 1) )
 	      {
 		/* reverse B verts */
@@ -586,8 +587,8 @@ int intersect_table (
 		  COLIN = seg_colinear (&Bt.p1, &Bt.p2, &At.p1, &At.p2);
 
 	      /*
-	      **  All other code except this next block is written for 
-	      **  the very special case that at least one leg of each 
+	      **  All other code except this next block is written for
+	      **  the very special case that at least one leg of each
 	      **  tribble is colinear w/ one  of the other
 	      **
 	      **  If not, then we simply have to test whether the
@@ -598,7 +599,7 @@ int intersect_table (
 	      x = At.p2.x;
 	      y = At.p2.y;
 
-	      if (!COLIN)	
+	      if (!COLIN)
 	      {
 	       /*
 	       **  if the tribbles cross, then there is an intersection,
@@ -611,7 +612,7 @@ int intersect_table (
 	       {
 	       /*  need to check right to left crossing */
 		if( ((point_right_of_line (At.p1, At.p2, Bt.p1) == 1) &&
-		     (point_right_of_line (At.p2, At.p3, Bt.p1) == 1))   || 
+		     (point_right_of_line (At.p2, At.p3, Bt.p1) == 1))   ||
 		    ((!point_right_of_line (At.p1, At.p2, Bt.p3) == 1) &&
 		     (!point_right_of_line (At.p2, At.p3, Bt.p3) == 1)) )
 		    FLAG = IN;
@@ -742,13 +743,13 @@ int destroy_table (struct table_base *Table)
     return 0;
 }
 
-int draw_tribble (struct tribble *T, char *colr)
+int draw_tribble (struct tribble *T, const char *colr)
 {
     FILE *fp;
 
 /*DEBUG*/ fprintf (stderr, "IN DRAW_TRIBBLE\n");
 
-    if (NULL == (fp = popen ("d.mapgraph", "w")))
+    if (NULL == (fp = G_popen("d.mapgraph", "w")))
     {
 	fprintf (stderr, "popen failed\n");
 	return 1;
@@ -757,7 +758,7 @@ int draw_tribble (struct tribble *T, char *colr)
     fprintf (fp, "move %f %f\n", T->p1.x, T->p1.y);
     fprintf (fp, "draw %f %f\n", T->p2.x, T->p2.y);
     fprintf (fp, "draw %f %f\n", T->p3.x, T->p3.y);
-    pclose (fp);
+    G_pclose(fp);
 
     return 0;
 }
@@ -771,7 +772,7 @@ if lines cross in mid-segment
   just determine if B crosses from L->R (OUT) or R->L (IN)
 
 else /* lines meet at one or two vertex  */
-  if either vertex is a node  
+  if either vertex is a node
       do extra stuff
   if co-lin on segment A2-A3
       reverse A verts

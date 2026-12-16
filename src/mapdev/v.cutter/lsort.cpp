@@ -12,9 +12,9 @@
 static int Code;		/* Active code */
 
 /*
-**  Code to sort intersections along a line 
+**  Code to sort intersections along a line
 **
-** Note that a, b have nothing to do with map A, map B.  In fact both 
+** Note that a, b have nothing to do with map A, map B.  In fact both
 **  intersections will be on same map, same line.
 **
 ** Sort Criteria:
@@ -26,7 +26,8 @@ static int Code;		/* Active code */
 */
 static int inter_compare (const void *aa, const void *bb)
 {
-  struct t_data * const *a = aa, * const *b = bb;
+  struct t_data *const *a = static_cast<struct t_data *const *>(aa);
+  struct t_data *const *b = static_cast<struct t_data *const *>(bb);
   double x1dist, y1dist;
   double x2dist, y2dist;
   double adist, bdist;
@@ -38,10 +39,13 @@ static int inter_compare (const void *aa, const void *bb)
 /*DEBUG*/    fprintf (stderr, "inter_compare  a->in_out == b->in_out (%d,%d,%d) (%d,%d,%d)  %d\n", (*a)->i[Code].poly, (*a)->i[Code].line, (*a)->i[Code].segment, (*b)->i[Code].poly, (*b)->i[Code].line, (*b)->i[Code].segment, (*a)->in_out);
 
 
+    if ((*a)->in_out == (*b)->in_out)
+        return 0;
+
     {
 	if ((*a)->in_out == OUT)
 	  return -1;
-	else 
+	else
 	  return 1;
     }
   }
@@ -49,7 +53,7 @@ static int inter_compare (const void *aa, const void *bb)
   /* sort by higher line number */
   if ((*a)->i[Code].line != (*b)->i[Code].line)
     return (*a)->i[Code].line - (*b)->i[Code].line;
-  
+
 
   /* else line_a == line_b */
   /* sort by higher segment w/in line */
@@ -59,12 +63,12 @@ static int inter_compare (const void *aa, const void *bb)
   /* else line_a == line_b && segment_a == segment_b */
 
 
-  /* convert address of subpoly to float * to extract dist data */
-  adist   = *((float *) &((*a)->i[Code].subpoly));
-  bdist   = *((float *) &((*b)->i[Code].subpoly));
+  /* Compare distances within the same segment. */
+  adist = (*a)->i[Code].line_distance;
+  bdist = (*b)->i[Code].line_distance;
 
 
-/*DEBUG*/ 
+/*DEBUG*/
   if (adist == bdist)
   {
 /*DEBUG*/    debugf ("inter_compare Points are the same (%d,%d,%d) (%d,%d,%d)\n", (*a)->i[Code].poly, (*a)->i[Code].line, (*a)->i[Code].segment, (*b)->i[Code].poly, (*b)->i[Code].line, (*b)->i[Code].segment);

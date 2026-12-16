@@ -21,8 +21,12 @@ struct table_base *table_init (void)
     T = (struct table_base *) G_malloc (sizeof (struct table_base));
 
     T->t_link = link_init (sizeof (struct t_data));
+    if (!T->t_link)
+        G_fatal_error("Unable to allocate an intersection table");
 
     T->Table = (struct t_data *) link_new(T->t_link);
+    if (!T->Table)
+        G_fatal_error("Unable to allocate an intersection table entry");
     T->Table->next = NULL;
 
     return T;
@@ -33,9 +37,12 @@ struct t_data *table_new (struct table_base *T)
     struct t_data *p, *t;
 
     p = (struct t_data *) link_new (T->t_link);
+    if (!p)
+        G_fatal_error("Unable to allocate an intersection table entry");
+    *p = {};
 
 #ifdef FOO2
-    /* I don't know why this was here, other than to make 
+    /* I don't know why this was here, other than to make
     ** the debug output look pretty.  It is MUCH more efficient to
     ** build the table from the near end than the far end of the list.
     */

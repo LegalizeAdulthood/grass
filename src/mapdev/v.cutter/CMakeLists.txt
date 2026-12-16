@@ -9,3 +9,9 @@ add_library(grass-vector-clip-primitives STATIC
 target_link_libraries(grass-vector-clip-primitives PRIVATE
     grass-vector-clip-storage grass-gis grass-vect32)
 target_folder(grass-vector-clip-primitives "Vector")
+
+add_library(grass-vector-clip-tables STATIC init.cpp lsort.cpp ltable.cpp table.cpp)
+target_link_libraries(grass-vector-clip-tables PRIVATE
+    grass-vector-clip-primitives grass-vector-clip-storage
+    grass-gis grass-vect32 grass-linkm grass-bitmap)
+target_folder(grass-vector-clip-tables "Vector")

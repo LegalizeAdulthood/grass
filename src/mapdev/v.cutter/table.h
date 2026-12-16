@@ -71,7 +71,7 @@ struct i_info {
     char   dir;		/* direction of line wrt poly.  not needed */
     char vertex;	/* intersect at vertex?  (not just NODE's) */
     int subpoly;	/* sub-polygon it is on  0: main  1-n: islands */
-			/* for lines, reuse this as float distance */
+    float line_distance;	/* distance from the start of a line segment */
 };
 
 struct table_base {

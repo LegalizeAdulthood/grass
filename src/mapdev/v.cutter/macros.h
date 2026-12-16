@@ -99,7 +99,7 @@
                                                                       \
                                                                       \
     TP->i[B_CODE].poly = 0;		                              \
-    *((float *) &(TP->i[B_CODE].subpoly)) = dist;                     \
+    TP->i[B_CODE].line_distance = dist;                              \
     TP->i[B_CODE].line = 0;					      \
     TP->i[B_CODE].l_index = bline * Bdir;                             \
     TP->i[B_CODE].dir     = Bdir;                                     \

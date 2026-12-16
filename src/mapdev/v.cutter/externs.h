@@ -39,9 +39,9 @@ int dump_table(struct t_data *table);
 int dump_table_entry(struct t_data *p);
 /* init.c */
 struct table_base *table_init(void);
-struct t_data *table_new(struct table_base *);
-int table_cleanup(struct table_base *);
-int cutter_init(struct Map_info *);
+struct t_data *table_new(struct table_base *table);
+int table_cleanup(struct table_base *table);
+int cutter_init(struct Map_info *map);
 /* interior.c */
 int interior_polys(struct Map_info [2], struct Map_info *, struct t_data *);
 int inter_clean(int);
@@ -81,12 +81,12 @@ struct point_t *prev_vert(struct Map_info *Map, struct line_pnts *Points, plus_t
 int seg_colinear(struct point_t *A1, struct point_t *A2, struct point_t *B1, struct point_t
     *B2);
 /* lsort.c */
-int sort_intersections_on_line(struct array_p *, int);
+int sort_intersections_on_line(struct array_p *active, int code);
 /* ltable.c */
-struct table_base *build_line_table(struct Map_info *, struct Map_info *);
-int intersect_line_table (struct Map_info *, struct Map_info *,
-    struct line_pnts *, struct line_pnts *, plus_t , plus_t ,
-    struct table_base *);
+struct table_base *build_line_table(struct Map_info *cutter, struct Map_info *data);
+int intersect_line_table(struct Map_info *cutter, struct Map_info *data,
+                         struct line_pnts *cutter_points, struct line_pnts *data_points,
+                         plus_t cutter_line, plus_t data_line, struct table_base *table);
 /* main.c */
 int debugf(const char *format, ...);
 /* mod.c */
@@ -114,13 +114,14 @@ int V2_read_line_poly_order(struct Map_info *Map, struct line_pnts *Points, int 
 /* sort.c */
 int sort_intersections_on_poly(struct array_p *active, struct poly_t *polygon, int code);
 /* table.c */
-struct table_base *build_table(struct Map_info *, struct Map_info *);
+struct table_base *build_table(struct Map_info *cutter, struct Map_info *data);
 int do_vertex_intersection(void);
-int intersect_table (struct Map_info *, struct Map_info *,
-    struct line_pnts *,struct line_pnts *,plus_t,plus_t,struct table_base *);
+int intersect_table(struct Map_info *cutter, struct Map_info *data,
+                    struct line_pnts *cutter_points, struct line_pnts *data_points,
+                    plus_t cutter_line, plus_t data_line, struct table_base *table);
 int do_colinear_intersection(void);
-int destroy_table(struct table_base *);
-int draw_tribble(struct tribble *, char *);
+int destroy_table(struct table_base *table);
+int draw_tribble(struct tribble *shape, const char *color);
 /* theta.c */
 double theta(struct point_t first, struct point_t second);
 /* tools.c */

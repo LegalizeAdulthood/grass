@@ -7,6 +7,7 @@
 
 
 #include "bitmap.h"
+#include <cstdlib>
 #include "cutter.h"
 #include "parse.h"
 
@@ -25,7 +26,7 @@ static int next_intersection;	/* Uniq ID for each intersection 1->N */
 struct table_base *build_line_table (
     struct Map_info *MapA, struct Map_info *MapB)
 {
-    register int i, j;
+    int i, j;
     struct line_pnts *APoints;
     struct line_pnts *BPoints;
     P_LINE *LineA, *LineB;
@@ -44,7 +45,7 @@ struct table_base *build_line_table (
 
     /* init Line intersection stuff */
     {
-	/* Use bitmap structure to hold array of flags 
+	/* Use bitmap structure to hold array of flags
 	**  of whether lines have intersected or not
 	**  bitmap is initialized to all zeros.
 	*/
@@ -52,8 +53,8 @@ struct table_base *build_line_table (
     }
 
     /*
-    ** since cutter map will tend to have much less data, 
-    ** reverse order of loops for optimizing G_percent () 
+    ** since cutter map will tend to have much less data,
+    ** reverse order of loops for optimizing G_percent ()
     */
 
     for (j = 1 ; j <= MapB->n_lines ; j++)
@@ -73,8 +74,8 @@ struct table_base *build_line_table (
 
 	    /* only interested in polygons on cutter */
 	    if (LineA->type != AREA)
-		continue;		
-				
+		continue;
+
 
 	    if (line_bboxes_cross (LineA, LineB))
 	    {
@@ -127,7 +128,7 @@ int intersect_line_table (
   int method;	/* determines which path the code takes */
   double dist, xdist, ydist;	/* calc dist from prev vertex */
 
-  int A_subpoly;	
+  int A_subpoly;
   int B_subpoly;
 
   New_inter = 0;
@@ -162,8 +163,8 @@ int intersect_line_table (
 
 /*
 **For vertex intersections, since there are 4 line sections coming in to it,
-**(2 in and 2 out) ignore all except the case where the 'TO' points of each 
-**segment touch. 
+**(2 in and 2 out) ignore all except the case where the 'TO' points of each
+**segment touch.
 ** e.g.:
 **
 **	A1-B1   NO
@@ -201,7 +202,7 @@ int intersect_line_table (
       if (ret > 0)
 	  {
 /* TODO  handle vertex-line  intersections */
-	    if ((x == ax1 && y == ay1) || (x == ax2 && y == ay2) || 
+	    if ((x == ax1 && y == ay1) || (x == ax2 && y == ay2) ||
 		(x == bx1 && y == by1) || (x == bx2 && y == by2))
 	    {
 	      do_vertex_intersection();
@@ -217,7 +218,7 @@ int intersect_line_table (
       */
       in_out = IN;
       switch (ret) {
-	case -1:	/* co-linear */		
+	case -1:	/* co-linear */
 
 /*DEBUG*/  fprintf (stderr, "*********  Co-linear intersection  (%d,%d)  Should never get here!\n", a, b);
 	  do_colinear_intersection();
@@ -272,7 +273,7 @@ int intersect_line_table (
 	}
 	else			/* island */
 	{
-	  register int i;
+	  int i;
 	  plus_t area;
 
 	  if (MapA->Isle[-aarea].area == 0) /* ignore if parent is universe */
@@ -290,7 +291,7 @@ int intersect_line_table (
   /*DEBUG*/   A_subpoly = -1;
 	  for (i = 0 ; i < Area->n_isles ; i++)
 	  {
-	      if (abs(aarea) == abs(Area->isles[i]))
+	      if (std::abs(aarea) == std::abs(Area->isles[i]))
 	      {
 		  A_subpoly = i+1;
 		  break;
@@ -302,9 +303,9 @@ int intersect_line_table (
 
 
 /*1111AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*/
-	
+
 	/* this stuff was outside the if with aarea stuff, but
-	** was moved inside for optimization 
+	** was moved inside for optimization
 	*/
         if (i == 0)
         {
@@ -339,7 +340,7 @@ int intersect_line_table (
 /*11111BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB*/
 
 	Bdir = FORWARD;
-	  
+
 
 	if (method == METHOD_MIDLINE)
 	{
@@ -348,7 +349,7 @@ int intersect_line_table (
 **   AR:  +in_out
 **   AL:  -in_out
 */
-	  FLAG = i ? -in_out : in_out;	
+	  FLAG = i ? -in_out : in_out;
 	  VERTEX = 0;
 
 	  {
@@ -447,7 +448,7 @@ int intersect_line_table (
 		/* TODO optimise using tmp_col, but watch direction */
 		/* actually optimise by only testing on A1-B1, since
 		**  if there is a colin, it has to be there after swaping
-		**   A around 
+		**   A around
 		*/
 	    {
 	      /* reverse B verts */
@@ -463,8 +464,8 @@ int intersect_line_table (
 		COLIN = seg_colinear (&Bt.p1, &Bt.p2, &At.p1, &At.p2);
 
 	    /*
-	    **  All other code except this next block is written for 
-	    **  the very special case that at least one leg of each 
+	    **  All other code except this next block is written for
+	    **  the very special case that at least one leg of each
 	    **  tribble is colinear w/ one  of the other
 	    **
 	    **  If not, then we simply have to test whether the
@@ -475,7 +476,7 @@ int intersect_line_table (
 	    x = At.p2.x;
 	    y = At.p2.y;
 
-	    if (!COLIN)	
+	    if (!COLIN)
 	    {
 	     /*
 	     **  if the tribbles cross, then there is an intersection,
@@ -488,7 +489,7 @@ int intersect_line_table (
 	     {
 	     /*  need to check right to left crossing */
 	      if( ((point_right_of_line (At.p1, At.p2, Bt.p1) == 1) &&
-		   (point_right_of_line (At.p2, At.p3, Bt.p1) == 1))   || 
+		   (point_right_of_line (At.p2, At.p3, Bt.p1) == 1))   ||
 		  ((!point_right_of_line (At.p1, At.p2, Bt.p3) == 1) &&
 		   (!point_right_of_line (At.p2, At.p3, Bt.p3) == 1)) )
 		  FLAG = IN;
