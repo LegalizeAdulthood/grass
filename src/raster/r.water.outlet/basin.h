@@ -41,14 +41,15 @@ NODE
 #define DCVAR
 #endif
 
-GLOBAL SHORT	drain[3][3]	DRAINVAR; 
-GLOBAL SHORT	updrain[3][3]	UPDRAINVAR; 
-GLOBAL char dr_mod[9] DRVAR ;
-GLOBAL char dc_mod[9] DCVAR ;
+GLOBAL SHORT	drain[3][3]	DRAINVAR;
+GLOBAL SHORT	updrain[3][3]	UPDRAINVAR;
+GLOBAL signed char dr_mod[9] DRVAR ;
+GLOBAL signed char dc_mod[9] DCVAR ;
 GLOBAL char	basin_name[80], swale_name[80], half_name[80], elev_name[80], armsed_name[80];
 GLOBAL int	nrows, ncols, done, total;
 GLOBAL int	array_size, high_index, do_index;
-GLOBAL char	*drain_ptrs, ha_f, el_f, ar_f;
+GLOBAL signed char *drain_ptrs;
+GLOBAL char ha_f, el_f, ar_f;
 GLOBAL RAMSEG	ba_seg, pt_seg, sl_seg;
 GLOBAL int	ncols_less_one, nrows_less_one;
 GLOBAL NODE	*to_do;

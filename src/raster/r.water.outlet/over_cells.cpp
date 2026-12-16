@@ -31,7 +31,7 @@ int overland_cells (int row, int col)
                         (bas[SEG_INDEX(ba_seg,r,c)] == 0)){
                         if (num_cells == size_more) {
                             size_more += INCR;
-                            Acells = (ONE_CELL *) G_realloc ( Acells, 
+                            Acells = (ONE_CELL *) G_realloc ( Acells,
 			    size_more * sizeof (ONE_CELL));
 			}
 			Acells[num_cells].r = r;

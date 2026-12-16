@@ -2,7 +2,7 @@
 
 int flag_clear_all (FLAG *flags)
 {
-	register int r, c;
+	int r, c;
 
 	r=flags->nrows - 1;
 	while(r--) {

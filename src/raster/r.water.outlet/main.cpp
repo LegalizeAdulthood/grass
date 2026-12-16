@@ -1,9 +1,12 @@
+#include <cstdlib>
+#include <cstring>
+
 /* this program makes a watershed basin raster map using the drainage pointer map
 ** from an outlet point defined by a easting and a northing.
 ** last modified 01/10/92
 ** by  Chuck Ehlschlaeger
 
-Help text inserted by 
+Help text inserted by
  Markus Neteler 12/97
 */
 
@@ -66,7 +69,7 @@ int main (int argc, char *argv[])
 	if (G_get_window(&window) < 0)
 	{
 		sprintf (buf,"can't read current window parameters");
-		G_fatal_error (buf);
+		G_fatal_error ("%s", buf);
 		exit(1);
 	}
 
@@ -95,7 +98,7 @@ int main (int argc, char *argv[])
 
 	G_get_set_window (&window);
 	dr_f = ba_f = N_f = E_f = errr = 0;
- 
+
 	drain_mapset = do_exist (drain_name);
 	do_legal (basin_name);
 	nrows = G_window_rows();
@@ -105,7 +108,7 @@ int main (int argc, char *argv[])
 	ncols_less_one = ncols - 1;
 	drain_fd = G_open_cell_old (drain_name, drain_mapset);
 	if (drain_fd < 0) G_fatal_error ("unable to open drainage pointer map");
-	drain_ptrs = (char *) G_malloc (sizeof(char) * size_array (&pt_seg, nrows, ncols));
+	drain_ptrs = (signed char *) G_malloc (sizeof(signed char) * size_array (&pt_seg, nrows, ncols));
 	bas = (CELL *) G_calloc (size_array (&ba_seg, nrows, ncols), sizeof(CELL));
 	cell_buf = G_allocate_cell_buf();
 	for (row = 0; row < nrows; row++) {
@@ -134,7 +137,7 @@ int main (int argc, char *argv[])
 	}
 	G_free (bas);
 	G_free (cell_buf);
-	if (G_close_cell (basin_fd) < 0) 
+	if (G_close_cell (basin_fd) < 0)
 		G_fatal_error ("unable to close new basin map layer");
 
 	return 0;
