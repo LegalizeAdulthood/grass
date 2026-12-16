@@ -1,18 +1,16 @@
 #define MAIN
 #include <stdio.h>
-#include <unistd.h>
+#include <cstring>
+#include <cstdlib>
 #include "global.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
-    char *title;
-    char buf[1024];
-    int i;
 	struct GModule *module;
     struct
     {
-	struct Option *input, *output, *title;
+	struct Option *input, *output, *title, *rules;
 	struct Flag *a, *d;
     } parm;
 
@@ -21,7 +19,7 @@ main (int argc, char *argv[])
     module = G_define_module();
     module->description =
 		"Recode raster maps.";
-					        
+
     parm.input = G_define_option();
     parm.input->key = "input";
     parm.input->required = YES;
@@ -42,6 +40,13 @@ main (int argc, char *argv[])
     parm.title->type = TYPE_STRING;
     parm.title->description =  "Title for the resulting raster map";
 
+    parm.rules = G_define_option();
+    parm.rules->key = "rules";
+    parm.rules->type = TYPE_STRING;
+    parm.rules->required = NO;
+    parm.rules->answer = G_store("-");
+    parm.rules->description = "File containing recoding rules (- for standard input)";
+
     parm.a = G_define_flag() ;
     parm.a->key         = 'a' ;
     parm.a->description = "Align the current region to the input map";
@@ -58,35 +63,31 @@ main (int argc, char *argv[])
     align_wind = (parm.a->answer);
     make_dcell = (parm.d->answer);
 
-    mapset = G_find_cell2 (name, "");
-    if (mapset == NULL)
-    {
-	sprintf (buf, "%s - not found", name);
-	G_fatal_error (buf);
-	exit(1);
-    }
+    char any_mapset[] = "";
+    mapset = G_find_cell2(name, any_mapset);
+    if (!mapset)
+        G_fatal_error("Raster <%s> not found", name);
     if (G_legal_filename(result) < 0)
-    {
-	sprintf (buf, "%s - illegal name", result);
-	G_fatal_error (buf);
-	exit(1);
-    }
-    if (strcmp(name,result)==0 && strcmp(mapset,G_mapset())== 0)
-    {
-	G_fatal_error ("input map can NOT be the same as output map");
-	exit(1);
-    }
+        G_fatal_error("Illegal output map name <%s>", result);
+    if (strcmp(name, result) == 0 && strcmp(mapset, G_mapset()) == 0)
+        G_fatal_error("Input map cannot be the same as output map");
 
-    if (!read_rules())
-    {
-	if (isatty(0))
-	    fprintf (stderr, "no rules specified. %s not created\n", result);
-	else
-	    G_fatal_error ("no rules specified");
-	exit(1);
+    FILE *source = stdin;
+    if (strcmp(parm.rules->answer, "-") != 0) {
+        source = fopen(parm.rules->answer, "r");
+        if (!source)
+            G_fatal_error("Unable to open rule file <%s>", parm.rules->answer);
     }
-    no_mask = 0;
-    do_recode();
+    const int count = read_rules(source);
+    if (source != stdin)
+        fclose(source);
+    if (count == 0)
+        G_fatal_error("No rules specified. <%s> was not created", result);
 
-    exit(0);
+    const int status = do_recode();
+    G_fpreclass_reset(&rcl_struct);
+    for (int index = 0; index < nrules; ++index)
+        G_free(rules[index]);
+    G_free(rules);
+    return status;
 }
