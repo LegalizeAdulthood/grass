@@ -18,8 +18,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
+#include <vector>
 
 #include "gis.h"
+
+static char any_mapset[] = "";
 
 struct band {
 	struct Option *opt_name;
@@ -61,7 +65,7 @@ int main(int argc, char **argv)
 	char *mapset;
 	int atrow, atcol;
 	struct Cell_head window;
-	unsigned char *dummy, *nulls;
+	unsigned char *dummy;
 	int i, j;
 
 	G_gisinit(argv[0]);
@@ -96,7 +100,8 @@ int main(int argc, char **argv)
 	opt_lev->type       = TYPE_INTEGER;
 	opt_lev->required   = NO;
 	opt_lev->options    = "1-256";
-	opt_lev->answer     = "32";
+	char default_levels[] = "32";
+	opt_lev->answer     = default_levels;
 	opt_lev->description= "Number of levels to be used for each component";
 
 	for (i = 0; i < 3; i++)
@@ -148,9 +153,9 @@ int main(int argc, char **argv)
 	/* read in current window */
 	G_get_window(&window);
 
-	dummy = G_malloc(window.cols);
+	dummy = static_cast<unsigned char *>(G_malloc(window.cols));
 
-	nulls = G_malloc(window.cols);
+	std::vector<unsigned char> nulls(window.cols), band_nulls(window.cols);
 
 	for (i = 0; i < 3; i++)
 	{
@@ -159,7 +164,7 @@ int main(int argc, char **argv)
 		/* Get name of layer to be used */
 		b->name = b->opt_name->answer;
 
-		mapset = G_find_cell2(b->name, "");
+		mapset = G_find_cell2(b->name, any_mapset);
 		if (mapset == NULL)
 			G_fatal_error("Cell layer [%s] does not exist", b->name);
 
@@ -177,24 +182,26 @@ int main(int argc, char **argv)
 
 		for (j = 0; j < 3; j++)
 			b->array[j] = (i == j)
-				? G_malloc(window.cols)
+				? static_cast<unsigned char *>(G_malloc(window.cols))
 				: dummy;
 
 		b->levels = b->opt_levels->answer
 			? atoi(b->opt_levels->answer)
 			: levels;
+		if (b->levels < 2 || b->levels > 256)
+			G_fatal_error("Color levels must be between 2 and 256");
 		b->maxlev = b->levels - 1;
 		b->offset = 128 / b->maxlev;
 
 		if (dither)
 			for (j = 0; j < 2; j++)
-				b->floyd[j] = G_calloc(window.cols + 2, sizeof(short));
+				b->floyd[j] = static_cast<short *>(G_calloc(window.cols + 2, sizeof(short)));
 	}
 
 	/* open output files */
 	out_name = opt_out->answer;
 
-	mapset = G_find_cell2(out_name, "");
+	mapset = G_find_cell2(out_name, any_mapset);
 	if (mapset != NULL)
 	{
 		if (flg_o->answer)
@@ -214,6 +221,7 @@ int main(int argc, char **argv)
 	for (atrow = 0; atrow < window.rows; atrow++)
 	{
 		G_percent(atrow, window.rows, 2);
+		std::fill(nulls.begin(), nulls.end(), 0);
 
 		for (i = 0; i < 3; i++)
 		{
@@ -224,8 +232,10 @@ int main(int argc, char **argv)
 				    b->array[0],
 				    b->array[1],
 				    b->array[2],
-				    nulls) < 0)
+				    band_nulls.data()) < 0)
 				G_fatal_error("Error reading '%s' map", color_names[i]);
+			for (int col = 0; col < window.cols; ++col)
+				nulls[col] |= band_nulls[col];
 
 			if (dither)
 			{
@@ -285,12 +295,23 @@ int main(int argc, char **argv)
 	G_percent(window.rows, window.rows, 5);
 
 	/* Close the input files */
-	for (i = 0; i < 3; i++)
+	for (i = 0; i < 3; i++) {
 		G_close_cell(B[i].file);
+		G_free_colors(&B[i].colors);
+		G_free(B[i].array[i]);
+		if (dither) {
+			G_free(B[i].floyd[0]);
+			G_free(B[i].floyd[1]);
+		}
+	}
+	G_free(dummy);
+	G_free(out_array);
 
 	/* Close the output file */
-	G_close_cell(out_file);
+	if (G_close_cell(out_file) < 0)
+		G_fatal_error("Could not close RGB composite raster");
 	G_write_colors(out_name, G_mapset(), &out_colors);
+	G_free_colors(&out_colors);
 
 	return 0;
 }
@@ -318,7 +339,7 @@ static void make_color_cube(struct Colors *colors)
 	for (b = 0; b < nb; b++)
 	{
 		G_percent(b, nb, 5);
-		
+
 		for (g = 0; g < ng; g++)
 		{
 			int blu = b * 255 / mb;
