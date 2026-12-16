@@ -1,35 +1,39 @@
+#pragma once
 
-#define GET_VAL 0
-#define SET_VAL 1
+#include "gis.h"
 
-typedef enum {
-  ATT_NONE,
-  ATT_CONSTANT,
-  ATT_ROWS,
-  ATT_COLS,
-} AttributeType;
+enum class GridAttributes { none, constant, rows, columns };
 
-struct grid_description
+struct GridDescription
 {
-    int    num_rows ;
-    int    num_cols ;
-    int    num_vect_rows ;
-    int    num_vect_cols ;
-    double length ;           /*  distance to shift to the east  */
-    double width ;           /*  distance to shift to the north  */
-    double origin_x ;        /*  lower left point of grid  */
-    double origin_y ;
-    double angle ;
+    int rows;
+    int columns;
+    double length;    /* Distance to shift one cell to the east. */
+    double width;     /* Distance to shift one cell to the north. */
+    double origin_x;  /* Lower left point of the grid. */
+    double origin_y;
+    double angle;
 };
 
-
-
-struct box
+struct GridPoint
 {
-    int    top ;
-    int    bottom ;
-    int    left ;
-    int    right ;
+    double x;
+    double y;
 };
 
+class GridTransform
+{
+public:
+    explicit GridTransform(const GridDescription &description);
+    GridPoint point(double column, double row) const;
 
+private:
+    const GridDescription &grid;
+    double cosine;
+    double sine;
+};
+
+void create_vector_grid(char *name, const GridDescription &grid, const Cell_head &window,
+                        GridAttributes attributes, CELL value, bool quiet);
+void write_grid_attributes(char *name, const GridDescription &grid, const GridTransform &transform,
+                           GridAttributes attributes, CELL value);
