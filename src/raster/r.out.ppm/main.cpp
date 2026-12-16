@@ -10,6 +10,12 @@
 #include <stdlib.h>
 
 #include "gis.h"
+#include "config.h"
+#ifdef HAVE_IO_H
+#include <fcntl.h>
+#include <io.h>
+#endif
+#include <string>
 
 #define DEF_RED 255
 #define DEF_GRN 255
@@ -22,15 +28,17 @@ int main( int argc, char *argv[])
 	struct GModule *module;
     struct Option 	*rast, *ppm_file;
     struct Flag 	*bequiet, *gscale;
-    char 		*cellmap, *map, *p, errbuf[100], ofile[1000];
+    char *cellmap;
+    std::string ofile;
     unsigned char 	*set, *ored, *ogrn, *oblu;
     CELL		*cell_buf;
     FCELL		*fcell_buf;
     DCELL		*dcell_buf;
     void                *voidc;
-    int 		rtype, row, col, do_stdout = 0;
+    RASTER_MAP_TYPE rtype;
+    int row, col, do_stdout = 0;
     struct Cell_head	w;
-    FILEDESC    	cellfile = 0;
+    FILEDESC cellfile = 0;
     FILE 		*fp;
 
 
@@ -55,7 +63,7 @@ int main( int argc, char *argv[])
     ppm_file->required               = NO;
     ppm_file->multiple               = NO;
     ppm_file->answer	       	     = "<rasterfilename>.ppm";
-    ppm_file->description            
+    ppm_file->description
 		    = "Name for new PPM file. (use out=- for stdout)";
 
     bequiet = G_define_flag ();
@@ -72,44 +80,38 @@ int main( int argc, char *argv[])
     /* kludge to work with r.out.mpeg */
     if(rast->answer[0] == '/')
 	rast->answer++;
-    
-    if(strcmp(ppm_file->answer,"<rasterfilename>.ppm")){
-	if(strcmp(ppm_file->answer,"-"))
-	    strcpy (ofile, ppm_file->answer);
-	else
-	    do_stdout = 1;
+
+    if (strcmp(ppm_file->answer, "<rasterfilename>.ppm")) {
+        if (strcmp(ppm_file->answer, "-"))
+            ofile = ppm_file->answer;
+        else
+            do_stdout = 1;
     }
-    else{
-	map = p = rast->answer;
-	/* knock off any GRASS location suffix */
-	if ((char*)NULL != (p = strrchr (map, '@'))) {
-		if (p != map)
-		*p = '\0';
-	}
-	strcpy (ofile, map);
-	strcat(ofile,".ppm");
+    else {
+        ofile = rast->answer;
+        /* knock off any GRASS location suffix */
+        const size_t suffix = ofile.rfind('@');
+        if (suffix != std::string::npos && suffix != 0)
+            ofile.resize(suffix);
+        ofile += ".ppm";
     }
 
     /*G_get_set_window (&w); */ /* 10/99 MN: check for current region*/
-    G_get_window (&w);
+    if (G_get_window(&w) < 0)
+        G_fatal_error("Unable to read the current region");
 
     if(!bequiet->answer)
 	fprintf(stderr,"rows = %d, cols = %d\n", w.rows, w.cols);
 
     /* open cell file for reading */
-    {  
-	cellmap = G_find_file2 ("cell", rast->answer, "");
-	if(!cellmap){
-	    sprintf(errbuf,"Couldn't find raster file %s", rast->answer);
-	    G_fatal_error(errbuf);
-	}
-
-	if ((cellfile = G_open_cell_old(rast->answer, cellmap)) == -1) 
-	{
-	    sprintf(errbuf,"Not able to open cellfile for [%s]", rast->answer);
-	    G_fatal_error(errbuf);
-	}
-    }
+    char cell_element[] = "cell";
+    char any_mapset[] = "";
+    cellmap = G_find_file2(cell_element, rast->answer, any_mapset);
+    if (!cellmap)
+        G_fatal_error("Couldn't find raster file %s", rast->answer);
+    cellfile = G_open_cell_old(rast->answer, cellmap);
+    if (cellfile < 0)
+        G_fatal_error("Not able to open cellfile for [%s]", rast->answer);
 
     cell_buf = G_allocate_c_raster_buf();
     fcell_buf = G_allocate_f_raster_buf();
@@ -121,24 +123,29 @@ int main( int argc, char *argv[])
     set = (unsigned char *)G_malloc (w.cols * sizeof (unsigned char));
 
     /* open ppm file for writing */
-    {
-	if(do_stdout) fp = stdout;
-	else if(NULL == (fp = fopen(ofile, "w"))) {
-	    sprintf(errbuf,"Not able to open file for [%s]", ofile);
-	    G_fatal_error(errbuf);
-	}
+    if (do_stdout) {
+        fp = stdout;
+#ifdef HAVE_IO_H
+        if (_setmode(_fileno(fp), _O_BINARY) == -1)
+            G_fatal_error("Cannot switch standard output to binary mode");
+#endif
+    }
+    else {
+        fp = fopen(ofile.c_str(), "wb");
+        if (!fp)
+            G_fatal_error("Not able to open file for [%s]", ofile.c_str());
     }
     /* write header info */
 
     if(!gscale->answer)
 	fprintf(fp,"P6\n");
 	/* Magic number meaning rawbits, 24bit color to ppm format */
-    else 
+    else
 	fprintf(fp,"P5\n");
 	/* Magic number meaning rawbits, 8bit greyscale to ppm format */
 
     if(!do_stdout){
-	fprintf(fp,"# CREATOR: %s from GRASS raster file \"%s\"\n", 
+	fprintf(fp,"# CREATOR: %s from GRASS raster file \"%s\"\n",
 		argv[0], rast->answer);
 	fprintf(fp,"# east-west resolution: %f\n", w.ew_res);
 	fprintf(fp,"# north-south resolution: %f\n", w.ns_res);
@@ -147,7 +154,7 @@ int main( int argc, char *argv[])
     /* comments */
     }
 
-    fprintf(fp,"%d %d\n",w.cols,w.rows); 
+    fprintf(fp,"%d %d\n",w.cols,w.rows);
     /* width & height */
 
     fprintf(fp,"255\n");
@@ -157,10 +164,11 @@ int main( int argc, char *argv[])
     if(!bequiet->answer)
 	fprintf(stderr,"Converting %s...",rast->answer);
 
-    {	
+    {
     struct Colors colors;
 
-    G_read_colors (rast->answer, cellmap, &colors);
+    if (G_read_colors(rast->answer, cellmap, &colors) < 0)
+        G_fatal_error("Unable to read raster colors");
 
     rtype = G_raster_map_type(rast->answer, cellmap);
     if (rtype == CELL_TYPE)
@@ -178,7 +186,7 @@ int main( int argc, char *argv[])
 		G_percent (row, w.rows, 5);
 	    if (G_get_raster_row (cellfile, (void *)voidc, row, rtype) < 0)
 		exit(1);
-	    G_lookup_raster_colors((void *)voidc, ored, ogrn, oblu, set, 
+	    G_lookup_raster_colors((void *)voidc, ored, ogrn, oblu, set,
 				    w.cols, &colors, rtype);
 
 	    for(col=0; col < w.cols; col++){
@@ -202,7 +210,7 @@ int main( int argc, char *argv[])
 		G_percent (row, w.rows, 5);
 	    if (G_get_raster_row (cellfile, (void *)voidc, row, rtype) < 0)
 		exit(1);
-	    G_lookup_raster_colors((void *)voidc, ored, ogrn, oblu, set, 
+	    G_lookup_raster_colors((void *)voidc, ored, ogrn, oblu, set,
 				    w.cols, &colors, rtype);
 
 	    for(col=0; col < w.cols; col++){
@@ -234,12 +242,13 @@ int main( int argc, char *argv[])
 /*
     if(!do_stdout)
 */
-	fclose(fp);
+	if (fclose(fp) != 0)
+        G_fatal_error("Unable to finish writing PPM output");
 
     if(!bequiet->answer)
-	fprintf(stderr,"\nDone.\n"); 
-    
-    return(1);
+	fprintf(stderr,"\nDone.\n");
+
+    return 0;
 }
 
 
