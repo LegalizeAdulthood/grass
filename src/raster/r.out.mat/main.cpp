@@ -1,4 +1,4 @@
-/* $Id$ 
+/* $Id$
  * r.out.mat
  *
  * Output a GRASS raster file to a MAT-File (version 4).
@@ -13,6 +13,9 @@
  *   follows r.out.ascii.
  */
 
+#include <algorithm>
+#include <cinttypes>
+#include <limits>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,32 +24,32 @@
 int main(int argc, char *argv[]) {
 
     int i,row,col; /* counters */
-    unsigned long filesize;
+    long filesize;
 
     int endianness;  /* 0=little, 1=big */
     union {
         int testWord;
         char testByte[sizeof(int)];
     } endianTest;
-    
+
     int data_format;    /* 0=double  1=float  2=32bit signed int  5=8bit unsigned int (ie text) */
     int data_type;      /* 0=numbers  1=text */
-    long format_block;  /* combo of endianness, 0, data_format, and type */
-    long realflag = 0;  /* 0=only real values used */
-    /* should type be specifically uint32 ??? */
+    std::int32_t format_block;  /* combo of endianness, 0, data_format, and type */
+    std::int32_t realflag = 0;  /* 0=only real values used */
+    /* MAT v4 uses signed 32-bit fields for dimensions and flags. */
 
-    char array_name[32];  /* variable names must start with a letter (case 
-			     sensitive) followed by letters, numbers, or 
+    char array_name[32];  /* variable names must start with a letter (case
+			     sensitive) followed by letters, numbers, or
 			     underscores. 31 chars max. */
-    int name_len;
-    long mrows, ncols;  /* text/data/map array dimensions*/
+    std::int32_t name_len;
+    std::int32_t mrows, ncols;  /* text/data/map array dimensions*/
 
     int val_i;		/* for misc use */
     float val_f;	/* for misc use */
     double val_d;	/* for misc use */
 
     char *infile, *outfile, *mapset, *maptitle;
-    struct Cell_head region;
+    struct Cell_head region{};
     void *raster, *ptr;
     RASTER_MAP_TYPE map_type;
 
@@ -91,7 +94,8 @@ int main(int argc, char *argv[]) {
     infile = inputfile->answer;
     outfile = outputfile->answer;
 
-    mapset = G_find_cell2 (infile, "");
+    char any_mapset[] = "";
+    mapset = G_find_cell(infile, any_mapset);
 
     if (mapset == NULL) {
         G_fatal_error("raster <%s> not found", infile);
@@ -136,19 +140,19 @@ int main(int argc, char *argv[]) {
 
     /* 4 byte data format */
     format_block = endianness*1000 + data_format*10 + data_type;
-    fwrite(&format_block, sizeof(long), 1, fp1);
-    /* fprintf(stderr, "name data format is [%04ld]\n", format_block); */
+    fwrite(&format_block, sizeof(std::int32_t), 1, fp1);
+    /* fprintf(stderr, "name data format is [%04d]\n", format_block); */
 
     /* 4 byte number of rows & columns */
-    fwrite(&mrows, sizeof(long), 1, fp1);
-    fwrite(&ncols, sizeof(long), 1, fp1);
+    fwrite(&mrows, sizeof(std::int32_t), 1, fp1);
+    fwrite(&ncols, sizeof(std::int32_t), 1, fp1);
 
     /* 4 byte real/imag flag   0=real vals only */
-    fwrite(&realflag, sizeof(long), 1, fp1);
+    fwrite(&realflag, sizeof(std::int32_t), 1, fp1);
 
     /* length of array_name+1 */
     name_len = strlen(array_name) + 1;
-    fwrite(&name_len, sizeof(long), 1, fp1);
+    fwrite(&name_len, sizeof(std::int32_t), 1, fp1);
 
     /* array name */
     fprintf(fp1, "%s%c", array_name, '\0');
@@ -159,7 +163,7 @@ int main(int argc, char *argv[]) {
 
     /********** Write title (if there is one) **********/
     maptitle = G_get_cell_title (infile, mapset);
-    if(strlen(maptitle) >= 1) {
+    if (maptitle && *maptitle) {
 	/** write text element (map title) **/
 	strncpy(array_name, "map_title", 31);
 	mrows=1;
@@ -169,18 +173,18 @@ int main(int argc, char *argv[]) {
 
 	/* 4 byte data format */
 	format_block = endianness*1000 + data_format*10 + data_type;
-	fwrite(&format_block, sizeof(long), 1, fp1);
+	fwrite(&format_block, sizeof(std::int32_t), 1, fp1);
 
 	/* 4 byte number of rows & columns */
-	fwrite(&mrows, sizeof(long), 1, fp1);
-	fwrite(&ncols, sizeof(long), 1, fp1);
+	fwrite(&mrows, sizeof(std::int32_t), 1, fp1);
+	fwrite(&ncols, sizeof(std::int32_t), 1, fp1);
 
 	/* 4 byte real/imag flag   0=real vals only */
-	fwrite(&realflag, sizeof(long), 1, fp1);
+	fwrite(&realflag, sizeof(std::int32_t), 1, fp1);
 
 	/* length of array_name+1 */
 	name_len = strlen(array_name) + 1;
-	fwrite(&name_len, sizeof(long), 1, fp1);
+	fwrite(&name_len, sizeof(std::int32_t), 1, fp1);
 
 	/* array name */
 	fprintf(fp1, "%s%c", array_name, '\0');
@@ -235,19 +239,19 @@ int main(int argc, char *argv[]) {
 
 	/* 4 byte data format */
 	format_block = endianness*1000 + data_format*10 + data_type;
-	fwrite(&format_block, sizeof(long), 1, fp1);
-	/* fprintf(stderr, "bounds data format is [%04ld]\n", format_block); */
+	fwrite(&format_block, sizeof(std::int32_t), 1, fp1);
+	/* fprintf(stderr, "bounds data format is [%04d]\n", format_block); */
 
 	/* 4 byte number of rows , 4 byte number of colums */
-	fwrite(&mrows, sizeof(long), 1, fp1);
-	fwrite(&ncols, sizeof(long), 1, fp1);
+	fwrite(&mrows, sizeof(std::int32_t), 1, fp1);
+	fwrite(&ncols, sizeof(std::int32_t), 1, fp1);
 
 	/* 4 byte real/imag flag   0=only real */
-	fwrite(&realflag, sizeof(long), 1, fp1);
+	fwrite(&realflag, sizeof(std::int32_t), 1, fp1);
 
 	/* length of array_name+1 */
 	name_len = strlen(array_name) + 1;
-	fwrite(&name_len, sizeof(long), 1, fp1);
+	fwrite(&name_len, sizeof(std::int32_t), 1, fp1);
 
 	/* array name */
 	fprintf(fp1, "%s%c", array_name, '\0');
@@ -296,31 +300,37 @@ int main(int argc, char *argv[]) {
 
     /* 4 byte data format */
     format_block = (endianness*1000) + (data_format*10) + data_type;
-    fwrite(&format_block, sizeof(long), 1, fp1);
+    fwrite(&format_block, sizeof(std::int32_t), 1, fp1);
 
 #ifdef DEBUG
-    fprintf(stderr, "map data format is [%04ld]\n", format_block);
+    fprintf(stderr, "map data format is [%04d]\n", format_block);
 #endif
 
     /* 4 byte number of rows & columns*/
-    fwrite(&mrows, sizeof(long), 1, fp1);
-    fwrite(&ncols, sizeof(long), 1, fp1);
+    fwrite(&mrows, sizeof(std::int32_t), 1, fp1);
+    fwrite(&ncols, sizeof(std::int32_t), 1, fp1);
 
     /* 4 byte real/imag flag   0=only real */
-    fwrite(&realflag, sizeof(long), 1, fp1);
+    fwrite(&realflag, sizeof(std::int32_t), 1, fp1);
 
     /* length of array_name+1 */
     name_len = strlen(array_name) + 1;
-    fwrite(&name_len, sizeof(long), 1, fp1);
+    fwrite(&name_len, sizeof(std::int32_t), 1, fp1);
 
     /* array name */
     fprintf(fp1, "%s%c", array_name, '\0');
 
     /* data array, by increasing column */
-    raster = G_calloc ((G_window_rows()+1)*(G_window_cols()+1), G_raster_size(map_type));
+    const size_t cols = static_cast<size_t>(G_window_cols());
+    const size_t rows = static_cast<size_t>(G_window_rows());
+    const size_t sample_size = G_raster_size(map_type);
+    if (!cols || !rows || cols > std::numeric_limits<size_t>::max() / rows / sample_size)
+        G_fatal_error("Raster is too large to export");
+    const size_t stride = cols * sample_size;
+    raster = G_calloc(rows, stride);
 #ifdef DEBUG
     fprintf(stderr, "mem alloc is %d bytes\n", /* I think _cols()+1 is unneeded? */
-    	G_raster_size(map_type)*(G_window_rows()+1)*(G_window_cols()+1) );
+        G_raster_size(map_type)*(G_window_rows()+1)*(G_window_cols()+1) );
 #endif
 
     fprintf(stderr, "Reading in map .. ");
@@ -328,15 +338,15 @@ int main(int argc, char *argv[]) {
 
 
     /* load entire map into memory */
-    for (row = 0, ptr = raster; row < mrows; row++, 
-      ptr = G_incr_void_ptr(ptr, (G_window_cols()+1)*G_raster_size(map_type))) {
-    	if (G_get_raster_row(fd, ptr, row, map_type) < 0)
-    	    G_fatal_error("reading map");
+    for (row = 0, ptr = raster; row < mrows; row++,
+      ptr = static_cast<unsigned char *>(ptr) + stride) {
+        if (G_get_raster_row(fd, ptr, row, map_type) < 0)
+            G_fatal_error("reading map");
 	G_percent(row, mrows, 2);
     }
     G_percent(row, mrows, 2);  /* finish it off */
 
-    
+
     fprintf(stderr, "Writing out map .. ");
     fflush(stderr);
 
@@ -344,45 +354,44 @@ int main(int argc, char *argv[]) {
     /* then write it to disk */
     /* NoGood: fwrite(raster, G_raster_size(map_type), mrows*ncols, fp1); */
     for(col=0; col<ncols; col++) {
-    	for(row=0; row<mrows; row++) {
+        for(row=0; row<mrows; row++) {
 
-    	    ptr = raster;
-    	    ptr = G_incr_void_ptr(ptr, (col+row*(ncols+1))*G_raster_size(map_type));
+            ptr = static_cast<unsigned char *>(raster) + row * stride + col * sample_size;
 
-    	    if(!G_is_null_value(ptr, map_type)) {
-    		if(map_type == CELL_TYPE) {
-    		    val_i = *((CELL *) ptr);
-    		    fwrite(&val_i, sizeof(int), 1, fp1);
-    		}
-    		else if(map_type == FCELL_TYPE) {
-    		    val_f = *((FCELL *) ptr);
-    		    fwrite(&val_f, sizeof(float), 1, fp1);
-    		}
-    		else if(map_type == DCELL_TYPE) {
-    		    val_d = *((DCELL *) ptr);
-    		    fwrite(&val_d, sizeof(double), 1, fp1);
-    		}
-    	    }
-    	    else {  /* ie if NULL cell -> write IEEE NaN value */
-    		if(map_type == CELL_TYPE) {
+            if(!G_is_null_value(ptr, map_type)) {
+                if(map_type == CELL_TYPE) {
+                    val_i = *((CELL *) ptr);
+                    fwrite(&val_i, sizeof(int), 1, fp1);
+                }
+                else if(map_type == FCELL_TYPE) {
+                    val_f = *((FCELL *) ptr);
+                    fwrite(&val_f, sizeof(float), 1, fp1);
+                }
+                else if(map_type == DCELL_TYPE) {
+                    val_d = *((DCELL *) ptr);
+                    fwrite(&val_d, sizeof(double), 1, fp1);
+                }
+            }
+            else {  /* ie if NULL cell -> write IEEE NaN value */
+                if(map_type == CELL_TYPE) {
 		    val_i = *((CELL *) ptr); /* int has no NaN value, so use whatever GRASS uses */
 		    fwrite (&val_i, sizeof(int), 1, fp1);
 		}
 		else if(map_type == FCELL_TYPE) {
-    		    if(endianness)  /* ie big */
-    			fprintf(fp1, "%c%c%c%c", 0xff,0xf8,0,0);
-    		    else  /* ie little */
-    			fprintf(fp1, "%c%c%c%c", 0,0,0xf8,0xff);
+                    if(endianness)  /* ie big */
+                        fprintf(fp1, "%c%c%c%c", 0xff,0xf8,0,0);
+                    else  /* ie little */
+                        fprintf(fp1, "%c%c%c%c", 0,0,0xf8,0xff);
 		}
 		else if(map_type == DCELL_TYPE) {
-    		    if(endianness)
-    			fprintf(fp1, "%c%c%c%c%c%c%c%c", 0xff,0xf8,0,0,0,0,0,0);
-    		    else
-    			fprintf(fp1, "%c%c%c%c%c%c%c%c", 0,0,0,0,0,0,0xf8,0xff);
+                    if(endianness)
+                        fprintf(fp1, "%c%c%c%c%c%c%c%c", 0xff,0xf8,0,0,0,0,0,0);
+                    else
+                        fprintf(fp1, "%c%c%c%c%c%c%c%c", 0,0,0,0,0,0,0xf8,0xff);
 		}
-    	    }
+            }
 	}
-    	G_percent(col, ncols, 2);
+        G_percent(col, ncols, 2);
     }
     G_percent(col, ncols, 2); /* finish it off */
 
@@ -390,8 +399,12 @@ int main(int argc, char *argv[]) {
 
 
     /* done! */
-    filesize=ftell(fp1);
-    fclose(fp1);
+    G_close_cell(fd);
+    G_free(raster);
+    filesize = ftell(fp1);
+    const bool failed = ferror(fp1) != 0;
+    if (fclose(fp1) != 0 || failed)
+        G_fatal_error("Cannot write output file <%s>", outfile);
 
     if(verbose->answer)
 	printf("\n%ld bytes written to '%s'.\n", filesize, outfile);

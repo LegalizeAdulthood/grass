@@ -1,5 +1,5 @@
 /* r.in.mat
- * $Id$ 
+ * $Id$
  *
  * Input a GRASS raster file from a MAT-File (version 4).
  *
@@ -24,7 +24,7 @@
  *    map_northern_edge
  *    map_southern_edge    in decimal form (ie not DDD:MM:SS)
  *    map_eastern_edge
- *    map_western_edge  
+ *    map_western_edge
  *
  *  ALL OTHER MATRICES WILL BE PASSED OVER. (cleanly, I hope)
  *
@@ -33,6 +33,9 @@
 
 /* #define DEBUG */
 
+#include <algorithm>
+#include <cinttypes>
+#include <limits>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,8 +45,29 @@
 typedef unsigned int uint32; */
 
 /* is_nan():  fn to test if incoming data point is either a IEEE NaN or a GRASS CELL null */
-int is_nan(void*, RASTER_MAP_TYPE);
+int is_nan(void *value, RASTER_MAP_TYPE type);
 
+
+static void read_mat(FILE *file, void *data, size_t width, size_t count, bool swap)
+{
+    if (fread(data, width, count, file) != count)
+        G_fatal_error("Truncated MATLAB v4 file");
+    if (swap && width > 1) {
+        auto *bytes = static_cast<unsigned char *>(data);
+        for (size_t i = 0; i < count; ++i, bytes += width)
+            std::reverse(bytes, bytes + width);
+    }
+}
+
+static void discard_mat(FILE *file, size_t bytes)
+{
+    unsigned char buffer[4096];
+    while (bytes) {
+        const size_t count = std::min(bytes, sizeof(buffer));
+        read_mat(file, buffer, 1, count, false);
+        bytes -= count;
+    }
+}
 
 int main(int argc, char *argv[]) {
 
@@ -54,31 +78,31 @@ int main(int argc, char *argv[]) {
 	int testWord;
 	char testByte[4];
     } endianTest;
-    
+
     int data_format; /* 0=double  1=float  2=32bit signed int  5=8bit unsigned int (ie text) */
     int data_type;   /* 0=numbers  1=text */
-    long format_block;  /* combo of endianness, 0, data_format, and type */
-    static long realflag = 0;  /* 0=only real values used */
-    /* should type be specifically uint32 ??? */
+    std::int32_t format_block;  /* combo of endianness, 0, data_format, and type */
+    static std::int32_t realflag = 0;  /* 0=only real values used */
+    /* MAT v4 uses signed 32-bit fields for dimensions and flags. */
 
     char array_name[65];
-    int name_len;
-    long mrows, ncols;  /* text/data/map array dimensions*/
+    std::int32_t name_len;
+    std::int32_t mrows, ncols;  /* text/data/map array dimensions*/
 
     int *pval_i;	/* for misc use */
     float *pval_f;	/* for misc use */
     double *pval_d;	/* for misc use */
-    char c, *buff;	/* for misc use */
+    char *buff;	/* for misc use */
 
-    char map_name[65], map_title[1024];
+    char map_name[65]{}, map_title[1024]{};
     double map_name_d[1024];  /* I'm not sure why you'd save char strings as double, but whatever */
 
     int have_name, have_data, have_title, have_n, have_s, have_e, have_w;
 
     char *infile, *outfile;
-    struct Cell_head region;
-    void *raster, *rastline_ptr, *array_data, *array_ptr;
-    RASTER_MAP_TYPE map_type;
+    struct Cell_head region{};
+    void *raster, *rastline_ptr, *array_data = nullptr, *array_ptr;
+    RASTER_MAP_TYPE map_type = CELL_TYPE;
 
     struct Option *inputfile, *outputfile;
     struct Flag *verbose;
@@ -142,78 +166,72 @@ int main(int argc, char *argv[]) {
     have_name = have_data = have_title = 0;
     have_n = have_s = have_e = have_w = 0;
 
-    /* Check Endian State of File */
-    fread(&format_block, sizeof(long), 1, fp1);
-    fseek(fp1, 0, SEEK_SET);  /* frewind() */
+    /* Read the first format word and infer the file byte order. */
+    std::int32_t original_format;
+    read_mat(fp1, &original_format, sizeof(original_format), 1, false);
+    if (fseek(fp1, 0, SEEK_SET) != 0)
+        G_fatal_error("Cannot rewind MAT file <%s>", infile);
+    std::int32_t swapped_format = original_format;
+    auto *format_bytes = reinterpret_cast<unsigned char *>(&swapped_format);
+    std::reverse(format_bytes, format_bytes + sizeof(swapped_format));
+    const bool native = original_format >= machine_endianness * 1000 &&
+                        original_format <= machine_endianness * 1000 + 51;
+    file_endianness = native ? machine_endianness : 1 - machine_endianness;
+    endian_mismatch = !native;
+    if (!native && (swapped_format < file_endianness * 1000 ||
+                    swapped_format > file_endianness * 1000 + 51))
+        G_fatal_error("Invalid MATLAB v4 format");
+    if (verbose->answer)
+        fprintf(stdout, "File is %s endian.\n\n", file_endianness ? "big" : "little");
 
-    file_endianness = format_block / 1000;  /* 0=little, 1=big */
-    if(file_endianness != machine_endianness)
-	endian_mismatch = 1;
-    else
-	endian_mismatch = 0;
-
-    if(verbose->answer)
-	fprintf(stdout, "File is %s endian.\n\n", file_endianness ? "big" : "little");
-
-    if(format_block > 51)
-	G_warning("only little endian MAT-File(v4) binaries have been tested so far! Probably won't work.");
-
-
-
-  /******  READ MAP  ****************************************************/
+    /****** READ MAP ****************************************************/
     fprintf(stdout, "Reading MAT-File ..\n");
+    for (;;) {
+        /* Scan for needed array variables. */
+        const size_t got = fread(&format_block, 1, sizeof(format_block), fp1);
+        if (got == 0 && feof(fp1))
+            break;
+        if (got != sizeof(format_block))
+            G_fatal_error("Truncated MATLAB v4 array header");
+        if (endian_mismatch) {
+            auto *bytes = reinterpret_cast<unsigned char *>(&format_block);
+            std::reverse(bytes, bytes + sizeof(format_block));
+        }
 
-    while (!feof(fp1)) {
+        /* Format word: endianness * 1000 + sample format * 10 + array type. */
+        const int mode = format_block - file_endianness * 1000;
+        data_format = mode / 10;
+        data_type = mode % 10;
+        if (mode < 0 || mode > 51 || data_format == 3 || data_format == 4 ||
+            (data_type != 0 && data_type != 1))
+            G_fatal_error("Unsupported MATLAB v4 array (type %d)", format_block);
 
-	/* scan for needed array variables */
-	fread(&format_block, sizeof(long), 1, fp1);
-
-	if(feof(fp1))
-	    break;
-
-	/* 4 byte data format block = endianness*1000 + data_format*10 + data_type */
-	/*   0=double	1=float   2=32bit signed int   5=8bit unsigned int(text)   */
-	data_format = format_block / 10;
-	if (data_format != 0 && data_format != 1 &&
-		 data_format != 2 && data_format != 5)
-	    G_fatal_error("format [%d]", data_format);
-
-	data_type = format_block - data_format*10; /* 0=numbers  1=text */
-	if (data_type != 0 && data_type != 1)
-	   G_fatal_error("type [%d]", data_type);
-
-
-	/* 4 byte number of rows & columns */
-	fread(&mrows, sizeof(long), 1, fp1);
-	fread(&ncols, sizeof(long), 1, fp1);
-	if(mrows < 1 || ncols < 1)
-	    G_fatal_error("array contains no data");
-
-	/* 4 byte real/imag flag   0=real vals only */
-	fread(&realflag, sizeof(long), 1, fp1);
-	if(realflag != 0)
-	    G_fatal_error("array contains imaginary data");
-
-
-	/* length of array_name+1 */
-	fread(&name_len, sizeof(long), 1, fp1);
-	if(name_len < 1)
-	    G_fatal_error("invalid array name");
-
-	/* array name */
-	for(i=0; i<64; i++) {
-	    fread(&c, sizeof(char), 1, fp1);
-	    array_name[i] = c;
-	    if (c == '\0') break;
-	}
+        /* Read the four-byte dimensions, real/imaginary flag, and name length. */
+        read_mat(fp1, &mrows, sizeof(mrows), 1, endian_mismatch);
+        read_mat(fp1, &ncols, sizeof(ncols), 1, endian_mismatch);
+        read_mat(fp1, &realflag, sizeof(realflag), 1, endian_mismatch);
+        read_mat(fp1, &name_len, sizeof(name_len), 1, endian_mismatch);
+        if (mrows < 1 || ncols < 1)
+            G_fatal_error("Array contains no data");
+        if (realflag)
+            G_fatal_error("Array contains imaginary data");
+        if (name_len < 1 || static_cast<size_t>(name_len) > sizeof(array_name))
+            G_fatal_error("Invalid array name length");
+        read_mat(fp1, array_name, 1, name_len, false);
+        if (array_name[name_len - 1] != '\0')
+            G_fatal_error("Invalid array name");
+        const size_t samples = static_cast<size_t>(mrows) * ncols;
+        if (samples / ncols != static_cast<size_t>(mrows) ||
+            samples > std::numeric_limits<size_t>::max() / sizeof(double))
+            G_fatal_error("MATLAB array is too large");
 
 #ifdef DEBUG
 	fprintf(stderr, "array name     = [%s]\n", array_name);
-	fprintf(stderr, "  format block = [%04ld]\n", format_block);
+	fprintf(stderr, "  format block = [%04d]\n", format_block);
 	fprintf(stderr, "  data format  = [%d]\n", data_format);
 	fprintf(stderr, "  data type    = [%d]\n", data_type);
-	fprintf(stderr, "  rows         = [%ld]\n", mrows);
-	fprintf(stderr, "  cols         = [%ld]\n", ncols);
+	fprintf(stderr, "  rows         = [%d]\n", mrows);
+	fprintf(stderr, "  cols         = [%d]\n", ncols);
 #endif
 
 	if(strcmp(array_name, "map_name") == 0) {
@@ -222,9 +240,9 @@ int main(int argc, char *argv[]) {
 		G_fatal_error("invalid 'map_name' array");
 
 	    if(data_format == 5 )
-		fread(&map_name, sizeof(char), ncols, fp1);
+		read_mat(fp1, &map_name, sizeof(char), ncols, endian_mismatch);
 	    else if(data_format == 0 ) {   /* sigh.. */
-		fread(&map_name_d, sizeof(double), ncols, fp1);
+		read_mat(fp1, &map_name_d, sizeof(double), ncols, endian_mismatch);
 		for(i=0; i<ncols; i++)
 		    map_name[i] = (char) map_name_d[i];
 	    }
@@ -241,7 +259,7 @@ int main(int argc, char *argv[]) {
 	    have_n = 1;
 	    if(mrows != 1 || ncols != 1 || data_format != 0 || data_type != 0)
 		G_fatal_error("invalid 'map_northern_edge' array");
-	    fread(&region.north, sizeof(double), 1, fp1);
+	    read_mat(fp1, &region.north, sizeof(double), 1, endian_mismatch);
 	    #ifdef DEBUG
 	    fprintf(stderr, "northern edge=%f\n", region.north);
 	    #endif
@@ -251,7 +269,7 @@ int main(int argc, char *argv[]) {
 	    have_s = 1;
 	    if(mrows != 1 || ncols != 1 || data_format != 0 || data_type != 0)
 		G_fatal_error("invalid 'map_southern_edge' array");
-	    fread(&region.south, sizeof(double), 1, fp1);
+	    read_mat(fp1, &region.south, sizeof(double), 1, endian_mismatch);
 	    #ifdef DEBUG
 	    fprintf(stderr, "southern edge=%f\n", region.south);
 	    #endif
@@ -261,7 +279,7 @@ int main(int argc, char *argv[]) {
 	    have_e = 1;
 	    if(mrows != 1 || ncols != 1 || data_format != 0 || data_type != 0)
 		G_fatal_error("invalid 'map_eastern_edge' array");
-	    fread(&region.east, sizeof(double), 1, fp1);
+	    read_mat(fp1, &region.east, sizeof(double), 1, endian_mismatch);
 	    #ifdef DEBUG
 	    fprintf(stderr, "eastern edge=%f\n", region.east);
 	    #endif
@@ -271,7 +289,7 @@ int main(int argc, char *argv[]) {
 	    have_w = 1;
 	    if(mrows != 1 || ncols != 1 || data_format != 0 || data_type != 0)
 		G_fatal_error("invalid 'map_western_edge' array");
-	    fread(&region.west, sizeof(double), 1, fp1);
+	    read_mat(fp1, &region.west, sizeof(double), 1, endian_mismatch);
 	    #ifdef DEBUG
 	    fprintf(stderr, "western edge=%f\n", region.west);
 	    #endif
@@ -283,13 +301,13 @@ int main(int argc, char *argv[]) {
 		G_fatal_error("invalid 'map_title' array");
 
 	    if(data_format == 5 )
-		fread(&map_title, sizeof(char), ncols, fp1);
+		read_mat(fp1, &map_title, sizeof(char), ncols, endian_mismatch);
 	    else if(data_format == 0 ) {   /* sigh.. */
-		fread(&map_name_d, sizeof(double), ncols, fp1); /* note reusing variable */
+		read_mat(fp1, &map_name_d, sizeof(double), ncols, endian_mismatch); /* note reusing variable */
 		for(i=0; i<ncols; i++)
 		    map_title[i] = (char) map_name_d[i];
 	    }
-    	    else G_fatal_error("error reading 'map_title' array");
+            else G_fatal_error("error reading 'map_title' array");
 
 	    map_title[ncols] = '\0';
 	    G_strip(map_title);  /* remove leading and trailing whitespace*/
@@ -299,6 +317,8 @@ int main(int argc, char *argv[]) {
 	}
 
 	else if (strcmp(array_name, "map_data") == 0) {
+	    if (array_data)
+		G_fatal_error("Multiple map_data matrices in one file");
 	    have_data = 1;
 	    region.rows=(int)mrows;
 	    region.cols=(int)ncols;
@@ -308,29 +328,29 @@ int main(int argc, char *argv[]) {
 
 	    switch (data_format) {
 	    /*   0=double	1=float   2=32bit signed int   5=8bit unsigned int(text)   */
-	      case 0: 
+	      case 0:
 	        #ifdef DEBUG
 		fprintf(stderr, " double map\n");
 	        #endif
 		map_type = DCELL_TYPE;
-		array_data = G_calloc(mrows*(ncols+1), G_raster_size(map_type));
-		fread(array_data, sizeof(double), mrows*ncols, fp1);
+		array_data = G_calloc(samples, G_raster_size(map_type));
+		read_mat(fp1, array_data, sizeof(double), samples, endian_mismatch);
 		break;
 	     case 1:
 	        #ifdef DEBUG
 		fprintf(stderr, " float map\n");
 	        #endif
 		map_type = FCELL_TYPE;
-		array_data = G_calloc(mrows*(ncols+1), G_raster_size(map_type));
-		fread(array_data, sizeof(float), mrows*ncols, fp1);
+		array_data = G_calloc(samples, G_raster_size(map_type));
+		read_mat(fp1, array_data, sizeof(float), samples, endian_mismatch);
 		break;
 	      case 2:
 	        #ifdef DEBUG
 		fprintf(stderr, " int map\n");
 	        #endif
 		map_type = CELL_TYPE;
-		array_data = G_calloc(mrows*(ncols+1), G_raster_size(map_type));
-		fread(array_data, sizeof(int), mrows*ncols, fp1);
+		array_data = G_calloc(samples, G_raster_size(map_type));
+		read_mat(fp1, array_data, sizeof(int), samples, endian_mismatch);
 		break;
 	      default: G_fatal_error("contact GRASS development team");
 	    }
@@ -340,28 +360,29 @@ int main(int argc, char *argv[]) {
 	    fprintf(stdout, "Skipping unknown array '%s'\n", array_name);
 	    switch (data_format) {
 	    /*   0=double	1=float   2=32bit signed int   5=8bit unsigned int(text)   */
-	      case 0: 
-		fseek(fp1, mrows*ncols*sizeof(double), SEEK_CUR);
+	      case 0:
+		discard_mat(fp1, samples * sizeof(double));
 		break;
 	      case 1:
-		fseek(fp1, mrows*ncols*sizeof(float), SEEK_CUR);
+		discard_mat(fp1, samples * sizeof(float));
 		break;
 	      case 2:
-		fseek(fp1, mrows*ncols*sizeof(int), SEEK_CUR);
+		discard_mat(fp1, samples * sizeof(int));
 		break;
 	      case 5:
-		fseek(fp1, mrows*ncols*sizeof(char), SEEK_CUR);
+		discard_mat(fp1, samples * sizeof(char));
 		break;
 	      default: G_fatal_error("unusual array");
 	    }
 	}
 
 #ifdef DEBUG
-	fprintf(stderr, "Read array '%s' [%ld,%ld] format=%d type=%d\n", 
+	fprintf(stderr, "Read array '%s' [%d,%d] format=%d type=%d\n",
 	    array_name, ncols, mrows, data_format, data_type);
 	fprintf(stdout, "\n");
 #endif
-    } /* while !EOF */
+    }
+    fclose(fp1);
 
 
   /******  WRITE MAP  ****************************************************/
@@ -412,8 +433,9 @@ int main(int argc, char *argv[]) {
     region.proj = G_projection();
     region.zone = G_zone();
     buff = G_adjust_Cell_head(&region, 1, 1);
-    if(buff)  G_fatal_error(buff);
-    G_set_window(&region);
+    if (buff) G_fatal_error("%s", buff);
+    if (G_set_window(&region) < 0)
+	G_fatal_error("Invalid MATLAB raster bounds");
 
     if(verbose->answer) {
 	fprintf(stdout, "\nMap <%s> bounds set to:\n", map_name);
@@ -445,8 +467,8 @@ int main(int argc, char *argv[]) {
     for(row=0; row < mrows; row++) {
 	rastline_ptr = raster;
 	for(col=0; col < ncols; col++) {
-	    array_ptr = array_data;
-	    array_ptr = G_incr_void_ptr(array_ptr, (row+col*mrows)*G_raster_size(map_type));
+	    array_ptr = static_cast<unsigned char *>(array_data) +
+	                (row + static_cast<size_t>(col) * mrows) * G_raster_size(map_type);
 
 	    if(is_nan(array_ptr, map_type))
 		G_set_null_value(rastline_ptr, 1, map_type);
@@ -486,16 +508,17 @@ int main(int argc, char *argv[]) {
 #endif
 
 	if( 1 != G_put_raster_row(cf, raster, map_type) ) {
-	    G_close_cell(cf);
+	    G_unopen_cell(cf);
 	    G_fatal_error("writing map, row %d", row);
 	}
 
- 	G_percent(row, mrows, 5);
+        G_percent(row, mrows, 5);
     }
 
     G_percent(row, mrows, 5);  /* finish it off */
 
-    G_close_cell(cf);
+    if (G_close_cell(cf) < 0)
+	return 1;
 
     G_free(array_data);
     G_free(raster);
