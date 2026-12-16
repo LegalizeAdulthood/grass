@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include "gis/gis_fd.h"
 /****************************************************************
  *      main.c
  *
@@ -13,7 +15,6 @@
  ****************************************************************/
 
 #include <stdlib.h>
-#include <unistd.h>
 #include <math.h>
 #include <fcntl.h>
 #include "gis.h"
@@ -30,15 +31,15 @@
 #define	  NEXT_SEARCH_PT		SEARCH_PT->next
 
 struct Cell_head window;	/*	database window		*/
-      
-int 
+
+int
 main (int argc, char *argv[])
 {
 	int row_viewpt,col_viewpt,nrows,ncols,a,b,row,patt_flag;
 	int segment_no,flip,xmax,ymax,sign_on_y,sign_on_x;
 	int submatrix_rows,submatrix_cols,lenth_data_item;
 	int patt=0,in_fd,out_fd,patt_fd=0;
-	double old, new;
+	int old, new_raster;
 	double slope_1,slope_2,max_vert_angle=0.0,color_factor;
 	char *old_mapset,*patt_mapset=NULL;
 	FCELL *value;
@@ -68,7 +69,7 @@ main (int argc, char *argv[])
 	opt1->required   = YES;
 	opt1->gisprompt  = "old,cell,raster" ;
 	opt1->description= "Raster map containing elevation data" ;
-   
+
 	opt7 = G_define_option() ;
 	opt7->key        = "output";
 	opt7->type       = TYPE_STRING;
@@ -94,14 +95,16 @@ main (int argc, char *argv[])
 	opt5->key        = "obs_elev";
 	opt5->type       = TYPE_DOUBLE;
 	opt5->required   = NO;
-	opt5->answer     = "1.75";
+	static char default_opt5[] = "1.75";
+	opt5->answer     = default_opt5;
 	opt5->description= "Height of the viewing location";
 
 	opt6 = G_define_option() ;
 	opt6->key        = "max_dist";
 	opt6->type       = TYPE_DOUBLE;
 	opt6->required   = NO;
-	opt6->answer     = "1000";
+	static char default_opt6[] = "1000";
+	opt6->answer     = default_opt6;
 	opt6->options    = "0-99999" ;
 	opt6->description= "Max distance from the viewing point (meters)" ;
 
@@ -131,17 +134,17 @@ main (int argc, char *argv[])
         {
           char msg[256];
           sprintf(msg,"lat/long databases not (yet) supported.");
-          G_fatal_error (msg);
+          G_fatal_error("%s", msg);
           exit(1);
         }
-                                                
+
     /* check if specified observer location inside window   */
     if(east<window.west || east>window.east
         || north>window.north || north<window.south)
     {
         sprintf (buf,
             "specified observer location outside database region");
-        G_fatal_error (buf);
+        G_fatal_error("%s", buf);
         exit(1);
     }
 
@@ -152,7 +155,7 @@ main (int argc, char *argv[])
     if (old_mapset == NULL)
     {
         sprintf (buf, "%s -elev_layer not found", elev_layer);
-        G_fatal_error (buf);
+        G_fatal_error("%s", buf);
         exit(1);
     }
 
@@ -163,7 +166,7 @@ main (int argc, char *argv[])
         if(patt_mapset == NULL)
         {
             sprintf (buf, "%s - patt_layer not found", patt_layer);
-            G_fatal_error (buf);
+            G_fatal_error("%s", buf);
             exit(1);
         }
     }
@@ -172,7 +175,7 @@ main (int argc, char *argv[])
     if (G_legal_filename(out_layer) < 0)
     {
         sprintf (buf, "%s -the out_layer is illegal name", out_layer);
-        G_fatal_error (buf);
+        G_fatal_error("%s", buf);
         exit(1);
     }
 
@@ -181,7 +184,7 @@ main (int argc, char *argv[])
     {
         sprintf (buf,
             "%s - already exits. can't overwrite", out_layer);
-        G_fatal_error (buf);
+        G_fatal_error("%s", buf);
         exit(1);
     }
 
@@ -190,7 +193,7 @@ main (int argc, char *argv[])
     {
         sprintf (buf, "%s in %s - can't read raster header",
             elev_layer, old_mapset);
-        G_fatal_error (buf);
+        G_fatal_error("%s", buf);
         exit(1);
     }
 
@@ -201,7 +204,7 @@ main (int argc, char *argv[])
         {
             sprintf (buf, "%s in %s -can't read raster header",
                 patt_layer, patt_mapset);
-            G_fatal_error (buf);
+            G_fatal_error("%s", buf);
             exit(1);
         }
     }
@@ -210,24 +213,24 @@ main (int argc, char *argv[])
 	nrows = G_window_rows();
 	ncols = G_window_cols();
 	/*  allocate buffer space for row-io to layer		*/
-	cell = G_allocate_raster_buf(FCELL_TYPE);
+	cell = static_cast<FCELL *>(G_allocate_raster_buf(FCELL_TYPE));
 	/*	open elevation overlay file for reading		*/
 	old = G_open_cell_old (elev_layer, old_mapset);
 	if (old < 0)
 	{
 		char buf[200];
-		sprintf (buf, 
+		sprintf (buf,
 		    "%s in %s - can't open cell file",elev_layer,old_mapset);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
-	
+
 	/*	open cell layer for writing output 		*/
-	new = G_open_raster_new (out_layer,FCELL_TYPE);
-	if (new < 0)
+	new_raster = G_open_raster_new (out_layer,FCELL_TYPE);
+	if (new_raster < 0)
 	{
 		sprintf(buf, "%s - can't create cell file", out_layer);
-		G_fatal_error (buf);
+		G_fatal_error("%s", buf);
 		exit(1);
 	}
 	/* if pattern layer specified, open it for reading	*/
@@ -235,12 +238,12 @@ main (int argc, char *argv[])
 	{
 		patt = G_open_cell_old (patt_layer, patt_mapset);
 
-		if (old < 0)
+		if (patt < 0)
 		{
 			char buf[200];
-			sprintf (buf, "%s in %s - can't open cell file", 
+			sprintf (buf, "%s in %s - can't open cell file",
 			    patt_layer, patt_mapset);
-			G_fatal_error (buf);
+			G_fatal_error("%s", buf);
 			exit(1);
 		}
 	}
@@ -251,33 +254,19 @@ main (int argc, char *argv[])
 	submatrix_cols = ncols/4 + 1;
 	/* create segmented format files for elevation layer,	*/
 	/* output layer and pattern layer (if present)		*/
-	in_name = G_tempfile();
-	in_fd = creat(in_name, 0666);
-	segment_format(in_fd,nrows,ncols,
-	    submatrix_rows,submatrix_cols,lenth_data_item);
-	close(in_fd);
-	out_name = G_tempfile();
-	out_fd = creat(out_name, 0666);
-	segment_format(out_fd,nrows,ncols,
-	    submatrix_rows,submatrix_cols,lenth_data_item);
-	close(out_fd);
-	if(patt_flag == 1)
-	{
-		patt_name = G_tempfile();
-		patt_fd = creat(patt_name, 0666);
-		segment_format(patt_fd,nrows,ncols,
-		    submatrix_rows,submatrix_cols,lenth_data_item);
-		close(patt_fd);
-	}
-	/*	open, initialize and segment all files		*/
-	in_fd = open(in_name,2);
-	segment_init(&seg_in,in_fd,4);
-	out_fd = open(out_name,2);
-	segment_init(&seg_out,out_fd,4);
-	if(patt_flag == 1)
-	{
-		patt_fd = open(patt_name,2);
-		segment_init(&seg_patt,patt_fd,4);
+    const auto open_segment = [=](SEGMENT &segment, char *&name) {
+        name = G_tempfile();
+        const int fd = gis_fd_open(name, O_RDWR | O_CREAT | O_EXCL);
+        if (fd < 0 || segment_format(fd, nrows, ncols, submatrix_rows,
+                                     submatrix_cols, lenth_data_item) < 0 ||
+                      segment_init(&segment, fd, 4) < 0)
+            G_fatal_error("Unable to create visibility scratch file");
+        return fd;
+    };
+    in_fd = open_segment(seg_in, in_name);
+    out_fd = open_segment(seg_out, out_name);
+    if (patt_flag == 1) {
+        patt_fd = open_segment(seg_patt, patt_name);
 		for(row = 0; row < nrows; row++)
 		{
 			if (G_get_raster_row (patt,cell,row,FCELL_TYPE) < 0)
@@ -303,34 +292,34 @@ main (int argc, char *argv[])
 		G_percent(segment_no, 16, 5);
 		sign_on_y= 1- (segment_no-1)/8 * 2;
 		if(segment_no>4 && segment_no<13)
-			sign_on_x= -1; 
+			sign_on_x= -1;
 		else sign_on_x=1;
 		/*	calc slopes for bounding rays of a segment	*/
 		if(segment_no==1 || segment_no==4 || segment_no==5  ||
-		    segment_no==8 || segment_no==9 || segment_no==12 || 
+		    segment_no==8 || segment_no==9 || segment_no==12 ||
 		    segment_no==13 || segment_no==16)
-		{ 
-			slope_1= 0.0;      
+		{
+			slope_1= 0.0;
 			slope_2= 0.5;
 		}
-		else { 
-			slope_1= 0.5;      
+		else {
+			slope_1= 0.5;
 			slope_2= 1.0;
 		}
-		if(segment_no==1 || segment_no==2 || segment_no==7 || 
-		    segment_no==8 || segment_no==9  || segment_no==10 || 
+		if(segment_no==1 || segment_no==2 || segment_no==7 ||
+		    segment_no==8 || segment_no==9  || segment_no==10 ||
 		    segment_no==15 || segment_no==16)
 			flip = 0;
 		else flip = 1;
 		/*	calculate max and min 'x' and 'y'		*/
 		a= ((ncols-1)*(sign_on_x+1)/2 - sign_on_x * col_viewpt);
 		b= (1-sign_on_y)/2*(nrows-1) + sign_on_y*row_viewpt;
-		if(flip==0){ 
-			xmax=a; 
+		if(flip==0){
+			xmax=a;
 			ymax=b;
 		}
-		else { 
-			xmax=b; 
+		else {
+			xmax=b;
 			ymax=a;
 		}
 		/*	perform analysis for every segment		*/
@@ -375,22 +364,22 @@ main (int argc, char *argv[])
 		segment_get_row(&seg_out,cell,row);
 		for (col=0; col < ncols; col++)
 		    if (cell[col] == 1) G_set_null_value(&cell[col], 1, FCELL_TYPE);
-		if(G_put_raster_row(new, cell, FCELL_TYPE) < 0)
+		if(G_put_raster_row(new_raster, cell, FCELL_TYPE) < 0)
 			exit(1);
 	}
 	segment_release(&seg_in);	/* release memory	*/
 	segment_release(&seg_out);
 	if(patt_flag == 1)
 		segment_release(&seg_patt);
-	close(in_fd);			/* close all files	*/
-	close(out_fd);
-	unlink (in_name);               /* remove temp files as well */
-	unlink (out_name);
+	gis_fd_close(in_fd);			/* close all files	*/
+	gis_fd_close(out_fd);
+	std::remove(in_name);               /* remove temp files as well */
+	std::remove(out_name);
 	G_close_cell(old);
-	G_close_cell(new);
+	G_close_cell(new_raster);
 	if(patt_flag == 1)
 	{
-		close(patt_fd);
+		gis_fd_close(patt_fd);
 		G_close_cell(patt);
 	}
 	/*      create category file for output map             */

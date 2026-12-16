@@ -1,3 +1,4 @@
+#include <cstdlib>
 /****************************************************************/
 /*								*/
 /*	segment.c	in	~/src/Glos			*/
@@ -49,24 +50,24 @@ struct point *segment (
 
         if(flip==0) { x_flip = x; y_flip = y;}
         else        { y_flip = x; x_flip = y;}
- 
-        x_actual = sign_on_x*x_flip ;  
+
+        x_actual = sign_on_x*x_flip ;
 	y_actual = sign_on_y*y_flip;
- 
+
 	/*	add chosen point to the point list		*/
         head = make_list(head,y_actual,x_actual,seg_in_p,
 		viewpt_elev,quadrant,row_viewpt,col_viewpt);
- 
+
         }
         }  /* end of outer loop */
- 
- 
+
+
 	if(head != NULL)
 	{
 	/*      assign back pointers in linked list             */
         HEAD_BACK_PTR = NULL;
 	PRESENT_PT = head;
-         
+
         while(NEXT_PT != NULL)
 	{
         NEXT_PT_BACK_PTR = PRESENT_PT;
@@ -76,10 +77,10 @@ struct point *segment (
 	head = hidden_point_elimination(head,viewpt_elev,
 		seg_in_p,seg_out_p,seg_patt_p,quadrant,sign_on_y,
 		sign_on_x,row_viewpt,col_viewpt,patt_flag);
-        }              
+        }
 
         return(head);
 
-} 
+}
 
 /**************** END OF FUNCTION "SEGMENT" *********************/

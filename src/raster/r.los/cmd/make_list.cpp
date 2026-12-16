@@ -1,3 +1,4 @@
+#include <cstdlib>
 /****************************************************************/
 /*								*/
 /*	make_list.c	in	~/src/Glos			*/
@@ -5,7 +6,7 @@
 /*	This function adds a new point to the point list	*/
 /*	for any segment of the map.				*/
 /*								*/
-/****************************************************************/	
+/****************************************************************/
 
 #include <math.h>
 #include "segment.h"
@@ -38,22 +39,21 @@ struct point *make_list (
 	/* otherwise find orientation and inclination		*/
 	orientation = find_orientation(x,y,quadrant);
 	inclination = find_inclination(x,y,viewpt_elev,seg_in_p,
-					  row_viewpt,col_viewpt); 
- 
-	if(head== NULL)	
+					  row_viewpt,col_viewpt);
+
+	if(head== NULL)
 	{  			    /* 	first point ? 		*/
-        	head= make_point(orientation,inclination,y,x);
-        	PRESENT_PT = head;
+                head= make_point(orientation,inclination,y,x);
+                PRESENT_PT = head;
 	}
-	else 
+	else
 	{	/*	add new point to tail of list		*/
 	NEXT_PT = make_point(orientation,inclination,y,x);
         PRESENT_PT = NEXT_PT ;
 	}
 
         return(head);
- 
-}  
+
+}
 
 /********** END OF FUNCTION "MAKE_LIST" *************************/
-

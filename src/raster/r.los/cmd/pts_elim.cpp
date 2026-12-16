@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cmath>
 /****************************************************************/
 /*								*/
 /*	hidden_pts_elimination.c 	in	~/src/Glos	*/
@@ -19,7 +21,7 @@
 
 #define   NEXT_BLOCKING_PT		BLOCKING_PT->next
 #define   BLOCKING_PT_X	 		BLOCKING_PT->x
-#define   BLOCKING_PT_Y			BLOCKING_PT->y   
+#define   BLOCKING_PT_Y			BLOCKING_PT->y
 #define   BLOCKING_PT_INCLINATION 	BLOCKING_PT->inclination
 #define   BLOCKING_PT_ORIENTATION	BLOCKING_PT->orientation
 
@@ -59,8 +61,8 @@ struct point *hidden_point_elimination (
 	vv = (sign_on_y - sign_on_x)/2;
 
 	/* move blocking pt. from the 2nd pt till the end	*/
-	for(BLOCKING_PT  = SECOND_PT; 
-	    BLOCKING_PT != NULL; 
+	for(BLOCKING_PT  = SECOND_PT;
+	    BLOCKING_PT != NULL;
 	    BLOCKING_PT  = NEXT_BLOCKING_PT)
 	{
 		/* calc coors of the two immediate neighbors on either  */
@@ -84,17 +86,17 @@ struct point *hidden_point_elimination (
 		}
 
 		/* find orientation and inclination for both neighbors	*/
-		orientation_neighbor_1 = 
+		orientation_neighbor_1 =
 		    find_orientation(neighbor_1_x,neighbor_1_y,quadrant);
 
-		orientation_neighbor_2 = 
+		orientation_neighbor_2 =
 		    find_orientation(neighbor_2_x,neighbor_2_y,quadrant);
 
-		inclination_neighbor_1 = 
+		inclination_neighbor_1 =
 		    find_inclination(neighbor_1_x,neighbor_1_y,viewpt_elev,
 		    seg_in_p,row_viewpt,col_viewpt);
 
-		inclination_neighbor_2 = 
+		inclination_neighbor_2 =
 		    find_inclination(neighbor_2_x,neighbor_2_y,viewpt_elev,
 		    seg_in_p,row_viewpt,col_viewpt);
 
@@ -114,7 +116,7 @@ struct point *hidden_point_elimination (
 
 				if(mask == 0)
 				{
-					head=delete(CHECKED_PT,head,seg_out_p,
+					head=delete_point(CHECKED_PT,head,seg_out_p,
 					    row_viewpt,col_viewpt);
 					goto next_iter;
 				}
@@ -130,7 +132,7 @@ struct point *hidden_point_elimination (
 				/* if checked point directly behind, delete it		*/
 				if(CHECKED_PT_ORIENTATION == BLOCKING_PT_ORIENTATION)
 				{
-					head= delete(CHECKED_PT,head,seg_out_p,
+					head= delete_point(CHECKED_PT,head,seg_out_p,
 					    row_viewpt,col_viewpt);
 				}
 				else
@@ -153,13 +155,13 @@ struct point *hidden_point_elimination (
 						correct_neighbor_orientation = orientation_neighbor_2;
 					}
 
-					if(fabs(BLOCKING_PT_ORIENTATION-CHECKED_PT_ORIENTATION) < 
+					if(fabs(BLOCKING_PT_ORIENTATION-CHECKED_PT_ORIENTATION) <
 					    fabs(BLOCKING_PT_ORIENTATION-correct_neighbor_orientation))
 
 					{ /* yes, the point neighboring the blocking point	*/
 						/* must be taken into consideration			*/
 
-						if(CHECKED_PT_Y == correct_neighbor_y && 
+						if(CHECKED_PT_Y == correct_neighbor_y &&
 						    CHECKED_PT_X == correct_neighbor_x);	/* same point	*/
 
 						else
@@ -170,7 +172,7 @@ struct point *hidden_point_elimination (
 							/* than that of the blocking pt.'s neighbor, blocked	*/
 							if(CHECKED_PT_INCLINATION < correct_neighbor_inclination)
 							{
-								head= delete(CHECKED_PT,head,seg_out_p,
+								head= delete_point(CHECKED_PT,head,seg_out_p,
 								    row_viewpt,col_viewpt);
 							}
 
@@ -178,7 +180,7 @@ struct point *hidden_point_elimination (
 							{	/* 	 INTERPOLATION 				*/
 
 
-								interpolated_inclination= BLOCKING_PT_INCLINATION + 
+								interpolated_inclination= BLOCKING_PT_INCLINATION +
 								    (CHECKED_PT_ORIENTATION - BLOCKING_PT_ORIENTATION)/
 								    (correct_neighbor_orientation-BLOCKING_PT_ORIENTATION)*
 								    (correct_neighbor_inclination - BLOCKING_PT_INCLINATION);
@@ -186,7 +188,7 @@ struct point *hidden_point_elimination (
 								if(CHECKED_PT_INCLINATION < interpolated_inclination)
 								{	/*  	interpolated point blocks		*/
 /* code folded from here */
-	head= delete(CHECKED_PT,head,seg_out_p,
+	head= delete_point(CHECKED_PT,head,seg_out_p,
 	    row_viewpt,col_viewpt);
 /* unfolding */
 								}
@@ -195,7 +197,7 @@ struct point *hidden_point_elimination (
 					}
 				}
 			}
-next_iter: 
+next_iter:
 			;
 		}       /* end of loop over points to be checked	*/
 
@@ -208,7 +210,7 @@ next_iter:
 			if(mask == 0)
 			{
 				if (NEXT_BLOCKING_PT != NULL)
-					head = delete(BLOCKING_PT, head, seg_out_p,
+					head = delete_point(BLOCKING_PT, head, seg_out_p,
 					    row_viewpt, col_viewpt);
 			}
 		}
@@ -232,11 +234,10 @@ next_iter:
 /*								*/
 /****************************************************************/
 
-double 
+double
 find_orientation (int x, int y, int quadrant)
 {
-	double del_x,del_y,atan(),angle;
-	int abs();
+	double del_x,del_y,angle;
 
 	del_x = abs(x) ;
 	del_y = abs(y);
@@ -246,18 +247,18 @@ find_orientation (int x, int y, int quadrant)
 
 	switch(quadrant)
 	{
-	case 1 : 
+	case 1 :
 		break;
-	case 2 : 
-		angle = PI - angle; 
+	case 2 :
+		angle = PI - angle;
 		break;
-	case 3 : 
-		angle = PI + angle; 
+	case 3 :
+		angle = PI + angle;
 		break;
-	case 4 : 
-		angle = TWOPI - angle; 
+	case 4 :
+		angle = TWOPI - angle;
 		break;
-	default : 
+	default :
 		break;
 	}
 
@@ -277,13 +278,12 @@ find_orientation (int x, int y, int quadrant)
 /*								*/
 /****************************************************************/
 
-double 
+double
 find_inclination (int x, int y, int viewpt_elev, SEGMENT *seg_in_p, int row_viewpt, int col_viewpt)
 
 
 {
-	double del_x, del_y,dist,atan(),sqrt();
-	int abs();
+	double del_x, del_y,dist;
 	FCELL picked_pt_elev;
 	extern struct Cell_head window;
 

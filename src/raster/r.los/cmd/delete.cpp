@@ -1,3 +1,4 @@
+#include <cstdlib>
 /****************************************************************/
 /*								*/
 /*	delete.c	in	~/src/Glos			*/
@@ -14,13 +15,13 @@
 
 #define  PT_TO_DELETE_X		  PT_TO_DELETE->x
 #define  PT_TO_DELETE_Y		  PT_TO_DELETE->y
-#define  PT_NEXT_TO_DELETED	  PT_TO_DELETE->next	
+#define  PT_NEXT_TO_DELETED	  PT_TO_DELETE->next
 #define  PT_PREVIOUS_TO_DELETED	  PT_TO_DELETE->previous
 #define  NEXT_PT_BACK_PTR	  PT_TO_DELETE->next->previous
-#define	 PREVIOUS_PT_NEXT_PTR     PT_TO_DELETE->previous->next	
+#define	 PREVIOUS_PT_NEXT_PTR     PT_TO_DELETE->previous->next
 
 struct point *
-delete (struct point *PT_TO_DELETE, struct point *head, SEGMENT *seg_out_p, int row_viewpt, int col_viewpt)
+delete_point(struct point *PT_TO_DELETE, struct point *head, SEGMENT *seg_out_p, int row_viewpt, int col_viewpt)
 
 {
         FCELL data;
@@ -36,7 +37,7 @@ delete (struct point *PT_TO_DELETE, struct point *head, SEGMENT *seg_out_p, int 
         {
                 NEXT_PT_BACK_PTR = NULL;
                 head = PT_NEXT_TO_DELETED;
-                free(PT_TO_DELETE); 
+                free(PT_TO_DELETE);
                 return(head);
         }
 
@@ -44,10 +45,10 @@ delete (struct point *PT_TO_DELETE, struct point *head, SEGMENT *seg_out_p, int 
 
                 NEXT_PT_BACK_PTR = PT_PREVIOUS_TO_DELETED;
                 PREVIOUS_PT_NEXT_PTR = PT_NEXT_TO_DELETED;
-                free(PT_TO_DELETE); 
+                free(PT_TO_DELETE);
 
                 return(head);
- 
+
 }
 
 /************* END OF FUNCTION "DELETE" *************************/

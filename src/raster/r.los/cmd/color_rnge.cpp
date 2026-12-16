@@ -1,3 +1,4 @@
+#include <cstdlib>
 /****************************************************************/
 /*								*/
 /*	decide_color_range.c	in	~/src/Glos		*/
@@ -11,14 +12,13 @@
 /****************************************************************/
 
 
-double 
+double
 decide_color_range (double max_inclination, double COLOR_SHIFT, double COLOR_MAX)
 {
         int i;
- 
+
         i = max_inclination + 0.99;
         return((COLOR_MAX - COLOR_SHIFT)/i);
 }
 
 /************* END OF FUNCTION "DECIDE_COLOR_FACTOR" ************/
-
