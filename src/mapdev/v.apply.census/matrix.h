@@ -1,6 +1,6 @@
 #define NMATRIX 984
-struct  {
-  char *field;
+constexpr struct {
+  const char *field;
   int   col;
 } matrix [NMATRIX] = {
 {"P0010001",301},

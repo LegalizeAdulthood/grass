@@ -1,6 +1,6 @@
 #define NID 68
-struct ID_SEC { /* IDENTIFICATION SECTION OF STF1A FILE */
-	char *name;  /* field name */
+constexpr struct ID_SEC { /* IDENTIFICATION SECTION OF STF1A FILE */
+	const char *name;  /* field name */
 	int len;       /* field length */
 	int col;       /* field starting column #, 1=first char */
 } id[NID]={

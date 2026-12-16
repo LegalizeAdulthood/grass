@@ -1,6 +1,6 @@
 #define NPL94MATRIX 25
-struct  {
-  char *field;
+constexpr struct {
+  const char *field;
   int   col;
 } pl94matrix [NPL94MATRIX] = {
 {"P001_001",301},
