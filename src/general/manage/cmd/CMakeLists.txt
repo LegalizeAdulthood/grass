@@ -27,3 +27,10 @@ set_target_properties(grass-g-copy PROPERTIES
     OUTPUT_NAME g.copy
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-g-copy "General")
+
+add_executable(grass-g-rename init.cpp rename.cpp)
+target_link_libraries(grass-g-rename PRIVATE grass-manage grass-gis)
+set_target_properties(grass-g-rename PROPERTIES
+    OUTPUT_NAME g.rename
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_folder(grass-g-rename "General")

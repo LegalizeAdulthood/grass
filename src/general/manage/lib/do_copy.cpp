@@ -3,18 +3,9 @@
 #include <system_error>
 #include <vector>
 #include "list.h"
+#include "file_transfer.h"
 
 namespace fs = std::filesystem;
-
-struct CopyElement
-{
-    fs::path destination;
-    fs::path staged;
-    fs::path backup;
-    bool present = false;
-    bool saved = false;
-    bool written = false;
-};
 
 static bool copy_element(const fs::path &source, const fs::path &destination,
                          bool skip_reclass_references, std::error_code &error)
@@ -54,7 +45,7 @@ int do_copy(int index, char *source, char *mapset, char *target)
     const fs::path from = location / mapset;
     const fs::path to = location / G_mapset();
     const bool raster = std::string(list[index].element[0]) == "cell";
-    std::vector<CopyElement> elements;
+    std::vector<ManageFileTransfer> elements;
     std::error_code error;
 
     char *temporary = G_tempfile();
@@ -74,79 +65,30 @@ int do_copy(int index, char *source, char *mapset, char *target)
         const fs::path element(list[index].element[i]);
         const fs::path input = from / element / source;
         const std::string id = std::to_string(i);
-        CopyElement item{to / element / target, scratch / id, scratch / (id + ".old")};
+        const fs::path staged = scratch / id;
 
-        item.present = fs::exists(input, error);
-        if (error || (item.present &&
-                      !copy_element(input, item.staged, raster && element == "cell_misc", error)))
+        const bool present = fs::exists(input, error);
+        if (error || (present &&
+                      !copy_element(input, staged, raster && element == "cell_misc", error)))
         {
             G_warning("Cannot copy <%s>", input.string().c_str());
             completed = false;
             break;
         }
         fprintf(stdout, " %-*s %s\n", len, list[index].desc[i],
-                item.present ? "" : "MISSING");
-        elements.push_back(item);
+                present ? "" : "MISSING");
+        elements.push_back({present ? staged : fs::path(), to / element / target,
+                            scratch / (id + ".old")});
     }
 
     /* Remove the secondary color table if it exists, as in the legacy copy. */
     if (raster)
-        elements.push_back({to / "colr2" / G_mapset() / target, {}, scratch / "colr2.old"});
+        elements.push_back({{}, to / "colr2" / G_mapset() / target, scratch / "colr2.old"});
 
     if (completed)
-    {
-        hold_signals(1);
-        for (CopyElement &item : elements)
-        {
-            if (fs::exists(item.destination, error))
-            {
-                fs::rename(item.destination, item.backup, error);
-                item.saved = !error;
-            }
-            if (!error && item.present)
-            {
-                fs::create_directories(item.destination.parent_path(), error);
-                if (!error)
-                {
-                    fs::rename(item.staged, item.destination, error);
-                    item.written = !error;
-                }
-            }
-            if (error)
-            {
-                G_warning("Cannot update <%s>: %s", item.destination.string().c_str(),
-                          error.message().c_str());
-                completed = false;
-                break;
-            }
-        }
-        hold_signals(0);
-    }
-
-    bool restored = true;
-    if (!completed)
-    {
-        for (std::vector<CopyElement>::reverse_iterator item = elements.rbegin();
-             item != elements.rend(); ++item)
-        {
-            if (item->written)
-            {
-                fs::remove_all(item->destination, error);
-                if (error)
-                    restored = false;
-            }
-            if (item->saved)
-            {
-                fs::rename(item->backup, item->destination, error);
-                if (error)
-                    restored = false;
-            }
-        }
-    }
-    if (restored)
-        fs::remove_all(scratch, error);
-    if (!restored || error)
+        return transfer_map_files(elements, scratch);
+    fs::remove_all(scratch, error);
+    if (error)
         G_warning("Cannot clean up staged files in <%s>", scratch.string().c_str());
-
-    return completed ? 0 : -1;
+    return -1;
 }

@@ -3,7 +3,9 @@ add_library(grass-manage STATIC
     do_copy.cpp
     do_list.cpp
     do_remove.cpp
+    do_rename.cpp
     empty.cpp
+    file_transfer.cpp
     find.cpp
     get_len.cpp
     read_list.cpp
