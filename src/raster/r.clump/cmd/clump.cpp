@@ -1,4 +1,5 @@
-#include <time.h>
+#include <ctime>
+#include <limits>
 #include "gis.h"
 #include "local_proto.h"
 
@@ -7,20 +8,20 @@
 CELL
 clump(int in_fd, int out_fd, int verbose)
 {
-    register int col;
-    register CELL *prev_clump, *cur_clump;
-    register CELL *index;
-    register int n;
+    int col;
+    CELL *prev_clump, *cur_clump;
+    CELL *index;
+    int n;
     CELL *prev_in, *cur_in;
     CELL *temp_cell, *temp_clump, *out_cell;
     CELL X,UP,LEFT,NEW,OLD;
     CELL label;
     int nrows, ncols;
     int row;
-    int len;
+    size_t len;
     int pass;
-    int nalloc;
-    long cur_time;
+    size_t nalloc;
+    std::time_t cur_time;
     int column;
 
 
@@ -33,7 +34,7 @@ clump(int in_fd, int out_fd, int verbose)
     index[0] = 0;
 
 /* allocate CELL buffers one column larger than current window */
-    len = (ncols+1) * sizeof (CELL);
+    len = (static_cast<size_t>(ncols) + 1) * sizeof(CELL);
     prev_in    = (CELL *) G_malloc (len);
     cur_in     = (CELL *) G_malloc (len);
     prev_clump = (CELL *) G_malloc (len);
@@ -53,7 +54,7 @@ clump(int in_fd, int out_fd, int verbose)
 	{
 	    CELL cat, *renumber;
 
-	    renumber = (CELL *) G_malloc ((label+1) * sizeof (CELL));
+	    renumber = (CELL *) G_malloc ((static_cast<size_t>(label) + 1) * sizeof(CELL));
 	    cat = 1;
 	    for (n = 1; n <= label; n++)
 		renumber[n] = 0;
@@ -109,11 +110,13 @@ clump(int in_fd, int out_fd, int verbose)
      */
 		if (X != LEFT && X != UP)        /* start a new clump */
 		{
+		    if (label == std::numeric_limits<CELL>::max())
+                        G_fatal_error("Too many clumps");
 		    label++;
 		    cur_clump[col] = label;
 		    if (pass == 1)
 		    {
-			if (label >= nalloc)
+			if (static_cast<size_t>(label) >= nalloc)
 			{
 			    nalloc += INCR;
 			    index = (CELL *) G_realloc (index, nalloc * sizeof(CELL));
@@ -161,7 +164,7 @@ clump(int in_fd, int out_fd, int verbose)
 		    if (cur_clump[n] == OLD)
 			cur_clump[n] = NEW;
 	    */
-		
+
 		temp_cell = cur_clump++;
 		n = col - 1;
 		while (n-- > 0)
@@ -247,18 +250,24 @@ clump(int in_fd, int out_fd, int verbose)
 	    print_time (&cur_time);
 	}
     }
+    G_free(prev_in);
+    G_free(cur_in);
+    G_free(prev_clump);
+    G_free(cur_clump);
+    G_free(out_cell);
+    G_free(index);
     return 0;
 }
 
-int 
-print_time (long *start)
+int
+print_time(std::time_t *start)
 {
     int hours,minutes,seconds;
-    long done;
+    std::time_t done;
 
     time (&done);
 
-    seconds = done - *start;
+    seconds = static_cast<int>(std::difftime(done, *start));
     *start  = done;
 
     hours = seconds / 3600;
