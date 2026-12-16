@@ -1,13 +1,14 @@
 #include "kappa.h"
 
+static int same_cats(int left, int right, int layer);
+
 /* within group totals:
     *ns is the first stat
 	(updated upon return to point to next stat)
      nl is the layer number (or level) */
 
 long
-count_sum (ns,nl)
-  int *ns;
+count_sum(int *ns, int nl)
 {
   long count;
   int k,n;
@@ -28,7 +29,7 @@ count_sum (ns,nl)
   return count;
 }
 
-same_cats (a,b,nl)
+static int same_cats(int a, int b, int nl)
 {
   long *cat_a,*cat_b;
 

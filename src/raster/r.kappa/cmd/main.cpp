@@ -1,18 +1,20 @@
 #define GLOBAL
 #include "kappa.h"
+#include <cstdlib>
+#include <string>
 
-main (argc, argv)
- int argc;
- char *argv[];
+static void layer(char *name);
+
+int main(int argc, char *argv[])
 {
  int i;
- char *mapf, *reff; 
+ char *mapf, *reff;
  struct GModule *module;
- struct { 
+ struct {
    struct Option *map, *ref, *output, *titles;
  } parms;
 
- struct { 
+ struct {
    struct Flag *n, *w, *q, *h;
  } flags;
 
@@ -70,25 +72,15 @@ main (argc, argv)
  maps[1] = parms.map->answer;
  for (i=0; i<2; i++)
    layer (maps[i]);
- 
- if (parms.output->answer) {
-   output=parms.output->answer;
-   if (G_legal_filename (output) < 0) {
-     fprintf (stderr, "\nERROR: <%s> - illegal output file name\n", 
-	parms.output->answer);
-     G_usage();
-     exit(1);
-   }
- }
- else
-  output = NULL;
+
+ output = parms.output->answer;
 
  title = parms.titles->answer;
 
  verbose = !flags.q->answer;
 
 /* run r.stats to obtain statistics of map layers */
- stats();
+ stats(argv[0]);
 
 /* print header of the output */
  if (!flags.h->answer)
@@ -99,22 +91,30 @@ main (argc, argv)
 
 /* generate the error matrix, kappa and variance */
  calc_kappa();
+ for (i = 0; i < nstats; ++i)
+   G_free(Gstats[i].cats);
+ G_free(Gstats);
+ G_free(rlst);
+ for (i = 0; i < nlayers; ++i) {
+   G_free_cats(&layers[i].labels);
+   G_free(layers[i].name);
+ }
+ G_free(layers);
+ return fflush(stdout) == 0 ? 0 : 1;
 }
 
-layer (s)
-char *s;
+static void layer(char *name)
 {
-  char msg[100], name[200], *mapset;
-  int n;
-
-  strcpy (name, s);
-  if ((mapset = G_find_cell2 (name, "")) == NULL) {
-    sprintf (msg, "%s: <%s> raster file not found\n", G_program_name(), s);
-    G_fatal_error (msg);
+  char any_mapset[] = "";
+  char *mapset = G_find_cell2(name, any_mapset);
+  if (!mapset)
+    G_fatal_error("Raster <%s> not found", name);
+  const int index = nlayers++;
+  layers = static_cast<LAYER *>(G_realloc(layers, nlayers * sizeof(LAYER)));
+  layers[index].name = G_store(name);
+  layers[index].mapset = mapset;
+  if (G_read_cats(name, mapset, &layers[index].labels) < 0) {
+    char empty_title[] = "";
+    G_init_cats(0, empty_title, &layers[index].labels);
   }
-  n = nlayers++;
-  layers = (LAYER *) G_realloc(layers, 2*sizeof(LAYER));
-  layers[n].name = G_store (name);
-  layers[n].mapset = mapset;
-  G_read_cats (name, mapset, &layers[n].labels);
-} 
+}

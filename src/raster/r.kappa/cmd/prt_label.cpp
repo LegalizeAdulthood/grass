@@ -1,10 +1,10 @@
 #include "kappa.h"
 
-prt_label()
+void prt_label(void)
 {
   int i,j;
   long *cats;
-  char *cl;
+  const char *cl;
   FILE *fd;
 
   if (output == NULL)
@@ -13,7 +13,7 @@ prt_label()
     if ((fd = fopen (output, "a")) == NULL) {
       fprintf (stderr, "ERROR: can't open file <%s> to write label\n",
 	      output);
-      return;
+      G_fatal_error("Unable to write category labels");
     }
 
 /* print labels */
@@ -23,10 +23,9 @@ prt_label()
     for (j=0; j<ncat; j++) {
       cats = rlst;
       cl = G_get_cat((CELL) cats[j], &(layers[i].labels));
-      if (cl) G_strip (cl);
       if (cl == NULL || *cl == 0)
         cl = "(no description)";
-      fprintf (fd, "%d:  %s\n", rlst[j], cl);
+      fprintf(fd, "%ld:  %s\n", rlst[j], cl);
     }
   }
   if (output != NULL)

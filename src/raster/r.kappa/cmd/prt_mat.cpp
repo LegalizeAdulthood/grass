@@ -1,14 +1,16 @@
 #include "kappa.h"
+#include <cstdlib>
+#include <limits>
 
 static int
 longcomp(const void *aa, const void *bb)
 {
-    const long *a = aa;
-    const long *b = bb;
-    return (*a - *b);
+    const long *a = static_cast<const long *>(aa);
+    const long *b = static_cast<const long *>(bb);
+    return (*a > *b) - (*a < *b);
 }
 
-prn_error_mat(out_cols, hdr)
+void prn_error_mat(int out_cols, int hdr)
 {
   int i,j,k;
   int ncat1,ncat2;
@@ -22,9 +24,9 @@ prn_error_mat(out_cols, hdr)
   int thisone;
   long t_row, t_col;
   long t_rowcount, grand_count;
-  char *mapone;
+  const char *mapone;
   FILE *fd;
-  
+
   if (output != NULL) {
     if (hdr)
       fd = fopen (output, "w");
@@ -38,7 +40,7 @@ prn_error_mat(out_cols, hdr)
     fprintf (stderr,
 	"ERROR: can't open file <%s> to write cats and counts (error matrix)\n",
 	output);
-    return;
+    G_fatal_error("Unable to write confusion matrix");
   }
   else {
 /* get the cat lists */
@@ -62,11 +64,13 @@ prn_error_mat(out_cols, hdr)
       rlst[ncat1+i] = clst[i];
     qsort(rlst,ncat1+ncat2,sizeof(long),longcomp);
     ncat = collapse(rlst,ncat1+ncat2);
-    rlst = (long *) G_realloc (rlst, ncat * sizeof(long)); 
+    rlst = (long *) G_realloc (rlst, ncat * sizeof(long));
     free (clst);
 
-/* allocate matrix and fill in with cats' value */ 
-   matr = (long *) G_malloc (ncat*ncat*sizeof(long));
+/* allocate matrix and fill in with cats' value */
+   if (ncat <= 0 || ncat > std::numeric_limits<int>::max() / ncat)
+     G_fatal_error("Invalid number of accuracy assessment categories");
+   matr = static_cast<long *>(G_calloc(ncat * ncat, sizeof(long)));
    for (i=0; i<ncat*ncat; i++)
      matr[i] = 0;
    for (i=0; i<nstats; i++) {
@@ -74,7 +78,7 @@ prn_error_mat(out_cols, hdr)
        if (rlst[j] == Gstats[i].cats[0]) break;
      for (k=0; k<ncat; k++)
        if (rlst[k] == Gstats[i].cats[1]) break;
-     matr[j*ncat+k] = Gstats[i].count;
+     matr[k*ncat+j] = Gstats[i].count;
    }
 
 /* format and print out the error matrix in panels */
@@ -112,11 +116,11 @@ prn_error_mat(out_cols, hdr)
        if (*(mapone) != '\0')
          fprintf (fd," %c %5ld\t",*(mapone)++, rlst[rndx]);
        else
-  	 fprintf (fd,"   %5ld\t", rlst[rndx]);
+         fprintf (fd,"   %5ld\t", rlst[rndx]);
 /* entries */
        for (cndx=first_col; cndx<last_col; cndx++) {
          thisone = (ncat * rndx) + cndx;
-         fprintf (fd, "%ld\t", matr[thisone]);  
+         fprintf (fd, "%ld\t", matr[thisone]);
        }
 /* row marginal summation */
        if (addflag) {
@@ -145,28 +149,18 @@ prn_error_mat(out_cols, hdr)
      fprintf (fd, "\n\n");
    }
 
-/* Marginal summation if no room at the end of the last panel */
+/* Marginal summation if no room at the end of the last panel. */
    if (!addflag) {
-     fprintf (fd, "cat#\tRow Sum\n");
-     mapone = layers[1].name;
-     t_row = 0;
-     t_rowcount = 0;
+     fprintf(fd, "cat#\tRow Sum\n");
      grand_count = 0;
-     for (rndx=0; rndx<ncat; rndx++) {
-       if (*(mapone) != '\0')
-	fprintf (fd, "%c %5ld", *(mapone)++, rlst[rndx]);
-       else
- 	fprintf (fd, "   %5ld", rlst[rndx]);
-       for (cndx=first_col; cndx<last_col; cndx++) {
-         thisone = (ncat * rndx) + cndx;
-         fprintf (fd, " %9ld  ", matr[thisone]);
-         t_row += matr[thisone];
-       }
-       t_rowcount += t_row;
-       grand_count += t_rowcount;
-       fprintf (fd, "%9ld\n", t_rowcount);
+     for (rndx = 0; rndx < ncat; ++rndx) {
+       t_row = 0;
+       for (cndx = 0; cndx < ncat; ++cndx)
+         t_row += matr[ncat * rndx + cndx];
+       grand_count += t_row;
+       fprintf(fd, "%ld\t%ld\n", rlst[rndx], t_row);
      }
-     fprintf (fd, "%9ld\n", grand_count);
+     fprintf(fd, "%ld\n", grand_count);
    }
    free (matr);
    if (output != NULL)
@@ -175,8 +169,7 @@ prn_error_mat(out_cols, hdr)
 }
 
 /* remove repeated values */
-collapse (l,n)
-  long *l;
+int collapse(long *l, int n)
 {
   long *c;
   int m;

@@ -4,7 +4,7 @@
 #else
 # define INIT(x)=x
 #endif
- 
+
 #include "gis.h"
 #include <math.h>
 
@@ -17,7 +17,7 @@ GLOBAL char *title;
 GLOBAL long *matr;
 GLOBAL long *rlst;
 GLOBAL int ncat;
-GLOBAL char *stats_file;
+
 
 #define LAYER struct _layer_
 GLOBAL LAYER
@@ -27,7 +27,7 @@ GLOBAL LAYER
     struct Categories labels;
 } *layers INIT(NULL);
 GLOBAL int nlayers INIT(0);
- 
+
 #define GSTATS struct _gstats_
 GLOBAL GSTATS
 {
@@ -35,3 +35,12 @@ GLOBAL GSTATS
     long count;
 } *Gstats INIT(NULL);
 GLOBAL int nstats INIT(0);
+
+void stats(const char *program);
+void prn_header(void);
+void prn_error_mat(int columns, int no_header);
+void calc_kappa(void);
+void prt_label(void);
+char *maskinfo(void);
+long count_sum(int *statistic, int layer);
+int collapse(long *categories, int count);
