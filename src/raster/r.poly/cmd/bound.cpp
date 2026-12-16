@@ -1,9 +1,10 @@
+#include <cstdlib>
 /*
 * $Id$
 *
 * Cell-file area extraction
 *   Boundary tracing algorithm
-* 
+*
 * Jean Ezell
 * US Army Corps of Engineers
 * Construction Engineering Research Lab
@@ -12,7 +13,7 @@
 * January 1988
 *
 * Fixed 3/2001 by Andrea Aime <aaime@comune.modena.it>
-*   fixed area label problem with r.poly (it was creating more        
+*   fixed area label problem with r.poly (it was creating more
 *   labels than required if there were islands)
 *
 *************************
@@ -31,7 +32,7 @@
 * the class.  We also keep track of the longest horizontal strip in each
 * area.  The left end of this strip will be used as the position of the
 * label in the dlg label file.
-* 
+*
 * Global variables:
 *   v_list          pointer to allocated array of pointers to endpoints of
 *                   vertical lines currently under construction
@@ -57,7 +58,7 @@
 *                   mapping of all equivalent area numbers onto one
 *                   number from the class
 *   n_equiv         current length of e_list
-* 
+*
 * Entry points:
 *   extract_areas   driver for boundary extraction, area labelling
 *                   algorithm
@@ -66,9 +67,8 @@
 *                   a_list, e_list, buffer[0], buffer[1])
 *
 ********************************************************************/
- 
+
 #include <stdio.h>
-#include <unistd.h>
 #include "gis.h"
 #include "extr_areas.h"
 

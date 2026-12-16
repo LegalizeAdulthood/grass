@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* Cell-file area extraction */
 /*   Input/output and line tracing routines */
 
@@ -85,6 +86,7 @@ static FILE *open_it(char *);
 static int fill_head();
 
 static struct Map_info Map;
+static char any_mapset[] = "";
 static struct line_pnts *Points;
 
 static struct Cell_head cell_head;
@@ -318,17 +320,17 @@ static int write_smooth_ln( struct COOR *line_begin, struct COOR *line_end,	/* s
     /* strip out the duplicate points from the list */
 /* TODO, -dpg  this may not be all that necessary?
     n = 1;
-    xp = xarray+1; 
+    xp = xarray+1;
     yp = yarray+1;
     for (i=1; i<total; i++)
     {
 	if ((fabs(*xp - *(xp-1)) < SNAP_THRESH) &&
-	    (fabs(*yp - *(yp-1)) < SNAP_THRESH)) 
+	    (fabs(*yp - *(yp-1)) < SNAP_THRESH))
 	{
 	    xp++;
 	    yp++;
 	}
-	else 
+	else
 	{
 	    xarray[n] = *xp++;
 	    yarray[n] = *yp++;
@@ -629,7 +631,7 @@ static int blank_line(CELL * buf)
 int open_file(char *cell, char *digit)
 {
     /* open cell file */
-    if ((mapset = G_find_cell(cell, "")) == NULL) {
+    if ((mapset = G_find_cell(cell, any_mapset)) == NULL) {
 	fprintf(stderr, "%s:  open_file:  cell file %s not found\n",
 		error_prefix, cell);
 	exit(-1);
@@ -735,28 +737,28 @@ int show(struct COOR *point)
 }
 
 #ifdef DEBUG
-char *xmalloc(int size, char *label)
+char *xmalloc(int size, const char *label)
 {
     char *addr;
 
-    addr = G_malloc(size);
+    addr = static_cast<char *>(G_malloc(size));
     fprintf(stdout, "MALLOC:   %8d   %7d          %s\n", addr, size,
 	    label);
     return (addr);
 }
 
-int xfree(char *addr, char *label)
+int xfree(char *addr, const char *label)
 {
     fprintf(stdout, "FREE:     %8d                %s\n", addr, label);
     G_free(addr);
     return 0;
 }
 
-char *xrealloc(char *addr, int size, char *label)
+char *xrealloc(char *addr, int size, const char *label)
 {
-    char *addr2, *G_realloc();
+    char *addr2;
 
-    addr2 = G_realloc(addr, size);
+    addr2 = static_cast<char *>(G_realloc(addr, size));
     fprintf(stdout, "REALLOC:  %8d   %7d  (%8d)   %s\n", addr2, size, addr,
 	    label);
     return (addr2);

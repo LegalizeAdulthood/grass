@@ -33,21 +33,22 @@ struct equiv_table
   int *ptr;				/*   and pointer to them */
 };
 
-/* bound.c */
+/* bound.cpp */
 int extract_areas(void);
 int nabors(void);
-int alloc_bufs(int);
+int alloc_bufs(int length);
 int more_equivs(void);
-/* io.c */
+/* io.cpp */
 int io_init(void);
 int re_map_areas(void);
-int write_line(struct COOR *);
-int write_area(struct area_table *, struct equiv_table *, int, int);
-int show(struct COOR *);
-int syntax(int, char *[], char **, char **);
-int read_row(CELL *);
-int open_file(char *, char *);
+int write_line(struct COOR *line);
+int write_area(struct area_table *areas, struct equiv_table *equivalences,
+               int count, int pairs);
+int show(struct COOR *line);
+int syntax(int argc, char *argv[], char **input, char **output);
+int read_row(CELL *buffer);
+int open_file(char *raster, char *vector);
 int close_file(void);
-char *xmalloc(int, char *);
-int xfree(char *, char *);
-char *xrealloc(char *, int, char *);
+char *xmalloc(int size, const char *label);
+int xfree(char *buffer, const char *label);
+char *xrealloc(char *buffer, int size, const char *label);

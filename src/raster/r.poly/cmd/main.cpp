@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* Cell-file area extraction */
 
 /* Jean Ezell */
@@ -7,13 +8,12 @@
 /* Champaign, IL  61820 */
 /* December, 1987 */
 
-/* 
+/*
 ** last modified by Dave Gerdes 8 1988
 **  cleaned up the options and created dig and dig_att files
 */
 
 #include <stdio.h>
-#include <unistd.h>
 #include "gis.h"
 #include "extr_areas.h"
 
@@ -48,6 +48,5 @@ int main (int argc, char *argv[])
   re_map_areas();
   fprintf(stdout,"Closing files\n");
   close_file();
-  exit(0);
+  return 0;
 }
-
