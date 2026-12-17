@@ -53,6 +53,7 @@ add_subdirectory(v.stats)
 add_subdirectory(v.distance)
 add_subdirectory(v.what)
 add_subdirectory(v.bubble)
+add_subdirectory(v.to.sites)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
