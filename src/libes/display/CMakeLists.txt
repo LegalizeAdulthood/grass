@@ -22,7 +22,7 @@ target_include_directories(grass-display
 target_link_libraries(grass-display PRIVATE grass-raster grass-gis)
 target_folder(grass-display "Libraries")
 
-if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
+if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO OR USE_MONITOR_NAMED_PIPES)
     install(TARGETS grass-display ARCHIVE DESTINATION lib COMPONENT monitor-client)
     install(FILES "${PROJECT_SOURCE_DIR}/src/include/display.h"
         DESTINATION include COMPONENT monitor-client)

@@ -34,6 +34,7 @@ int Derase(char *color)
 		G_fatal_error("[%s]: No such color", color);
 
 	/* Do the plotting */
+	R_set_window(t, b, l, r);
 	R_box_abs (l, t, r, b);
 
 	/* Add erase item to the pad */

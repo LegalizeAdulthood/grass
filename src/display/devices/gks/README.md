@@ -5,8 +5,10 @@ to choose an output file. The default is `map.png`. Set `GRASS_WIDTH`
 and `GRASS_HEIGHT` to set the picture size.
 
 A command flush updates the in-memory picture. A full-screen clear
-writes the previous picture and begins a new one. Stopping the monitor
-writes the final picture. Additional pictures use a numbered suffix
+writes the previous picture and starts a new one with the selected erase
+color. Stopping the monitor writes the final picture if it contains drawing
+or if no pictures have been written yet. Additional pictures use a
+numbered suffix
 before the extension, starting with `-2`. GRASS publishes each PNG
 after GKS closes the image.
 

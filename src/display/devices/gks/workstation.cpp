@@ -181,6 +181,7 @@ std::array<Rgb, 256> rgb_ramp = [] {
 }();
 int color_mode = FIXED;
 int color_offset = 0;
+int active_color = BLACK;
 
 int floating_slot(int number)
 {
@@ -351,11 +352,18 @@ void Respond()
 
 int Erase()
 {
-    if (gclearws(workstation, GCONDITIONALLY))
+    const Rgb background = static_cast<std::size_t>(active_color) < device_colors.size()
+        ? device_colors[active_color] : device_colors[0];
+    if (gclearws(workstation, GCONDITIONALLY) || !publish_png())
         return 1;
+
     device_colors.resize(MAX_COLOR_NUM + 1);
-    color(BLACK);
-    return publish_png() ? 0 : 1;
+    device_colors[0] = background;
+    Gcobundl value = {background[0] / 255.0f, background[1] / 255.0f,
+                     background[2] / 255.0f};
+    if (gsetcolorrep(workstation, 0, &value) != GERROR_NONE)
+        return 1;
+    return color(0);
 }
 
 int Set_window(int top, int bottom, int left, int right)
@@ -540,8 +548,11 @@ int color(int index)
 {
     if (index < 0 || index >= NCOLORS)
         return 1;
-    return gsetlinecolorind(index) || gsetmarkercolorind(index) ||
-        gsetfillcolorind(index) || gsettextcolorind(index) ? 1 : 0;
+    if (gsetlinecolorind(index) || gsetmarkercolorind(index) ||
+        gsetfillcolorind(index) || gsettextcolorind(index))
+        return 1;
+    active_color = index;
+    return 0;
 }
 
 int Standard_color(int number)

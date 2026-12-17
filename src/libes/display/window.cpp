@@ -159,9 +159,6 @@ int D_set_cur_wind( char *name )
 	/* Outline new window in highlight color */
 		D_show_window(D_translate_color(DEFAULT_FG_COLOR)) ;
 
-	/* Tell driver of current window */
-		D_get_screen_window(&t, &b, &l, &r) ;
-		R_set_window(t, b, l, r) ;
 	}
 	else
 	{
@@ -169,6 +166,11 @@ int D_set_cur_wind( char *name )
 		if (stat = R_pad_select(name))
 			return(stat) ;
 	}
+
+    /* Tell driver of current window */
+    if (D_get_screen_window(&t, &b, &l, &r))
+        return -1;
+    R_set_window(t, b, l, r);
 
 	return(0) ;
 }
@@ -226,6 +228,7 @@ int D_show_window( int color )
 	if (stat = D_get_screen_window(&t, &b, &l, &r) )
 		return(stat) ;
 
+	R_set_window(R_screen_top(), R_screen_bot(), R_screen_left(), R_screen_rite());
 	R_standard_color(color) ;
 	R_move_abs(l-1, b) ;
 	R_cont_abs(l-1, t-1) ;

@@ -17,10 +17,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include "raster.h"
-#include <errno.h>
-#include <unistd.h>
-#include <sys/wait.h>
 #include <string>
+#include "monitor_process.h"
 
 
 static int check_at(const char *text);
@@ -28,37 +26,16 @@ static int check_at(const char *text);
 static void run_helper(const char *name, const char *frame, const char *position)
 {
     std::string program = std::string(G_gisbase()) + "/etc/" + name;
-    std::string frame_option;
-    std::string at_option;
-    char *args[4];
+    const std::string frame_option = frame ? std::string("frame=") + frame : "";
+    const std::string at_option = position ? std::string("at=") + position : "";
+    const char *arguments[2] = {nullptr, nullptr};
     int count = 0;
-    args[count++] = program.data();
-    if (frame) {
-        frame_option = std::string("frame=") + frame;
-        args[count++] = frame_option.data();
-    }
-    if (position) {
-        at_option = std::string("at=") + position;
-        args[count++] = at_option.data();
-    }
-    args[count] = NULL;
-
-    const pid_t process = fork();
-    if (process == -1)
-        G_fatal_error("Cannot run %s: %s", name, strerror(errno));
-    if (process == 0) {
-        execv(program.c_str(), args);
-        fprintf(stderr, "Cannot run %s: %s\n", name, strerror(errno));
-        _exit(EXIT_FAILURE);
-    }
-
-    int status;
-    pid_t waited;
-    do {
-        waited = waitpid(process, &status, 0);
-    } while (waited == -1 && errno == EINTR);
-    if (waited == -1 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
-        exit(EXIT_FAILURE);
+    if (frame)
+        arguments[count++] = frame_option.c_str();
+    if (position)
+        arguments[count] = at_option.c_str();
+    if (run_monitor_program(program.c_str(), arguments[0], arguments[1]) != 0)
+        G_fatal_error("Cannot run %s", name);
 }
 
 int
