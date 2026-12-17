@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -13,6 +14,49 @@
 namespace
 {
 constexpr Gint workstation = 1;
+
+namespace fs = std::filesystem;
+fs::path png_output;
+fs::path png_staging;
+
+bool stage_png(const char *requested)
+{
+    std::error_code error;
+    png_output = fs::absolute(requested && *requested ? requested : "map.png", error);
+    if (error)
+        return false;
+    const std::string stamp =
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    const fs::path candidate = png_output.parent_path() / (".grass-png-" + stamp);
+    if (!fs::create_directory(candidate, error))
+        return false;
+    png_staging = candidate;
+    return true;
+}
+
+bool publish_png()
+{
+    std::error_code error;
+    fs::directory_iterator end;
+    for (fs::directory_iterator file(png_staging, error); !error && file != end;
+         file.increment(error))
+    {
+        if (file->file_size(error) == 0 || error)
+            continue;
+        fs::rename(file->path(), png_output.parent_path() / file->path().filename(), error);
+        if (error)
+            break;
+    }
+    return !error;
+}
+
+void remove_png_staging()
+{
+    std::error_code error;
+    if (!png_staging.empty())
+        fs::remove_all(png_staging, error);
+    png_staging.clear();
+}
 
 bool init_frame()
 {
@@ -39,21 +83,27 @@ int Graph_Set(int argc, char *argv[])
         return -1;
     }
 
-    const char *file = std::getenv("GRASS_PNGFILE");
-    const std::string path = file && *file ? file : "map.png";
+    if (!stage_png(std::getenv("GRASS_PNGFILE")))
+        return -1;
+    const std::string path = (png_staging / png_output.filename()).string();
     const std::string connection = "size=" + std::to_string(screen_right - screen_left) +
         "x" + std::to_string(screen_bottom - screen_top) + ":" + path;
     if (gopengks(stderr, 0) != GERROR_NONE)
+    {
+        remove_png_staging();
         return -1;
+    }
     if (gopenws(workstation, connection.c_str(), GWSTYPE_PNG) != GERROR_NONE)
     {
         gclosegks();
+        remove_png_staging();
         return -1;
     }
     if (gactivatews(workstation) != GERROR_NONE)
     {
         gclosews(workstation);
         gclosegks();
+        remove_png_staging();
         return -1;
     }
     NCOLORS = 256;
@@ -71,7 +121,21 @@ int Graph_Close()
     const int deactivate = gdeactivatews(workstation);
     const int close_workstation = gclosews(workstation);
     const int close_gks = gclosegks();
-    return deactivate || close_workstation || close_gks ? 1 : 0;
+    const bool published = !deactivate && !close_workstation && !close_gks && publish_png();
+    remove_png_staging();
+    return published ? 0 : 1;
+}
+
+void Respond()
+{
+    // The PNG workstation writes a frame at clear or close. Updating it
+    // only flushes the pending GKS primitives into the current picture.
+    gupdatews(workstation, GPERFORM);
+}
+
+int Erase()
+{
+    return gclearws(workstation, GCONDITIONALLY) || !publish_png() ? 1 : 0;
 }
 
 int Font_get(char *filename)
