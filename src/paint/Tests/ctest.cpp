@@ -4,22 +4,18 @@ test: test the number of chars per line of the painter
 	The user is prompted for the number of chars.
 ************************************************************/
 
-int nchars;
-
 #include <stdio.h>
 #include <stdlib.h>
 #include "gis.h"
 #include "Paintlib.h"
 
 int nchars;
-int ticks (int, char *);
+int ticks(int interval, char *characters);
 
 int main (int argc, char *argv[])
 {
     char buf[100];
     char *cbuf;
-    int ok;
-    int repeat;
 
     G_gisinit(argv[0]);
     Pconnect();
@@ -29,9 +25,14 @@ int main (int argc, char *argv[])
     do
     {
 	fprintf (stdout,"enter number of chars across printer: ");
-	fgets (buf,100,stdin);
+        if (!fgets(buf, sizeof(buf), stdin))
+        {
+            Pclose();
+            Pdisconnect();
+            return 0;
+        }
 
-	nchars = atoi (buf);
+	nchars = atoi(buf);
     } while (nchars <= 0);
 
     fprintf (stdout,"%d chars\n",nchars);
@@ -39,13 +40,14 @@ int main (int argc, char *argv[])
 
     Palpha ();
 
-    cbuf = malloc (nchars+1);
+    cbuf = static_cast<char *>(G_malloc(static_cast<std::size_t>(nchars) + 1));
 
     ticks (1000,cbuf) ; Ptext(cbuf);
     ticks (100,cbuf) ; Ptext(cbuf);
     ticks (10,cbuf); Ptext(cbuf);
     ticks (1,cbuf); Ptext(cbuf);
 
+    G_free(cbuf);
     Pclose ();
     Pdisconnect ();
 

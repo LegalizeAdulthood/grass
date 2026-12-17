@@ -17,14 +17,12 @@ unsigned char black;
 #include "gis.h"
 #include "Paintlib.h"
 
-int ticks (int);
+int ticks(int interval);
 
 int main (int argc, char *argv[])
 {
     char buf[100];
 
-    int ok;
-    int repeat;
 
     G_gisinit(argv[0]);
     Pconnect();
@@ -36,7 +34,12 @@ int main (int argc, char *argv[])
     do
     {
 	fprintf (stdout,"enter number of pixels across printer: ");
-	fgets (buf,100,stdin);
+        if (!fgets(buf, sizeof(buf), stdin))
+        {
+            Pclose();
+            Pdisconnect();
+            return 0;
+        }
 
 	pixels = atoi (buf);
     } while (pixels <= 0);
@@ -47,7 +50,8 @@ int main (int argc, char *argv[])
     Palpha ();
     sprintf (buf,"%d pixels", pixels);
     Ptext(buf);
-    Ptext("");
+    char blank[] = "";
+    Ptext(blank);
 
     Praster ();
     Ppictsize (16, pixels);
@@ -65,7 +69,7 @@ int main (int argc, char *argv[])
 
 int ticks (int n)
 {
-    register int r, c;
+    int r, c;
 
     for (r = 0; r < 4; r++)
     {
