@@ -1,1 +1,1 @@
-void newpoint ( double,double,double);
+void newpoint(double value, double east, double north);

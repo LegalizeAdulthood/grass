@@ -7,7 +7,7 @@
 /* 1/2001 added field parameter MN
  * update 12/99 to read multi-dim sites properly MN
  * updated 28 June 1995 to use new sites API.
- * Only uses floating point attributes. 
+ * Only uses floating point attributes.
  * mccauley
  */
 
@@ -18,9 +18,9 @@ void read_sites ( char *name, int field)
     int n, c, i, d;
     Site *site;
     extern long npoints;
-  
+
     field -= 1;  /* field number -> array index */
-  
+
     mapset = G_find_sites (name,"");
     if (mapset == NULL)
     {
@@ -50,12 +50,16 @@ void read_sites ( char *name, int field)
       G_warning("I'm finding records that do not have a floating point attributes (fields prefixed with '%').");
     }
 
-    while (G_site_get(fd, site) >= 0)
+    int status;
+    while ((status = G_site_get(fd, site)) == 0)
     {
 	newpoint(site->dbl_att[field],site->east,site->north);
-        if(!(npoints%1000)) 
+        if(!(npoints%1000))
             fprintf(stderr,"%10ld sites\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b", npoints);
     }
+    if (status != EOF || ferror(fd))
+      G_fatal_error("Cannot read sites record");
+    G_site_free_struct(site);
     fclose (fd);
     fprintf (stderr, "%10ld sites loaded\n", npoints);
 }
