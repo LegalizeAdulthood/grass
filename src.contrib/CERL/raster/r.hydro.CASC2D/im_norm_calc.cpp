@@ -1,13 +1,13 @@
 #include "all.h"
 
 /*******************************************************************/
- void 
+ void
 norm_calc (
 
 /*-----------------------------------------------------------------------
     Fred L. Ogden, UCONN 10-8-94.
 
-   This subroutine calculates the normal depth at the outlet given 
+   This subroutine calculates the normal depth at the outlet given
    an equilibrium discharge in the channel network.  The slope at the
    outlet is assumed to equal (bed elev. of the next to last node-
    bed elev. of last node)/delx.  If this slope is adverse, the program
@@ -19,7 +19,7 @@ norm_calc (
    Variables passed to this subroutine:
 
      nl -       the number of links in the network (int)
-     nx1 -      the 1-D array with the number of nodes for each links (int)  
+     nx1 -      the 1-D array with the number of nodes for each links (int)
      ltype -    the 1-D array of link type (int)
      qp -       1-D array of discharges in all nodes,links (float)
      bel -      1-D array of bed elevation at each node,link (float)
@@ -40,11 +40,11 @@ norm_calc (
      normout = the normal depth at the outlet (float)
 
    NOTES:  This subroutine was written initially for ltype 8 by FLO on
-           10-16-94.  Link type 1 was added later as well as type 2 for 
+           10-16-94.  Link type 1 was added later as well as type 2 for
            backwater option.
 
            Need to warn user of supercritical channel slopes!!!!
- 
+
 ------------------------------------------------------------------------*/
     int nl,
     int *nx1,
@@ -89,7 +89,7 @@ norm_calc (
    int iter;
    float wconst,root2g,yw,wwidth,eps,rteps;
 
-   root2g=sqrt((double)(2.0*grav)); 
+   root2g=sqrt((double)(2.0*grav));
    wconst=root2g*sqrt((double)(1.0/3.0))*2.0/3.0;
    eps=0.25*grav/32.2;
    rteps=0.5*grav/32.2;
@@ -184,7 +184,7 @@ norm_calc (
 /**** THE REST IS USED ONLY FOR STANDARD-STEP BACKWATER CALCULATIONS *****/
 /*************************************************************************/
 
-   if(yes_bkwater==TRUE)  /* calculate normal depths in the rest of the 
+   if(yes_bkwater==TRUE)  /* calculate normal depths in the rest of the
                              network using standard step method */
       {
       tol=0.0001;
@@ -192,7 +192,7 @@ norm_calc (
 
       for(j=nl;j>=1;j--)
          {
-         if(ltype[j]==2) 
+         if(ltype[j]==2)
             {     /* weir link */
             yw=bel[1+j*NODES];
             wwidth=sslope[1+j*NODES];
@@ -212,7 +212,7 @@ norm_calc (
             /* assume flooded and singular */
             yus=qus*eps/(wwidth*root2g*(yds-yw)*sqrt(eps))+yds;
             if(fabs(yus-yds)<=eps)  /* it is flooded and singular */
-               { 
+               {
                yp[1+j*NODES]=yus;
                continue;
                }
@@ -234,14 +234,14 @@ norm_calc (
             qds=(double)qp[i+1+j*NODES];
             qus=(double)qp[i+j*NODES];
             yds=(double)yp[i+1+j*NODES];
-          
+
             if(ltype[j]==1)
                {
                d_bel=(double)bel[i+1+j*NODES];
                d_bottom=(double)bottom[i+1+j*NODES];
                d_sslope=(double)sslope[i+1+j*NODES];
                d_strick=(double)strick[i+1+j*NODES];
-               
+
                trap_section(i+1,j,d_bottom,d_sslope,d_strick,yds,d_bel,
                    &ads,&kds,&d_dkdy,&d_width);
                }
@@ -255,7 +255,7 @@ norm_calc (
             eds=yds+(qds*qds)/(ads*ads*(double)2.0*(double)grav);
             sfds=(qds*qds)/(kds*kds);
             guess=(double)(bel[i+j*NODES]+yds-bel[i+1+j*NODES]-0.1*
-                  (yds-bel[i+1+j*NODES])); 
+                  (yds-bel[i+1+j*NODES]));
 
             /* use Newton-Raphson to find yus */
             if(ltype[j]==1)
@@ -281,7 +281,7 @@ norm_calc (
                                   xarea,xtw,xk,&aus,&kus,&dkus,&d_width);
                fprintf(stderr,"%d %d %9.3f %9.3f %9.3f %9.3f %9.3f %d\n",j,i,yus-bel[i+j*NODES],aus,kus,dkus,d_width,iter);
                   }
-   
+
 
                eus=yus+((qus*qus)/(aus*aus))/((double)2.0*grav)-
                    (sfds+(qus*qus/(kus*kus))*delx/(double)2.0);
@@ -315,7 +315,7 @@ norm_calc (
                fprintf (stdout,"no convergence in norm_calc, link %d node %d\n",j,i);
                exit(2);
                }
-            }               
+            }
          }
       }
    return;
@@ -364,7 +364,7 @@ int trap_section (
 }
 
 /*********************************************************************/
-int 
+int
 brk_pnt_section (
 /*********************************************************************/
     int i,
@@ -458,7 +458,7 @@ brk_pnt_section (
          *d_width=(double)xtw[laddr]+ct*(ydep-(double)ldex*xdy);
          *kds=(double)xk[laddr]+ck*(ydep-(double)ldex*xdy);
          *d_dkdy=ck;
-   
+
          /* fprintf(stderr,"%d %d   %f %f \n",j,i,*ads,*kds); */
          return 0;
          }

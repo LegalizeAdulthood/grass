@@ -1,7 +1,7 @@
 #include "all.h"
 
 /*******************************************************************/
- void 
+ void
 section (
 
 /*
@@ -72,7 +72,7 @@ section (
            rkp[i+j*NODES]=strick[i+j*NODES]*pow((double)areap[i+j*NODES],
               (double)1.666667)/pow((double)perim,(double)0.666667);
            }
-        } 
+        }
      else
 	{
 	if(ltype[j]==5)
@@ -130,7 +130,7 @@ section (
               ydep=yp[addr]-bel[addr];
               tnum=table_num[addr];
               if(tnum>maxtab) fprintf(stderr,
-      "Error in section: Request for table beyond max. table number.\n"); 
+      "Error in section: Request for table beyond max. table number.\n");
               if(ydep<ht_spc[tnum])
                  {
                  /* depth is in the shallowest range, use 5/3 pwr interp. */
