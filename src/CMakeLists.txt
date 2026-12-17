@@ -52,6 +52,7 @@ configure_file(
 add_subdirectory(libes)
 add_subdirectory(display)
 add_subdirectory(general)
+add_subdirectory(fonts)
 add_subdirectory(paint)
 add_subdirectory(raster)
 add_subdirectory(mapdev)
