@@ -195,7 +195,8 @@ int Graph_Set(int argc, char *argv[])
         return -1;
     }
     aspects.mk_type = GINDIVIDUAL;
-    if (gsetasf(&aspects) || gsetmarkertype(GMK_DOT) ||
+    aspects.fl_inter = GINDIVIDUAL;
+    if (gsetasf(&aspects) || gsetmarkertype(GMK_DOT) || gsetfillstyle(GSOLID) ||
         !coordinates.configure() || !init_frame() || Font_get(font))
     {
         Graph_Close();
@@ -284,7 +285,16 @@ int Polydots_rel(int *x, int *y, int count)
     return Polydots_abs(x, y, count);
 }
 
-int Polygon_abs(int *x, int *y, int count) { return 0; }
+int Polygon_abs(int *x, int *y, int count)
+{
+    if (count < 3 || !coordinates.drawable)
+        return 0;
+    std::vector<Gpoint> points;
+    points.reserve(count);
+    for (int i = 0; i < count; ++i)
+        points.push_back(coordinates.world(x[i] - 0.5f, y[i] - 0.5f));
+    return gfillarea(count, points.data());
+}
 int Polyline_abs(int *x, int *y, int count)
 {
     if (count <= 0)
