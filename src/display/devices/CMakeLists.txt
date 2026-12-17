@@ -1,5 +1,7 @@
-if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
+if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO OR USE_MONITOR_NAMED_PIPES)
     add_subdirectory(lib)
+endif()
+if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
     add_subdirectory(CELL)
     add_subdirectory(HTMLMAP)
     if(GRASS_BUILD_PNG_DRIVER)

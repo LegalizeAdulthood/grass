@@ -1,3 +1,7 @@
+#include "config.h"
+#ifdef USE_MONITOR_NAMED_PIPES
+#include "monitor_pipe.h"
+#endif
 /* stop_mon - stop a running monitor */
 
 #include <stdio.h>
@@ -42,9 +46,7 @@ main (int argc, char *argv[])
     }
     if (argc != 2)
 	usage (me);
-    stop_mon(argv[1], forced);
-
-    return 0;
+    return stop_mon(argv[1], forced);
 }
 static void
 usage(const char *me)
@@ -58,6 +60,7 @@ stop_mon(char *name, int forced)
 {
     char *cur;
     int unset;
+    int result = 1;
 
     unset = 0;
     cur = G_getenv_optional("MONITOR");
@@ -70,10 +73,23 @@ stop_mon(char *name, int forced)
     switch (R_open_driver())
     {
     case OK:
+    {
 	    R_kill_driver();
+#ifdef USE_MONITOR_NAMED_PIPES
+	    const ULONGLONG deadline = GetTickCount64() + 5000;
+	    while (monitor_pipe_exists(name) && GetTickCount64() < deadline)
+	        Sleep(10);
+	    if (monitor_pipe_exists(name))
+	    {
+	        fprintf(stderr, "Monitor '%s' did not stop\n", name);
+	        break;
+	    }
+#endif
+	    result = 0;
 	    /*R_close_driver();*/
 	    fprintf(stderr,"Monitor '%s' terminated\n",name);
 	    break;
+    }
     case NO_RUN:
 	    fprintf(stderr,"Error - Monitor '%s' was not running\n",name);
 	    break;
@@ -90,5 +106,5 @@ stop_mon(char *name, int forced)
     if (unset)
 	G_unsetenv ("MONITOR");
 
-    return 0;
+    return result;
 }

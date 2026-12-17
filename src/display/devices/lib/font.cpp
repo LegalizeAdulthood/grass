@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <unistd.h>
+#include <gis/gis_fd.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -23,16 +23,16 @@ int init_font(char *filename)
         index = NULL;
         first = 0;
     }
-    file = open(filename, 0);
+    file = gis_fd_open(filename, O_RDONLY);
     if (file < 0)
         return (-1);
 
      /* First record: an offset to the number of character in the
          font.	*/
-    read(file, (char *) &offset, sizeof(offset));
+    gis_fd_read(file, (char *) &offset, sizeof(offset));
 
     /* Read entire font into memory */
-    lseek(file, 0L, 0);
+    gis_fd_seek(file, 0L, 0);
     if (font != NULL)
         free((char *) font);
     font = (unsigned char *) G_malloc((size_t) offset);
@@ -40,13 +40,13 @@ int init_font(char *filename)
         perror("insufficient memory for font");
         exit(-1);
     }
-    if ((size=read(file, (char *) font, (int) offset)) != (int) offset) {
+    if ((size=gis_fd_read(file, (char *) font, (int) offset)) != (int) offset) {
         fprintf (stdout,"can't read font! %d bytes read\n",size);
         exit(-1);
     }
     /* Read font index into memory */
-    lseek(file, offset, 0);
-    read(file, (char *) &nchars, sizeof nchars);
+    gis_fd_seek(file, offset, 0);
+    gis_fd_read(file, (char *) &nchars, sizeof nchars);
     size = nchars * sizeof(*index);
     if (index != NULL)
         free((char *) index);
@@ -55,11 +55,11 @@ int init_font(char *filename)
         perror("insufficient memory for index");
         exit(-1);
     }
-    if (read(file, (char *) index, size) != size) {
+    if (gis_fd_read(file, (char *) index, size) != size) {
         fprintf (stdout,"can't read index!\n");
         exit(0);
     }
-    close(file);
+    gis_fd_close(file);
     return 0;
 }
 

@@ -38,16 +38,21 @@ add_library(grass-monitor-driver STATIC
     clip.cpp
     color_supp.cpp
     font.cpp
-    main.cpp
-    monitor_connection.cpp
     monitor_session.cpp
     utils.cpp
     RGB.cpp
     Text2.cpp)
-if(USE_G_SOCKS)
-    target_sources(grass-monitor-driver PRIVATE connect_sock.cpp)
+if(USE_MONITOR_NAMED_PIPES)
+    target_sources(grass-monitor-driver PRIVATE main_windows.cpp)
+    target_include_directories(grass-monitor-driver PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/raster")
+    target_link_libraries(grass-monitor-driver PRIVATE grass-raster)
 else()
-    target_sources(grass-monitor-driver PRIVATE connect_fifo.cpp)
+    target_sources(grass-monitor-driver PRIVATE main.cpp monitor_connection.cpp)
+    if(USE_G_SOCKS)
+        target_sources(grass-monitor-driver PRIVATE connect_sock.cpp)
+    else()
+        target_sources(grass-monitor-driver PRIVATE connect_fifo.cpp)
+    endif()
 endif()
 target_include_directories(grass-monitor-driver
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/include"

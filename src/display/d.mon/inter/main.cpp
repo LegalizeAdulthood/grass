@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "gis.h"
-#include "process.h"
+#include "monitor_process.h"
 #include <string>
 
 static const char *monitor;
