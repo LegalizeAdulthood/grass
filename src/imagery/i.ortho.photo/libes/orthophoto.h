@@ -138,11 +138,11 @@ int I_new_fid_point(struct Ortho_Camera_File_Ref *camera, char *id,
 int I_write_cam_info(FILE *file, struct Ortho_Camera_File_Ref *camera);
 int I_get_cam_info(char *name, struct Ortho_Camera_File_Ref *camera);
 int I_put_cam_info(char *name, struct Ortho_Camera_File_Ref *camera);
-/* init_info.c */
-int I_read_init_info (FILE *, struct Ortho_Camera_Exp_Init *);
-int I_write_init_info (FILE *, struct Ortho_Camera_Exp_Init *);
-int I_get_init_info (char *, struct Ortho_Camera_Exp_Init *);
-int I_put_init_info (char *, struct Ortho_Camera_Exp_Init *);
+/* init_info.cpp */
+int I_read_init_info(FILE *file, struct Ortho_Camera_Exp_Init *exposure);
+int I_write_init_info(FILE *file, struct Ortho_Camera_Exp_Init *exposure);
+int I_get_init_info(char *group, struct Ortho_Camera_Exp_Init *exposure);
+int I_put_init_info(char *group, struct Ortho_Camera_Exp_Init *exposure);
 
 
 #include "ortholib.h"

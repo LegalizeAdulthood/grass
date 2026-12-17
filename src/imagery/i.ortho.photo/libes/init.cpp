@@ -11,12 +11,13 @@
 FILE *
 I_fopen_group_init_new (char *group)
 {
-    return I_fopen_group_file_new (group, "INIT_EXP");
+    char element[] = "INIT_EXP";
+    return I_fopen_group_file_new(group, element);
 }
 
 FILE *
 I_fopen_group_init_old (char *group)
 {
-    return I_fopen_group_file_old (group, "INIT_EXP");
+    char element[] = "INIT_EXP";
+    return I_fopen_group_file_old(group, element);
 }
-

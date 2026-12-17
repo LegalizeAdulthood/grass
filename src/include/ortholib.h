@@ -14,33 +14,35 @@ FILE *I_fopen_group_camera_old(char *group);
 /* camera.cpp */
 int I_put_group_camera(char *group, char *camera);
 int I_get_group_camera(char *group, char *camera);
-/* elev.c */
-int I_put_group_elev(char *, char *, char *, char *, char *, char *, char *);
-int I_get_group_elev(char *, char *, char *, char *, char *, char *, char *);
+/* elev.cpp */
+int I_put_group_elev(char *group, char *raster, char *mapset, char *location,
+                     char *expression, char *units, char *null_value);
+int I_get_group_elev(char *group, char *raster, char *mapset, char *location,
+                     char *expression, char *units, char *null_value);
 /* find_camera.cpp */
 int I_find_camera(char *camera);
 int I_find_camera_file(char *camera, char *file);
-/* find_init.c */
-int I_find_initial(char *);
+/* find_init.cpp */
+int I_find_initial(char *group);
 /* fopen_camera.cpp */
 FILE *I_fopen_cam_file_new(char *camera);
 FILE *I_fopen_cam_file_append(char *camera);
 FILE *I_fopen_cam_file_old(char *camera);
 int I_georef(double, double, double *, double *, double [3], double [3]);
-/* group_elev.c */
-FILE *I_fopen_group_elev_new(char *);
-FILE *I_fopen_group_elev_old(char *);
-int I_find_group_elev_file(char *);
-/* init.c */
-FILE *I_fopen_group_init_new(char *);
-FILE *I_fopen_group_init_old(char *);
+/* group_elev.cpp */
+FILE *I_fopen_group_elev_new(char *group);
+FILE *I_fopen_group_elev_old(char *group);
+int I_find_group_elev_file(char *group);
+/* init.cpp */
+FILE *I_fopen_group_init_new(char *group);
+FILE *I_fopen_group_init_old(char *group);
 /* initial.c */
 int I_get_camera(char *);
 int I_put_camera(char *);
 /* ls_cameras.cpp */
 int I_list_cameras(int full);
-/* ls_elev.c */
-int I_list_elev(int);
+/* ls_elev.cpp */
+int I_list_elev(int full);
 /* open_camera.cpp */
 int I_open_cam_file_new(char *camera, char *file);
 int I_open_cam_file_old(char *camera, char *file);

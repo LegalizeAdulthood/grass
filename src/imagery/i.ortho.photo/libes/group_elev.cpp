@@ -10,15 +10,18 @@
 
 FILE *I_fopen_group_elev_new (char *group)
 {
-    return ((FILE *) I_fopen_group_file_new (group, "ELEVATION"));
+    char element[] = "ELEVATION";
+    return I_fopen_group_file_new(group, element);
 }
 
 FILE *I_fopen_group_elev_old (char *group)
 {
-    return ((FILE *) I_fopen_group_file_old (group, "ELEVATION"));
+    char element[] = "ELEVATION";
+    return I_fopen_group_file_old(group, element);
 }
 
 int I_find_group_elev_file (char *group)
 {
-    return I_find_group_file(group, "ELEVATION");
+    char element[] = "ELEVATION";
+    return I_find_group_file(group, element);
 }
