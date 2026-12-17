@@ -18,8 +18,8 @@ if(triangulate & plot &!debug)
 if(!triangulate & !plot &!debug)
 	fprintf (stdout,"l %.*g %.*g %.*g \n", DBL_DIG, e->a, DBL_DIG, e->b, DBL_DIG, e->c);
 if(debug)
-	fprintf (stdout,"line(%d) %gx+%gy=%g, bisecting %d %d\n", e->edgenbr,
-	    e->a, e->b, e->c, e->reg[le]->sitenbr, e->reg[re]->sitenbr);
+	fprintf (stdout,"line(%d) %.*gx+%.*gy=%.*g, bisecting %d %d\n", e->edgenbr,
+	    DBL_DECIMAL_DIG, e->a, DBL_DECIMAL_DIG, e->b, DBL_DECIMAL_DIG, e->c, e->reg[le]->sitenbr, e->reg[re]->sitenbr);
 
 	return 0;
 }
@@ -45,7 +45,8 @@ out_vertex (struct Site *v)
 if(!triangulate & !plot &!debug)
 	fprintf (stdout,"v %.*g %.*g\n", DBL_DIG, v->coord.x, DBL_DIG, v->coord.y);
 if(debug)
-	fprintf (stdout,"vertex(%d) at %f %f\n", v->sitenbr, v->coord.x, v->coord.y);
+	fprintf (stdout,"vertex(%d) at %.*g %.*g\n", v->sitenbr,
+	         DBL_DECIMAL_DIG, v->coord.x, DBL_DECIMAL_DIG, v->coord.y);
 
 return 0;
 }

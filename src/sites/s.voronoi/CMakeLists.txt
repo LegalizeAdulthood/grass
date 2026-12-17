@@ -24,3 +24,7 @@ set_target_properties(grass-s-delaunay PROPERTIES
     OUTPUT_NAME s.delaunay
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-s-delaunay "Sites")
+
+add_library(grass-site-voronoi STATIC voronoi_geometry.cpp)
+target_link_libraries(grass-site-voronoi PRIVATE grass-vect32)
+target_folder(grass-site-voronoi "Sites")
