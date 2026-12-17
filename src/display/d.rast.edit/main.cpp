@@ -1,24 +1,25 @@
+#include <cstdlib>
 /*
  * d.rast.edit
- * 
+ *
  * Usage:  d.rast.edit
- * 
+ *
  * Chris Rewerts, Agricultural Engineering, Purdue University April 1991 Update:
  * March 1992 (add vector overlay, misc touchups) Update: May 1992   (removed
  * parser routine to ask about grid color, since that can be changed easily
  * enough with the menu. added a lookup of cell value ranges, and ability to
  * edit negative cell values. also more misc touchups)
- * 
+ *
  * d.rast.edit is an graphically interactive cell editor which allows the user
  * to display a cell layer on the graphics monitor and use the mouse cursor
  * to indicate which cell values to edit by pointing to cells displayed.
- * 
+ *
  * d.rast.edit determines the name and mapset of the cell layer displayed on the
  * monitor, then makes a copy of the layer's values in a temporary file.
  * Note: current window settings and masks are ignored when making the copy,
  * so that the view on the screen can be various "zoom" views to allow the
  * user to find individual cells. After editing, a new cell layer is created.
- * 
+ *
  */
 #include <string.h>
 #define GLOBAL
@@ -126,28 +127,28 @@ int do_edit (
 )
 {
 
-	int             fd;
-	long            offset;
-	DCELL           c;
+    if (c_row < 0 || c_row >= real_nrows || c_col < 0 || c_col >= real_ncols) {
+        error(0, "Cell is outside the editable region");
+        return -1;
+    }
+    const int fd = gis_fd_open(tempfile, O_RDWR);
+    if (fd < 0) {
+        error(0, "Cannot open the cell edit file");
+        return -1;
+    }
 
-	fd = open(tempfile, 2);
-	if (c_row > real_nrows - 1)
-		error(0, "bad row number\n");
-	if (c_col > real_ncols - 1)
-		error(0, "bad col number\n");
-
-	/* how many bytes into the temporary file will this value be? */
-	offset = ((c_row * real_ncols) + c_col) * cellsize;
-
-	lseek(fd, offset, 0);
-	read(fd, &c, cellsize);
-
-	lseek(fd, offset, 0);
-	G_set_raster_value_d((void*) &c, new_value, map_type);
-	if (write(fd, &c, cellsize) != cellsize)
-		error(0, "was not able to write new value");
-
-	close(fd);
+    /* how many bytes into the temporary file will this value be? */
+    const std::int64_t offset =
+        (static_cast<std::int64_t>(c_row) * real_ncols + c_col) * cellsize;
+    DCELL cell = 0;
+    G_set_raster_value_d(&cell, new_value, map_type);
+    const bool written = gis_fd_seek(fd, offset, SEEK_SET) == offset &&
+        gis_fd_write(fd, &cell, cellsize) == cellsize;
+    const int closed = gis_fd_close(fd);
+    if (!written || closed != 0) {
+        error(0, "was not able to write new value");
+        return -1;
+    }
 
 	return 0;
 }
@@ -158,7 +159,7 @@ int error (
  * continue code 1: print error message, close things down, and die
  */
     int code,
-    char message[128]
+    const char *message
 )
 {
 
@@ -170,7 +171,7 @@ int error (
 		fprintf(stderr, "\n\7ERROR: %s\n", message);
 	if (code == 1) {
 		/* G_unopen_cell(cellfd); */
-		unlink(tempfile);
+		remove(tempfile);
 		R_close_driver();
 		fprintf(stderr, "\n     +-------------------------------------------+\n");
 		fprintf(stderr, "     |                d.rast.edit aborts         |\n");

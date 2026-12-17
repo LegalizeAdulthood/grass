@@ -3,9 +3,9 @@
    Chris Rewerts, Agricultural Engineering, Purdue University
    April 1991
 
-   First step to edit is to create a file with the 
+   First step to edit is to create a file with the
    cell layer's data that we can read and write to
-   randomly. We also get the original cell layer's 
+   randomly. We also get the original cell layer's
    other pertinent data (colr, cats) into memory
    since we'd lose it otherwise
 
@@ -13,7 +13,7 @@
 
 #include "edit.h"
 
-int 
+int
 make_temporary_file (void)
 {
 
@@ -47,13 +47,15 @@ make_temporary_file (void)
         }
   /* generate a temporary file name and create it */
     tempfile = G_tempfile();
-    tmpfd = creat(tempfile, 0666);
+    tmpfd = gis_fd_open(tempfile, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (tmpfd < 0)
+        error(1, "Cannot open the cell edit file");
   /* how many bytes per cell value */
     cellsize = G_raster_size(map_type);
 
 /* locate read/write pointer at beginning of temporary file */
 
-    lseek(tmpfd, 0L, 0);
+    gis_fd_seek(tmpfd, 0L, 0);
 
     fprintf(stderr, "\n     +-------------------------------------------+\n");
     fprintf(stderr, "     |         Creating temporary edit file      |\n");
@@ -62,7 +64,7 @@ make_temporary_file (void)
     for (row = 0; row < real_nrows; row++)
         {
         G_get_raster_row_nomask (cellfd, rast, row, map_type);
-        if ( write (tmpfd, rast, real_ncols * cellsize) != (real_ncols * cellsize))
+        if ( gis_fd_write(tmpfd, rast, real_ncols * cellsize) != (real_ncols * cellsize))
             error(1,"error writing temporary file during copy");
         G_percent(row, real_nrows, 5);
         }
@@ -70,7 +72,8 @@ make_temporary_file (void)
     fprintf(stderr, "\n");
     G_close_cell(cellfd);
 
-    close(tmpfd);
+    gis_fd_close(tmpfd);
+    G_free(rast);
 
     return 0;
 }

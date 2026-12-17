@@ -11,7 +11,7 @@
 
 #include "edit.h"
 
-int 
+int
 make_new_cell_layer (void)
 {
     struct History hist;
@@ -28,8 +28,10 @@ make_new_cell_layer (void)
     G_set_window(&real_window);
 
     cellfd = G_open_raster_new(new_name, map_type);
-    tmpfd = open(tempfile, 0);
-    lseek(tmpfd, 0L, 0);
+    tmpfd = gis_fd_open(tempfile, O_RDONLY);
+    if (tmpfd < 0)
+        error(1, "Cannot open the cell edit file");
+    gis_fd_seek(tmpfd, 0L, 0);
 
     rast = G_allocate_raster_buf(map_type);
 
@@ -39,7 +41,7 @@ make_new_cell_layer (void)
 
 
     for (row = 0; row < real_nrows; row++) {
-        if ( read (tmpfd, rast, real_ncols * cellsize) != (real_ncols * cellsize))
+        if ( gis_fd_read(tmpfd, rast, real_ncols * cellsize) != (real_ncols * cellsize))
             error(1,"error writing cell file during copy");
         G_put_raster_row(cellfd, rast, map_type);
         G_percent(row, real_nrows, 5);
@@ -47,9 +49,10 @@ make_new_cell_layer (void)
     G_percent(100, 100, 5);
     fprintf(stderr, "\n");
 
-    close(tmpfd);
+    gis_fd_close(tmpfd);
+    G_free(rast);
     G_close_cell(cellfd);
-    unlink(tempfile);
+    remove(tempfile);
 
   /* create and write cat, colr, quant, and hist support files
      for the newly created layer */

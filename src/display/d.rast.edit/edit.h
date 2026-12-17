@@ -1,7 +1,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include <unistd.h>
+#include "gis_fd.h"
 #include "gis.h"
 #include "raster.h"
 #include "display.h"
@@ -76,8 +76,8 @@ int edit_mouse_info(void);
 int edit_mouse_info2(DCELL, DCELL);
 int use_mouse(void);
 /* main.c */
-int do_edit(int, int, double);
-int error(int, char [128]);
+int do_edit(int row, int column, double value);
+int error(int code, const char *message);
 #ifdef __GNUC_MINOR__
 int ext(void) __attribute__ ((__noreturn__));
 #else

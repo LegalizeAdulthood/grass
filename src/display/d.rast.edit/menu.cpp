@@ -1,10 +1,11 @@
+#include <cstdlib>
 /*
    menus.c - popup menus
-   
+
    Chris Rewerts, Agricultural Engineering, Purdue University
    May 1991
-   
-   -- alex 02/2004 - added input to zoom command to avoid other options 
+
+   -- alex 02/2004 - added input to zoom command to avoid other options
 
  */
 #include <string.h>
@@ -15,7 +16,7 @@ char new_color[28];
 char arrow_layer[128];
 char tmpbuf[128];
 
-int 
+int
 main_menu (void)
 {
     static char *options[] = {
@@ -55,22 +56,22 @@ main_menu (void)
                );
     switch(answer)
     {
-    case 1: 
+    case 1:
     /* edit */
             change_made = 0;
             make_temporary_file();
             edit();
-            if (change_made) 
+            if (change_made)
                 {
                 make_new_cell_layer();
-                
-                if(strcmp(current_name, orig_name) == 0) 
+
+                if(strcmp(current_name, orig_name) == 0)
                     {
                     strcpy(current_name, new_name);
                     strcpy(current_mapset, user_mapset);
                     }
                 Dcell(current_name, current_mapset, 0);
-                } else unlink(tempfile);
+                } else remove(tempfile);
             use_mouse();
             break;
     case 2:
@@ -105,7 +106,7 @@ main_menu (void)
            get_arrow_inputs();
            use_mouse();
            break;
-        
+
     case 6:
     /* number */
            R_close_driver();
@@ -114,7 +115,7 @@ main_menu (void)
 	       G_fatal_error ("No graphics device selected");
            use_mouse();
            break;
-        
+
     case 7:
     /* vector overlay */
            R_close_driver();
@@ -123,7 +124,7 @@ main_menu (void)
 	       G_fatal_error ("No graphics device selected");
            use_mouse();
            break;
-        
+
     case 8:
     /* options */
            option_menu();
@@ -140,7 +141,7 @@ main_menu (void)
     }
 }
 /*---------------------------------------------------------------*/
-int 
+int
 option_menu (void)
 {
     static char *options[] = {
@@ -171,7 +172,7 @@ option_menu (void)
                );
     switch(answer)
     {
-    case 1: 
+    case 1:
     /* grid color */
             color_menu("SELECT GRID COLOR");
             grid_color = D_translate_color(new_color);
@@ -188,13 +189,13 @@ option_menu (void)
 }
 
 /*---------------------------------------------------------------*/
-int 
+int
 color_menu (char *title)
 {
 
   /* we vary the usage of the menu a bit to allow for a changeable
      title. We initialize with spaces then copy in the title later
-  */ 
+  */
    static char *options[] = {
         "                    ",
         "      red",
@@ -239,34 +240,34 @@ color_menu (char *title)
                );
     switch(answer)
     {
-    case 1: 
+    case 1:
             strcpy(new_color, "red");
             break;
-    case 2: 
+    case 2:
             strcpy(new_color, "orange");
             break;
-    case 3: 
+    case 3:
             strcpy(new_color, "yellow");
             break;
-    case 4: 
+    case 4:
             strcpy(new_color, "green");
             break;
-    case 5: 
+    case 5:
             strcpy(new_color, "blue");
             break;
-    case 6: 
+    case 6:
             strcpy(new_color, "indigo");
             break;
-    case 7: 
+    case 7:
             strcpy(new_color, "violet");
             break;
-    case 8: 
+    case 8:
             strcpy(new_color, "gray");
             break;
-    case 9: 
+    case 9:
             strcpy(new_color, "white");
             break;
-    case 10: 
+    case 10:
             strcpy(new_color, "black");
             break;
     default:
@@ -277,7 +278,7 @@ color_menu (char *title)
 }
 
 /*---------------------------------------------------------------*/
-int 
+int
 map_type_menu (void)
 {
     static char *options[] = {
@@ -310,7 +311,7 @@ map_type_menu (void)
                );
     switch(answer)
     {
-    case 1: 
+    case 1:
             strcpy(new_color, "grass");
             return(1);
     case 2:
@@ -327,7 +328,7 @@ map_type_menu (void)
     }
 }
 /*---------------------------------------------------------------*/
-int 
+int
 arrow_options (void)
 {
     static char *options[] = {
@@ -358,7 +359,7 @@ arrow_options (void)
                );
     switch(answer)
     {
-    case 1: 
+    case 1:
             return(0);
     case 2:
             return(1);
@@ -369,7 +370,7 @@ arrow_options (void)
 }
 /*---------------------------------------------------------------*/
 
-int 
+int
 get_arrow_inputs (void)
 {
 
@@ -432,7 +433,7 @@ fprintf (stdout,line);
 }
 
 /*---------------------------------------------------------------*/
-int 
+int
 arrow_map (void)
 {
     static char *options[] = {
@@ -464,7 +465,7 @@ arrow_map (void)
                );
     switch(answer)
     {
-    case 1: 
+    case 1:
             fprintf(stderr, "\n     +-------------------------------------------+\n");
             fprintf(stderr, "     |            Text input needed              |\n");
             fprintf(stderr, "     +-------------------------------------------+\n\n");

@@ -4,7 +4,7 @@
 */
 
 #include "edit.h"
-int 
+int
 draw_grid (void)
 {
     double U_start;

@@ -1,16 +1,16 @@
 /*  $Id$
- * 
+ *
  * Chris Rewerts, Agricultural Engineering, Purdue University April 1991
- * 
+ *
  * The material here based originally on Dwhat. Idea is to allow user to mouse
  * on a cell layer on the graphics window, and we figure out which location
  * (row and col) in the cell file corresponds to the location clicked on the
  * screen. We find "real" row and col based on the cellhd window, to allow
  * for the displayed cell map to be in any given "current" window.
- * 
+ *
  * December 1993 Chris Rewerts, CERL, Made changes in the method to check the
  * current region against that of the original map's header.
- * 
+ *
  */
 
 #include <string.h>
@@ -21,7 +21,7 @@
 
 int edit(void)
 {
-	char            string[10], val_str[100], val_str1[100], val_str2[100];
+	char            string[128], val_str[100], val_str1[100], val_str2[100];
 	char            line[128];
 	int             num_ok;
 	int             t, b, l, r;
@@ -32,7 +32,7 @@ int edit(void)
 	struct Cell_head edit_window;
 	int             screen_x, screen_y;
 	double          east, north;
-	int             button;
+	int             button = 0;
 	int             fd;
 	int             red, green, blue;
 	int             D_y, D_x;
@@ -192,8 +192,8 @@ int edit(void)
 			 * the screen i.e. there is a cell actually displayed
 			 * where they clicked
 			 */
-			if (east < edit_window.west || east > edit_window.east
-			    || north < edit_window.south || north > edit_window.north) {
+			if (east < edit_window.west || east >= edit_window.east
+			    || north <= edit_window.south || north > edit_window.north) {
 				error(0, "Selection off current screen window.\n");
 				continue;
 			}
@@ -203,8 +203,8 @@ int edit(void)
 			 * window")
 			 */
 
-			if (east < real_window.west || east > real_window.east
-			    || north < real_window.south || north > real_window.north) {
+			if (east < real_window.west || east >= real_window.east
+			    || north <= real_window.south || north > real_window.north) {
 				error(0, "Selection off map's window.\n");
 				continue;
 			}
@@ -224,7 +224,7 @@ int edit(void)
 		}
 		/* middle button means we want to edit that cell */
 		if (button == MIDDLEB) {
-			int tmpx, tmpy;
+			int tmpx = screen_x, tmpy = screen_y;
 
 			edit_mouse_info2(c, buf[col]);
 			R_get_location_with_pointer(&tmpx, &tmpy, &button);
@@ -238,7 +238,9 @@ int edit(void)
 					 */
 					fprintf (stdout,"\n\n   Enter new cell value (N for null) -> ");
 
-					G_gets(string);
+					if (!G_getl(string, sizeof(string), stdin))
+					    return 0;
+					G_strip(string);
 
 					/* error check the user's input */
 
@@ -247,10 +249,10 @@ int edit(void)
 					     G_set_d_null_value(&num, 1);
                                         else
 					{
-					    if ((!isdigit(string[0])) && (string[0] != '-') && !(map_type!=CELL_TYPE && string[0]=='.'))
+					    if ((!isdigit(static_cast<unsigned char>(string[0]))) && (string[0] != '-') && !(map_type!=CELL_TYPE && string[0]=='.'))
 						num_ok = 0;
 					    for (i = 1; i < strlen(string); i++) {
-						if (!isdigit(string[i]) && !(map_type!=CELL_TYPE && string[i]=='.'))
+						if (!isdigit(static_cast<unsigned char>(string[i])) && !(map_type!=CELL_TYPE && string[i]=='.'))
 							num_ok = 0;
 					    }
 					    if (!num_ok) {
@@ -260,8 +262,7 @@ int edit(void)
 						error(0, line);
 						continue;
 					    }
-					    sscanf(string, "%lf", &num);
-					    if ((num < min_value) || (num > max_value)) {
+					    if (sscanf(string, "%lf", &num) != 1 || num < min_value || num > max_value) {
 						sprintf(line, "enter %s value between %s and %s\n",
 						    (map_type==CELL_TYPE)? "an integer":"a", val_str1, val_str2);
 						error(0, line);
@@ -274,7 +275,7 @@ int edit(void)
 
 				select_count = 2;
 				c = num;
-				do_edit(real_row, real_col, c);
+				if (do_edit(real_row, real_col, c) != 0) continue;
 				change_made = 1;
 
 				/*
@@ -373,7 +374,7 @@ int edit_mouse_info2(DCELL def,DCELL current)
 	return 0;
 }
 
-int 
+int
 use_mouse (void)
 {
 	G_clear_screen();
