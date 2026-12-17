@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <cstring>
 
 #include "gis.h"
 #include "painter_selection.h"
@@ -19,6 +20,7 @@ int main(int argc, char **argv)
         char name[1024];
         if (!fgets(name, sizeof(name), stdin))
             return EXIT_SUCCESS;
+        name[strcspn(name, "\r\n")] = '\0';
         G_strip(name);
         if (!*name || select_painter(name, false) == 0)
             return EXIT_SUCCESS;
