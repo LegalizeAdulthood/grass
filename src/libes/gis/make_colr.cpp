@@ -20,6 +20,7 @@
  **********************************************************************/
 
 #include "gis.h"
+#include <gis/gis_terminal.h>
 #include "glocale.h"
 
 int G_make_colors(char *name, char *mapset, struct Colors *pcolr)
@@ -60,7 +61,7 @@ int G_make_colors(char *name, char *mapset, struct Colors *pcolr)
 
     for(;;)
     {
-	if (!G_gets(buff)) return -1;
+	if (gis_read_prompt(buff, sizeof buff) <= 0) return -1;
 	G_strip (buff);
 	if (*buff == 0) return -1;
 	if(sscanf(buff,"%d",&answ) != 1) answ = -1;

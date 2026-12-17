@@ -36,7 +36,7 @@ static void catch_ctrlz(int signal_number);
 static void catch_int(int signal_number);
 #endif
 
-int G_gets(char *buf)
+int gis_read_prompt(char *buffer, int capacity)
 {
 #ifdef HAVE_TERMINAL_JOB_CONTROL
     ctrlz = 0;
@@ -50,8 +50,7 @@ int G_gets(char *buf)
     }
 #endif
 
-    char input[100];
-    const char *line = fgets(input, sizeof input, stdin);
+    const char *line = fgets(buffer, capacity, stdin);
 
 #ifdef HAVE_TERMINAL_JOB_CONTROL
     if (terminal)
@@ -61,9 +60,7 @@ int G_gets(char *buf)
     if (line)
     {
         /* strip the EOL character */
-        input[strcspn(input, "\n")] = '\0';
-        /* buf could be any length. Any overflow will occur here. */
-        strcpy(buf, input);
+        buffer[strcspn(buffer, "\n")] = '\0';
         return 1;
     }
 
@@ -74,7 +71,19 @@ int G_gets(char *buf)
         return 0;
     }
 #endif
-    exit(1);
+    return -1;
+}
+
+int G_gets(char *buf)
+{
+    char input[100];
+    const int result = gis_read_prompt(input, sizeof input);
+    if (result < 0)
+        exit(1);
+    /* buf could be any length. Any overflow will occur here. */
+    if (result)
+        strcpy(buf, input);
+    return result;
 }
 
 #ifdef HAVE_TERMINAL_JOB_CONTROL

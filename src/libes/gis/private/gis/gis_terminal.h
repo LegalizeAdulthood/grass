@@ -9,6 +9,8 @@
 #include <unistd.h>
 #endif
 
+int gis_read_prompt(char *buffer, int capacity);
+
 inline bool gis_isatty(int fd)
 {
 #ifdef HAVE_IO_H
