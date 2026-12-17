@@ -59,8 +59,11 @@ int measurements(int color1,int color2, int s_flag, int m_flag, int k_flag)
             cur_ux = D_d_to_u_col((double)screen_x)  ;
 	    if (button == 1)
 		print_en(cur_ux, cur_uy, s_flag);
-            if(button == 3)
-                return(0) ;
+            if (button == 3) {
+                G_free(x);
+                G_free(y);
+                return 0;
+            }
         } while (button != 2) ;
 
 	add_point (&x, &y, &npoints, &nalloc, cur_ux, cur_uy);
@@ -102,7 +105,7 @@ int measurements(int color1,int color2, int s_flag, int m_flag, int k_flag)
             }
         } while (button != 3) ;
 	R_stabilize();
-	
+
 	if( ! s_flag )
 	  G_clear_screen() ;
         fprintf (output, "\nButtons:\n") ;
@@ -129,8 +132,11 @@ int measurements(int color1,int color2, int s_flag, int m_flag, int k_flag)
 	}
 
         R_get_location_with_pointer(&screen_x, &screen_y, &button) ;
-        if (button == 3)
-            return(0) ;
+        if (button == 3) {
+                G_free(x);
+                G_free(y);
+                return 0;
+            }
     }
 
     return 0;

@@ -54,7 +54,7 @@ int main (int argc, char **argv)
 	parm.k = G_define_flag();
 	parm.k->key = 'k';
 	parm.k->description = "Output in kilometers";
-	
+
 	if (argc > 1 && G_parser(argc,argv))
 	    exit(1);
 
