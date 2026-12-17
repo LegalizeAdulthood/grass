@@ -1,16 +1,24 @@
+#include <cstdlib>
 /* %W% %G% */
 /* put_dot.c    1.0   4/01/91
-*                                                                       
-*     Purpose                                                           
-*        output sites(points) in a psuedo-random pattern,      
-*         within the bounds of the polygon.                             
-*                                                                       
-*/                                                                       
+*
+*     Purpose
+*        output sites(points) in a psuedo-random pattern,
+*         within the bounds of the polygon.
+*
+*/
 
 #include <math.h>
 #include  "gis.h"
 #include "Vect.h"
+#define GRASS_VECTOR_DOT_TYPES
 #include "dots.h"
+
+static void make_dots(FILE *output, Map_info *map, int area, double west,
+                      double east, double south, double north, int trials,
+                      int count, double center_east, double center_north);
+static int do_point(FILE *output, Map_info *map, double east, double north,
+                    P_AREA *area, int index, int *count);
 
 #ifndef HUGE_VAL
 #define HUGE_VAL 9999999999999.0
@@ -24,10 +32,7 @@ static double N,S,E,W;
 
 
 
-put_dots(map, area, dot_cnt, temp, size_only)
-struct Map_info *map;
-int  area, dot_cnt, size_only;
-FILE *temp;
+int put_dots(Map_info *map, int area, int dot_cnt, FILE *temp, int size_only)
 {
     int ii, new_cnt ;
     int island ;
@@ -39,7 +44,7 @@ FILE *temp;
 
 
                      /* Calculate polygon area */
-     if (V2_get_area(map,area,&Areas) != 0) 
+     if (V2_get_area(map,area,&Areas) != 0)
 		G_fatal_error("could not get area info\n");
      if (tmp_find_area(map,Areas,&f_area,&centrdx,&centrdy,&N,&E,&W,&S) != 0)
         {
@@ -52,20 +57,21 @@ fprintf (stdout,"bounds: N %12.2lf,     S %12.2lf\n        E %12.2lf,     W %12.
 fprintf (stdout,"area= %.2lf, centrdx= %.2lf, centrdy= %.2lf\n",f_area,centrdx,centrdy);
 #endif
 
-     if (dot_ratio > f_area/dot_cnt) 
+     if (dot_ratio > f_area/dot_cnt)
         {
         dot_ratio = f_area/dot_cnt;
         min_area = f_area;
         area_cnt = dot_cnt;
         }
-    
+
      if (size_only) return(0);
 
 
      /* dot creation stuff here */
 	 new_cnt = dot_cnt * ((N-S) * (E-W)/f_area);
 
-	make_dots(temp,map,area,W,E,S,N,new_cnt,dot_cnt,centrdx,centrdy);
+	if (new_cnt > 0 && f_area > 0)
+	     make_dots(temp,map,area,W,E,S,N,new_cnt,dot_cnt,centrdx,centrdy);
 
 
 /*------------------------------------------ All dots Processed  */
@@ -76,13 +82,9 @@ fprintf (stdout,"area= %.2lf, centrdx= %.2lf, centrdy= %.2lf\n",f_area,centrdx,c
 
 
 
-make_dots(temp,map,garea,x1,x2,y1,y2,dots,actual,centx,centy)
-FILE *temp;
-struct Map_info *map;
-int garea;
-double x1, x2, y1, y2;
-int dots,actual;
-double centx,centy;
+static void make_dots(FILE *temp, Map_info *map, int garea, double x1,
+                      double x2, double y1, double y2, int dots, int actual,
+                      double centx, double centy)
 {
 double area, x, y, dx, dy, factor, ratio;
 int i, ii, ix ,iy, iix, iiy, r, r1, tx, ty,a ,b,DOX;
@@ -178,12 +180,8 @@ if ( i == 0 ){
 
 /* do point if in area */
 
-int do_point(temp,map,x,y,Areas,garea,pnt)
-FILE *temp;
-struct Map_info *map;
-double x, y;
-P_AREA *Areas;
-int garea,*pnt;
+static int do_point(FILE *temp, Map_info *map, double x, double y,
+                    P_AREA *Areas, int garea, int *pnt)
 {
 P_AREA *Axxx;
 int iflag, ii, island;
@@ -197,18 +195,18 @@ iflag = 0;
      /* ----------------------------------------------
         Dot coord. is INSIDE Area, check for Islands */
 
-		      if (map->Area[garea].n_isles != 0) 
-	 			{
-	 			for (ii=0; ii < map->Area[garea].n_isles; ii++)
-		    		{
-           			island = map->Area[garea].isles[ii];
+		      if (map->Area[garea].n_isles != 0)
+                                {
+                                for (ii=0; ii < map->Area[garea].n_isles; ii++)
+                                {
+                                island = map->Area[garea].isles[ii];
 	      /* set "Areas" pointer to the island */
-           			V2_get_area(map,island,&Axxx);
+                                V2_get_area(map,island,&Axxx);
 					if ((inarea = dig_point_in_area(map,x,y,Axxx)) == 0.0)
 						iflag = 0;
-         			}
+                                }
 				}
-         	if (iflag) {
+                if (iflag) {
 				fprintf(temp,"%lf|%lf|#%d\n",x,y,*pnt);
 				*pnt = *pnt + 1;
 				}
@@ -216,4 +214,3 @@ iflag = 0;
 
 return(iflag);
 }
-

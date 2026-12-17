@@ -1,19 +1,19 @@
 /* %W% %G% */
 /* do_dot.c    1.0   4/01/91
-*                                                                       
-*     Purpose                                                           
+*
+*     Purpose
 *        Extract edge and polygon information, based upon a user defined
-*        list, output sites(points) in a psuedo-random pattern,      
-*         within the bounds of the polygon.                             
-*                                                                       
-*/                                                                       
+*        list, output sites(points) in a psuedo-random pattern,
+*         within the bounds of the polygon.
+*
+*/
 
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include  "gis.h"
 #include "Vect.h"
-#include "V_.h"
+#define GRASS_VECTOR_DOT_TYPES
 #include "dots.h"
 
 struct Map_info Map;
@@ -21,14 +21,12 @@ struct Plus_head Plus ;
 struct Categories cats ;
 char  buf[1024] ;
 
-do_dots(in_name, out_name, dot_name, name_opt, verbose)
-char  *in_name, *out_name, *dot_name;
-int name_opt, verbose;
+int do_dots(char *in_name, char *out_name, const char *dot_name,
+            int name_opt, int verbose)
 {
     int ii, cat, area_num, dot_cnt, ret, size_opt=0;
     int line, linea, poly_num, vect_read;
     char buff[100], *mapset, label[100];
-    char *tmp_file, site_name[200];
     char *ptr, *poly, *dots;
     double N,S,E,W;
     double xcent, ycent;
@@ -36,7 +34,7 @@ int name_opt, verbose;
     FILE *fd, *tmp, *of;
 
     mapset = G_find_file("dig",in_name,"");
- 
+
     if (strlen(out_name) == 0) size_opt = 1;
 
     if (verbose) fprintf(stderr,"\nLoading vector information.\n");
@@ -52,7 +50,8 @@ int name_opt, verbose;
           return(-1) ;
           }
 
-    G_read_vector_cats (in_name, mapset, &cats);
+    if (name_opt && G_read_vector_cats(in_name, mapset, &cats) < 0)
+        G_fatal_error("Cannot read categories for <%s>", in_name);
 
                      /* open the dots file */
     if ((fd = fopen(dot_name,"r")) == NULL)
@@ -65,9 +64,8 @@ int name_opt, verbose;
 
     dot_ratio = 999999999.;
 
-    tmp_file = G_tempfile();
                      /* open a tmp file */
-    if ((tmp = fopen(tmp_file,"w")) == NULL)
+    if ((tmp = tmpfile()) == NULL)
        {
        G_fatal_error("Creating temp file.") ;
        return(-1) ;
@@ -75,19 +73,20 @@ int name_opt, verbose;
 
                      /* Cycle through all areas */
     for (area_num = 1 ; area_num <= Map.n_areas ; area_num++)
-	{ 
+	{
 	            /* get the category for area "area_num" */
-        cat = Map.Att[Map.Area[area_num].att].cat;
+        const int attribute = Map.Area[area_num].att;
+        if (attribute <= 0)
+            continue;
+        cat = Map.Att[attribute].cat;
 		    /* if using names, get the label */
 	if (name_opt)
 	    { /* separate category name from other possible fields
 			   colon delimiter (SCS version) */
-	    sprintf(label,"%s",cats.labels[cat]);
+	    snprintf(label, sizeof(label), "%s", G_get_cat(cat, &cats));
 	    ptr = label;
 	    while (*ptr && *ptr != ':')
 	       ptr++;
-	    if (*ptr != ':')
-	       continue;
 	    *ptr = 0;
 	    }
 
@@ -116,7 +115,7 @@ int name_opt, verbose;
 	   if (name_opt)
 	      {       /* using poly names, NOT numbers */
 	      dot_cnt = atoi(dots);
-              if (strncmp(poly,label,strlen(poly)) == 0)
+              if (dot_cnt > 0 && strcmp(poly, label) == 0)
                  {
                  if ((ret = put_dots(&Map,area_num,dot_cnt,tmp,size_opt)) != 0)
 		    {
@@ -136,7 +135,7 @@ int name_opt, verbose;
 		 }
 	      poly_num = atoi(poly);
 	      dot_cnt = atoi(dots);
-              if (poly_num == cat)
+              if (dot_cnt > 0 && poly_num == cat)
                  {
                  if ((ret = put_dots(&Map,area_num,dot_cnt,tmp,size_opt)) != 0)
 		    {
@@ -152,7 +151,6 @@ int name_opt, verbose;
         }
     Vect_close (&Map);
     fclose(fd);
-    fclose(tmp);
 
     if (size_opt)
       {
@@ -191,9 +189,7 @@ int name_opt, verbose;
     else
       {
                      /* open the sites file */
-      G_make_mapset_element("site_lists") ;
-      G_file_name(site_name, "site_lists", out_name, G_mapset()) ;
-      if ((of = fopen(site_name,"w")) == NULL)
+      if ((of = G_fopen_new("site_lists", out_name)) == NULL)
           {
           G_fatal_error("Creating site_list file.") ;
           return(-1) ;
@@ -201,11 +197,6 @@ int name_opt, verbose;
 
       fprintf(of,
 	  "#smallest area %.2f with dot count of %d\n",min_area,area_cnt);
-      if ((tmp = fopen(tmp_file,"r")) == NULL)
-          {
-          G_fatal_error("Reading tmp file.") ;
-          return(-1) ;
-          }
       rewind(tmp);
       while(1)
           {
@@ -214,7 +205,9 @@ int name_opt, verbose;
 	  }
       fclose(of);
       }
-      
-    unlink(tmp_file);
-    exit(0);
+
+    fclose(tmp);
+    if (name_opt)
+        G_free_cats(&cats);
+    return 0;
 }

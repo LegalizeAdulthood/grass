@@ -1,6 +1,7 @@
 /*  @(#)find_area.c    2.1  6/26/87  */
 #include <math.h>
 #include "Vect.h"
+#define GRASS_VECTOR_DOT_TYPES
 #include "dots.h"
 
 /*#define DEBUG*/
@@ -48,7 +49,7 @@ fprintf (stdout,"Area->n_lines= %ld\n",Area->n_lines);
 	ab_line = ABS(Area->lines[cur_line]);
                                  /* read line */
 	V2_read_line (map, &points, ab_line);
-	
+
 	area = 0.0;
 
 	xptr1 = points.x;
