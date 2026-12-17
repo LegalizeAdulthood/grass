@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "gis.h"
+#include "local_proto.h"
 
 /* %W% %G% */
 int new_screen (void)

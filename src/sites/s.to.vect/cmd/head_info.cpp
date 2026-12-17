@@ -1,6 +1,6 @@
 /*
  * $Id$
- * 
+ *
  ******************************************************************************
  * MODULE:       s.to.vect -- Convert site_list to a vector point layer.
  * AUTHOR(S):    Original authors (see main.c)
@@ -23,16 +23,17 @@
 #include "gis.h"
 #include "vask.h"
 #include "Vect.h"
+#include "local_proto.h"
 
 static void _set_default_head_info (struct dig_head *head)
 {
 	struct Cell_head wind;
-	char *organization;
+	const char *organization;
 
 	if (getenv("GRASS_ORGANIZATION"))    /* added MN 12/2001 */
 	{
-		organization=(char *)getenv("GRASS_ORGANIZATION");
-		sprintf(head->organization, "%s", organization);
+		organization=getenv("GRASS_ORGANIZATION");
+		snprintf(head->organization, sizeof(head->organization), "%s", organization);
 	}
 	else
 		strcpy(head->organization, "GRASS Development Team") ;
@@ -43,12 +44,12 @@ static void _set_default_head_info (struct dig_head *head)
         head->N = wind.north;
         head->S = wind.south;
 	head->plani_zone = G_zone ();
-	sprintf (head->line_3, "Projection: %s", 
+	sprintf (head->line_3, "Projection: %s",
 			G_database_projection_name());
 
         /* avoid 1:0 scale */
         head->orig_scale = 1;
-	                
+
 }
 
 void set_default_head_info (struct dig_head *head)
@@ -57,11 +58,12 @@ void set_default_head_info (struct dig_head *head)
 	struct tm *theTime = localtime (&ticks) ;
 
 	/* Date in ISO 8601 format YYYY-MM-DD */
-	strftime (head->date, 20, "%Y-%m-%d", theTime) ;
+	if (theTime)
+		strftime (head->date, sizeof(head->date), "%Y-%m-%d", theTime);
 	/* free (theTime) ; */
 
 	_set_default_head_info (head);
-	
+
 	/* Arbitrary scale */
 	head->orig_scale = 24000;
 
@@ -71,7 +73,7 @@ void set_default_head_info (struct dig_head *head)
 int get_head_info (struct dig_head *head)
 {
 	_set_default_head_info (head);
-	
+
 	V_clear() ;
 	V_line(1,"Provide the following information:") ;
 
@@ -101,7 +103,7 @@ int get_head_info (struct dig_head *head)
 	V_ques( &head->S,           'd', 12, 20, 14) ;
 	V_ques( &head->E,           'd', 13, 20, 14) ;
 	V_ques( &head->N,           'd', 14, 20, 14) ;
-	
+
         V_intrpt_ok();
         if(!V_call())
           return -1;
