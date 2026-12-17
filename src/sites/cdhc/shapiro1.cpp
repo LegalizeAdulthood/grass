@@ -1,15 +1,15 @@
+#include "cdhc.h"
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
 
-double *shapiro_wilk (x, n)
-  double *x;
-  int n;
+double *shapiro_wilk (double *x, int n)
 {
   static double y[2];
   double a[25], s2, *xcopy;
   double sumb = 0.0, sumx = 0.0, sumx2 = 0.0;
-  int i, k, dcmp();
+  int i, k;
 
   if ((xcopy = (double *) malloc (n * sizeof (double))) == NULL)
     fprintf (stderr, "Memory error in shapiro_wilk\n"), exit (-1);
@@ -804,7 +804,7 @@ double *shapiro_wilk (x, n)
   else
   {
     for (i = 1; i <= k; ++i)
-      sumb += a[i - 1] * (x[n - i + 1] - x[i]);
+      sumb += a[i - 1] * (xcopy[n - i] - xcopy[i - 1]);
     y[0] = sumb * sumb / s2;
     y[1] = s2;
 

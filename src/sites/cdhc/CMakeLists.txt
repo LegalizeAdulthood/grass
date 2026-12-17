@@ -28,3 +28,9 @@ target_sources(grass-sites-cdhc PRIVATE
     kse.cpp
     chisqe.cpp
 )
+target_sources(grass-sites-cdhc PRIVATE
+    shapiro1.cpp
+    shapiro2.cpp
+    shapiroe.cpp
+    weisberg.cpp
+)
