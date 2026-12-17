@@ -1,3 +1,5 @@
+#pragma once
+
 #include "gis.h"
 
 /*  VRML VERSION - only 1.0 currently supported
@@ -17,23 +19,19 @@
 
 typedef int FILEDESC;
 
-/* main.c */
-extern int init_coordcnv(double, struct Cell_head *, double, double);
-extern int do_coordcnv(double *, int);
+/* main.cpp */
+int init_coordcnv(double exag, struct Cell_head *window, double minimum, double maximum);
+int do_coordcnv(double *coordinate, int axis);
 
-/* vrml.c */
-extern void vrml_putline(int, FILE *, char *);
-extern void vrml_begin(FILE *);
-extern void vrml_end(FILE *);
+/* vrml.cpp */
+void vrml_putline(int indent, FILE *output, const char *text);
+void vrml_begin(FILE *output);
+void vrml_end(FILE *output);
 
-/* put_grid.c */
-extern void vrml_put_grid(
-	FILE *,
-	struct Cell_head *,
-	FILEDESC, FILEDESC,
-	struct Colors *,
-	int, int, int, int);
+/* put_grid.cpp */
+void vrml_put_grid(FILE *output, struct Cell_head *window,
+                   FILEDESC elevation, FILEDESC colors, struct Colors *palette,
+                   int color_ok, int rows, int columns, int quiet);
 
-/* put_view.c */
-extern void vrml_put_view(FILE *, struct G_3dview *);
-
+/* put_view.cpp */
+void vrml_put_view(FILE *output, struct G_3dview *view);

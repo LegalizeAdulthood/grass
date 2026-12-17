@@ -1,9 +1,9 @@
 #include "pv.h"
 
 /*
- * Use centers of GRASS CELLS as vertexes for grid. 
- * Currently, grid space is "unitized" so that the 
- * largest dimension of the current region in GRASS == 1.0 
+ * Use centers of GRASS CELLS as vertexes for grid.
+ * Currently, grid space is "unitized" so that the
+ * largest dimension of the current region in GRASS == 1.0
 */
 
 void vrml_put_grid(
@@ -15,9 +15,9 @@ void vrml_put_grid(
 {
 char str[512];
 
-FCELL *tf;
-FCELL *dbuf;
-    dbuf = (FCELL *)G_malloc (cols * sizeof (FCELL));  
+DCELL *tf;
+DCELL *dbuf;
+    dbuf = static_cast<DCELL *>(G_malloc(cols * sizeof(DCELL)));
 
 #ifdef VRML2
     fprintf(vout,"grid\n");
@@ -45,19 +45,20 @@ FCELL *dbuf;
 	    tf = dbuf;
 
 	    if(!shh)
-		G_percent(row, rows - 1, 10);
+		G_percent(row, rows, 10);
 
-	    G_get_f_raster_row(elevfd, tf, row);
-	    coordz = G_row_to_northing((double)row, w);
+	    if (G_get_d_raster_row(elevfd, tf, row) < 0)
+                G_fatal_error("Cannot read VRML elevation row %d", row + 1);
+	    coordz = G_row_to_northing(row + 0.5, w);
 	    do_coordcnv(&coordz, 'z');
 
 	    /* write a row */
 	    for(col=0; col < cols; col++){
-		coordx = G_col_to_easting((double)col, w);
+		coordx = G_col_to_easting(col + 0.5, w);
 		do_coordcnv(&coordx, 'x');
 
 		/* HACK: no nulls in vrml grid */
-		if (G_is_f_null_value (tf)) *tf = 0.0;
+		if (G_is_d_null_value (tf)) *tf = 0.0;
 		coordy = *tf;
 		do_coordcnv(&coordy, 'y');
 		sprintf(str,"%f %f %f,", coordx, coordy, coordz);
@@ -70,7 +71,7 @@ FCELL *dbuf;
 	vrml_putline(-1,vout,CSB);  /* end point */
 	vrml_putline(-1,vout,CCB); /* end Coordinate3 */
     }
-    
+
     if(color_ok)
     /* write material color */
     {
@@ -86,22 +87,23 @@ FCELL *dbuf;
 	vrml_putline(1,vout,OSB);
 
 	/* allocate buffers */
-	red = G_malloc (cols);
-	green = G_malloc (cols);
-	blue = G_malloc (cols);
-	set = G_malloc (cols);
+	red = static_cast<unsigned char *>(G_malloc(cols));
+	green = static_cast<unsigned char *>(G_malloc(cols));
+	blue = static_cast<unsigned char *>(G_malloc(cols));
+	set = static_cast<unsigned char *>(G_malloc(cols));
 
 	tf = dbuf;
 	for (row = 0; row < rows; row++) {
 
 	    if(!shh)
-		G_percent(row, rows - 1, 5);
+		G_percent(row, rows, 5);
 
-	    G_get_f_raster_row(colorfd, tf, row);
-	    G_lookup_f_raster_colors (tf, red, green, blue, set, cols, colr);
+	    if (G_get_d_raster_row(colorfd, tf, row) < 0)
+                G_fatal_error("Cannot read VRML color row %d", row + 1);
+	    G_lookup_d_raster_colors (tf, red, green, blue, set, cols, colr);
 
 	    for(col=0; col < cols; col++){
-		sprintf(str,"%.3f %.3f %.3f,", 
+		sprintf(str,"%.3f %.3f %.3f,",
 			red[col]/255., green[col]/255., blue[col]/255.);
 		vrml_putline(0,vout,str);
 	    }
@@ -136,7 +138,7 @@ FCELL *dbuf;
 		c1 = row*cols+col;
 		c2 = c1 + cols +1;
 	        sprintf(str,"%d, %d, %d, -1, %d, %d, %d, -1,",
-		c1, c1+cols, c1+1, 
+		c1, c1+cols, c1+1,
 		c2, c2-cols, c2-1 );
 		vrml_putline(0,vout,str);
 	    }

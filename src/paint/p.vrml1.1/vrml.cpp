@@ -35,9 +35,9 @@ vrml_end(FILE *vout)
 */
 
 void
-vrml_putline(int indent, FILE *vout, char *str)
+vrml_putline(int indent, FILE *vout, const char *str)
 {
-static int ind=0; 
+static int ind=0;
 int i;
 
     if (indent < 0) ind += indent; /* pre-decrement */
