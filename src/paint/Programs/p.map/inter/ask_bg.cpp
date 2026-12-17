@@ -1,7 +1,7 @@
 #include "gis.h"
 #include "local_proto.h"
 
-int 
+int
 ask_background (FILE *fd)
 {
     char buf[1024];

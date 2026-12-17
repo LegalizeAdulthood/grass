@@ -2,7 +2,7 @@
 #include "gis.h"
 #include "icon.h"
 #include "local_proto.h"
-int 
+int
 ask_for_icon (char *name, FILE *fd)
 {
     char prompt[80];
@@ -20,7 +20,7 @@ ask_for_icon (char *name, FILE *fd)
   return 0;
 }
 
-float 
+float
 ask_icon_size (void)
 {
     char buf[100];
@@ -30,7 +30,7 @@ ask_icon_size (void)
     while(1)
     {
 	fprintf (stdout,"enter icon size (default 1.0): ");
-	input (buf);
+	input(buf, sizeof(buf));
 	if (sscanf (buf, "%1s", dummy) != 1)
 	    return 1.0;
 

@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "local_proto.h"
 
-int yes (char *question)
+int yes(const char *question)
 {
     char answer [100];
 
@@ -9,7 +9,7 @@ int yes (char *question)
     while (1)
     {
 	fprintf (stdout,"(y/n) ");
-	input (answer);
+	input(answer, sizeof(answer));
 	switch (*answer)
 	{
 	    case 'n': case 'N': return (0);

@@ -1,7 +1,7 @@
 #include "gis.h"
 #include "local_proto.h"
 
-static char *explanation[] =
+static const char *const explanation[] =
 {
 "",
 "you may specify the map scale in one of the following ways:",
@@ -13,17 +13,17 @@ static char *explanation[] =
 "",
 0};
 
-int 
+int
 ask_scale (FILE *fd)
 {
-    char **c;
+    const char *const *c;
     char buf[200];
 
     fprintf (stdout,"\nSCALE\n");
     while(1)
     {
 	fprintf (stdout,"enter map scale: ");
-	input (buf);
+	input(buf, sizeof(buf));
 	if (scan_scale (buf))
 	    break;
 	for (c = explanation; *c; c++)

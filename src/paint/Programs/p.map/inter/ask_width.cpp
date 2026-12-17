@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "local_proto.h"
 
-int 
+int
 ask_width (char *name, FILE *fd)
 {
     char buf[100];
@@ -12,7 +12,7 @@ ask_width (char *name, FILE *fd)
     {
 	width = -1;
 	fprintf (stdout,"enter line width for <<%s>>: ", name);
-	input (buf);
+	input(buf, sizeof(buf));
 	if (sscanf(buf,"%d%1s", &width, dummy) == 1 && width > 0)
 	    break;
 	fprintf (stdout,"\nwidth should be entered as a positive number 'n'\n\n");

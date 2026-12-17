@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "Paintlib.h"
 #include "local_proto.h"
 extern char *LOCATION;
 extern char *MAPSET;
@@ -6,10 +7,9 @@ extern char *MASK;
 
 #define LEN 11
 
-int 
+int
 newscreen (int pflag)
 {
-    char *Ppainter_name();
     G_clear_screen();
 
     fprintf (stdout,"%*s\n\n",35,"PAINT");

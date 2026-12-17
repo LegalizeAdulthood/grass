@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstring>
 #include <unistd.h>
 #include <stdlib.h>
 #include "gis.h"
@@ -16,7 +18,7 @@ int main (int argc, char *argv[])
     FILE *scriptfd;
     char *scriptfile;
     int cf;
-    char *env;
+    const char *env;
     int n;
     int background;
 
@@ -48,7 +50,7 @@ int main (int argc, char *argv[])
 
     if (env = getenv ("STARTPANEL"))
     {
-	if (sscanf (env, "%d", &n) == 1 || n > 0)
+	if (sscanf(env, "%d", &n) == 1 && n > 0)
 	    fprintf (scriptfd, "startpanel %d\n", n);
 	else
 	{
@@ -58,7 +60,7 @@ int main (int argc, char *argv[])
     }
     if (env = getenv ("ENDPANEL"))
     {
-	if (sscanf (env, "%d", &n) == 1 || n > 0)
+	if (sscanf(env, "%d", &n) == 1 && n > 0)
 	    fprintf (scriptfd, "endpanel %d\n", n);
 	else
 	{
@@ -82,11 +84,12 @@ int main (int argc, char *argv[])
     background = ask_background (scriptfd);
 
     fclose (scriptfd);
-    unlink (recordfile);
+    std::remove(recordfile);
 
     hitreturn();
     Pdisconnect();
-    Pmap (scriptfile, background);
-
-  return 0;
+    const int status = Pmap(scriptfile, background);
+    G_free(recordfile);
+    G_free(scriptfile);
+    return status;
 }

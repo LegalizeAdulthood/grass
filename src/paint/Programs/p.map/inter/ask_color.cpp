@@ -1,17 +1,16 @@
-#include <stdio.h>
+#include "gis.h"
 #include "local_proto.h"
 extern int ncolors;
-int 
+int
 ask_color (char *name, FILE *fd)
 {
     int n;
     char color[100];
-    char *G_color_name();
 
     while(1)
     {
         fprintf (stdout,"select a color for <<%s>>: ",name);
-	input (color);
+	input(color, sizeof(color));
 	if (scan_color (color,ncolors))
 	    break;
 

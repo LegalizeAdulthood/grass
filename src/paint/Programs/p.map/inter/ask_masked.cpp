@@ -3,7 +3,7 @@
 
 extern int masking_on;
 
-int 
+int
 ask_masked (char *name, FILE *fd)
 {
     if (masking_on)
@@ -15,4 +15,3 @@ ask_masked (char *name, FILE *fd)
 
   return 0;
 }
-

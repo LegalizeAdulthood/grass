@@ -1,11 +1,12 @@
+#include <cstring>
 #include "gis.h"
 #include "local_proto.h"
-int 
+int
 ask_cell (FILE *fd)
 {
     char name[50], *mapset;
     char fullname[100];
-    char *mode;
+    const char *mode;
 
 /* ask for cell file */
     fprintf (stdout,"\nRASTER\n");

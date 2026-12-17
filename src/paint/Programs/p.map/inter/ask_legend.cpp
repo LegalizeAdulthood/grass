@@ -1,7 +1,8 @@
+#include <cstring>
 #include "gis.h"
 #include "local_proto.h"
 
-int 
+int
 ask_legend (FILE *fd, int cf)
 {
     char buf[1024];
@@ -20,7 +21,7 @@ ask_legend (FILE *fd, int cf)
     while (1)
     {
 	fprintf (stdout,">");
-	if(!(fgets(buf,1024,stdin)&&strcmp (buf,"end")))
+	if (!G_getl(buf, sizeof(buf), stdin) || strcmp(buf, "end") == 0)
 	    break;
 	if (*buf == '<')
 	{

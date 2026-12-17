@@ -1,12 +1,12 @@
 #include "gis.h"
 #include "local_proto.h"
 
-int 
+int
 ask_sites (FILE *fd)
 {
     char name[50], *mapset;
     char fullname[100];
-    char *prompt;
+    const char *prompt;
     int any;
 
     fprintf (stdout,"\nSITES\n");

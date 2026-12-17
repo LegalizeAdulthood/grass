@@ -20,7 +20,7 @@ int ask_grid (FILE *fd)
     while(1)
     {
 	fprintf (stdout,"enter grid spacing in %s: ", units);
-	input(buf);
+	input(buf, sizeof(buf));
 	grid = -1;
 	if (sscanf(buf,"%d%1s",&grid, junk) == 1 && grid > 0)
 		break;
