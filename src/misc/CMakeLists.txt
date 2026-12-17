@@ -23,3 +23,9 @@ add_subdirectory(m.region.ll)
 add_subdirectory(m.proj2)
 add_subdirectory(m.tiger.region)
 add_subdirectory(m.dem.examine)
+
+add_library(grass-rotate-elevation STATIC rotate_elevation.cpp)
+target_include_directories(grass-rotate-elevation
+    PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include"
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_folder(grass-rotate-elevation "Miscellaneous")
