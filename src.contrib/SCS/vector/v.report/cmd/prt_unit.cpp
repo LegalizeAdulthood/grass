@@ -1,7 +1,7 @@
 #include "global.h"
 
 
-int 
+int
 print_unit (int i, int ns, int nl)
 {
     char num[50];
@@ -10,7 +10,7 @@ print_unit (int i, int ns, int nl)
 
     if (unit[i].type == COUNTS)
     {
-  	sprintf (num, "%*ld", unit[i].len, count_sum (&ns, nl));
+        sprintf (num, "%*ld", unit[i].len, count_sum (&ns, nl));
     }
     else
     {
@@ -23,7 +23,7 @@ print_unit (int i, int ns, int nl)
             scient_format (len_sum (&ns, nl) * unit[i].factor,
                num, unit[i].len, unit[i].dp);
          else
-  	    format_double (len_sum (&ns, nl) * unit[i].factor,
+            format_double (len_sum (&ns, nl) * unit[i].factor,
 	       num, unit[i].len, unit[i].dp);
 	}
     else
@@ -32,7 +32,7 @@ print_unit (int i, int ns, int nl)
             scient_format (area_sum (&ns, nl) * unit[i].factor,
                num, unit[i].len, unit[i].dp);
          else
-    	    format_double (area_sum (&ns, nl) * unit[i].factor,
+            format_double (area_sum (&ns, nl) * unit[i].factor,
 	       num, unit[i].len, unit[i].dp);
 	}
     }

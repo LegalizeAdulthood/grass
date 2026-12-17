@@ -21,10 +21,10 @@ int format_parms (double v, int *n, int *dp, int *eformat, int e_option)
     scient_dp = *dp;
 
     for(;;)
-    { 
+    {
 	if(!*eformat)
 	    format_double (v, buf, *n, *dp);
-        else 
+        else
 	    scient_format(v, buf, *n, *dp);
 
 	if (strlen(buf) <= *n) break;

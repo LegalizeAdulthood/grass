@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include <cstdlib>
 #include "global.h"
 
 static int cmp (GSTATS *, GSTATS *);
@@ -10,8 +10,6 @@ int get_stats (void)
     int i,nl,ns, nalloc;
     FILE *fd;
     char **tokens;
-    char **G_tokenize();
-    int cmp();
 
     if (stats_flag == EVERYTHING)
 	stats_file = G_tempfile();
@@ -29,8 +27,8 @@ int get_stats (void)
     if (fd == NULL)
     {
     if (stats_flag == EVERYTHING)
-	    unlink (stats_file);
-	sprintf (buf, "%s: unable to open result file <%s>\n",	
+	    remove(stats_file);
+	sprintf (buf, "%s: unable to open result file <%s>\n",
 		G_program_name(), stats_file);
 	G_fatal_error (buf);
     }
@@ -40,7 +38,8 @@ int get_stats (void)
     {
 	if (type == 0)
 	   {
-	   sscanf(buf,"%s %d",atype, &nalloc);
+	   if (sscanf(buf, "%4s %d", atype, &nalloc) != 2 || nalloc <= 0)
+	       return die();
 	   if (*atype == 'a') type = 1;
 	   if (*atype == 'l') type = 2;
 	   if (*atype == 's') type = 3;
@@ -50,10 +49,12 @@ int get_stats (void)
 	      die();
 	      }
            Gstats = (GSTATS *) G_calloc (nalloc, sizeof(GSTATS));
-           G_getl(buf, sizeof buf, fd);
+           continue;
            }
 
-  	tokens = G_tokenize (buf, ":");
+        tokens = G_tokenize(buf, ":");
+	if (G_number_of_tokens(tokens) != nlayers + 2)
+	    return die();
 	i = 0;
 	ns = nstats++;
 	if (nstats > nalloc)
@@ -86,7 +87,7 @@ else fprintf(stderr,"Gstats[%d]: cat= %d, cnt= %d, leng= %10.3e\n",ns,Gstats[ns]
     }
     fclose (fd);
     if (stats_flag == EVERYTHING)
-       unlink (stats_file);
+       remove(stats_file);
 
 	return 0;
 }
@@ -94,7 +95,7 @@ else fprintf(stderr,"Gstats[%d]: cat= %d, cnt= %d, leng= %10.3e\n",ns,Gstats[ns]
 static int die (void)
 {
     if (stats_flag == EVERYTHING)
-	unlink (stats_file);
+	remove(stats_file);
     G_fatal_error (" - problem reading data stats output\n");
 
 	return 0;

@@ -14,7 +14,7 @@ int header (int unit1, int unit2)
     char east[50], west[50];
     char ns_res[50], ew_res[50];
     int len1, len2;
-    char *label;
+    const char *label;
 
     nlines = page_length;
     if (date == NULL)
@@ -102,8 +102,8 @@ static int pbuf (char *buf)
     return 0;
 }
 
-int 
-divider (char *edge)
+int
+divider (const char *edge)
 {
     int n;
     fprintf (stdout,"%s", edge);
@@ -121,7 +121,7 @@ static int max (int a, int b)
     return a>b?a:b;
 }
 
-int 
+int
 trailer (void)
 {
     divider("+");
@@ -133,7 +133,7 @@ trailer (void)
     return 0;
 }
 
-int 
+int
 newline (void)
 {
     fprintf (stdout,"\n");
@@ -142,8 +142,8 @@ newline (void)
     return 0;
 }
 
-int 
-lcr (char *left, char *center, char *right, char *buf, int n)
+int
+lcr (const char *left, const char *center, const char *right, char *buf, int n)
 {
     int ll, lc, lr;
     int cnum, rnum;

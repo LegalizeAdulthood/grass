@@ -1,3 +1,4 @@
+#include <algorithm>
 /*  @(#)do_v_stats.c     1.0  04/02/91   */
 /*  created by:         R.L.Glenn, SCS
  *
@@ -7,7 +8,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include "Vect.h"
 #include "gis.h"
 #include "global.h"
@@ -30,7 +30,6 @@ struct Line_List
 	double length     ;   /* length */
 	int line_cnt      ;   /* number of lines of this category number */
 } *vect               ;
-static int cmp (const void *,const void *);
 static int ABS (int);
 
 int do_v_stats(int verbose, int lay_no, char *fd)
@@ -40,7 +39,7 @@ int do_v_stats(int verbose, int lay_no, char *fd)
 	int cnt=0, line, linea, island;
 	CELL cat_no;
 	int first, tot_cats, n_points;
-	register int area_num, line_num, i, ii, jj, kk, p;
+	int area_num, line_num, i, ii, jj, kk, p;
 	char *label_name, null[1];
 	char aline[80];
 	char map_name[100], *mapset;
@@ -66,7 +65,6 @@ int do_v_stats(int verbose, int lay_no, char *fd)
 
 	nArea = nLine = 0;
 	tot_area = 0.0;
-verbose=1;
 	if(verbose)
           fprintf(stderr,"Loading vector information...\n");
 
@@ -76,13 +74,11 @@ verbose=1;
 	if ((v_r = Vect_open_old(&Map,map_name,mapset)) < 0)
 	{
 		fprintf(stderr,"Reading map_name file.") ;
-		sleep(2);
 		return(-1) ;
 	}
 	if (v_r < 2)
 	{
 		fprintf(stderr,"v.support must be run on this map\n");
-		sleep(2);
 		return(-1) ;
 	}
 
@@ -91,9 +87,9 @@ verbose=1;
 
 	if (verbose)
 	   {
-  	   if (map_type == 1) fprintf(stderr,"\nProcessing area      ");
+           if (map_type == 1) fprintf(stderr,"\nProcessing area      ");
 	   if (map_type == 2) fprintf(stderr,"\nProcessing line      ");
-	   if (map_type == 3) fprintf(stderr,"\nProcessing site      "); 
+	   if (map_type == 3) fprintf(stderr,"\nProcessing site      ");
 	   }
 
 	if (map_type == 1)
@@ -107,7 +103,6 @@ verbose=1;
 	           {
 	           fprintf (stderr, "\n\n NO data of that type for %s\n",
 		                                           map_name);
-		   sleep(2);
 		   return(-1);
 	           }
 
@@ -115,18 +110,19 @@ verbose=1;
 		for (area_num = 1 ; area_num <= Map.n_areas ; area_num++)
 		{
 			if (verbose)
-  			   fprintf(stderr,"\b\b\b\b\b%5d",area_num); 
+                           fprintf(stderr,"\b\b\b\b\b%5d",area_num);
 			/* get the category number for area "area_num" */
-			cat_no = Map.Att[Map.Area[area_num].att].cat;
+			const int attribute = Map.Area[area_num].att;
+			cat_no = attribute > 0 ? Map.Att[attribute].cat : 0;
 /*fprintf(stderr,"\ncat#= %d\n",cat_no);*/
 			label_name = G_get_cat(cat_no, &cats);
 
 			/* Calculate polygon area */
 			V2_get_area(&Map,area_num,&Areas);
 			Vect_get_area_points(&Map, area_num, Points);
-		        f_area = G_area_of_polygon(Points->x, 
+		        f_area = G_area_of_polygon(Points->x,
 					       Points->y, Points->n_points);
-						      
+
 			/* dig_find_area2(&Map,Areas,&f_area);*/
 
 			  /* if this area contains islands remove the
@@ -169,13 +165,15 @@ verbose=1;
 					poly[i].num = cat_no;
 					poly[i].poly_cnt = 1;
 					poly[i].area = tot_area;
-					qsort (poly, cnt, sizeof (struct Poly_List), cmp);
+					std::sort(poly, poly + cnt, [](const Poly_List &a, const Poly_List &b) {
+						return a.num < b.num;
+					});
 	                                if (cnt == nalloc)
 	                                 {
 	                                 nalloc = nalloc + 256;
-	                                 len = (long) nalloc * sizeof(struct Line_List) ;
+	                                 len = (long) nalloc * sizeof(struct Poly_List) ;
 					/* make sure len doesn't overflow int */
-	                                 if (len != (int) len) 
+	                                 if (len != (int) len)
 		                                 return -1;
 	                                 poly = (struct Poly_List *) G_realloc(poly, (int)len);
 	                                 }
@@ -188,7 +186,6 @@ verbose=1;
 	           {
 	           fprintf (stderr, "\n\n NO area type data for %s\n",
 		                                           map_name);
-		   sleep(2);
 		   return(-1);
 	           }
 		fprintf(stderr,"\n");
@@ -199,7 +196,6 @@ verbose=1;
 		if (!dumpfile)
 		{
 			perror (fd);
-			sleep(2);
 			return(-1);
 		}
 
@@ -231,9 +227,9 @@ verbose=1;
 			    /* skip line lines if this is a site report */
 			if (Lines->type == 1 && map_type == 3) continue;
 			if (verbose)
-  			  fprintf(stderr,"\b\b\b\b\b%5d",line_num);
+                          fprintf(stderr,"\b\b\b\b\b%5d",line_num);
 			/* get the category number for line_num */
-			cat_no = Map.Att[Lines->att].cat;
+			cat_no = Lines->att > 0 ? Map.Att[Lines->att].cat : 0;
 /*fprintf(stderr,"\ncat#= %d\n",cat_no);*/
 			label_name = G_get_cat(cat_no, &cats);
 /*fprintf(stderr,"\ncat#= %d, label= <%s>\n",cat_no,label_name);*/
@@ -242,7 +238,6 @@ verbose=1;
 			   if (0 > V1_read_line (&Map, Points,Lines->offset))
 					{
 					fprintf (stderr, "Out of Memory\n");
-					sleep(2);
 					return (-1);
 					}
 			   /* Calculate line length */
@@ -252,10 +247,10 @@ verbose=1;
 
 			   length = 0.0;
 			   for ( p = 0; p < Points->n_points - 1; p++ ) {
-                               length += G_distance( Points->x[p], Points->y[p], Points->x[p+1], Points->y[p+1]); 
+                               length += G_distance( Points->x[p], Points->y[p], Points->x[p+1], Points->y[p+1]);
 			   }
 			}
-			else 
+			else
 			{
 				length = 0.0;
 			}
@@ -286,13 +281,15 @@ verbose=1;
 					vect[i].num = cat_no;
 					vect[i].line_cnt = 1;
 					vect[i].length = length;
-					qsort (vect, cnt, sizeof (struct Line_List), cmp);
+					std::sort(vect, vect + cnt, [](const Line_List &a, const Line_List &b) {
+						return a.num < b.num;
+					});
 	                                if (cnt == nalloc)
 	                                 {
 	                                 nalloc = nalloc + 256;
 	                                 len = (long) nalloc * sizeof(struct Line_List) ;
 					/* make sure len doesn't overflow int */
-	                                 if (len != (int) len) 
+	                                 if (len != (int) len)
 		                                 return -1;
 	                                 vect = (struct Line_List *) G_realloc(vect, (int)len);
 	                                 }
@@ -302,13 +299,12 @@ verbose=1;
 
 		if (cnt == 0)
 	           {
-	           if (map_type == 2) 
+	           if (map_type == 2)
 		       fprintf (stderr, "\n\n NO line type data for %s\n",
 		                                           map_name);
                    else
 		       fprintf (stderr, "\n\n NO site type data for %s\n",
 		                                           map_name);
-		   sleep(2);
 		   return(-1);
 	           }
 		fprintf(stderr,"\n");
@@ -320,7 +316,6 @@ verbose=1;
 		if (!dumpfile)
 		{
 			perror (fd);
-			sleep(2);
 			return(-1);
 		}
 
@@ -374,14 +369,6 @@ int codes ( char ctype)
 	}
 }
 
-static int cmp (const void *a,const void *b)
-{
-	if(a < b)
-		return -1;
-	if(a > b)
-		return 1;
-	return 0;
-}
 
 static int ABS (int x)
 {

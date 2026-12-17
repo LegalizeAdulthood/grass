@@ -1,7 +1,8 @@
+#include <cstdlib>
 #define GLOBAL
 #include "global.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
 

@@ -6,11 +6,12 @@
 #endif
 
 #include "gis.h"
+#include <cstdlib>
 
 GLOBAL struct Cell_head window ;
 
 #define LAYER struct _layer_
-GLOBAL LAYER
+struct _layer_
 {
     char *name;
     char *mapset;
@@ -18,30 +19,33 @@ GLOBAL LAYER
     int nlen;               /* num chars of largest cat when printed */
     int clen;               /* num chars for cat label when printed */
     int type;               /* type of vector area, line, or site */
-} *layers INIT(NULL);
+};
+GLOBAL LAYER *layers INIT(NULL);
 GLOBAL int nlayers INIT(0);
 
 #define GSTATS struct _gstats_
-GLOBAL GSTATS
+struct _gstats_
 {
     long *cats;
     double area;
     double length;
     long count;
-} *Gstats INIT(NULL);
+};
+GLOBAL GSTATS *Gstats INIT(NULL);
 GLOBAL int nstats INIT(0);
 
 #define MAX_UNITS 10
 #define UNITS struct _units_
-GLOBAL UNITS
+struct _units_
 {
     double factor;
     int type;
     int len;
     int dp;
     int eformat;
-    char *label[2];
-}unit[MAX_UNITS];
+    const char *label[2];
+};
+GLOBAL UNITS unit[MAX_UNITS];
 GLOBAL int nunits INIT(0);
 
 #define DEFAULT_PAGE_LENGTH 0
@@ -73,38 +77,40 @@ GLOBAL int stats_flag INIT(0);
 #define LN_FEET		11
 #define SQ_FEET		12
 /* do_v_stats.c */
-int do_v_stats(int, int, char *);
-int codes(char);
+int do_v_stats(int verbose, int layer, char *output);
+int codes(char feature_type);
 /* format.c */
-int format_parms(double, int *, int *, int *, int);
-int scient_format(double, char *, int, int);
-int format_double(double, char *, int, int);
+int format_parms(double value, int *width, int *decimals, int *scientific,
+                 int allow_scientific);
+int scient_format(double value, char *buffer, int width, int decimals);
+int format_double(double value, char *buffer, int width, int decimals);
 /* header.c */
-int header(int, int);
-int divider(char *);
+int header(int first_unit, int last_unit);
+int divider(const char *edge);
 int trailer(void);
 int newline(void);
-int lcr(char *, char *, char *, char *, int);
+int lcr(const char *left, const char *center, const char *right,
+        char *buffer, int width);
 /* label.c */
-char *print_label(char *, int, int, int, int);
+char *print_label(char *label, int length, int print, int spacing, int dot);
 /* parse.c */
-int parse_command_line(int, char *[]);
-int parse_units(char *, char *);
-int parse_type(char *);
-int parse_layer(char *);
-int match(char *, char *, int);
+int parse_command_line(int argc, char *argv[]);
+int parse_units(char *unit_name, char *feature_type);
+int parse_type(char *name);
+int parse_layer(char *name);
+int match(const char *input, const char *key, int minimum);
 /* perimeter.c */
-double perimeter(register int, register double *, register double *);
+double perimeter(int count, double *east, double *north);
 /* prt_report.c */
-int print_report(int, int);
+int print_report(int first_unit, int last_unit);
 /* prt_unit.c */
-int print_unit(int, int, int);
+int print_unit(int unit_index, int stat_index, int depth);
 /* report.c */
 int report(void);
 /* stats.c */
 int get_stats(void);
 /* sums.c */
-double area_sum(int *, int);
-double len_sum(int *, int);
-long count_sum(int *, int);
-int same_cats(int, int, int);
+double area_sum(int *stat_index, int depth);
+double len_sum(int *stat_index, int depth);
+long count_sum(int *stat_index, int depth);
+int same_cats(int first_stat, int second_stat, int depth);

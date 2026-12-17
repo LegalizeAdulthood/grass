@@ -1,6 +1,6 @@
 #include "global.h"
 
-int 
+int
 report (void)
 {
     int unit1, unit2;

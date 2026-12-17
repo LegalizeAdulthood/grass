@@ -11,15 +11,16 @@ cmp_stats(const void *pa, const void *pb)
 {
     int a = *(const int *)pa;
     int b = *(const int *)pb;
-    return Gstats[a].cats[0] - Gstats[b].cats[0];
+    return (Gstats[a].cats[0] > Gstats[b].cats[0]) -
+           (Gstats[a].cats[0] < Gstats[b].cats[0]);
 }
 
-int 
+int
 print_report (int unit1, int unit2)
 {
     int ns,nl,nx;
     char num[100];
-    int len, new;
+    int len, new_category;
     long *cats, *prev;
     int first;
     int i;
@@ -126,7 +127,7 @@ print_report (int unit1, int unit2)
             if (unit[i].type == LN_METERS ||
                 unit[i].type == LN_FEET ||
                 unit[i].type == LN_KILOMETERS ||
-                unit[i].type == LN_MILES ) 
+                unit[i].type == LN_MILES )
 	        format_parms (len_sum(&ns,-1)*unit[i].factor,
 		    &unit[i].len, &unit[i].dp, &unit[i].eformat, e_format);
             else
@@ -171,7 +172,7 @@ print_report (int unit1, int unit2)
 
     header(unit1, unit2);
     after_header = 1;
-    new = 1;
+    new_category = 1;
 
     divider_level = -1;
     for (ns = 0; ns < nstats; ns++)
@@ -180,7 +181,7 @@ print_report (int unit1, int unit2)
 
 	cats  = Gstats[ns1].cats;
 
-/* determine the number of lines needed to print the cat labels 
+/* determine the number of lines needed to print the cat labels
  * by pretending to print the labels and counting the number of
  * print calls needed
  */
@@ -199,20 +200,20 @@ print_report (int unit1, int unit2)
 	    }
 	    if (nunits) i+=nlayers; /* divider lines */
 
-    /* if we don't have enough lines, go to a new page */
+    /* if we don't have enough lines, go to a new_category page */
 	    if (nlines <= i+2)
 	    {
 		trailer();
 		header(unit1, unit2);
 		after_header = 1;
-		new = 2;
+		new_category = 2;
 	    }
 	}
 
 /* print the report */
 	for (nl = 0; nl < nlayers; nl++)
 	{
-	    if (new || (prev[nl] != cats[nl]))
+	    if (new_category || (prev[nl] != cats[nl]))
 	    {
 	    /* divider line between layers */
 
@@ -236,8 +237,8 @@ print_report (int unit1, int unit2)
 		after_header = 0;
 
 		first = 1;
-		if (!new)
-		    new = 1 ;
+		if (!new_category)
+		    new_category = 1 ;
 
 		cp = G_get_cat ((CELL) cats[nl], &layers[nl].labels);
 		while(cp)
@@ -250,7 +251,7 @@ print_report (int unit1, int unit2)
 			fprintf (stdout,"|%*s|", layers[nl].nlen, "");
 
 		    with_stats = nunits && first;
-		    if (new == 2 && nl != nlayers-1)
+		    if (new_category == 2 && nl != nlayers-1)
 			with_stats = 0;
 		    if (with_stats)
 		    {
@@ -287,7 +288,7 @@ print_report (int unit1, int unit2)
 		}
 	    }
 	}
-	new = 0;
+	new_category = 0;
 	prev = cats;
     }
     /* overall totals */

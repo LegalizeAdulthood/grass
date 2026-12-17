@@ -1,7 +1,8 @@
+#include <cstdlib>
 #include "global.h"
 #include <string.h>
 
-int 
+int
 parse_command_line (int argc, char *argv[])
 {
 	char pl_desc[256];
@@ -22,9 +23,9 @@ parse_command_line (int argc, char *argv[])
 		struct Flag *q;
 		struct Flag *e;
 	} flags;
-	
+
 	struct GModule *module;
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -114,7 +115,7 @@ parse_command_line (int argc, char *argv[])
 
 	if (parms.pw->answer)
 	{
-		if (sscanf (parms.pw->answer, "%d", &page_width) != 1 || page_width < 1)
+		if (sscanf (parms.pw->answer, "%d", &page_width) != 1 || page_width < 20 || page_width > 255)
 		{
 			fprintf (stderr, "Illegal page width\n");
 			G_usage();
@@ -188,7 +189,7 @@ int parse_units (char *s, char *t)
 	return 0;
 }
 
-int 
+int
 parse_type (char *s)
 {
 	int x;
@@ -207,7 +208,7 @@ parse_type (char *s)
 	return(x);
 }
 
-int 
+int
 parse_layer (char *s)
 {
 	char msg[100];
@@ -235,8 +236,8 @@ parse_layer (char *s)
 	return 0;
 }
 
-int 
-match (char *s, char *key, int min)
+int
+match (const char *s, const char *key, int min)
 {
 	int len;
 
