@@ -1,5 +1,5 @@
 /*
- * 
+ *
  * $Id$
  *
  ****************************************************************************
@@ -39,7 +39,7 @@ struct cat_color {
 	struct rgb_color *area, *line;
 };
 
-enum line_or_area {DRAW_LINE, DRAW_AREA}; 
+enum line_or_area {DRAW_LINE, DRAW_AREA};
 
 /* GLOBALS */
 static struct Cell_head window;
@@ -82,15 +82,15 @@ static int random_color_func(const int cat, enum line_or_area la);
 static int const_color_func(const int cat, enum line_or_area which);
 static struct rgb_color *
 add_color_to_table(unsigned char R, unsigned char G, unsigned char B);
-static void 
+static void
 add_cat_to_table(int cat, struct rgb_color *area, struct rgb_color *line);
 static void destroy_cat_tbl(void);
 static void destroy_rgb_tbl(void);
 static int rgb_ok(int red, int green, int blue);
 static int use_legend_file(const char *filename);
-static int rgb_parse(const char *clr_spec, 
+static int rgb_parse(const char *clr_spec,
 		unsigned char *red, unsigned char *green, unsigned char *blue);
-static int use_const_color(const char *area_clr, 
+static int use_const_color(const char *area_clr,
 		const char *line_clr, char **catlist);
 static int use_random_color(void);
 static int write_legend(const char *filename);
@@ -98,13 +98,13 @@ static int lookup_left_right_polys (struct Map_info *Map, int index, int lr[2]);
 
 static struct cat_color * new_cat_color (void)
 {
-    struct cat_color *self = G_malloc (sizeof (struct cat_color));
+    struct cat_color *self = static_cast<struct cat_color *>(G_malloc (sizeof (struct cat_color)));
     return self;
 }
 
 static struct rgb_color * new_rgb_color (void)
 {
-    struct rgb_color *self = G_malloc (sizeof (struct rgb_color));
+    struct rgb_color *self = static_cast<struct rgb_color *>(G_malloc (sizeof (struct rgb_color)));
     return self;
 }
 
@@ -153,7 +153,7 @@ static int legend_color_func (const int cat, enum line_or_area which)
     struct rgb_color *clr = NULL;
 
     if (cat_tbl) {
-        self = avl_find (cat_tbl, &cat);
+        self = static_cast<struct cat_color *>(avl_find (cat_tbl, &cat));
         switch (which) {
             case DRAW_AREA:
                 if (self && self->area) {
@@ -164,7 +164,7 @@ static int legend_color_func (const int cat, enum line_or_area which)
                     clr = def_area_color;
                     status = 1;
                 }
-                else { 
+                else {
                     status = 0;
                 }
                 break;
@@ -189,22 +189,22 @@ static int legend_color_func (const int cat, enum line_or_area which)
     if (status) {
         R_reset_color (clr->R, clr->G, clr->B, colornum);
         R_color (colornum);
-    }			
+    }
 
     return status;
 }
 
 static int random_color_func (const int cat, enum line_or_area la)
 {
-    unsigned char which; 
+    unsigned char which;
     const int colornum = MAXCOLORS + 1;
 
     switch (la) {
         case DRAW_AREA:
             which = (rand() % palette_ncolors);
-            R_reset_color (palette[which].R, 
-                    palette[which].G, 
-                    palette[which].B, 
+            R_reset_color (palette[which].R,
+                    palette[which].G,
+                    palette[which].B,
                     colornum);
             break;
         case DRAW_LINE:
@@ -279,7 +279,7 @@ add_color_to_table (unsigned char R, unsigned char G, unsigned char B)
     self->R = R;
     self->G = G;
     self->B = B;
-    if ((other = avl_insert (clr_tbl, self)) != NULL) {
+    if ((other = static_cast<struct rgb_color *>(avl_insert (clr_tbl, self))) != NULL) {
         /* duplicate color */
         destroy_rgb_color (self, NULL);
         self = other;
@@ -287,7 +287,7 @@ add_color_to_table (unsigned char R, unsigned char G, unsigned char B)
     return self;
 }
 
-static void add_cat_to_table (int cat, 
+static void add_cat_to_table (int cat,
         struct rgb_color *area,
         struct rgb_color *line)
 {
@@ -423,7 +423,7 @@ static int use_legend_file (const char *filename)
             status++;
         }
         fclose (ifp);
-    }		
+    }
 
     if (status) {
         select_color = legend_color_func;
@@ -432,7 +432,7 @@ static int use_legend_file (const char *filename)
     return status;
 }
 
-static int rgb_parse (const char *clr_spec, 
+static int rgb_parse (const char *clr_spec,
         unsigned char *red,
         unsigned char *green,
         unsigned char *blue)
@@ -451,7 +451,7 @@ static int rgb_parse (const char *clr_spec,
     return status;
 }
 
-static int use_const_color (const char *area_clr, 
+static int use_const_color (const char *area_clr,
         const char *line_clr,
         char ** catlist)
 {
@@ -549,7 +549,7 @@ static int write_legend (const char *filename)
         /* traverse cat tree */
         avl_t_init (&trav, cat_tbl);
         avl_t_first (&trav, cat_tbl);
-        while ((cat = avl_t_cur (&trav))) {
+        while ((cat = static_cast<struct cat_color *>(avl_t_cur (&trav)))) {
             area = cat->area;
             line = cat->line;
 
@@ -575,7 +575,7 @@ static int write_legend (const char *filename)
 
 
 /* helper for line drawing */
-static int 
+static int
 lookup_left_right_polys (struct Map_info *Map,
         int index,
         int lr[2])
@@ -709,7 +709,7 @@ int main (int argc, char **argv)
     }
     else
     {
-        if (!use_const_color (color_const->answer, 
+        if (!use_const_color (color_const->answer,
                     line_color->answer,
                     catnum->answers)) {
             G_fatal_error ("setting constant color [%s]!",
@@ -726,7 +726,7 @@ int main (int argc, char **argv)
             D_get_d_south(),
             D_get_d_west(),
             D_get_d_east(),
-            D_move_abs, 
+            D_move_abs,
             D_cont_abs);
 
     points = Vect_new_line_struct();
@@ -858,7 +858,7 @@ int main (int argc, char **argv)
                 + strlen(mapset) + strlen(map->answer)
                 + strlen(" map=@ legend= ")
                 + strlen(" fillcolor=none linecolor=none");
-            cmd_buff = G_malloc (len);
+            cmd_buff = static_cast<char *>(G_malloc (len));
             sprintf (cmd_buff, "%s map=%s@%s legend=%s",
                     argv[0], map->answer, mapset,
                     tmpfile);
@@ -886,4 +886,3 @@ int main (int argc, char **argv)
 
     return 0;
 }
-

@@ -28,6 +28,10 @@
 
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* Function types. */
 typedef int avl_comparison_func (const void *avl_a, const void *avl_b,
                                  void *avl_param);
@@ -111,5 +115,9 @@ void *avl_t_next (struct avl_traverser *);
 void *avl_t_prev (struct avl_traverser *);
 void *avl_t_cur (struct avl_traverser *);
 void *avl_t_replace (struct avl_traverser *, void *);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* avl.h */

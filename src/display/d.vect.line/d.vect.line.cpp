@@ -1,5 +1,5 @@
 /*
- * 
+ *
  * $Id$
  *
  ****************************************************************************
@@ -57,13 +57,13 @@ static int legend_color_func(const int cat);
 static int const_color_func(const int cat);
 static struct rgb_color *
 add_color_to_table(unsigned char R, unsigned char G, unsigned char B);
-static void 
+static void
 add_cat_to_table(int cat, struct rgb_color *line);
 static void destroy_cat_tbl(void);
 static void destroy_rgb_tbl(void);
 static int rgb_ok(int red, int green, int blue);
 static int use_legend_file(const char *filename);
-static int rgb_parse(const char *clr_spec, 
+static int rgb_parse(const char *clr_spec,
 		unsigned char *red, unsigned char *green, unsigned char *blue);
 static int use_const_color(const char *line_clr, char **catlist);
 static int write_legend(const char *filename);
@@ -73,13 +73,13 @@ static void plot_line(struct line_pnts *points);
 
 static struct cat_color * new_cat_color (void)
 {
-	struct cat_color *self = G_malloc (sizeof (struct cat_color));
+	struct cat_color *self = static_cast<struct cat_color *>(G_malloc (sizeof (struct cat_color)));
 	return self;
 }
 
 static struct rgb_color * new_rgb_color (void)
 {
-	struct rgb_color *self = G_malloc (sizeof (struct rgb_color));
+	struct rgb_color *self = static_cast<struct rgb_color *>(G_malloc (sizeof (struct rgb_color)));
 	return self;
 }
 
@@ -126,9 +126,9 @@ static int legend_color_func (const int cat)
 	const int colornum = MAXCOLORS + 1;
 	struct cat_color *self = NULL;
 	struct rgb_color *clr = NULL;
-	
+
 	if (cat_tbl) {
-		self = avl_find (cat_tbl, &cat);
+		self = static_cast<struct cat_color *>(avl_find (cat_tbl, &cat));
 		if (self && self->line) {
 			clr = self->line;
 			status = 1;
@@ -141,11 +141,11 @@ static int legend_color_func (const int cat)
 			status = 0;
 		}
 	}
-	
+
 	if (status) {
 		R_reset_color (clr->R, clr->G, clr->B, colornum);
 		R_color (colornum);
-	}			
+	}
 
 	return status;
 }
@@ -155,7 +155,7 @@ static int const_color_func (const int cat)
 {
 	int colornum = MAXCOLORS + 1;
 	int status = 0;
-	
+
 	if (cat_tbl && avl_find (cat_tbl, &cat) == NULL)
 		return status;
 
@@ -180,7 +180,7 @@ add_color_to_table (unsigned char R, unsigned char G, unsigned char B)
 {
 	struct rgb_color *self;
 	struct rgb_color *other;
-	
+
 	if (!clr_tbl) {
 		/* first time */
 		clr_tbl = avl_create (rgb_comp, NULL, NULL);
@@ -191,14 +191,14 @@ add_color_to_table (unsigned char R, unsigned char G, unsigned char B)
 	self->R = R;
 	self->G = G;
 	self->B = B;
-	if ((other = avl_insert (clr_tbl, self)) != NULL) {
+	if ((other = static_cast<struct rgb_color *>(avl_insert (clr_tbl, self))) != NULL) {
 		/* duplicate color */
 		destroy_rgb_color (self, NULL);
 		self = other;
 	}
 	return self;
 }
-	
+
 static void add_cat_to_table (int cat, struct rgb_color *line)
 {
 	struct cat_color *self;
@@ -259,7 +259,7 @@ static int use_legend_file (const char *filename)
 	struct rgb_color *line;
 	FILE *ifp = NULL;
 	char buff[512];
-	
+
 	if (!strcmp (filename, "-")) {
 		ifp = stdin;
 	}
@@ -308,16 +308,16 @@ static int use_legend_file (const char *filename)
 			status++;
 		}
 		fclose (ifp);
-	}		
-			
+	}
+
 	if (status) {
 		select_color = legend_color_func;
 	}
-	
+
 	return status;
 }
 
-static int rgb_parse (const char *clr_spec, 
+static int rgb_parse (const char *clr_spec,
 		      unsigned char *red,
 		      unsigned char *green,
 		      unsigned char *blue)
@@ -342,7 +342,7 @@ static int use_const_color (const char *line_clr, char **catlist)
 	unsigned char red, green, blue;
 	int catnum;
 	struct cat_color *cat;
-	
+
 	if (catlist) {
 		cat_tbl = avl_create (cat_comp, NULL, NULL);
 		if (!cat_tbl)
@@ -403,11 +403,11 @@ static int write_legend (const char *filename)
 			line = def_line_color;
 			fprintf (ofp, "* %d %d %d", line->R, line->G, line->B);
 		}
-					
+
 		/* traverse cat tree */
 		avl_t_init (&trav, cat_tbl);
 		avl_t_first (&trav, cat_tbl);
-		while ((cat = avl_t_cur (&trav))) {
+		while ((cat = static_cast<struct cat_color *>(avl_t_cur (&trav)))) {
 			line = cat->line;
 			if (line) {
 				fprintf (ofp, fmt, cat->cat,
@@ -428,8 +428,8 @@ static int write_legend (const char *filename)
 static void plot_line (struct line_pnts *points)
 {
 	int i;
-	
-	for (i = 0; i < points->n_points - 1; i++) 
+
+	for (i = 0; i < points->n_points - 1; i++)
         {
             G_plot_line (points->x[i],   points->y[i],
                          points->x[i+1], points->y[i+1]);
@@ -454,13 +454,13 @@ int main (int argc, char **argv)
 	struct GModule *mod;
 	int    dig_att;
 	int nlines, i;
-	
+
 	G_gisinit (argv[0]);
 
 	mod 			= G_define_module();
 	mod->description        = "Draw labelled vector lines to the current "\
 				  "display device";
-	
+
 	map		    	= G_define_option();
 	map->description	= "Name of existing vector map to draw";
 	map->key		= "map";
@@ -475,7 +475,7 @@ int main (int argc, char **argv)
 	line_color->type	= TYPE_STRING;
 	line_color->required	= NO;
 	line_color->answer	= "white";
-	
+
 	catnum			= G_define_option();
 	catnum->key		= "catnum";
 	catnum->description     = "Only draw areas with a matching category number "\
@@ -484,7 +484,7 @@ int main (int argc, char **argv)
 	catnum->multiple	= YES;
 	catnum->type		= TYPE_INTEGER;
 	catnum->answers		= NULL;
-	
+
 	leg_opt			= G_define_option();
 	leg_opt->description    = "Draw lines according to a legend file "\
 		                  "(<cat> <R> <G> <B>)";
@@ -517,7 +517,7 @@ int main (int argc, char **argv)
 					line_color->answer);
 		}
 	}
-	
+
 	if (D_get_cur_wind (wind_name))
 		G_fatal_error ("Couldn't get window name!");
 	if (D_set_cur_wind (wind_name))
@@ -527,7 +527,7 @@ int main (int argc, char **argv)
 		      D_get_d_south(),
 		      D_get_d_west(),
 		      D_get_d_east(),
-		      D_move_abs, 
+		      D_move_abs,
 		      D_cont_abs);
 
 	points = Vect_new_line_struct();
@@ -545,23 +545,23 @@ int main (int argc, char **argv)
 	fflush (stderr);
 	G_percent (0, nlines, 5);
 	for (i = 1; i <= nlines; i++) {
-		
+
 		G_percent (i-1, nlines, 5);
 		if ((dig_att = V2_line_att(&Map, i)) == 0)
 			continue;
-		
+
 		V2_get_line_bbox (&Map, i, &N, &S, &E, &W);
 		if (S > window.north || N < window.south ||
 		    W > window.east  || E < window.west)
 			continue;
-	
+
 		if (!select_color (dig_att))
 			continue;
-		
+
 		V2_read_line (&Map, points, i);
 
 		plot_line (points);
-	
+
 	}
         G_percent (nlines, nlines, 5);
 
@@ -572,7 +572,7 @@ int main (int argc, char **argv)
 			len = strlen(argv[0]) + strlen(tmpfile)
 			      + strlen(mapset) + strlen(map->answer)
 			      + strlen(" map=@ legend= ");
-			cmd_buff = G_malloc (len);
+			cmd_buff = static_cast<char *>(G_malloc (len));
 			sprintf (cmd_buff, "%s map=%s@%s legend=%s",
 					argv[0], map->answer, mapset,
 					tmpfile);
@@ -591,9 +591,8 @@ int main (int argc, char **argv)
 		D_add_to_dig_list(G_fully_qualified_name(
 				map->answer, mapset));
 	}
-	
+
 	R_close_driver();
 
 	return 0;
 }
-
