@@ -5,7 +5,7 @@
  *
  * MODULE:       d.rast.arrow
  * AUTHOR(S):    Chris Rewerts, Agricultural Engineering, Purdue University
- * PURPOSE:      Draw arrows on slope/aspect maps. 
+ * PURPOSE:      Draw arrows on slope/aspect maps.
  * COPYRIGHT:    (C) 2000 by the GRASS Development Team
  *
  *               This program is free software under the GNU General Public
@@ -25,9 +25,9 @@
  *   d.rast.arrow
  *
  *   Usage:  d.rast.arrow
- * 
+ *
  *   This program used Dgrid's sources as a beginning. Purpose of Darrow
- *   is to read an aspect layer produced by slope.aspect or by the 
+ *   is to read an aspect layer produced by slope.aspect or by the
  *   programs created for the ANSWERS or AGNPS Hydrology Toolbox
  *   endeavors.  d.rast.arrow draws an arrow on the graphic display
  *   of each cell, so that the flow pattern computed as an aspect
@@ -61,12 +61,12 @@ static void unknown_(void);
     int layer_set;
     int map_type, arrow_color, grid_color, x_color, unknown_color;
 
-int 
+int
 main (int argc, char **argv)
 
 {
     extern double D_ew, D_ns;
-    extern int D_x, D_y ; 
+    extern int D_x, D_y ;
     char window_name[128] ;
     struct Cell_head window ;
     int t, b, l, r ;
@@ -140,7 +140,7 @@ main (int argc, char **argv)
     opt6->type       = TYPE_STRING ;
     opt6->required   = NO ;
     opt6->answer     = "red" ;
-    opt6->options    = D_COLOR_LIST; 
+    opt6->options    = D_COLOR_LIST;
     opt6->description= "Color for showing unknown information" ;
 
     /* Check command line */
@@ -165,15 +165,15 @@ main (int argc, char **argv)
     x_color       = D_translate_color(opt5->answer) ;
     unknown_color = D_translate_color(opt6->answer) ;
 
-	if (strcmp("grass", opt2->answer) == 0) 
+	if (strcmp("grass", opt2->answer) == 0)
 	{
 		map_type = 1;
 	}
-	else if (strcmp("agnps", opt2->answer) == 0) 
+	else if (strcmp("agnps", opt2->answer) == 0)
 	{
 		map_type = 2;
 	}
-	else if (strcmp("answers", opt2->answer) == 0) 
+	else if (strcmp("answers", opt2->answer) == 0)
 	{
 		map_type = 3;
 	}
@@ -196,7 +196,7 @@ main (int argc, char **argv)
     if (D_check_map_window(&window))
         G_fatal_error("Setting map window") ;
 
-    if (G_set_window(&window) == -1) 
+    if (G_set_window(&window) == -1)
         G_fatal_error("Current window not settable") ;
 
 /* Determine conversion factors */
@@ -204,7 +204,7 @@ main (int argc, char **argv)
     if (D_get_screen_window(&t, &b, &l, &r))
         G_fatal_error("Getting screen window") ;
     if (D_do_conversions(&window, t, b, l, r))
-    	G_fatal_error("Error in calculating conversions") ;
+        G_fatal_error("Error in calculating conversions") ;
 
 /* where are we, both geographically and on the screen? */
 
@@ -227,15 +227,15 @@ main (int argc, char **argv)
     ncols = window.cols;
 
 /*
-    if ((nrows > 75) || (ncols > 75)){ 
-        fprintf (stdout,"\n"); 
-        fprintf (stdout,"Current window size:\n"); 
+    if ((nrows > 75) || (ncols > 75)){
+        fprintf (stdout,"\n");
+        fprintf (stdout,"Current window size:\n");
         fprintf (stdout,"rows:    %d\n", nrows);
         fprintf (stdout,"columns: %d\n", ncols);
-        fprintf (stdout,"\n"); 
-        fprintf (stdout,"Your current window setting may be too large.\n"); 
-        fprintf (stdout,"Cells displayed on your graphics window may be too\n"); 
-        fprintf (stdout,"small for arrows to be visible.\n\n"); 
+        fprintf (stdout,"\n");
+        fprintf (stdout,"Your current window setting may be too large.\n");
+        fprintf (stdout,"Cells displayed on your graphics window may be too\n");
+        fprintf (stdout,"small for arrows to be visible.\n\n");
         if (!G_yes("Do you wish to continue", 0))
             exit(0);
     }
@@ -249,12 +249,12 @@ main (int argc, char **argv)
 /* how many screen units of distance for each cell */
 
     D_ew = (D_east - D_west) / ncols;
-    D_ns = (D_south - D_north) / nrows; 
+    D_ns = (D_south - D_north) / nrows;
 
 /*------------------------------------------
     fprintf (stdout,"ew_res:  %.2f\n", window.ew_res);
     fprintf (stdout,"ns_res:  %.2f\n", window.ns_res);
-    fprintf (stdout,"D_ew:  %f D_ns:  %f \n", D_ew, D_ns); 
+    fprintf (stdout,"D_ew:  %f D_ns:  %f \n", D_ew, D_ns);
     fprintf (stdout,"nrows:    %d\n", nrows);
     fprintf (stdout,"ncols:    %d\n", ncols);
     fprintf (stdout,"t:  %d\n", t);
@@ -326,7 +326,7 @@ main (int argc, char **argv)
 
 /* loop through cells, find value, determine direction (n,s,e,w,ne,se,sw,nw),
    and call appropriate function to draw an arrow on the cell */
-   
+
    for(row = 0; row < nrows; row++)
    {
 	G_get_raster_row (layer_fd, raster_row, row, raster_type);

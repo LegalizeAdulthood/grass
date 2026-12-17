@@ -14,7 +14,7 @@
  *
  *****************************************************************************/
 
-/* updated by Andreas Lange, andreas.lange@rhein-main.de 
+/* updated by Andreas Lange, andreas.lange@rhein-main.de
  * for text color support.
  * updated 2004 my MN for FP support
  */
@@ -26,14 +26,14 @@
  *   d.rast.num
  *
  *   Usage:  d.rast.num
- * 
+ *
  *   This program used Dgrid's sources as a beginning. Purpose of Dnumber
  *   is to read the cell layer displayed on the graphics monitor and number
  *   them, if the cell value is other than 0 in an acending order.
  *   d.rast.num draws a number on the graphic display
  *   of each cell, so the cell number could be identified when using hydrologic
  *   models such AGNPS which uses the cell number for all its correspondance.
- *   
+ *
  */
 
 #include <string.h>
@@ -49,7 +49,7 @@ int draw_number(double, RASTER_MAP_TYPE);
 int D_x, D_y ;
 double D_ew, D_ns;
 
-int 
+int
 main (int argc, char **argv)
 {
 	DCELL *cell;
@@ -78,7 +78,7 @@ main (int argc, char **argv)
 	struct Colors colors;
 	struct GModule *module;
 	struct Option *opt1, *opt2, *opt3 ;
-	struct Flag *text_color; 
+	struct Flag *text_color;
 	RASTER_MAP_TYPE map_type, inmap_type;
 
 	/* Initialize the GIS calls */
@@ -112,11 +112,11 @@ main (int argc, char **argv)
         opt3->answer      = "black";
         opt3->options     = D_COLOR_LIST;
         opt3->description = "Color for drawing text";
-    
-    	text_color              = G_define_flag();
-    	text_color->key         = 'f';
-    	text_color->description = "Get text color from cell color value";
-    	
+
+        text_color              = G_define_flag();
+        text_color->key         = 'f';
+        text_color->description = "Get text color from cell color value";
+
 	/* Check command line */
 	if (G_parser(argc, argv))
 		exit(-1);
@@ -132,7 +132,7 @@ main (int argc, char **argv)
 			fprintf (stdout,"warning: no data layer drawn in current window\n");
 			exit(0);
 		}
-		
+
 	if ( text_color->answer ) {
 		fixed_color = 0;
 	} else {
@@ -225,7 +225,7 @@ main (int argc, char **argv)
 	/*------------------------------------------
     fprintf (stdout,"ew_res:  %.2f\n", window.ew_res);
     fprintf (stdout,"ns_res:  %.2f\n", window.ns_res);
-    fprintf (stdout,"D_ew:  %f D_ns:  %f \n", D_ew, D_ns); 
+    fprintf (stdout,"D_ew:  %f D_ns:  %f \n", D_ew, D_ns);
     fprintf (stdout,"nrows:    %d\n", nrows);
     fprintf (stdout,"ncols:    %d\n", ncols);
     fprintf (stdout,"t:  %d\n", t);
@@ -268,7 +268,7 @@ main (int argc, char **argv)
 
 	/* allocate the cell array */
 
-	cell  = G_allocate_raster_buf (map_type);
+	cell  = static_cast<DCELL *>(G_allocate_raster_buf(map_type));
 
 	R_font("romans");
 
@@ -277,13 +277,13 @@ main (int argc, char **argv)
 	G_read_colors(full_name,mapset,&colors);
 
 	/* fixed text color */
-        if ( fixed_color == 1 ) { 
-        	R_standard_color(D_translate_color(opt3->answer));
-	} else { 	
+        if ( fixed_color == 1 ) {
+                R_standard_color(D_translate_color(opt3->answer));
+	} else {
 		MY_WHITE = D_translate_color("white") ;
 		MY_BLACK = D_translate_color("black") ;
 		R_standard_color(cur_color = MY_BLACK) ;
-	} 
+	}
 
 	/* loop through cells, find value, and draw text for value */
 
@@ -304,7 +304,7 @@ main (int argc, char **argv)
 
 			/* if(cell[col] > 0) { */
 			   if ( fixed_color == 0 ) {
-					G_get_raster_color(&cell[col],&R,&G,&B,&colors, inmap_type);
+					G_get_raster_color(&cell[col],&R,&G,&B,&colors, map_type);
 
 				/*
 				if(B>200 && R < 205 && G < 150)
@@ -313,14 +313,14 @@ main (int argc, char **argv)
 					R_standard_color(D_translate_color("white"));
 				else if(B<160 && G < 160 && R < 160)
 					R_standard_color(D_translate_color("white"));
-				else 
+				else
 					R_standard_color(D_translate_color("black"));
 				*/
 
 					new_color = ((B + R + G) > 300) ? MY_BLACK : MY_WHITE ;
 					if (new_color != cur_color)
 						R_standard_color(cur_color = new_color);
-				}		
+				}
 			draw_number(cell[col], inmap_type);
 
 			/*}*/
@@ -335,7 +335,7 @@ main (int argc, char **argv)
 
 /* --- end of main --- */
 
-int 
+int
 draw_number (double number, RASTER_MAP_TYPE map_type)
 {
 	extern double D_ew, D_ns;
@@ -348,7 +348,7 @@ draw_number (double number, RASTER_MAP_TYPE map_type)
 	CELL cell=(int)number;
 
 	R_set_window(D_y,D_y+(int)(D_ns*0.9),D_x,D_x+(int)(D_ew*0.9));
-	
+
 	/* maybe ugly, but works */
 	if ( map_type == CELL_TYPE ){
 	  if(!G_is_c_null_value(&cell))
