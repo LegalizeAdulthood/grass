@@ -14,7 +14,6 @@
 #define ANNOTATION	0333
 #define IMAGE		0355
 #define TRAILER		0366
-#define REC_SIZE	4096
 
 #ifndef GLOBAL
 #define GLOBAL extern
@@ -29,17 +28,18 @@ GLOBAL char date[30];
 GLOBAL char sun_angle[30];
 GLOBAL char mission[3];
 
-#include "gis.h"
+#include <cstdlib>
+#include "imagery.h"
 
 /* annotation.c */
-int annotation(unsigned char []);
+int annotation(unsigned char record[]);
 /* header.c */
-int header(unsigned char []);
+int header(unsigned char record[]);
 /* read_tape.c */
-int read_tape(int, unsigned char []);
+int read_tape(int tape, unsigned char record[]);
 /* rec_type.c */
-int record_type(int);
+int record_type(int type);
 /* tape_dir.c */
-int tape_dir(unsigned char []);
+int tape_dir(unsigned char record[]);
 /* tape_vol.c */
-int tape_vol(int);
+int tape_vol(int volume);

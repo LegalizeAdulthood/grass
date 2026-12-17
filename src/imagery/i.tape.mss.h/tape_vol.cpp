@@ -1,4 +1,4 @@
-int 
+int
 tape_vol (int v)
 {
     switch(v)

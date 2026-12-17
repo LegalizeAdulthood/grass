@@ -9,19 +9,16 @@ USAGE:		i.tape.mss.h <tapedev>
 ********************************************************************/
 
 #define GLOBAL
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
 #include "tape.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
     unsigned char buffer[4 * REC_SIZE] ;
     int tapefd ;
     int i;
     int image_size  ;
-    int image_offset;
+
     int tape_1_rows ;
     int tape_2_rows ;
     int tape_total;
@@ -44,14 +41,14 @@ main (int argc, char *argv[])
     tapename = G_define_option();
     tapename->key = "input";
     tapename->type = TYPE_STRING;
-    tapename->description = "Name of the tape device";
+    tapename->description = "Tape device or fixed-record image file";
     tapename->required = YES;
 
     if (G_parser(argc,argv))
 	exit(1);
 
 /* mount the tape */
-    tapefd = open (tapename->answer, 0);
+    tapefd = I_tape_open(tapename->answer);
     if (tapefd < 0)
     {
 	perror (tapename->answer);
@@ -59,9 +56,9 @@ main (int argc, char *argv[])
     }
 
     image_size = 3548;
-    image_offset = 12;
 
     i = read_tape(tapefd, buffer);
+    I_tape_close(tapefd);
     if (i != HAVE_IMAGE)
     {
 	fprintf (stdout,"\nPROBABLY NOT AN MSS TAPE!\n");
