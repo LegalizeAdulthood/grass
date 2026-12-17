@@ -1,0 +1,6 @@
+include("${PROJECT_SOURCE_DIR}/src/general/private/ProcessFeatures.cmake")
+add_library(grass-spline-sites-input STATIC spline_sites.cpp)
+target_process_features(grass-spline-sites-input)
+target_link_libraries(grass-spline-sites-input PRIVATE grass-gis)
+add_dependencies(grass-spline-sites-input grass-s-o2n-tps)
+target_folder(grass-spline-sites-input "Sites")
