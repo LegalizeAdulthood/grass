@@ -1,3 +1,7 @@
+#include <algorithm>
+#include <filesystem>
+#include <string>
+#include <vector>
 #include <stdlib.h>
 #include "gis.h"
 #include "display.h"
@@ -7,13 +11,8 @@
 
 int main( int argc , char **argv )
 {
-        char fonts[2048];
-        char buf[1024];
-        FILE *fd;
-		struct GModule *module;
-        struct Option *opt1;
-        int i;
-
+    struct GModule *module;
+    struct Option *opt1;
 	G_gisinit(argv[0]);
 
 		module = G_define_module();
@@ -22,31 +21,32 @@ int main( int argc , char **argv )
 			"on the user's graphics monitor.";
 
         /* find out what fonts we have */
-        *fonts = 0;
-        sprintf (buf, "ls %s/fonts", G_gisbase());
-        fd = popen(buf,"r");
-        if (fd != NULL)
-        {
-                while (fscanf(fd, "%s", buf)==1)
-                {
-                        if (*fonts) strcat(fonts, ",");
-                        strcat(fonts,buf);
-                }
-                pclose(fd);
+        const std::filesystem::path directory = std::filesystem::path(G_gisbase()) / "fonts";
+        std::error_code error;
+        std::vector<std::string> names;
+        for (const std::filesystem::directory_entry &entry :
+             std::filesystem::directory_iterator(directory, error)) {
+            if (entry.is_regular_file())
+                names.push_back(entry.path().filename().string());
         }
-        if (*fonts == 0)
-                G_fatal_error("ERROR: no fonts available");
+        if (error || names.empty())
+            G_fatal_error("No fonts available under <%s>", directory.string().c_str());
+
+        std::sort(names.begin(), names.end());
+        std::string fonts;
+        for (const std::string &name : names) {
+            if (!fonts.empty())
+                fonts += ',';
+            fonts += name;
+        }
 
         opt1 = G_define_option() ;
         opt1->key        = "font" ;
         opt1->type       = TYPE_STRING ;
         opt1->required   = YES ;
-        opt1->options    = fonts;
+        opt1->options    = fonts.data();
         opt1->answer     = "romans";
         opt1->description= "Choose new current font" ;
-
-        /* Initialize the GIS calls */
-        G_gisinit(argv[0]) ;
 
         /* Check command line */
         if (G_parser(argc, argv))
@@ -64,5 +64,3 @@ int main( int argc , char **argv )
 
         exit(0);
 }
-
-
