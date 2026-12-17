@@ -68,7 +68,7 @@ struct windows windows[] =
         {"mou", 85,  100,   0,  50},
         {"sta", 85,  100,  50, 100},
         {"map",  0,   85,   0,  50},
-	{"orig", 0,  100,   0,  1009}
+	{"orig", 0,  100,   0,  100}
         } ;
 
 struct windows profiles[] =
@@ -91,9 +91,10 @@ extern struct windows profiles[];
 /* DrawText.c */
 int DrawText(int, int, int, char *);
 /* DumpProfile.c */
-int WriteProfile(char *, char *, char *, char, struct Profile *);
+int WriteProfile(char *raster, char *mapset, char *filename, char letter,
+                 struct Profile *profile);
 /* ExtractProf.c */
-int ExtractProfile(struct Profile *, char *, char *);
+int ExtractProfile(struct Profile *profile, char *name, char *mapset);
 /* InitProfile.c */
 int InitProfile(struct Profile *, struct Cell_head, double, double, double, double);
 /* PlotProfile.c */

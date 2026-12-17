@@ -1,3 +1,4 @@
+#include <string>
 #include "profile.h"
 #include <stdio.h>
 #include <limits.h>
@@ -5,26 +6,25 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define UCAT_STR_SIZE 50
+#define UCAT_STR_SIZE 352
 
 char * _fmt_ucat(UCAT *, UCAT *, char *);
 
-int WriteProfile(char *raster, char *mapset, 
+int WriteProfile(char *raster, char *mapset,
         char *fname, char letter, struct Profile *profile)
 {
     int proj;
-    char *buf = G_calloc(UCAT_STR_SIZE, sizeof(char));
-    char *buf2 = G_calloc(UCAT_STR_SIZE, sizeof(char));
-    char *outfile = G_calloc(strlen(fname) + 3, sizeof(char));
+    char buf[UCAT_STR_SIZE];
+    char buf2[UCAT_STR_SIZE];
     char coords[4][80];
     FILE *outFile;
     struct ProfileNode *ptr;
-    
+
     memset(coords[0], 0, 80);
     memset(coords[1], 0, 80);
     memset(coords[2], 0, 80);
     memset(coords[3], 0, 80);
-    
+
     /* Something's wrong if all of these are not NULL */
     if (raster == NULL || mapset == NULL || fname == NULL || profile == NULL)
         return -1;
@@ -32,10 +32,10 @@ int WriteProfile(char *raster, char *mapset,
     /* If no profiles were done, do nothing */
     if (profile->ptr == NULL || profile->count == 0)
         return 0;
-    
+
     /* Each profile has the letter appended to the name */
-    sprintf(outfile, "%s.%c", fname, letter);
-    outFile = fopen (outfile, "w");
+    const std::string outfile = std::string(fname) + "." + letter;
+    outFile = fopen(outfile.c_str(), "w");
     if (outFile == NULL)
         return -1;
 
@@ -49,8 +49,8 @@ int WriteProfile(char *raster, char *mapset,
     G_format_northing (profile->n2, coords[3], proj);
     fprintf (outFile, "# From (%s, %s) to (%s, %s)\n",
             coords[0], coords[1], coords[2], coords[3]);
-    fprintf (outFile, "# Stats: Count = %d, Min = %s, Max = %s\n",
-            profile->count, 
+    fprintf (outFile, "# Stats: Count = %ld, Min = %s, Max = %s\n",
+            profile->count,
             _fmt_ucat(&profile->MinCat, &profile->MinCat, buf),
             _fmt_ucat(&profile->MaxCat, &profile->MinCat, buf2));
     fprintf (outFile, "# dist value east north\n");
@@ -66,11 +66,8 @@ int WriteProfile(char *raster, char *mapset,
                 );
     }
 
-    G_free(buf); G_free(buf2); G_free(outfile);
 
-    fclose(outFile);
-
-    return 0;
+    return fclose(outFile) == 0 ? 0 : -1;
 } /* WriteProfile() */
 
 
@@ -86,21 +83,21 @@ char * _fmt_ucat(UCAT *c, UCAT *min, char *s)
     {
         case CELL_TYPE:
             if (c->val.c == INT_MIN)
-                sprintf (s, "%d", min->val.c);
+                snprintf(s, UCAT_STR_SIZE, "%d", min->val.c);
             else
-                sprintf (s, "%d", c->val.c);
+                snprintf(s, UCAT_STR_SIZE, "%d", c->val.c);
             break;
         case FCELL_TYPE:
             if (c->val.f == FLT_MIN)
-                sprintf (s, "%f", min->val.f);
+                snprintf(s, UCAT_STR_SIZE, "%f", min->val.f);
             else
-                sprintf (s, "%f", c->val.f);
+                snprintf(s, UCAT_STR_SIZE, "%f", c->val.f);
             break;
         case DCELL_TYPE:
             if (c->val.d == DBL_MIN)
-                sprintf (s,"%lf", min->val.d);
+                snprintf(s, UCAT_STR_SIZE,"%lf", min->val.d);
             else
-                sprintf (s, "%lf", c->val.d);
+                snprintf(s, UCAT_STR_SIZE, "%lf", c->val.d);
             break;
         default: /* Shouldn't happen */
             *s = '\0';
@@ -108,6 +105,6 @@ char * _fmt_ucat(UCAT *c, UCAT *min, char *s)
 
     return s;
 }
-            
-            
+
+
 /* vim: set softtabstop=4 shiftwidth=4 expandtab: */

@@ -1,11 +1,12 @@
- 
-/* ExtractProfile.c 
+#include <cstdlib>
+
+/* ExtractProfile.c
  *
  * function defined:
  *
  * ExtractProfile(profile,name,mapset)
  *
- *  struct Profile *profile;	- pointer in initialized profile struct 
+ *  struct Profile *profile;	- pointer in initialized profile struct
  *  char   *name,               - cell-file map name
  *         *mapset;             - mapset name
  *
@@ -17,7 +18,7 @@
  * NOTES:
  *
  * 1) Assumes that profile is a pointer to a profile structure that has
- *    been initialized through a call to the routine InitProfile.  The 
+ *    been initialized through a call to the routine InitProfile.  The
  *    profile structure is defined in profile.h.
  *
  * 2) ExtractProfile returns 0 upon successful completion, or a negative
@@ -42,18 +43,18 @@
 void ucat_max (UCAT *, UCAT *);
 void ucat_min (UCAT *, UCAT *);
 
-int 
+int
 ExtractProfile (struct Profile *profile, char *name, char *mapset)
 {
 int    fd;               /* cell-file desciptor */
 struct Cell_head window; /* current GIS window */
 RASTER_MAP_PTR   buf;    /* storage for one cell-file row */
 UCAT   theCell;          /* storage of the current cell of interest - for NULL fix */
-struct ProfileNode *ptr = NULL; 
+struct ProfileNode *ptr = NULL;
 int    stop;
-int    row1, col1;    
-int    row2, col2;    
-int    row, col;         /* keep track of profile line position */ 
+int    row1, col1;
+int    row2, col2;
+int    row, col;         /* keep track of profile line position */
 float  slope;            /* for profile line equation */
 int    incr;
 
@@ -66,13 +67,13 @@ if (profile->window.north != window.north  ||
    profile->window.west   != window.west   ||
    profile->window.ew_res != window.ew_res ||
    profile->window.ns_res != window.ns_res)
-   return(-4); 
+   return(-4);
 
 /* make sure profile's end-points are not outside the current window */
-if (profile->n1 > window.north || profile->n1 < window.south ||
-   profile->e1 > window.east  || profile->e1 < window.west  ||
-   profile->n2 > window.north || profile->n2 < window.south ||
-   profile->e2 > window.east  || profile->e2 < window.west)
+if (profile->n1 > window.north || profile->n1 <= window.south ||
+   profile->e1 >= window.east  || profile->e1 < window.west  ||
+   profile->n2 > window.north || profile->n2 <= window.south ||
+   profile->e2 >= window.east  || profile->e2 < window.west)
    return(-1);
 
 /* figure row and column coords. of end-points */
@@ -85,7 +86,7 @@ col2 = (profile->e2 - profile->window.west) / profile->window.ew_res;
 fprintf (stdout,"ExtractProfile: from (%d,%d) to ",row1,col1);
 fprintf (stdout,"(%d,%d)\n"                       ,row2,col2);
 #endif
- 
+
 /* open the cel file, return -2 if problem */
 fd = G_open_cell_old(name,mapset);
 if (fd < 0)
@@ -94,7 +95,7 @@ if (fd < 0)
    return(-2);
    }
 theCell.type = buf.type = G_raster_map_type(name, mapset);
-buf.data.v = G_allocate_raster_buf(buf.type); 
+buf.data.v = G_allocate_raster_buf(buf.type);
 
 /*
  * this section loops through a line between (row1,col1) and (row2,col2)
@@ -131,15 +132,18 @@ if ( (row1 != row2) && (abs(row1-row2) > abs(col1-col2)) )
       profile->count++;
       col = (int)(slope*(float)(row-row1) + col1);
 
-      if (G_get_raster_row(fd,buf.data.v,row,buf.type) < 0)
-         return(-3);
+      if (G_get_raster_row(fd,buf.data.v,row,buf.type) < 0) {
+         G_free(buf.data.v);
+         G_close_cell(fd);
+         return -3;
+      }
 
       /* Test if NULL, if so set to the minimum value */
       if (is_null_value(&buf, col))
       {
         switch (buf.type)
 	{
-	        case CELL_TYPE: 
+	        case CELL_TYPE:
 			theCell.val.c = INT_MIN; break;
 		case FCELL_TYPE:
 			theCell.val.f = FLT_MIN; break;
@@ -149,7 +153,7 @@ if ( (row1 != row2) && (abs(row1-row2) > abs(col1-col2)) )
       }
       else
       {
-       	switch (buf.type)
+        switch (buf.type)
 	{
 		case CELL_TYPE:
 			theCell.val.c = buf.data.c[col]; break;
@@ -159,8 +163,8 @@ if ( (row1 != row2) && (abs(row1-row2) > abs(col1-col2)) )
 			theCell.val.d = buf.data.d[col]; break;
 	}
       }
-	    
-		      
+
+
       /* set mins and maxes */
       if (row==row1)
          {
@@ -187,7 +191,7 @@ if ( (row1 != row2) && (abs(row1-row2) > abs(col1-col2)) )
          profile->ptr->north = G_row_to_northing ((double) 0.5 + row,
                                                 &profile->window);
          profile->ptr->dist  = (double) 0.0;
-         ptr = profile->ptr; 
+         ptr = profile->ptr;
          }
       else
          {
@@ -196,21 +200,21 @@ if ( (row1 != row2) && (abs(row1-row2) > abs(col1-col2)) )
                      G_malloc(sizeof(struct ProfileNode));
          ptr->next->cat = theCell;
          /* Do row/cell conversion for coordinates, Add .5 to get center */
-         ptr->next->north = G_row_to_northing ((double) 0.5 + row, 
+         ptr->next->north = G_row_to_northing ((double) 0.5 + row,
                                                 &profile->window);
          ptr->next->east  = G_col_to_easting ((double) 0.5 + col,
                                                 &profile->window);
          G_begin_distance_calculations();
          ptr->next->dist  = G_distance (profile->ptr->east, profile->ptr->north,
-                                      ptr->east, ptr->north);
+                                      ptr->next->east, ptr->next->north);
          ptr->next->next = NULL;
-         ptr = ptr->next; 
-         } 
+         ptr = ptr->next;
+         }
       }
    }
 
 /* CASE 2: line crosses more columns than rows */
-else 
+else
    {
    if (col2 < col1)
       incr = -1;      /* line goes "left" */
@@ -233,15 +237,18 @@ else
       profile->count++;
       row = (int)(slope*(float)(col-col1)+row1);
 
-      if (G_get_raster_row(fd,buf.data.v,row,buf.type) < 0)
-         return(-3);
+      if (G_get_raster_row(fd,buf.data.v,row,buf.type) < 0) {
+         G_free(buf.data.v);
+         G_close_cell(fd);
+         return -3;
+      }
 
       /* Test if NULL, if so set to the minimum value */
       if (is_null_value(&buf, col))
       {
         switch (buf.type)
 	{
-	        case CELL_TYPE: 
+	        case CELL_TYPE:
 			theCell.val.c = INT_MIN; break;
 		case FCELL_TYPE:
 			theCell.val.f = FLT_MIN; break;
@@ -251,7 +258,7 @@ else
       }
       else
       {
-      	switch (buf.type)
+        switch (buf.type)
 	{
 		case CELL_TYPE:
 			theCell.val.c = buf.data.c[col]; break;
@@ -297,16 +304,16 @@ else
                      G_malloc(sizeof(struct ProfileNode));
          ptr->next->cat = theCell;
          /* Do row/cell conversion for coordinates, Add .5 to get center */
-         ptr->next->north = G_row_to_northing ((double) 0.5 + row, 
+         ptr->next->north = G_row_to_northing ((double) 0.5 + row,
                                                 &profile->window);
          ptr->next->east  = G_col_to_easting ((double) 0.5 + col,
                                                 &profile->window);
          G_begin_distance_calculations();
          ptr->next->dist  = G_distance (profile->ptr->east, profile->ptr->north,
-                                      ptr->east, ptr->north);
+                                      ptr->next->east, ptr->next->north);
          ptr->next->next = NULL;
-         ptr = ptr->next; 
-         } 
+         ptr = ptr->next;
+         }
       }
    }
 #ifdef DEBUG
@@ -314,6 +321,8 @@ fprintf (stdout,"\n");
 #endif
 
 G_unopen_cell(fd);
+G_free(buf.data.v);
+G_close_cell(fd);
 return(0);
 }
 
@@ -342,13 +351,13 @@ void ucat_max (UCAT *to, UCAT *from)
 	}
 }
 
-				
+
 void ucat_min (UCAT *to, UCAT *from)
 {
 	switch (from->type)
 	{
 		case CELL_TYPE:
-			if (from->val.c != INT_MIN 
+			if (from->val.c != INT_MIN
 			    && from->val.c < to->val.c)
 				to->val.c = from->val.c;
 			break;
