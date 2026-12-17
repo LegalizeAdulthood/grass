@@ -28,3 +28,12 @@ target_folder(grass-s-delaunay "Sites")
 add_library(grass-site-voronoi STATIC voronoi_geometry.cpp)
 target_link_libraries(grass-site-voronoi PRIVATE grass-vect32)
 target_folder(grass-site-voronoi "Sites")
+
+add_executable(grass-s-voronoi voronoi.cpp)
+target_link_libraries(grass-s-voronoi PRIVATE
+    grass-site-voronoi grass-site-sweep-client grass-vector-coordinate-output
+    grass-vect32 grass-dig-atts grass-gis)
+set_target_properties(grass-s-voronoi PROPERTIES
+    OUTPUT_NAME s.voronoi
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_folder(grass-s-voronoi "Sites")
