@@ -7,3 +7,5 @@ set_target_properties(grass-r-in-gdal PROPERTIES
     OUTPUT_NAME r.in.gdal
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r-in-gdal "Raster")
+
+install(TARGETS grass-r-in-gdal RUNTIME DESTINATION cmd COMPONENT raster-gdal)
