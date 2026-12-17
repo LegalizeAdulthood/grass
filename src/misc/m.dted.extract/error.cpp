@@ -1,7 +1,7 @@
 #include "dma.h"
 
-int 
-error (char *msg, int system_error)
+int
+error (const char *msg, int system_error)
 {
     fprintf (stderr, "%s: ERROR: ", G_program_name());
     if (system_error)

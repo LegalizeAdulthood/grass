@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-int printgeo (FILE *fd, long x, char *h)
+int printgeo (FILE *fd, long x, const char *h)
 {
     long a;
     int b,c;

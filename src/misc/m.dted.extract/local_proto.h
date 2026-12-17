@@ -1,5 +1,5 @@
 /* error.c */
-int error(char *, int);
+int error(const char *message, int system_error);
 /* extract.c */
 int extract(void);
 /* getargs.c */
@@ -8,7 +8,7 @@ int getargs(int, char *[]);
 int seek_out(long);
 int write_out(char *, int);
 /* printgeo.c */
-int printgeo(FILE *, long, char *);
+int printgeo(FILE *output, long coordinate, const char *hemispheres);
 /* readtape.c */
 int readtape(void);
 /* round.c */

@@ -3,8 +3,8 @@
 int zero_out (long nbytes)
 {
     char buf[10240];
-    register char *b;
-    register long n;
+    char *b;
+    long n;
 
     n = nbytes;
     if (n > sizeof(buf))
@@ -12,7 +12,7 @@ int zero_out (long nbytes)
     b = buf;
     while (n-- > 0)
 	*b++ = 0;
-    
+
     while (nbytes > 0)
     {
 	n = nbytes;

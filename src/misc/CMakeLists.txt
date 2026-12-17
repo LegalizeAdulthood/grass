@@ -36,3 +36,4 @@ target_include_directories(grass-dted-records PUBLIC "${CMAKE_CURRENT_SOURCE_DIR
 target_link_libraries(grass-dted-records PRIVATE grass-imagery)
 target_folder(grass-dted-records "Miscellaneous")
 add_subdirectory(m.dted.examine)
+add_subdirectory(m.dted.extract)

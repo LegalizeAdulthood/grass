@@ -1,5 +1,6 @@
+#include <cstdlib>
 #include "gis.h"
-int 
+int
 usage (void)
 {
     G_usage();

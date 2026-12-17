@@ -1,8 +1,9 @@
+#include "dted_records.h"
 #include <stdlib.h>
 #include <string.h>
 #include "dma.h"
 
-static char *BADFORMAT  = "unrecognized tape format - probably not a DMA tape";
+static const char *const BADFORMAT  = "unrecognized tape format - probably not a DMA tape";
 
 int extract (void)
 {
@@ -23,7 +24,8 @@ int extract (void)
  * uhl() routine will reallocate this when the size of a data record
  * is determined
  */
-    tapebuf = malloc (tapebuflen = 4096);
+    tapebuflen = dted_record_capacity;
+    tapebuf = static_cast<char *>(G_malloc(tapebuflen));
     if (tapebuf == NULL)
     {
 	error ("Not Enough Memory",0);
@@ -36,10 +38,10 @@ int extract (void)
  * other records are ignored
  */
     xnorth = tsouth < south ? tsouth : south ;
-    
+
     while (readtape())
     {
-	if (*tapebuf == '\252')
+	if (static_cast<unsigned char>(*tapebuf) == 0xaa)
 	{
 	    if (verbose > 1 && !have_data)
 		fprintf (stderr, "DATA\n");
@@ -54,7 +56,7 @@ int extract (void)
 	    if (outlen > 0 && row >= 0 && row < nrows)
 	    {
 		/* output data */
-		seek_out (row * ncols * 2 + offset);
+		seek_out(static_cast<long>(row) * ncols * 2 + offset);
 		write_out (tapeptr, outlen);
 	    }
 	    row++ ;
@@ -80,7 +82,8 @@ int extract (void)
 	    continue;
 	if (strncmp (tapebuf, "HDR", 3) == 0)
 	    continue;
-	if (strncmp (tapebuf, "UTL", 3) == 0)
+	if (strncmp(tapebuf, "DSI", 3) == 0 || strncmp(tapebuf, "ACC", 3) == 0 ||
+	    strncmp(tapebuf, "UTL", 3) == 0)
 	    continue;
 	if (strncmp (tapebuf, "UHL", 3) == 0)
 	{
@@ -195,5 +198,5 @@ if (verbose > 2)
 	return 0;
     }
 
-    return 1;
+    return !first_uhl;
 }

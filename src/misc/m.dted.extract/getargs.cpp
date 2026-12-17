@@ -1,6 +1,7 @@
+#include <cstdlib>
 #include "dma.h"
 
-int 
+int
 getargs (int argc, char *argv[])
 {
     struct {

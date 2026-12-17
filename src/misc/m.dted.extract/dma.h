@@ -29,6 +29,5 @@ GLOBAL char *headname;
 GLOBAL int verbose ;
 GLOBAL int stopok ;
 
-#define abs(x) ( (x) < 0 ? -(x) : (x) )
 
 #include "local_proto.h"

@@ -18,7 +18,9 @@ int uhl (int first)
 	return 0;
     if(sscanf(tapebuf,"%*20c%4d",&res) != 1)
 	return 0;
-    
+
+    if (n <= 0 || res <= 0)
+        return 0;
     if (!first && (res != lonres))
 	return -1;
 
@@ -38,6 +40,8 @@ int uhl (int first)
 	return 0;
     if(sscanf(tapebuf,"%*24c%4d",&res) != 1)
 	return 0;
+    if (n <= 0 || res <= 0)
+        return 0;
     if (!first && (res != latres))
 	return -1;
 
@@ -49,16 +53,6 @@ int uhl (int first)
     tnorth = tsouth + (n-1) * latres;
 
 
-/* reallocate the tapebuf. data is 2 bytes per value */
-    n = 8 + n * 2 ;
-    if (tapebuflen < n)
-    {
-	tapebuf = realloc (tapebuf, tapebuflen = n);
-	if (tapebuf == NULL)
-	{
-	    error ("Not Enough Memory",0);
-	    exit(1);
-	}
-    }
-    return 1;
+    /* The tape buffer must hold the header, two bytes per value and checksum. */
+    return 8 + 2 * n + 4 < tapebuflen;
 }

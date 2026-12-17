@@ -32,7 +32,8 @@ int write_hd (void)
     fprintf (headfd, "cols: %d\n", ncols);
     fprintf (headfd, "bytes per col: 2\n");
 
-    fclose (headfd);
+    fclose(headfd);
+    headfd = nullptr;
 
     return 0;
 }
