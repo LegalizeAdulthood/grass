@@ -188,7 +188,15 @@ int Graph_Set(int argc, char *argv[])
     }
     NCOLORS = 256;
     char font[] = "romans";
-    if (!coordinates.configure() || !init_frame() || Font_get(font))
+    Gasfs aspects = {};
+    if (ginqasf(&aspects) != GERROR_NONE)
+    {
+        Graph_Close();
+        return -1;
+    }
+    aspects.mk_type = GINDIVIDUAL;
+    if (gsetasf(&aspects) || gsetmarkertype(GMK_DOT) ||
+        !coordinates.configure() || !init_frame() || Font_get(font))
     {
         Graph_Close();
         return -1;
@@ -251,6 +259,31 @@ int draw_line(int x1, int y1, int x2, int y2)
     Gpoint points[] = {coordinates.world(x1, y1), coordinates.world(x2, y2)};
     return gpolyline(2, points);
 }
+int Polydots_abs(int *x, int *y, int count)
+{
+    if (count <= 0)
+        return 0;
+    Move_abs(x[count - 1], y[count - 1]);
+    if (!coordinates.drawable)
+        return 0;
+    std::vector<Gpoint> points;
+    points.reserve(count);
+    for (int i = 0; i < count; ++i)
+        points.push_back(coordinates.world(x[i], y[i]));
+    return gpolymarker(count, points.data());
+}
+
+int Polydots_rel(int *x, int *y, int count)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        Move_rel(x[i], y[i]);
+        x[i] = cur_x;
+        y[i] = cur_y;
+    }
+    return Polydots_abs(x, y, count);
+}
+
 int Polygon_abs(int *x, int *y, int count) { return 0; }
 int Polyline_abs(int *x, int *y, int count)
 {
