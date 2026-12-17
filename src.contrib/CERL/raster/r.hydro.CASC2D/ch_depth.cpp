@@ -14,27 +14,27 @@ float  *hch,double *dhch)
 double topw,dummy;
 
 
-if(z>1e-10) 
+if(z>1e-10)
 {
-   if(hch[node+link*NODES]>depth) 
+   if(hch[node+link*NODES]>depth)
    {
       /* *dhch=(dqch[node+link*NODES]*dt+h[vect]*w*w)/
                (w*(wid+2.*z*depth));  */
 
       *dhch=qtoch*dt/(w*(wid+2.*z*depth));
       hch[node+link*NODES]=hch[node+link*NODES]+(*dhch);
-      if(hch[node+link*NODES]<depth) 
+      if(hch[node+link*NODES]<depth)
       {
 		   /* When falling below bank */
 
          topw=2.*z*hch[node+link*NODES]+wid;
          dummy=topw*topw+4.*z*z*(depth-hch[node+link*NODES])
 		      *(depth-hch[node+link*NODES]);
-         *dhch=(-1.0*topw + sqrt(dummy))/(2.*z); 
+         *dhch=(-1.0*topw + sqrt(dummy))/(2.*z);
       }
 
    }
-   else 
+   else
    {
       topw=2.*z*hch[node+link*NODES]+wid;
 
@@ -55,11 +55,11 @@ if(z>1e-10)
 
             *dhch=((hch[node+link*NODES]-depth)*(wid+
 	               z*hch[node+link*NODES]+z*depth)/(wid+2.*z*depth))
-	               -(hch[node+link*NODES]-depth); 
+	               -(hch[node+link*NODES]-depth);
          }
      }
 }
-else 
+else
 {
 			   /* Rectangular cross section */
             /* *dhch=(dqch[node+link*NODES]*dt+h[vect]*w*w)/(w*wid); */
@@ -68,4 +68,3 @@ else
 
 return 0;
 }
-
