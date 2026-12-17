@@ -21,11 +21,6 @@ namespace
 {
 bool stopping = false;
 
-bool stop_requested()
-{
-    return stopping;
-}
-
 void pump_messages()
 {
     MSG message;
@@ -94,7 +89,7 @@ public:
 private:
     bool wait(DWORD &transferred)
     {
-        while (!stop_requested())
+        while (!monitor_shutdown_requested())
         {
             const DWORD result = MsgWaitForMultipleObjectsEx(1, &operation.hEvent,
                 INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
@@ -125,6 +120,11 @@ int write_pipe(void *context, const void *buffer, int count)
 }
 }
 
+bool monitor_shutdown_requested()
+{
+    return stopping;
+}
+
 void monitor_request_shutdown()
 {
     stopping = true;
@@ -150,13 +150,13 @@ int main(int argc, char *argv[])
         Graph_Close();
         return 1;
     }
-    while (!stop_requested())
+    while (!monitor_shutdown_requested())
     {
         PipeSession session(endpoint);
         if (!session.accept())
             break;
         const MonitorIo io = {&session, read_pipe, write_pipe};
-        const bool shutdown = dispatch_monitor_client(io, stop_requested);
+        const bool shutdown = dispatch_monitor_client(io, monitor_shutdown_requested);
         DisconnectNamedPipe(endpoint);
         if (shutdown)
             break;

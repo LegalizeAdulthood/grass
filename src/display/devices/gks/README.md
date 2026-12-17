@@ -29,3 +29,11 @@ Closing the window stops the monitor.
 
 The GKS GDI backend has a black background and a monochrome palette.
 GRASS maps each RGB value to the nearest available color.
+
+
+## X11
+
+Run `d.mon start=gks-x11` when the GKS package includes X11 and
+a display is available. The window redraws the logical canvas on expose
+and resize, keeps drawing across client connections, and stops on close.
+The X11 workstation uses the same monochrome palette as Win32 GDI.

@@ -21,6 +21,10 @@
 #include <commctrl.h>
 #include <gks/win32.h>
 #endif
+#if defined(GKS_X11) && defined(USE_G_SOCKS)
+#include <X11/Xlib.h>
+#include <gks/x11.h>
+#endif
 #include "font_faces.h"
 #include "colors.h"
 #include "driver.h"
@@ -83,6 +87,37 @@ bool attach_win32_window()
     return AdjustWindowRectEx(&bounds, style, FALSE, extended) &&
         SetWindowPos(native_window, nullptr, 0, 0, bounds.right - bounds.left,
                      bounds.bottom - bounds.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+#endif
+
+#if defined(GKS_X11) && defined(USE_G_SOCKS)
+Gx11handles x11 = {};
+Atom wm_protocols = None;
+Atom wm_delete_window = None;
+
+bool inquire_x11(Gx11handles &handles)
+{
+    Gescin in = {};
+    in.workstation = {workstation, nullptr, 0};
+    Gescout out = {};
+    out.extension = &handles;
+    Gint size = 0;
+    return gescape(GESC_X11_INQUIRE_HANDLES, &in, sizeof handles, &out, &size) == GERROR_NONE;
+}
+
+bool attach_x11_window()
+{
+    if (!inquire_x11(x11) || !x11.display || !x11.window)
+        return false;
+    wm_protocols = XInternAtom(x11.display, "WM_PROTOCOLS", False);
+    wm_delete_window = XInternAtom(x11.display, "WM_DELETE_WINDOW", False);
+    XStoreName(x11.display, x11.window, "GRASS GKS X11");
+    if (!XSetWMProtocols(x11.display, x11.window, &wm_delete_window, 1))
+        return false;
+    XResizeWindow(x11.display, x11.window,
+                  screen_right - screen_left, screen_bottom - screen_top);
+    XSync(x11.display, False);
+    return true;
 }
 #endif
 
@@ -372,6 +407,10 @@ int Graph_Set(int argc, char *argv[])
     else if (requested == "win32")
         workstation_type = GWSTYPE_WIN32;
 #endif
+#if defined(GKS_X11) && defined(USE_G_SOCKS)
+    else if (requested == "x11")
+        workstation_type = GWSTYPE_X11;
+#endif
     else
     {
         std::fprintf(stderr, "Unsupported GKS workstation <%.*s>\n",
@@ -399,6 +438,13 @@ int Graph_Set(int argc, char *argv[])
     }
 #if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
     if (workstation_type == GWSTYPE_WIN32 && !attach_win32_window())
+    {
+        Graph_Close();
+        return -1;
+    }
+#endif
+#if defined(GKS_X11) && defined(USE_G_SOCKS)
+    if (workstation_type == GWSTYPE_X11 && !attach_x11_window())
     {
         Graph_Close();
         return -1;
@@ -458,6 +504,39 @@ void Do_work(int opened)
     {
         window_resized = false;
         Respond();
+    }
+}
+#elif defined(GKS_X11) && defined(USE_G_SOCKS)
+int Work_stream()
+{
+    return x11.display ? ConnectionNumber(x11.display) : -1;
+}
+
+void Do_work(int opened)
+{
+    if (!x11.window)
+        return;
+
+    XEvent event;
+    while (XCheckTypedWindowEvent(x11.display, x11.window, ClientMessage, &event))
+    {
+        if (event.xclient.message_type == wm_protocols && event.xclient.format == 32 &&
+            static_cast<Atom>(event.xclient.data.l[0]) == wm_delete_window)
+        {
+            monitor_request_shutdown();
+            return;
+        }
+    }
+    // GKS presents on exposure and regenerates retained output after resize.
+    if (XPending(x11.display))
+    {
+        Respond();
+        Gx11handles current = {};
+        if (!inquire_x11(current) || !current.window)
+        {
+            x11 = {};
+            monitor_request_shutdown();
+        }
     }
 }
 #endif

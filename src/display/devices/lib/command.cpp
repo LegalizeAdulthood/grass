@@ -13,6 +13,9 @@
 #include "pad.h"
 #include "monitor_connection.h"
 #include "utils.h"
+#ifdef USE_G_SOCKS
+#include <poll.h>
+#endif
 
 #define REC(a,b)    if ((eofile=rec((a),(b)))) break
 #define RECTEXT(x,s)  if ((eofile=rectext(&x,&s))) break
@@ -32,6 +35,25 @@ static MonitorIo transport;
 
 static int read_descriptor(void *context, void *buffer, int count)
 {
+#ifdef USE_G_SOCKS
+    const int graphics = Work_stream();
+    if (graphics >= 0)
+    {
+        pollfd descriptors[] = {{_rfd, POLLIN, 0}, {graphics, POLLIN, 0}};
+        while (!monitor_shutdown_requested())
+        {
+            const int ready = poll(descriptors, 2, -1);
+            if (ready < 0)
+                return 0;
+            if (descriptors[1].revents)
+                Do_work(1);
+            if (descriptors[0].revents || monitor_shutdown_requested())
+                break;
+        }
+        if (monitor_shutdown_requested())
+            return 0;
+    }
+#endif
     return gis_fd_read(_rfd, buffer, count);
 }
 

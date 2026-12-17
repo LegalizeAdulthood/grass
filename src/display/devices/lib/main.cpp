@@ -35,7 +35,12 @@ static void handle_sigterm(int signum)
     stopping = 1;
 }
 
-static bool stop_requested()
+void monitor_request_shutdown()
+{
+    stopping = 1;
+}
+
+bool monitor_shutdown_requested()
 {
     return stopping != 0;
 }
@@ -127,17 +132,21 @@ int main(int argc, char *argv[])
         close(ready[1]);
     }
 
-    while (!stop_requested())   /* re-open upon EOF */
+    while (!monitor_shutdown_requested())   /* re-open upon EOF */
     {
+        // Xlib can have queued events even when its socket is no longer readable.
+        Do_work(0);
+        if (monitor_shutdown_requested())
+            break;
         int reader = -1;
         int writer = -1;
         if (!endpoint.accept(reader, writer))
         {
-            if (!stop_requested())
+            if (!monitor_shutdown_requested())
                 Do_work(0);
             continue;
         }
-        if (dispatch_monitor_client(reader, writer, stop_requested))
+        if (dispatch_monitor_client(reader, writer, monitor_shutdown_requested))
             break;
     }
 
