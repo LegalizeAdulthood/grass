@@ -5,6 +5,7 @@
 #include "drawsitevect.h"
 #include "misc.h"
 #include "graphics.h"
+#include "local_proto.h"
 
 static int highlight_count (int);
 
@@ -37,11 +38,11 @@ int dvect (int vcount, int vlen)
 
 		hw = vector.hwidth[drwv[i].index];
 
-		for (w=0; w<hw; w++) 
-			draw_line(drwv[i].x, drwv[i].y+w, drwv[i].x+vlen, drwv[i].y+w); 
-	
+		for (w=0; w<hw; w++)
+			draw_line(drwv[i].x, drwv[i].y+w, drwv[i].x+vlen, drwv[i].y+w);
+
 	}
-	else 
+	else
 		hcolorflag =  -1;
 
 	count = vector.linestyle[drwv[i].index] ? strlen
@@ -91,7 +92,7 @@ int dvect (int vcount, int vlen)
 /* highlight below */
 	if (ii = highlight_count(drwv[i].index))
 	{
-	    if(vector.hwidth[drwv[i].index]) 
+	    if(vector.hwidth[drwv[i].index])
 		hcolor = vector.hcolor[drwv[i].index];
 	    else
 		hcolor = grey;
@@ -100,8 +101,8 @@ int dvect (int vcount, int vlen)
 
 		hw = vector.hwidth[drwv[i].index];
 
-		for (w=0; w<=hw; w++) 
-			draw_line(drwv[i].x, drwv[i].y+w+hw+vector.width[drwv[i].index]+1, drwv[i].x+vlen, drwv[i].y+w+hw+vector.width[drwv[i].index]+1) ; 
+		for (w=0; w<=hw; w++)
+			draw_line(drwv[i].x, drwv[i].y+w+hw+vector.width[drwv[i].index]+1, drwv[i].x+vlen, drwv[i].y+w+hw+vector.width[drwv[i].index]+1) ;
 
 	    }
 	}

@@ -35,7 +35,7 @@ int do_legends (void)
 	double	east, north;
 	double	deast = 0.0L, dnorth = 0.0L;
 	double	dtmp;
-	double  catlastx ; 
+	double  catlastx ;
 	int 	background = 0;
 	int 	border = 0;
 	int 	vlen;
@@ -83,7 +83,7 @@ int do_legends (void)
 	gap		= 0;
 	catlastx= 0.0;
 
-	fd1 = fopen(legend.other, "r");	
+	fd1 = fopen(legend.other, "r");
 	if (fd1 == NULL)
 	   return 1;
 
@@ -101,14 +101,14 @@ int do_legends (void)
 	   return 1;
 	}
 
-	while (fgets (buf, sizeof buf, fd1)) 
-	{ 
+	while (fgets (buf, sizeof buf, fd1))
+	{
 	*value	= 0;
 	*field	= 0;
         if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) continue;
 
 
-	if (FIELD ("east")) 
+	if (FIELD ("east"))
 	{
 	   if (scan_easting (value, &dtmp))
 	      east = dtmp;
@@ -116,10 +116,10 @@ int do_legends (void)
 	continue;
 	}
 
-	if (FIELD ("north")) 
+	if (FIELD ("north"))
 	{
 	   if (scan_northing (value, &dtmp))
- 	      north = dtmp;
+              north = dtmp;
 	      dnorth= north;
 	continue;
 	}
@@ -173,11 +173,11 @@ int do_legends (void)
 	if (FIELD ("textsize"))
 	{
 	   int x1, y1, y2;
-            
+
            if(!scan_resolution(value, &res_textsize))
 		res_textsize = (fullwindow.north - fullwindow.south)/100.;
 	   G_plot_where_xy(fullwindow.west, fullwindow.north, &x1, &y1);
-	   G_plot_where_xy(fullwindow.west, fullwindow.north - res_textsize, 
+	   G_plot_where_xy(fullwindow.west, fullwindow.north - res_textsize,
 			      &x1, &y2);
 	   textsize = y2 - y1; /* textsize in pixels */
 	   fprintf (fd2, "size: %8.2f\n", res_textsize);
@@ -223,7 +223,7 @@ int do_legends (void)
 	   *value	= 0;
 	   *field	= 0;
 	   fgets (buf, sizeof buf, fd1) ;
-           if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) 
+           if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1)
 	      continue;
 	   G_plot_where_xy(east, north, &x, &y);
 	   x_apos = x + cwidth + xspace;
@@ -248,14 +248,14 @@ int do_legends (void)
 
 	   G_squeeze(value);
 
-	   if (*value) 
+	   if (*value)
 	   {
 	   char *t1, *t2;
 	   char textval[100];
 	   int len_tmp1, len_tmp2;
 
-	      	len_tmp1 = strlen(value) - 1; 
-	      	strcpy (textval, value);
+                len_tmp1 = strlen(value) - 1;
+                strcpy (textval, value);
 		getd(textval, &t1, &t2);
 
 		len_tmp2 = strlen(t1);
@@ -264,16 +264,16 @@ int do_legends (void)
 
 		   if (strlen(t2) > len_tmp2)
 		      len_tmp2 = strlen(t2);
-	
+
 		   if (len_name < len_tmp2) {
 		      len_name = len_tmp2;
 		      strcpy(longname, value);
 		   }
 		}
-		else 
-		   if (len_name < strlen(value)) 
+		else
+		   if (len_name < strlen(value))
 		{
-		      len_name = strlen(value); 
+		      len_name = strlen(value);
 		      strcpy (longname,value) ;
 		}
 	     }
@@ -295,14 +295,14 @@ int do_legends (void)
 
 	if (FIELD ("ramp") ) {
 	FILE *fd3;
-	int isvalue = 0;	
+	int isvalue = 0;
 	int isvertical = 0;
 	char tvalue[100], tfield[30];
 	char *val;
 	int  valen1, valen2;
 
             getdata(value, &val,&ramporientation);
-	    isvalue = 0; 
+	    isvalue = 0;
 	    isramp  = 1;
 	    set_text_size(res_textsize/Mheight());
 	    set_text_width(1);
@@ -336,7 +336,7 @@ int do_legends (void)
 /* null value */
 
 	    fgets (buf, sizeof buf, fd1) ;
-            if (sscanf (buf, "nv:%[^\n]", value) == 1) 
+            if (sscanf (buf, "nv:%[^\n]", value) == 1)
 	    {
 	       null=1;
 	       fprintf (fd2, "ref: left upper\n");
@@ -348,7 +348,7 @@ int do_legends (void)
 		  G_plot_where_en(x_apos, y, &lastx, &lasty);
 		  fprintf (fd2, "east: %8.2f \n", lastx);
 		  fprintf (fd2, "north: %8.2f \n", north);
-		  ramptwidth = cwidth + xspace; 
+		  ramptwidth = cwidth + xspace;
 	       }
 	       else {
 		  y_apos = y + cheight + yspace  ;
@@ -356,7 +356,7 @@ int do_legends (void)
 		  fprintf (fd2, "east: %8.2f \n", lastx);
 		  fprintf (fd2, "north: %8.2f \n", lasty);
 		  ramptheight = cheight + yspace;
-		  
+
 	       }
 
 		  fprintf (fd2, "text:%s\n", value);
@@ -365,16 +365,16 @@ int do_legends (void)
 		     strcpy (longname, value);
 		  }
 		  text_bounds(field, 0, 0, &rbox, 0);
-		
+
 		valen1 = rbox.right - rbox.left;
 
 		/* now read next line */
 	        fgets (buf, sizeof buf, fd1) ;
             }
-	
+
 /* first value */
 
-            if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) 
+            if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1)
 	       continue;
 	       G_plot_where_xy(east, north, &x, &y);
 	       fprintf (fd2, "border: none\n");
@@ -391,7 +391,7 @@ int do_legends (void)
 		  G_plot_where_en(x_apos, y_apos, &lastx, &lasty);
 		  fprintf (fd2, "east: %8.2f \n", lastx);
 		  fprintf (fd2, "north: %8.2f \n", lasty);
-		  ramptwidth = cwidth + xspace; 
+		  ramptwidth = cwidth + xspace;
 	       }
 	       else {
 		  if(null)
@@ -405,7 +405,7 @@ int do_legends (void)
 		  fprintf (fd2, "east: %8.2f \n", lastx);
 		  fprintf (fd2, "north: %8.2f \n", lasty);
 		  ramptheight = cheight + yspace;
-		  
+
 	       }
 
 	       if (isvalue)  {
@@ -421,7 +421,7 @@ int do_legends (void)
 		     strcpy (longname, field);
 		  }
 		  text_bounds(field, 0, 0, &rbox, 0);
-		
+
 	       }
 	       else {
 		  fprintf (fd2, "text:%s\n", value);
@@ -431,9 +431,9 @@ int do_legends (void)
 		     }
 		  text_bounds(value, 0, 0, &rbox, 0);
 	       }
-	
+
 		valen1 = rbox.right - rbox.left;
-	
+
 
 /* 2nd value */
 	       fgets (buf, sizeof buf, fd1) ;
@@ -457,14 +457,14 @@ int do_legends (void)
 		}
 		else {
 		/* horizontal ramp */
-		  fprintf (fd2, "ref: right upper\n"); 
+		  fprintf (fd2, "ref: right upper\n");
 		  fprintf (fd2, "north: %8.2f \n", lasty);
 		  G_plot_where_xy(east, north, &x, &y);
 		  x_apos = x + cwidth * atoi(value) ;
 		  G_plot_where_en(x_apos, y, &lastx, &lasty);
 		  fprintf (fd2, "east: %8.2f \n", lastx);
 		  fprintf (fd2, "ref: upper right\n");
-		  ramptwidth = cwidth * atoi(value); 
+		  ramptwidth = cwidth * atoi(value);
 		}
 
 		if (isvalue) {
@@ -506,9 +506,9 @@ int do_legends (void)
 		y_apos = y_apos + yspace ;
 		if (!isvertical)
 		   y_apos = y_apos + yspace ;
-		G_plot_where_en(x, y_apos, 
+		G_plot_where_en(x, y_apos,
 			&lastx, &lasty);
-		
+
 		fprintf (fd3, "east: %8.2f \n", east);
 		fprintf (fd3, "north: %8.2f \n", north);
 		fprintf (fd3, "rwidth: %d\n", cwidth);
@@ -517,10 +517,10 @@ int do_legends (void)
 
 		fclose (fd3);
 		north	= lasty;
-		
+
 	continue;
 	}
-		
+
 
 
 	if (FIELD ("vlen") )
@@ -545,7 +545,7 @@ int do_legends (void)
 
 	fgets (buf, sizeof buf, fd1) ;
     if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) continue;
-	
+
 	index = which_vect(field);
 
 	if (index  >= 0) {
@@ -560,7 +560,7 @@ int do_legends (void)
 	   x_apos = x + vlen + xspace;
 	   G_plot_where_en(x_apos, (drwv[vcount-1].y
 		+vector.hwidth[index]/2), &lastx, &lasty);
-	   lasty = lasty + res_textsize/2 ; 
+	   lasty = lasty + res_textsize/2 ;
 	   fprintf (fd2, "east: %8.2f \n", lastx);
 	   fprintf (fd2, "north: %8.2f \n", lasty);
 	   fprintf (fd2, "border: none\n");
@@ -569,13 +569,13 @@ int do_legends (void)
 	   if(value==NULL) fprintf (stdout,"null 1\n");
 	   fprintf (fd2, "text:%s\n", value);
 	   G_squeeze(value);
-	   if (*value) 
+	   if (*value)
 	   {
 	   char *t1, *t2;
 	   char textval[30];
 	   int len_tmp1, len_tmp2;
 
-		len_tmp1 = strlen(value) - 1; 
+		len_tmp1 = strlen(value) - 1;
 		strcpy (textval, value);
 		getd(textval, &t1, &t2);
 		len_tmp2 = strlen(t1);
@@ -589,7 +589,7 @@ int do_legends (void)
 		      strcpy(longname, value);
 		   }
 		}
-		else 
+		else
 		if (len_name < strlen(value)){ len_name =
 		   strlen(value); strcpy (longname,value) ;
 		}
@@ -597,14 +597,14 @@ int do_legends (void)
 /* vect */
 	    G_plot_where_xy(east, north-res_textsize, &x, &y);
 	    y_apos = y + yspace + vector.width[index] +
-		vector.hwidth[index] + 
+		vector.hwidth[index] +
 		vector.hwidth[index] ;
 	    G_plot_where_en(x, y_apos, &lastx, &lasty);
 	    north = lasty;
 	}
 	continue;
 	}
-	
+
 /* to test for site*/
     if (FIELD ("site")) {
 	int index, vx, vy;
@@ -614,7 +614,7 @@ int do_legends (void)
 
 	fgets (buf, sizeof buf, fd1) ;
     if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) continue;
-	
+
 	index = which_site(field);
 
 	if (index  >= 0) {
@@ -625,13 +625,13 @@ int do_legends (void)
 	drws[scount].y  = vy + site.icon[index].nrows/2;
 	scount++;
 	if (sitecols < site.icon[index].ncols)
-		sitecols  = site.icon[index].ncols; 
+		sitecols  = site.icon[index].ncols;
 
 
 	G_plot_where_xy(east, north, &x, &y);
 	x_apos = x + site.icon[index].ncols + xspace;
 	if(site.icon[index].nrows/2 > textsize)
-	      G_plot_where_en(x_apos, y+site.icon[index].nrows/2, 
+	      G_plot_where_en(x_apos, y+site.icon[index].nrows/2,
 		    &lastx, &lasty);
 	else
 	      G_plot_where_en(x_apos, y, &lastx, &lasty);
@@ -656,7 +656,7 @@ int do_legends (void)
 	char textval[30];
 	int len_tmp1, len_tmp2;
 
-	len_tmp1 = strlen(value) - 1; 
+	len_tmp1 = strlen(value) - 1;
 	strcpy (textval, value);
 	getd(textval, &t1, &t2);
 
@@ -666,13 +666,13 @@ int do_legends (void)
 
 	if (strlen(t2) > len_tmp2)
 		len_tmp2 = strlen(t2);
-	
+
 	if (len_name < len_tmp2) {
 		len_name = len_tmp2;
 		strcpy(longname, value);
 	}
 	}
-	else 
+	else
 	if (len_name < strlen(value)){ len_name =
 		strlen(value); strcpy (longname,value) ;
 	}
@@ -686,7 +686,7 @@ int do_legends (void)
 	   th=site.icon[index].nrows-textsize;
 
         fprintf (stdout,"y %d  y1 %d\n", y, y1);
-	if ( (y1-y) < site.icon[index].nrows/2) 
+	if ( (y1-y) < site.icon[index].nrows/2)
 		y1 = y1 + site.icon[index].nrows/2 ;
 	y_apos = y1 + yspace+th/2;
 	G_plot_where_en(x1, y_apos, &lastx, &lasty);
@@ -703,7 +703,7 @@ int do_legends (void)
 	continue;
 	}
 
-	if (FIELD ("end")) 
+	if (FIELD ("end"))
 	{
 	int x, y, bwidth = 0, bheight = 0;
 	int i;
@@ -729,8 +729,8 @@ int do_legends (void)
 	tsiterows = 0;
 {
 	for (i=0; i<scount; i++) {
-		if (site.icon[drws[i].index].nrows> 
-			textsize ) 
+		if (site.icon[drws[i].index].nrows>
+			textsize )
 		tsiterows = site.icon[drws[i].index].nrows + tsiterows;
 		else
 		tsiterows = textsize+tsiterows;
@@ -744,7 +744,7 @@ int do_legends (void)
 
 	if (tmpw < vlen) tmpw = vlen;
 
-	if (tmpw < cwidth ) tmpw  = cwidth; 
+	if (tmpw < cwidth ) tmpw  = cwidth;
 
 
 	if (gap > 0 )
@@ -762,7 +762,7 @@ int do_legends (void)
 	}
 	bwidth = (rbox.right-rbox.left)+tmpw+xspace;
         bheight = num_cat_labels*(tmph+yspace) + vcount*(textsize+yspace) + tsiterows+yspace*scount + (isramp)*yspace + ramptheight + gap /* gap/2 space on both sides*/ ;
-	/* bheight = bheight - yspace */ /* because yspace is only inbetween labels */; 
+	/* bheight = bheight - yspace */ /* because yspace is only inbetween labels */;
 	}
 
 	if (bwidth < ramptwidth)
@@ -777,7 +777,7 @@ int do_legends (void)
 
 	if (border >=0) {
 	set_color(border);
-	draw_line (x-2-5, y-2-5, x+bwidth+2+5, y-2-5); 
+	draw_line (x-2-5, y-2-5, x+bwidth+2+5, y-2-5);
 	draw_line (x-2-5, y-2-5, x-2-5, y+bheight+2+5);
 	draw_line (x+bwidth+2+5, y-2-5, x+bwidth+2+5, y+bheight+2+5);
 	draw_line (x-2-5, y+bheight+2+5, x+bwidth+2+5, y+bheight+2+5);
@@ -785,7 +785,7 @@ int do_legends (void)
 	}
 	for (i=0; i<scount; i++) {
 		set_color(site.color[drws[i].index]);
-		draw_icon(&site.icon[drws[i].index], 
+		draw_icon(&site.icon[drws[i].index],
 			drws[i].x, drws[i].y);
 	}
 
@@ -861,4 +861,3 @@ static double Mheight (void)
 		text_bounds ("M",0,0,&box, 0);
 	    return (fullwindow.ns_res * (box.bottom-box.top+1) / 100.0) ;
 }
-

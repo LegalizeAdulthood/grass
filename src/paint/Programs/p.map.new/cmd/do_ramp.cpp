@@ -1,3 +1,4 @@
+#include <cstring>
 #include <stdlib.h>
 #include "gis.h"
 #include "text.h"
@@ -21,7 +22,7 @@ int do_ramps (struct Cell_stats *statf)
 	{
 	return 0;
 	}
-	else 
+	else
 		do_ramp(fd, *statf);
 	}
 

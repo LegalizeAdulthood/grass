@@ -57,7 +57,7 @@ int pre_legend (struct Cell_stats *statf)
 	allsite = 1;
 	isramp	= 0;
 
-	fd1 = fopen(prelegend.other, "r");	
+	fd1 = fopen(prelegend.other, "r");
 	if (fd1 == NULL)
 	{
 	   return 1;
@@ -78,14 +78,14 @@ int pre_legend (struct Cell_stats *statf)
 	}
 
 
-	while (fgets (buf, sizeof buf, fd1)) 
-	{ 
+	while (fgets (buf, sizeof buf, fd1))
+	{
 	*value	= 0;
 	*field	= 0;
         if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) continue;
 
 
-	if (FIELD ("east")) 
+	if (FIELD ("east"))
 	{
 	   if (!scan_easting (value, &dtmp))
 		continue;
@@ -100,7 +100,7 @@ int pre_legend (struct Cell_stats *statf)
            continue;
 	}
 
-	if (FIELD ("north")) 
+	if (FIELD ("north"))
 	{
 	   if (!scan_northing (value, &dtmp))
 		continue;
@@ -128,15 +128,15 @@ int pre_legend (struct Cell_stats *statf)
 	{
 	   double x;
 	   if (!scan_resolution(value,&x))
- 	       x = 0.0; 
+               x = 0.0;
 	   else
- 	       fprintf (fd2, "textsize: %s\n", value);
+               fprintf (fd2, "textsize: %s\n", value);
            continue;
 	}
 
 	if (FIELD ("textwidth") )
 	{
-	   textwidth = atoi(value);	
+	   textwidth = atoi(value);
 	   fprintf (fd2, "textwidth: %d\n", textwidth);
            continue;
 	}
@@ -203,8 +203,8 @@ int pre_legend (struct Cell_stats *statf)
 	}
 
 
-	if (FIELD ("beginrast")) 
-	{ 
+	if (FIELD ("beginrast"))
+	{
 	   allrast = 1;
 	   fprintf (fd2, "beginrast:\n");
 	   continue;
@@ -221,16 +221,16 @@ int pre_legend (struct Cell_stats *statf)
 
 	   G_squeeze (value);
 	   if (!*value)
-	      fprintf (fd2, "%s:  \n", field); 
-	   else 
-	      if (strcmp (value, "label") == 0) 
+	      fprintf (fd2, "%s:  \n", field);
+	   else
+	      if (strcmp (value, "label") == 0)
 	      {
 	        char *name1, *name2;
 	        if(sscanf(field, "%lf-%lf", &dmin, &dmax) == 2 && dmax != dmin)
 		{
 		   name1 = G_get_d_raster_cat(&dmin, &parms.pcats);
 		   name2 = G_get_d_raster_cat(&dmax, &parms.pcats);
-	           fprintf (fd2, "%s:from %s to %s\n", field, name1, name2); 
+	           fprintf (fd2, "%s:from %s to %s\n", field, name1, name2);
                 }
 		else
 		{
@@ -240,12 +240,12 @@ int pre_legend (struct Cell_stats *statf)
                 }
 	      }
 	      else
-	        fprintf (fd2, "%s:%s\n", field, value); 
+	        fprintf (fd2, "%s:%s\n", field, value);
 	    allrast	= 0;
 
 	    continue;
 	    }
-	
+
 	if (FIELD("ramp")) {
 	   isramp = 1;
 	   fprintf (fd2, "ramp:%s\n", value);
@@ -261,7 +261,7 @@ int pre_legend (struct Cell_stats *statf)
 	   fprintf (fd2, "vect:\n");
 	   G_squeeze (value);
 	   if (!*value)
-	      fprintf (fd2, "%s:  \n", field ); 
+	      fprintf (fd2, "%s:  \n", field );
 	   else
 	      if (strcmp (value, "title") == 0) {
 	        char *mapset;
@@ -270,13 +270,13 @@ int pre_legend (struct Cell_stats *statf)
 	        struct Categories vcats;
 	        mapset = G_find_vector (field, "");
 	        stat = G_read_vector_cats(field, mapset, &vcats);
-	        if (stat >= 0) { 
+	        if (stat >= 0) {
 	          name = G_get_cats_title(&vcats);
-	          fprintf (fd2, "%s:%s\n", field, name ); 
+	          fprintf (fd2, "%s:%s\n", field, name );
 	        }
 	      }
 	      else
-	        fprintf (fd2, "%s:%s   \n", field, value); 
+	        fprintf (fd2, "%s:%s   \n", field, value);
 
 	   allvect	= 0;
 	   continue;
@@ -289,13 +289,13 @@ int pre_legend (struct Cell_stats *statf)
 	   if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) continue;
 
 	   fprintf (fd2, "site:\n");
-	   fprintf (fd2, "%s: %s\n", field, value); 
+	   fprintf (fd2, "%s: %s\n", field, value);
 	   allsite	= 0;
 	   continue;
 	}
 
 
-	if (FIELD ("endrast")) 
+	if (FIELD ("endrast"))
 	{
 	int last_catnum;
 	char *name;
@@ -312,7 +312,7 @@ int pre_legend (struct Cell_stats *statf)
 	   G_get_stats_for_null_value(&count, statf);
 	   if(count)
 	   {
-		if (!isramp) 
+		if (!isramp)
 		    fprintf (fd2, "cat:\n");
 	        fprintf (fd2,"nv:no data\n");
 		numofcats++;
@@ -323,7 +323,7 @@ int pre_legend (struct Cell_stats *statf)
 		   name = G_get_cat(catnum, &parms.pcats);
                 else
 		   name = G_get_ith_d_raster_cat(&parms.pcats, catnum, &dmin, &dmax);
-		if (isramp)  { 
+		if (isramp)  {
 		   if (i==0) {
 		    if(parms.map_type == CELL_TYPE)
 		         fprintf (fd2,"%d:%s\n", catnum, name);
@@ -356,21 +356,21 @@ int pre_legend (struct Cell_stats *statf)
                 }
 		fprintf (fd2,"numofcats:%d\n", numofcats);
 	    }
-		
+
 	    }
 
 	    fprintf (fd2, "endrast:\n");
 	    continue;
 	}
 
-	if (FIELD ("beginvect")) 
-	{ 
+	if (FIELD ("beginvect"))
+	{
 	   fprintf (fd2, "vlen: %d\n", vlen);
 	   fprintf (fd2, "beginvect:\n");
 	   continue;
 	}
 
-	if (FIELD ("endvect")) 
+	if (FIELD ("endvect"))
 	{
 	int i;
 	   if (allvect) {
@@ -383,13 +383,13 @@ int pre_legend (struct Cell_stats *statf)
 	   fprintf (fd2, "endvect:\n");
 	   continue;
 	}
-	
+
 	if (FIELD ("beginsite"))
 	{
 	   continue;
 	}
 
-	if (FIELD ("endsite")) 
+	if (FIELD ("endsite"))
 	{
 	int i;
 	   if (allsite) {
@@ -409,7 +409,7 @@ int pre_legend (struct Cell_stats *statf)
 	   fprintf (fd2, "end:\n");
 	   continue;
 	}
-	
+
 }
 	fclose(fd1);
 	fclose(fd2);

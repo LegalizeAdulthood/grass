@@ -22,7 +22,7 @@ int do_cats (struct Colors *pcolr)
 	{
 	return 1;
 	}
-	else 
+	else
 		do_cat(fd, pcolr);
 	}
 	return 0;
@@ -64,7 +64,7 @@ int do_cat (FILE *fd, struct Colors *pcolr)
  		    draw_cat(east, north, width, height, dmin, dmax, pcolr);
 		}
 
-			
+
         if (FIELD("cwidth"))
         {
 			width	= atoi(value);

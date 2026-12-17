@@ -33,7 +33,7 @@ int		c;
 
 	set_diffusion_color(w);
 
-        val = dmin; 
+        val = dmin;
         if(G_is_d_null_value(&val))
 	{
 	    for (j=2; j<=h-2; j++)
@@ -64,4 +64,3 @@ int		c;
 
 	return 0;
 }
-

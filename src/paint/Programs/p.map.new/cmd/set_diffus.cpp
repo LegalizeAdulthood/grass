@@ -30,7 +30,7 @@ int set_diffusion_color (int w)
     blu_carry_right = 0;
     grn_carry_right = 0;
 
-    for (i=0; i<w; i++) { 
+    for (i=0; i<w; i++) {
         red += red_carry_right + red_carry_below[i];
         grn += grn_carry_right + grn_carry_below[i];
         blu += blu_carry_right + blu_carry_below[i];

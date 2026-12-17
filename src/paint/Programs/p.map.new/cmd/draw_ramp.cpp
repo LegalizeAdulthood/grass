@@ -63,7 +63,7 @@ char    *name;
 		       val = dmin;
                   else
 		       val = dmin + (DCELL) (j - legendy - 2) * (dmax-dmin) /
-		 	            (DCELL) (h+1);
+                                    (DCELL) (h+1);
 	          k = 0;
 	          for (i=legendx+2; i<=legendx+w-2; i++) {
 		      c = get_catcolr(val, j, k);
@@ -94,19 +94,19 @@ char    *name;
 	   while (G_next_cell_stat(&catnum, &count, statf) )
 	   {
 	      if(parms.map_type!=CELL_TYPE)
- 	          name = G_get_ith_d_raster_cat(&parms.pcats, catnum, &dmin, &dmax);
+                  name = G_get_ith_d_raster_cat(&parms.pcats, catnum, &dmin, &dmax);
               else
 		  dmin = dmax = (DCELL) catnum;
 	      numofcats++;
 	      numofcats++;
 	      k = 0;
- 	      for (i=legendx+2; i<=legendx+w+2; i++) 
+              for (i=legendx+2; i<=legendx+w+2; i++)
 	      {
 		  if(parms.map_type==CELL_TYPE)
 		       val = dmin;
                   else
 		       val = dmin + (DCELL) (i - legendx - 2) * (dmax-dmin) /
-		      	            (DCELL) (w + 1);
+                                    (DCELL) (w + 1);
 	          for (j=legendy+2; j<=legendy+h-2; j++)
 		  {
 		      c = get_catcolr(val, j, k);

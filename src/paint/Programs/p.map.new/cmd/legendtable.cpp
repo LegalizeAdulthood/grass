@@ -14,7 +14,7 @@
 #define EQ(x,y) (strcmp(x,y)==0)
 #define KEY(x) EQ(key,x)
 
-static char *help[]=
+static const char *const help[] =
 {
     "height	 #",
     "width       #",
@@ -34,7 +34,7 @@ static char *help[]=
 };
 
 
-int 
+int
 record_legendtable (char *east, char *north)
 {
     int r,g,b;
@@ -231,12 +231,12 @@ record_legendtable (char *east, char *north)
 		getrast();
 		if (isramp) {
 		for (i=0; i<count; i++) {
-			if (strcmp(svrtmp[i].labeltype, "beginrast")==0) 
+			if (strcmp(svrtmp[i].labeltype, "beginrast")==0)
 			{
 				found = 1;
 				continue;
 				}
-			
+
 		}
 		}
 		if (!found) {
@@ -321,15 +321,15 @@ record_legendtable (char *east, char *north)
 	static int novect = 0;
 	static int nosite = 0;
 	for (i=0; i<count; i++){
-	if (strcmp (svrtmp[i].labeltype, "beginrast") == 0) { 
+	if (strcmp (svrtmp[i].labeltype, "beginrast") == 0) {
 
 
 	   fprintf (fd1, "beginrast:\n");
-	   if (isramp) 
+	   if (isramp)
 		   fprintf (fd1, "ramp:%s %s\n", reqramp,ramporientation );
-	
+
 	   else {
-	   for (j=nocat; j<svrtmp[i].nolabels+nocat; j++) { 
+	   for (j=nocat; j<svrtmp[i].nolabels+nocat; j++) {
 	   fprintf (fd1, "cat:\n");
 	   fprintf (fd1, "%.10f-%.10f:%s\n", cattmp[j].dmin, cattmp[j].dmax, cattmp[j].label);
 	   }

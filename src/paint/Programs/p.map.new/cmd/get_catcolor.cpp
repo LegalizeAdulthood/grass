@@ -44,7 +44,7 @@ int get_catcolr(DCELL val, int rr,int cc)
 
     if(parms.map_type==CELL_TYPE)
         c = lookup_from_pattern((CELL)val,rr,cc);
-    else 
+    else
 	c = -1;
     if (c < 0)
 	c = printer_color_number (red,grn,blu);

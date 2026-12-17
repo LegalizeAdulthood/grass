@@ -24,3 +24,10 @@ if(TARGET grass-paint-applib)
     add_dependencies(grass-p-map-new-renderer grass-paint-map-assets grass-stroke-fonts)
     target_folder(grass-p-map-new-renderer "Paint")
 endif()
+
+if(TARGET grass-paint-applib)
+    add_library(grass-p-map-new-legend OBJECT do_cat.cpp do_legend.cpp get_catcolor.cpp draw_cat.cpp set_diffus.cpp pre_legend.cpp vdrawb.cpp legendtable.cpp do_ramp.cpp draw_ramp.cpp)
+    target_link_libraries(grass-p-map-new-legend PRIVATE
+        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+    target_folder(grass-p-map-new-legend "Paint")
+endif()
