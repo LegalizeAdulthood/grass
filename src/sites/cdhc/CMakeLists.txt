@@ -19,3 +19,12 @@ target_sources(grass-sites-cdhc PRIVATE
     ksn.cpp
     chisqn.cpp
 )
+target_sources(grass-sites-cdhc PRIVATE
+    dmaxe.cpp
+    kuiprsve.cpp
+    watsonue.cpp
+    andrsnde.cpp
+    cvmw2e.cpp
+    kse.cpp
+    chisqe.cpp
+)

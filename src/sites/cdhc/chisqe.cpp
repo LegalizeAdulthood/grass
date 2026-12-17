@@ -1,10 +1,11 @@
+#include "cdhc.h"
+#include <limits>
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
 
-double *chi_square_exp (x, n)
-  double *x;
-  int n;
+double *chi_square_exp (double *x, int n)
 {
   static double y[2];
   double mean = 0.0, sum3 = 0.0, *v;
@@ -12,8 +13,14 @@ double *chi_square_exp (x, n)
 
   k = rint(4.0 * pow (0.75 * (n - 1.0) * (n - 1.0), 0.2));
 
-  while ((double) (n/k) < 5.0)
+  while (k >= 2 && n / k < 5)
    --k;
+  if (k < 3)
+  {
+    y[0] = std::numeric_limits<double>::quiet_NaN();
+    y[1] = 0;
+    return y;
+  }
 
   if ((f = (int *) calloc (k, sizeof (int))) == NULL)
     fprintf (stderr, "Memory error in chi_square\n"), exit (-1);
