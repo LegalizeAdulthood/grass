@@ -16,11 +16,10 @@
 double cubic (
   int fd,
   struct Cell_head window,
-  struct Categories cats,
+  Categories &cats,
   double north,double east,
   int usedesc)
 {
-  char *buf;
   int i, row, col;
   double grid[4][4], tmp[4];
   DCELL *arow = NULL, *brow = NULL, *crow = NULL, *drow = NULL;
@@ -33,6 +32,11 @@ double cubic (
   /* convert northing and easting to row and col, resp */
   row = (int) G_northing_to_row (north, &window);
   col = (int) G_easting_to_col (east, &window);
+
+  if (window.rows < 4 || window.cols < 4)
+    G_fatal_error("Cubic sampling requires at least 4 rows and columns");
+  if (row < 0 || row >= window.rows || col < 0 || col >= window.cols)
+    G_fatal_error("Sample point is outside the raster region");
 
   if (G_get_d_raster_row (fd, arow, row) < 0)
     G_fatal_error ("Problem reading cell file");
@@ -138,70 +142,22 @@ double cubic (
     col--;
 
   /*-
-   * now were ready to do bilinear interpolation over
+   * now were ready to do cubic interpolation over
    * arow[col], arow[col+1], arow[col+2], arow[col+3],
    * brow[col], brow[col+1], brow[col+2], brow[col+3],
    * crow[col], crow[col+1], crow[col+2], crow[col+3],
    * drow[col], drow[col+1], drow[col+2], drow[col+3],
    */
 
-  if (usedesc)
+  /* Treat NULL cells as zero. */
+  for (i = 0; i < 4; ++i)
   {
-    for (i = 0; i < 4; ++i)
-    {
-      G_squeeze (buf = G_get_cat (arow[col + i], &cats));
-      grid[0][i] = scancatlabel (buf);
-    }
-    for (i = 0; i < 4; ++i)
-    {
-      G_squeeze (buf = G_get_cat (brow[col + i], &cats));
-      grid[1][i] = scancatlabel (buf);
-    }
-    for (i = 0; i < 4; ++i)
-    {
-      G_squeeze (buf = G_get_cat (crow[col + i], &cats));
-      grid[2][i] = scancatlabel (buf);
-    }
-    for (i = 0; i < 4; ++i)
-    {
-      G_squeeze (buf = G_get_cat (drow[col + i], &cats));
-      grid[3][i] = scancatlabel (buf);
-    }
-  }
-  else
-  {
-    for (i = 0; i < 4; ++i)
-      grid[0][i] = (double) arow[col + i];
-    for (i = 0; i < 4; ++i)
-      grid[1][i] = (double) brow[col + i];
-    for (i = 0; i < 4; ++i)
-      grid[2][i] = (double) crow[col + i];
-    for (i = 0; i < 4; ++i)
-      grid[3][i] = (double) drow[col + i];
+    grid[0][i] = site_raster_value(arow[col + i], cats, usedesc != 0);
+    grid[1][i] = site_raster_value(brow[col + i], cats, usedesc != 0);
+    grid[2][i] = site_raster_value(crow[col + i], cats, usedesc != 0);
+    grid[3][i] = site_raster_value(drow[col + i], cats, usedesc != 0);
   }
 
-  /* Treat NULL cells as 0.0 */
-  for (i = 0; i < 4 ; i++) {
-    if (G_is_d_null_value(&(arow[col + i]))) {
-	    grid[0][i] = 0.0;
-    }
-  }
-  for (i = 0; i < 4 ; i++) {
-    if (G_is_d_null_value(&(brow[col + i]))) {
-	    grid[1][i] = 0.0;
-    }
-  }
-  for (i = 0; i < 4 ; i++) {
-    if (G_is_d_null_value(&(crow[col + i]))) {
-	    grid[2][i] = 0.0;
-    }
-  }
-  for (i = 0; i < 4 ; i++) {
-    if (G_is_d_null_value(&(drow[col + i]))) {
-	    grid[3][i] = 0.0;
-    }
-  }
-    
   /* this needs work here */
   east = fabs (G_col_to_easting ((double) col + 1, &window) - east);
   while (east > window.ew_res)
@@ -222,7 +178,7 @@ double cubic (
 
 #ifdef DEBUG
   for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j)
+    for (int j = 0; j < 4; ++j)
       fprintf (stderr, "%g ", grid[i][j]);
     fprintf (stderr, "\n");
   }
@@ -230,10 +186,10 @@ double cubic (
 	   row, col, tmp[0], tmp[1], tmp[2], tmp[3], east, north);
 #endif
 
-  free(arow);
-  free(brow);
-  free(crow);
-  free(drow);
+  G_free(arow);
+  G_free(brow);
+  G_free(crow);
+  G_free(drow);
 
   /* user horner's method again for the final interpolation */
   return (north * (north * (north * (tmp[3] - tmp[2]

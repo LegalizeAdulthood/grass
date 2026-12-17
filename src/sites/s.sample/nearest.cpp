@@ -9,14 +9,9 @@
 #include "gis.h"
 #include "methods.h"
 
-double nearest (fd, window, cats, north, east, usedesc)
-  int usedesc;
-  double north, east;
-  int fd;
-  struct Cell_head window;
-  struct Categories cats;
+double nearest(int fd, Cell_head window, Categories &cats, double north,
+               double east, int usedesc)
 {
-  char *buf;
   int row, col;
   double predicted;
   DCELL *maprow = NULL;
@@ -27,6 +22,9 @@ double nearest (fd, window, cats, north, east, usedesc)
   row = (int) G_northing_to_row (north, &window);
   col = (int) G_easting_to_col (east, &window);
 
+  if (row < 0 || row >= window.rows || col < 0 || col >= window.cols)
+    G_fatal_error("Sample point is outside the raster region");
+
   if (G_get_d_raster_row (fd, maprow, row) < 0)
   {
     fprintf(stderr,"row = (int) G_northing_to_row (north, &window);\n");
@@ -36,17 +34,8 @@ double nearest (fd, window, cats, north, east, usedesc)
     fprintf(stderr,"      \tData point is north=%g east=%g\n",north,east);
     G_fatal_error ("\tProblem reading raster");
   }
-  if (G_is_d_null_value(&(maprow[col]))) {
-    predicted = 0.0;
-  }
-  else if (usedesc)
-  {
-    G_squeeze(buf = G_get_cat (maprow[col], &cats));
-    predicted=scancatlabel(buf);
-  }
-  else {
-    predicted = maprow[col];
-  }
+  predicted = site_raster_value(maprow[col], cats, usedesc != 0);
 
+  G_free(maprow);
   return predicted;
 }

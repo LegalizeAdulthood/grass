@@ -6,7 +6,6 @@
  * Read the file GPL.TXT coming with GRASS for details.
  */
 
-#include <unistd.h>
 #include <math.h>
 #include "gis.h"
 #include "methods.h"
@@ -14,11 +13,10 @@
 double bilinear (
   int fd,
   struct Cell_head window,
-  struct Categories cats,
+  Categories &cats,
   double north,double east,
   int usedesc)
 {
-  char *buf;
   int i, row, col;
   double grid[2][2], tmp1, tmp2;
   DCELL *arow = NULL, *brow = NULL;
@@ -29,6 +27,11 @@ double bilinear (
   /* convert northing and easting to row and col, resp */
   row = (int) G_northing_to_row (north, &window);
   col = (int) G_easting_to_col (east, &window);
+
+  if (window.rows < 2 || window.cols < 2)
+    G_fatal_error("Bilinear sampling requires at least 2 rows and columns");
+  if (row < 0 || row >= window.rows || col < 0 || col >= window.cols)
+    G_fatal_error("Sample point is outside the raster region");
 
   if (G_get_d_raster_row (fd, arow, row) < 0)
     G_fatal_error ("Problem reading cell file");
@@ -75,7 +78,7 @@ double bilinear (
    */
   if (col+1 == G_window_cols ())
     col--;
-  else if (east - G_col_to_easting ((double) col + 0.5, &window) < 0)
+  else if (col > 0 && east - G_col_to_easting ((double) col + 0.5, &window) < 0)
     col--;
 
   /*-
@@ -83,35 +86,13 @@ double bilinear (
    * arow[col], arow[col+1],
    * brow[col], brow[col+1]
    */
- 
-  if (usedesc)
-  {
-    G_squeeze(buf = G_get_cat (arow[col], &cats));
-    grid[0][0] = scancatlabel (buf);
-    G_squeeze(buf = G_get_cat (arow[col+1], &cats));
-    grid[0][1] = scancatlabel (buf);
-    G_squeeze(buf = G_get_cat (brow[col], &cats));
-    grid[1][0] = scancatlabel (buf);
-    G_squeeze(buf = G_get_cat (brow[col+1], &cats));
-    grid[1][1] = scancatlabel (buf);
-  }
-  else
-  {
-    grid[0][0] = (double) arow[col];
-    grid[0][1] = (double) arow[col + 1];
-    grid[1][0] = (double) brow[col];
-    grid[1][1] = (double) brow[col + 1];
-  }
 
-  /* Treat NULL's as zero */
-  if (G_is_d_null_value(&(arow[col])))
-    grid[0][0] = 0.0;
-  if (G_is_d_null_value(&(arow[col+1])))
-    grid[0][1] = 0.0;
-  if (G_is_d_null_value(&(brow[col])))
-    grid[1][0] = 0.0;
-  if (G_is_d_null_value(&(brow[col+1])))
-    grid[1][1] = 0.0;
+  /* Treat NULL cells as zero. */
+  for (i = 0; i < 2; ++i)
+  {
+    grid[0][i] = site_raster_value(arow[col + i], cats, usedesc != 0);
+    grid[1][i] = site_raster_value(brow[col + i], cats, usedesc != 0);
+  }
 
   east=fabs(G_col_to_easting((double)col,&window)-east);
   while (east > window.ew_res)
