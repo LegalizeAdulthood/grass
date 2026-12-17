@@ -6,8 +6,7 @@
  * a pointer name to the saved image.
  */
 
-#include <unistd.h>
-#include <fcntl.h>
+#include <cstdio>
 
 #include "gis.h"
 #include "cell.h"
@@ -17,7 +16,7 @@ int Panel_save(char *name, int top, int bottom, int left, int right)
     int width, height;
     int bytes, xoffset, depth;
     unsigned char *buff;
-    int fd;
+    std::FILE *panel;
     int i;
 
     /* Adjust panel edges if outside window necessary */
@@ -30,6 +29,9 @@ int Panel_save(char *name, int top, int bottom, int left, int right)
     if (right > screen_right)
         right = screen_right;
 
+    if (top >= bottom || left >= right)
+        return -1;
+
     height = bottom - top;
     width = right - left;
 
@@ -38,21 +40,20 @@ int Panel_save(char *name, int top, int bottom, int left, int right)
     depth = 8;
 
     /* open the file */
-    fd = creat(name, 0644);
-    if (fd < 0)
+    panel = std::fopen(name, "wb");
+    if (!panel)
     {
 	perror("unable to create panel file");
 	return -1;
     }
 
     /* write the header */
-    write(fd, &left,    sizeof(left));
-    write(fd, &top,     sizeof(top));
-    write(fd, &width,   sizeof(width));
-    write(fd, &height,  sizeof(height));
-    write(fd, &bytes,   sizeof(bytes));
-    write(fd, &xoffset, sizeof(xoffset));
-    write(fd, &depth,   sizeof(depth));
+    const int header[] = {left, top, width, height, bytes, xoffset, depth};
+    if (std::fwrite(header, sizeof(int), 7, panel) != 7)
+    {
+        std::fclose(panel);
+        return -1;
+    }
 
     buff = static_cast<unsigned char *>(G_malloc(bytes));
 
@@ -60,59 +61,71 @@ int Panel_save(char *name, int top, int bottom, int left, int right)
     for (i = 0; i < height; i++)
     {
 	get_row(top + i, left, left + width, buff);
-	write(fd, buff, bytes);
+        if (std::fwrite(buff, 1, bytes, panel) != static_cast<std::size_t>(bytes))
+            break;
     }
 
     G_free(buff);
 
-    close(fd);
-
-    return 0;
+    const int status = std::fclose(panel);
+    return i == height && status == 0 ? 0 : -1;
 }
 
 int Panel_restore(char *name)
 {
     int left, top, width, height;
-    int bytes, xoffset, depth;
+    int bytes;
     unsigned char *buff;
-    int fd;
+    std::FILE *panel;
     int i;
 
     /* open the file */
-    fd = open(name, O_RDONLY);
-    if (fd < 0)
+    panel = std::fopen(name, "rb");
+    if (!panel)
     {
 	perror("unable to open panel file");
 	return -1;
     }
 
     /* read the header */
-    read(fd, &left,    sizeof(left));
-    read(fd, &top,     sizeof(top));
-    read(fd, &width,   sizeof(width));
-    read(fd, &height,  sizeof(height));
-    read(fd, &bytes,   sizeof(bytes));
-    read(fd, &xoffset, sizeof(xoffset));
-    read(fd, &depth,   sizeof(depth));
+    int header[7];
+    if (std::fread(header, sizeof(int), 7, panel) != 7)
+    {
+        std::fclose(panel);
+        return -1;
+    }
+    left = header[0];
+    top = header[1];
+    width = header[2];
+    height = header[3];
+    bytes = header[4];
+    if (left < screen_left || left >= screen_right || top < screen_top ||
+        top >= screen_bottom || width <= 0 || width > screen_right - left ||
+        height <= 0 || height > screen_bottom - top || bytes != width ||
+        header[5] != 0 || header[6] != 8)
+    {
+        std::fclose(panel);
+        return -1;
+    }
 
     buff = static_cast<unsigned char *>(G_malloc(bytes));
 
     /* read the data */
     for (i = 0; i < height; i++)
     {
-	read(fd, buff, bytes);
+        if (std::fread(buff, 1, bytes, panel) != static_cast<std::size_t>(bytes))
+            break;
 	put_row(top + i, left, left + width, buff);
     }
 
     G_free(buff);
 
-    close(fd);
-
-    return 0;
+    const int status = std::fclose(panel);
+    return i == height && status == 0 ? 0 : -1;
 }
 
 int Panel_delete(char *name)
 {
-    unlink(name);
+    std::remove(name);
     return 0;
 }

@@ -2,12 +2,8 @@
  * Close down the graphics processing.  This gets called only at driver
  * termination time.
  */
+#include <cstdio>
 #include <stdlib.h>
-
-#include "config.h"
-#ifdef HAVE_UNISTD_H
-#include <unistd.h>
-#endif
 
 #include "cell.h"
 #include "gis.h"
@@ -79,7 +75,7 @@ int Graph_Close (void)
     G_free(Row_buf);
     fclose(Temp_fp);
     Temp_fp = nullptr;
-    unlink(Filename);
+    std::remove(Filename);
     G_free(Filename);
 
     return 0;
