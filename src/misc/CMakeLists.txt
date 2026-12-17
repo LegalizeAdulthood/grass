@@ -9,3 +9,12 @@ add_subdirectory(m.ll2gc)
 add_subdirectory(m.gc2ll)
 add_subdirectory(m.flip)
 add_subdirectory(m.kappa)
+
+add_library(grass-utm-stream STATIC utm_stream.cpp)
+target_link_libraries(grass-utm-stream PRIVATE grass-geocentric-options grass-coorcnv grass-gis)
+target_include_directories(grass-utm-stream
+    PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include"
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_folder(grass-utm-stream "Miscellaneous")
+add_subdirectory(m.ll2u)
+add_subdirectory(m.u2ll)
