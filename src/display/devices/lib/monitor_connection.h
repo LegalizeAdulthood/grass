@@ -23,6 +23,15 @@ private:
 #endif
 };
 
+struct MonitorIo
+{
+    void *context;
+    int (*read)(void *context, void *buffer, int count);
+    int (*write)(void *context, const void *buffer, int count);
+};
+
+void command_init_io(const MonitorIo &io);
+bool dispatch_monitor_client(const MonitorIo &io, bool (*stop_requested)());
 bool dispatch_monitor_client(int reader, int writer, bool (*stop_requested)());
 
 #endif

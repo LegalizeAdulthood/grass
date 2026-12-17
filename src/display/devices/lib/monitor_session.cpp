@@ -2,9 +2,8 @@
 #include "driverlib.h"
 #include "monitor_connection.h"
 
-bool dispatch_monitor_client(int reader, int writer, bool (*stop_requested)())
+static bool dispatch_commands(bool (*stop_requested)())
 {
-    command_init(reader, writer);
     Client_Open();
 
     char command;
@@ -21,10 +20,23 @@ bool dispatch_monitor_client(int reader, int writer, bool (*stop_requested)())
             break;
     }
 
+    if (!shutdown)
+        Client_Close();
+    return shutdown;
+}
+
+bool dispatch_monitor_client(const MonitorIo &io, bool (*stop_requested)())
+{
+    command_init_io(io);
+    return dispatch_commands(stop_requested);
+}
+
+bool dispatch_monitor_client(int reader, int writer, bool (*stop_requested)())
+{
+    command_init(reader, writer);
+    const bool shutdown = dispatch_commands(stop_requested);
     gis_fd_close(reader);
     if (writer != reader)
         gis_fd_close(writer);
-    if (!shutdown)
-        Client_Close();
     return shutdown;
 }

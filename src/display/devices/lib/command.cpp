@@ -11,6 +11,7 @@
 #include "driverlib.h"
 #include "driver.h"
 #include "pad.h"
+#include "monitor_connection.h"
 #include "utils.h"
 
 #define REC(a,b)    if ((eofile=rec((a),(b)))) break
@@ -27,6 +28,17 @@ static bool valid_count(int count, std::size_t cell_size);
 
 static int _wfd;
 static int _rfd;
+static MonitorIo transport;
+
+static int read_descriptor(void *context, void *buffer, int count)
+{
+    return gis_fd_read(_rfd, buffer, count);
+}
+
+static int write_descriptor(void *context, const void *buffer, int count)
+{
+    return gis_fd_write(_wfd, buffer, count);
+}
 
 static char inbuf[4096];
 static int n_read;
@@ -58,6 +70,12 @@ command_init(int rfd, int wfd)
     _rfd = rfd;
     _wfd = wfd;
 
+    command_init_io({nullptr, read_descriptor, write_descriptor});
+}
+
+void command_init_io(const MonitorIo &io)
+{
+    transport = io;
     atbuf = n_read = 0;
     current_command = 0;
 
@@ -559,7 +577,7 @@ static int read1(char *c)
     if (atbuf == n_read)
     {
         atbuf = 0;
-        n_read = gis_fd_read(_rfd, inbuf, sizeof inbuf);
+        n_read = transport.read(transport.context, inbuf, sizeof inbuf);
 	if (n_read < 0 && errno != EINTR)
 	    perror("Monitor: read1: Error reading input");
         if (n_read <= 0)
@@ -656,7 +674,7 @@ static int _send(const void *buf, int n)
     const char *data = static_cast<const char *>(buf);
     while (!eofile && n > 0)
     {
-        const int sent = gis_fd_write(_wfd, data, n);
+        const int sent = transport.write(transport.context, data, n);
         if (sent < 0 && errno == EINTR)
             continue;
         if (sent <= 0)
