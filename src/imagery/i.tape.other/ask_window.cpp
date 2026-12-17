@@ -1,7 +1,8 @@
+#include <cstdlib>
 #include "tape.h"
 #include "vask.h"
 
-int 
+int
 ask_window (void)
 {
     int repeat;
@@ -73,8 +74,6 @@ ask_window (void)
 	fprintf (stderr, "\nWARNING: region is invalid\n");
 	exit(1);
     }
-    nrows = G_window_rows();
-    ncols = G_window_cols();
 
     return 0;
 }

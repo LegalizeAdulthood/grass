@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "tape.h"
 #include "vask.h"
 
@@ -73,7 +74,7 @@ int ask_format (void)
 	    repeat = 1;
 	}
 
-	if (nbands < 0)
+	if (nbands < 0 || nbands > 36)
 	{
 	    nbands = 0;
 	    repeat = 1;
@@ -104,13 +105,15 @@ int ask_format (void)
 	exit(0);
     if (*bil == 0 && *bsq == 0)
 	exit(0);
-    
+
     if (*bil)
     {
 	format = BIL;
     }
     else if (filesize > 0)
     {
+        if (filesize % nbands)
+            G_fatal_error("The file record count must be divisible by the number of bands");
 	format = BSQ2;
 	bandsize = filesize / nbands ;
     }
