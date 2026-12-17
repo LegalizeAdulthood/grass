@@ -30,7 +30,7 @@ int get_default_icon (ICON *icon)
     icon->map = (char **) G_malloc (NROWS * sizeof (char *));
     for (row = 0; row < NROWS; row++)
     {
-	icon->map[row] = G_malloc (NCOLS);
+	icon->map[row] = static_cast<char *>(G_malloc(NCOLS));
 	for (col = 0; col < NCOLS; col++)
 	    icon->map[row][col] = def_icon[row][col];
     }

@@ -30,5 +30,5 @@ int write_icon (FILE *fd, ICON *icon, int with_comments)
 	fprintf (fd, "# use of tabs in place of spaces is discouraged\n");
     }
 
-    return 0;
+    return ferror(fd) ? -1 : 0;
 }

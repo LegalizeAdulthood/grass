@@ -11,7 +11,7 @@ int release_icon (ICON *icon)
 	    free (icon->map[row]);
 	free (icon->map);
     }
-    icon->nrows = 0;
+    *icon = {};
 
     return 0;
 }
