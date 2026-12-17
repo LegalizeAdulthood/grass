@@ -1,5 +1,5 @@
 #include "gis.h"
-#include <unistd.h>
+#include "gis_terminal.h"
 #include <string.h>
 
 static int nlines = 100;
@@ -22,13 +22,13 @@ int show_cat (int width, int mwidth,
 	fname = G_fully_qualified_name(name,mapset);
 	if(G_is_c_null_value(&cell_val))
 	{
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%s%s%sNull%s%s\n", fname, buf, fs, fs, label);
 	    fprintf (stderr, "%s%s%sNull%s%s\n", fname, buf, fs, fs, label);
 	}
 	else
 	{
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%s%s%s%d%s%s\n", fname, buf, fs, cat, fs, label);
 	    fprintf (stderr, "%s%s%s%d%s%s\n", fname, buf, fs, cat, fs, label);
 	}
@@ -37,13 +37,13 @@ int show_cat (int width, int mwidth,
     {
 	if(G_is_c_null_value(&cell_val))
 	{
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%*s in %-*s%s (Null)%s\n", width, name, mwidth, mapset, buf, label);
 	    fprintf (stderr, "%*s in %-*s%s (Null)%s\n", width, name, mwidth, mapset, buf, label);
 	}
 	else
 	{
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%*s in %-*s%s (%d)%s\n", width, name, mwidth, mapset, buf, cat, label);
 	    fprintf (stderr, "%*s in %-*s%s (%d)%s\n", width, name, mwidth, mapset, buf, cat, label);
         }
@@ -66,13 +66,13 @@ int show_dval (int width, int mwidth,
 	fname = G_fully_qualified_name(name,mapset);
 	if(G_is_d_null_value(&dcell_val))
 	{
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%s, actual %sNull%s%s\n", fname, fs, fs, label);
 	    fprintf (stderr, "%s, actual %sNull%s%s\n", fname, fs, fs, label);
 	}
 	else
 	{
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%s, actual %s%f%s%s\n", fname, fs, dval, fs, label);
 	    fprintf (stderr, "%s, actual %s%f%s%s\n", fname, fs, dval, fs, label);
 	}
@@ -81,13 +81,13 @@ int show_dval (int width, int mwidth,
     {
 	if(G_is_d_null_value(&dcell_val))
         {
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%*s in %-*s, actual  (Null)%s\n", width, name, mwidth, mapset, label);
 	    fprintf (stderr, "%*s in %-*s, actual  (Null)%s\n", width, name, mwidth, mapset, label);
 	}
 	else
         {
-	    if (!isatty(fileno(stdout)))
+	    if (!gis_isatty(1))
 	        fprintf (stdout, "%*s in %-*s, actual  (%f)%s\n", width, name, mwidth, mapset, dval, label);
 	    fprintf (stderr, "%*s in %-*s, actual  (%f)%s\n", width, name, mwidth, mapset, dval, label);
 	}
@@ -105,7 +105,7 @@ int show_utm (char *name, char *mapset, double north, double east,
     static char once = 1;
     static struct Cell_head cellhd;
 
-    if (window->proj == PROJECTION_LL && !isatty (fileno (stdout)))
+    if (window->proj == PROJECTION_LL && !gis_isatty(1))
     {
 	/* format in decimal rather than d.m.s */
 	G_format_northing (north, n, -1);
@@ -129,7 +129,7 @@ int show_utm (char *name, char *mapset, double north, double east,
 
     if (terse)
     {
-	if (!isatty(fileno(stdout)))
+	if (!gis_isatty(1))
 	{
 	    fprintf (stdout, "\n%s%s%s%s", e, fs, n, fs);
 	    if (colrow)
@@ -149,7 +149,7 @@ int show_utm (char *name, char *mapset, double north, double east,
 	    strcat (e, "(E)");
 	}
 
-	if (!isatty(fileno(stdout)))
+	if (!gis_isatty(1))
 	{
 	    fprintf (stdout, "\n%s %s", e, n);
 	    if (colrow)

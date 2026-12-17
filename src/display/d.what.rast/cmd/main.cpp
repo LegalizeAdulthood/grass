@@ -38,7 +38,7 @@ int main (int argc, char **argv)
 		}
 		R_close_driver();
 	}
-	
+
 	opt1 = G_define_option() ;
 	opt1->key        = "map" ;
 	opt1->type       = TYPE_STRING ;
@@ -69,7 +69,7 @@ int main (int argc, char **argv)
 	colrow->description = "Print out col/row for the entire map in grid resolution of the region";
 
 	module = G_define_module();
-	module->description = 
+	module->description =
 	  "Allows the user to interactively query the category contents "
 	  "of multiple raster map layers at user specified locations "
 	  "within the current geographic region. ";
@@ -127,7 +127,7 @@ int main (int argc, char **argv)
 			{
 				char msg[256];
 				sprintf(msg, "Raster file [%s] not available", rast[i]);
-				G_fatal_error(msg);
+				G_fatal_error("%s", msg);
 			}
 
 			j = strlen(name[i]);

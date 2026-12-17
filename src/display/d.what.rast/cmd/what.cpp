@@ -49,6 +49,9 @@ int what (int once, int terse, int colrow, char *fs, int width, int mwidth)
         col = D_d_to_a_col(screen_x + 0.5) ;
         row = D_d_to_a_row(screen_y + 0.5) ;
 
+        if (row < 0 || row >= nrows || col < 0 || col >= ncols)
+            continue;
+
         show_utm (name[0], mapset[0], north, east, &window, terse, colrow, button, fs);
 	G_set_c_null_value(&null_cell,1);
 	G_set_d_null_value(&null_dcell,1);
@@ -81,5 +84,8 @@ int what (int once, int terse, int colrow, char *fs, int width, int mwidth)
     }
     while (! once) ;
 
+    G_free(map_type);
+    G_free(buf);
+    G_free(dbuf);
     return 0;
 }

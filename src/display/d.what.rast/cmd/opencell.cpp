@@ -1,7 +1,7 @@
 #include <string.h>
 #include "gis.h"
 
-int 
+int
 opencell (char *fullname, char *name, char *mapset)
 {
 	char *m;
