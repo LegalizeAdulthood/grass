@@ -12,9 +12,8 @@
 /****************************************************************/
 #define GLOBAL
 #include "tape.h"
-#include <unistd.h>
 
-int 
+int
 main (int argc, char *argv[])
 {
     G_gisinit(argv[0]);
@@ -33,6 +32,8 @@ main (int argc, char *argv[])
     mount_tape ();
     while (!(read_tape(0) && tape.record_type == VOLUME_DESCRIPTOR))
     {
+        if (I_tape_is_regular(tape.fd))
+            G_fatal_error("Expected a SPOT volume descriptor");
 	unmount_tape();
 	I_ask("mount SPOT tape and hit RETURN-->", 0, 1);
 	mount_tape ();
@@ -40,22 +41,24 @@ main (int argc, char *argv[])
 
 /* read volume descriptor file */
 
-    header(0); 
+    header(0);
 
 /* read header file for calibration parameters */
 
-    	para_read();
-	I_tape_advance(tape.fd,-999);   
+    if (para_read() != 0 || tape.nrows < 1 || tape.ncols < 1 ||
+        tape.tapebufsize < 12 || tape.nbands < 1 || tape.nbands > SPOT_NBANDS)
+        G_fatal_error("Incomplete SPOT scene or image records");
+    if (tape.tapebufsize < TAPE_BUF_SIZE)
+        tape.tapebufsize = TAPE_BUF_SIZE;
 
 /* band sequential or band interleave? */
 
     switch (tape.interleaving) {
 
-    case BSQ:	bsq();
-		break;
-
-    case BIL:	bil();
-		break;
+    case BSQ: if (bsq() < 0) return 1;
+              break;
+    case BIL: if (bil() < 0) return 1;
+              break;
 
     default:	fprintf(stderr, " unknown interleaving type\n");
 		exit(0);
@@ -64,5 +67,8 @@ main (int argc, char *argv[])
 /* extraction done */
 
     unmount_tape();
-    exit(0);
+    G_free(tape.cellbuf);
+    G_free(tape.wantband);
+    G_free(tape.tapebuf);
+    return 0;
 }

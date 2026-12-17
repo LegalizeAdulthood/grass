@@ -5,7 +5,6 @@ int bsq (void)
     int b;
     int r;
     int first;
-    int row;
     int y;
 
     tape.tapebuf = (unsigned char *) G_malloc(tape.tapebufsize);
@@ -17,10 +16,10 @@ int bsq (void)
     {
 	if (tape.wantband[b])
 	{
-	    tape.band[b].fd = I_open_band_new (b);
+	    if ((tape.band[b].fd = I_open_band_new(b)) < 0)
+                G_fatal_error("Cannot open SPOT raster band %d", b + 1);
 	    first = 1;
 	    mount_vol (tape.band[b].vol);
-	    row = 0;
 	    for (r = tape.firstrow; r <= tape.lastrow; r++)
 	    {
 		if (first)
@@ -38,10 +37,10 @@ if(!y) fprintf (stderr, "not found\n");
 		    first = 0;
 		}
 		G_percent (r, tape.nrows, 5);
-		if (! put_image (row+tape.firstrow,b,y))
+		if (! put_image(r,b,y))
 		{
-		    fprintf(stderr, "** error writing band file **\n");
-		    exit(-1);
+                    G_unopen_cell(tape.band[b].fd);
+                    return -1;
 		}
 	    }
 	    I_close_band (tape.band[b].fd, &tape.info, b);

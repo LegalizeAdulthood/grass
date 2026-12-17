@@ -1,3 +1,7 @@
+#pragma once
+
+#include <cstdlib>
+#include <cstring>
 #include "imagery.h"
 
 #ifndef GLOBAL
@@ -14,7 +18,8 @@
 struct tape
 {
     int fd;
-    char name[20];
+    char name[1024];
+    bool buffered_image;
     unsigned char buf[TAPE_BUF_SIZE];
     unsigned char *tapebuf;
     int tapebufsize;
@@ -69,30 +74,31 @@ int bil(void);
 /* bsq.c */
 int bsq(void);
 /* find_row.c */
-int find_row(int, int);
+int find_row(int band, int row);
 /* header.c */
-int header(int);
+int header(int volume_number_only);
 /* mnt_tape.c */
 int mount_tape(void);
 /* mnt_vol.c */
-int mount_vol(int);
+int mount_vol(int volume);
 /* number.c */
-int number(int, int);
+int number(int start, int end);
 /* para_read.c */
 int para_read(void);
 /* put_image.c */
-int put_image(int, int, int);
+int put_image(int row, int band, int found);
 /* put_row.c */
-int put_row(int, unsigned char *, int);
+int put_row(int file, unsigned char *bytes, int row);
 /* read_tape.c */
-int read_tape(int);
+int read_tape(int ignore_eof);
 /* rec_type.c */
 int record_type(void);
 /* tape_advance.c */
 /* tape_item.c */
-char *tape_item(int, int);
+char *tape_item(int start, int end);
+void spot_append(char (&destination)[75], const char *suffix);
 /* tape_name.c */
-int get_tapename(char *);
+int get_tapename(char *name);
 /* text_rec.c */
 int text_record(void);
 /* unmnt_tape.c */

@@ -70,7 +70,8 @@ int ask_window (void)
     }
     while (repeat);
 
-    I_set_window (tape.firstrow, tape.lastrow, tape.firstcol, tape.lastcol);
+    if (I_set_window(tape.firstrow, tape.lastrow, tape.firstcol, tape.lastcol) < 0)
+        G_fatal_error("Invalid SPOT extraction window");
     tape.ncols = G_window_cols ();
     tape.nrows = G_window_rows ();
     tape.cellbuf = G_allocate_cell_buf();

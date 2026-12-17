@@ -28,7 +28,7 @@ static unsigned char type_table[] = {
 	0300, 0300,  077,  022, NULL_VOLUME_DESCRIPTOR
 };
 
-int 
+int
 record_type (void)
 {
     unsigned char *t;

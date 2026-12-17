@@ -11,7 +11,6 @@
 /*		"0" as warning;				*/
 /********************************************************/
 #include "tape.h"
-#include <unistd.h>
 
 /* read from 'tape.fd' into 'tape.buf' and returns eof?
 
@@ -22,37 +21,23 @@
 	 code can be written to match the documentation.
 */
 
-int 
-read_tape (int ignore_eof)
+int read_tape(int ignore_eof)
 {
-    int n;
-
-    if (tape.eof > 1)
-	fprintf (stderr, "** WARNING: unexpected end-of-file on tape\n");
-    tape.record_type = -1;
-    if (tape.eof > 1) return 0;
-    for(;;)
+    while (tape.eof < 2)
     {
-	if((tape.n = read (tape.fd, tape.buf+1, sizeof(tape.buf)-1)) > 0)
-	{
-	    tape.eof = 0;
-	    tape.record_type = record_type();
-	    if (tape.n == (n = number (9,12)))
-		return 1;
-	    fprintf(stderr, "** ERROR reading tape: ");
-	    fprintf(stderr, "read %d chars, should be %d\n", tape.n, n);
-	    exit(-1);
-	}
-	if (tape.n < 0)
-	{
-	    fprintf (stderr, "** ERROR end of tape encountered\n");
-	    exit(-1);
-	}
-	tape.eof++;
-	if (!ignore_eof) break;
+        tape.n = I_tape_read_framed_record(tape.fd, tape.buf + 1, sizeof(tape.buf) - 1);
+        if (tape.n < 0)
+            G_fatal_error("Cannot read the SPOT tape record");
+        if (tape.n > 0)
+        {
+            tape.eof = 0;
+            tape.record_type = record_type();
+            return 1;
+        }
+        tape.eof += I_tape_is_regular(tape.fd) ? 2 : 1;
+        if (!ignore_eof)
+            break;
     }
     tape.record_type = -1;
-    if (tape.eof > 1)
-	fprintf (stderr, "** WARNING: unexpected end-of-file on tape\n");
     return 0;
 }

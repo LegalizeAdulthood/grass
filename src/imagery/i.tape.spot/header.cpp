@@ -1,6 +1,5 @@
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include "tape.h"
 
 #define debug stderr
@@ -37,6 +36,8 @@ fprintf(stderr, "%d volumes\n", tape.nvols);
     b = 0;
     while (read_tape(0))
     {
+        if (tape.record_type == SCENE_HEADER)
+            break;
 	if (tape.record_type == TEXT)
 	    text_record();
 	if (tape.record_type != FILE_POINTER)
@@ -55,19 +56,23 @@ if(b==0) fprintf (stderr, "interleaving %s\n", tape_item(33,35));
 		tape.interleaving = -1;
 
 /* extract mode info from lead mesg */
-	    strcat(tape.info.id[1],"Spectral Mode: ");
-	    strcat(tape.info.id[1],tape_item(25,25));
+	    spot_append(tape.info.id[1],"Spectral Mode: ");
+	    spot_append(tape.info.id[1],tape_item(25,25));
 
 	    if (strcmp(tape_item(25,25),"P") == 0)
 	    {
 		tape.nbands = 1;
 	    }
-	    else 
+	    else
 		tape.nbands = SPOT_NBANDS;
 	}
 	else if (strcmp(tape_item(65,68),"IMGY") == 0)
 	{
-	    tape.tapebufsize=atoi(tape_item(117,124));
+	    if (b >= SPOT_NBANDS)
+                G_fatal_error("Too many SPOT bands");
+            const int length = atoi(tape_item(117,124));
+            if (length > tape.tapebufsize)
+                tape.tapebufsize = length;
 	    tape.band[b].vol = atoi (tape_item(143,144));
 #ifdef DEBUG
 fprintf(stderr, "band %d: %d rows, %d cols (vol %d)\n",

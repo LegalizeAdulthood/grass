@@ -1,6 +1,6 @@
-#include <stdio.h>
-#include <unistd.h>
+#include <cstdlib>
 #include "imagery.h"
+
 /********************************************************/
 /* NAME:	get_tapename				*/
 /*							*/
@@ -13,18 +13,17 @@
 /*							*/
 /* OUTPUT:	none					*/
 /********************************************************/
-int get_tapename (char *name)
+int get_tapename(char *name)
 {
-    for(;;)
+    while (I_ask("Enter a tape device or raw SPOT file: ", name, 1))
     {
-	if (!I_ask ("enter tape device name: ", name, 1))
-	    exit(0);
-	if (access (name, 4) == 0)
-		return 1;
-	fprintf (stderr, "%s - ",name);
-	if (access (name, 0) != 0)
-	    fprintf (stderr, "no such device\n");
-	else
-	    fprintf (stderr, "read permission denied\n");
+        const int fd = I_tape_open(name);
+        if (fd >= 0)
+        {
+            I_tape_close(fd);
+            return 1;
+        }
+        perror(name);
     }
+    exit(0);
 }

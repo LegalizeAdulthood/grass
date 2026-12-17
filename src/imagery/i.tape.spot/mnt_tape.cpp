@@ -18,7 +18,7 @@
 int mount_tape (void)
 {
     tape.eof = 0;
-    while((tape.fd = open(tape.name, 0)) < 0)
+    while((tape.fd = I_tape_open(tape.name)) < 0)
 	I_ask("\nMount tape and put on-line. Then hit RETURN-->", 0, 1) ;
 
     return 0;
