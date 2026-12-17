@@ -25,13 +25,13 @@ int do_barscales (void)
 	{
 	return 1;
 	}
-	else 
+	else
 		do_barscale(fd);
 	}
 	return 0;
 }
 
-int 
+int
 do_barscale (FILE *fd)
 {
 	FILE *fd2;
@@ -101,7 +101,7 @@ do_barscale (FILE *fd)
 	   interval = atof(value);
            continue;
         }
-			
+
         if (FIELD("width"))
         {
 	   width = atoi(value);
@@ -214,4 +214,3 @@ if (!scan_color (value, &n,&r,&g,&b))
 n = -1;
 return n;
 }
-

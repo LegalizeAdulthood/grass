@@ -14,7 +14,7 @@
 #define EQ(x,y) (strcmp(x,y)==0)
 #define KEY(x) EQ(key,x)
 
-static char *help[]=
+static const char *const help[] =
 {
 	"unit		ft|mi|km|m",
 	"length		#",
@@ -31,7 +31,7 @@ static char *help[]=
     ""
 };
 
-int 
+int
 record_barscale (char *east, char *north)
 {
     int r,g,b;
@@ -90,14 +90,14 @@ record_barscale (char *east, char *north)
 	    }
 
 	    if (EQ(t1,"ft") || EQ(t1,"mi") || EQ(t1,"km")
-		|| EQ(t1,"m") ) 
+		|| EQ(t1,"m") )
 	       strcpy(unit, t1);
-	    else 
+	    else
 		error (key, data, "illegal unit request");
 	continue;
 	}
 
-	if (KEY("length")) 
+	if (KEY("length"))
 	{
 	   if (sscanf (data, "%s %s", t1, t2) != 1)
 	   {
@@ -108,7 +108,7 @@ record_barscale (char *east, char *north)
 	   length = atoi(t1);
 	   continue;
 	}
-	
+
 
 	if (KEY("interval"))
 	{
@@ -125,9 +125,9 @@ record_barscale (char *east, char *north)
 	      error (key, data, "illegal style request");
 	      continue;
 	    }
-	   if (EQ(t1,"dash") || EQ(t1,"tick") ) 
+	   if (EQ(t1,"dash") || EQ(t1,"tick") )
 	      strcpy(style, t1);
-	   else 
+	   else
 	      error (key, data, "illegal style request");
 
 	   continue;

@@ -2,6 +2,7 @@
 #include "fullwindow.h"
 #include "gis.h"
 #include "graphics.h"
+#include "local_proto.h"
 
 int redraw_barscale (double initeast, double initnorth,
     int tlength, double numofintervals, int width, int tick)
@@ -14,19 +15,19 @@ int notick = 0;
 double incr;
 double e, w;
 double gap;
-int xtmp, ytmp; 
+int xtmp, ytmp;
 double etmp, ntmp;
 
-	if (tick) notick = 0; 
+	if (tick) notick = 0;
 	else
 		  notick = 1;
 
 	G_plot_where_xy(fullwindow.west,
 		fullwindow.north, &x, &y);
 
-	if (tick) { 
+	if (tick) {
 	   x = x + width;
-	   G_plot_where_en(x, y, &tmpe, &tmpn); 
+	   G_plot_where_en(x, y, &tmpe, &tmpn);
 	   gap = tmpe - fullwindow.west;
 	   ilength = (tlength-((numofintervals+1)*gap))/numofintervals/*-(width*2)*/;
 	}
@@ -46,7 +47,7 @@ double etmp, ntmp;
 	   G_plot_where_xy(initeast,initnorth, &x, &y);
 	   G_plot_where_en(x, y-width-width, &e1, &n1);
 	   G_plot_where_en(x, y+width+width, &e2, &n2);
-	   G_plot_line (e1, n1, e2, n2); 
+	   G_plot_line (e1, n1, e2, n2);
 	   G_plot_where_en(x, y-width/2-width, &tmpe, &tmpn1);
 	   G_plot_where_en(x, y+width+width/2, &tmpe, &tmpn2);
 	   initeast = initeast + gap;
@@ -56,7 +57,7 @@ G_plot_where_xy (initeast, initnorth, &xtmp, &ytmp);
 G_plot_where_en (xtmp, ytmp, &etmp , &ntmp);
 
 	set_width(width);
-	
+
 	for (i=0; i<(int)numofintervals; i++)
         {
 	    w = initeast;
@@ -81,10 +82,8 @@ G_plot_where_en (xtmp, ytmp, &etmp , &ntmp);
 	   G_plot_where_xy(initeast-gap/2,initnorth, &x, &y);
 	   G_plot_where_en(x, y-width-width, &e1, &n1);
 	   G_plot_where_en(x, y+width+width, &e2, &n2);
-	   G_plot_line (e1, n1, e2, n2); 
+	   G_plot_line (e1, n1, e2, n2);
 	}
 
 	return 0;
 }
-
-

@@ -31,3 +31,10 @@ if(TARGET grass-paint-applib)
         grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
     target_folder(grass-p-map-new-legend "Paint")
 endif()
+
+if(TARGET grass-paint-applib)
+    add_library(grass-p-map-new-scalebar OBJECT barscale.cpp do_barscale.cpp draw_bar.cpp redraw_bar.cpp)
+    target_link_libraries(grass-p-map-new-scalebar PRIVATE
+        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+    target_folder(grass-p-map-new-scalebar "Paint")
+endif()
