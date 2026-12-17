@@ -2,11 +2,15 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include "run_command.h"
 #include "gis.h"
 
-int run(char *);
+static int run(const char *program);
 
-int 
+int
 main (int argc, char *argv[])
 {
     char choice[100];
@@ -19,13 +23,13 @@ main (int argc, char *argv[])
 	fprintf (stderr, "\n\n");
 	fprintf (stderr, "     1 - merge two ascii files\n");
 	fprintf (stderr, "     2 - re-arrange the column order of an ascii file\n");
-	fprintf (stderr, "     3 - Divide a single record ascii file intomultiple records\n");
+	fprintf (stderr, "     3 - Divide a single record ascii file into multiple records\n");
 	fprintf (stderr, "\n");
 	fprintf (stderr, "RETURN - quit\n");
 	fprintf (stderr, "\n> ");
 
-	if (!G_gets(choice))
-	    continue;
+	if (!G_getl(choice, sizeof(choice), stdin))
+	    return 0;
 	G_strip (choice);
 
 	if (*choice == 0)
@@ -40,11 +44,12 @@ main (int argc, char *argv[])
     }
 }
 
-int 
-run (char *pgm)
+static int run(const char *program)
 {
-    char command[1024];
-
-    sprintf (command, "%s/etc/%s", G_gisbase(), pgm);
-    return system(command);
+    const std::string command = (std::filesystem::path(G_gisbase()) / "etc" /
+        (std::string(program) + GRASS_EXECUTABLE_SUFFIX)).string();
+    const int status = run_command(command, {command});
+    if (status != 0)
+        G_warning("File utility <%s> returned %d", program, status);
+    return status;
 }
