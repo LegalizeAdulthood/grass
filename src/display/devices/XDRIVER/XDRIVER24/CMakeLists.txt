@@ -1,5 +1,4 @@
 find_package(X11 REQUIRED)
-file(STRINGS "${PROJECT_SOURCE_DIR}/src/CMD/VERSION" GRASS_WINDOW_VERSION LIMIT_COUNT 1)
 configure_file(
     "${PROJECT_SOURCE_DIR}/src/include/winname.h.in"
     "${PROJECT_BINARY_DIR}/include/winname.h"
