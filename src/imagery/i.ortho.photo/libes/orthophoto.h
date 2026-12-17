@@ -106,13 +106,17 @@ struct Ortho_Image_Group
     double XC, YC, ZC, omega, phi, kappa;
 } ;
 
-/* conz_points.c */
-int I_new_con_point(struct Ortho_Control_Points *,
-      double, double, double, double, double, double, int);
-int I_get_con_points(char *, struct Ortho_Control_Points *);
-int I_put_con_points(char *, struct Ortho_Control_Points *);
-int I_convert_con_points(char *, struct Ortho_Control_Points *,
-      struct Ortho_Control_Points *, double [3], double [3]);
+/* conz_points.cpp */
+int I_read_con_points(FILE *file, struct Ortho_Control_Points *points);
+int I_write_con_points(FILE *file, struct Ortho_Control_Points *points);
+int I_new_con_point(struct Ortho_Control_Points *points,
+                    double source_east, double source_north, double source_elev,
+                    double target_east, double target_north, double target_elev, int status);
+int I_get_con_points(char *group, struct Ortho_Control_Points *points);
+int I_put_con_points(char *group, struct Ortho_Control_Points *points);
+int I_convert_con_points(char *group, struct Ortho_Control_Points *control,
+                         struct Ortho_Control_Points *photo,
+                         double east_coefficients[3], double north_coefficients[3]);
 /* georef.c */
 int I_compute_ref_equations (struct Ortho_Photo_Points *,
     double *, double *, double *, double *);
@@ -127,10 +131,13 @@ int I_ortho_ref(double, double, double, double *, double *, double *,
 int I_inverse_ortho_ref(double, double, double, double *, double *, double *,
     struct Ortho_Camera_File_Ref *,
     double, double, double, double, double, double);
-/* ref_points.c */
-int I_new_ref_point(struct Ortho_Photo_Points *, double, double, double, double, int);
-int I_get_ref_points(char *, struct Ortho_Photo_Points *);
-int I_put_ref_points(char *, struct Ortho_Photo_Points *);
+/* ref_points.cpp */
+int I_read_ref_points(FILE *file, struct Ortho_Photo_Points *points);
+int I_write_ref_points(FILE *file, struct Ortho_Photo_Points *points);
+int I_new_ref_point(struct Ortho_Photo_Points *points, double source_east, double source_north,
+                    double target_east, double target_north, int status);
+int I_get_ref_points(char *group, struct Ortho_Photo_Points *points);
+int I_put_ref_points(char *group, struct Ortho_Photo_Points *points);
 /* cam_info.cpp */
 int I_read_cam_info(FILE *file, struct Ortho_Camera_File_Ref *camera);
 int I_new_fid_point(struct Ortho_Camera_File_Ref *camera, char *id,
