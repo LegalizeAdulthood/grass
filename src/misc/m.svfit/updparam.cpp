@@ -3,9 +3,7 @@
 
 /*-void update_parameters(double *x); */
 
-void update_parameters (x, parameters)
-  double *x;
-  PARAM *parameters;
+void update_parameters(double *x, PARAM *parameters)
 
 /*
  * Updates the global parameter structure {\tt parameters} with the

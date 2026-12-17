@@ -6,11 +6,7 @@
 
 /* int plot_quadratic (HGN *list) */
 
-int plot_quadratic (list, parameters, nwork, verbose, save)
-  char * save;
-  int nwork, verbose;
-  HGN *list;
-  PARAM parameters;
+int plot_quadratic(HGN *list, PARAM parameters, int nwork, int verbose, char * save)
 
 /*
  * Plotting function. Creates data file and {\tt [g.]gnuplot} instruction
@@ -64,13 +60,16 @@ int plot_quadratic (list, parameters, nwork, verbose, save)
 #endif				/* DUMB */
   fclose (tmp_file);		/* very important */
 
-  strcat (buf, sbuf);
-  sprintf (buf, "%s %s ", plot_program, tmp_file_name);
-  G_system (buf);
+  if (plot_program && *plot_program)
+  {
+    snprintf(buf, sizeof(buf), "%s \"%s\"", plot_program, tmp_file_name);
+    if (G_system(buf) != 0)
+      G_warning("Unable to display the semivariogram plot");
+  }
 
   /* get rid of the previous temporary files */
-  unlink (plot_file);
-  unlink (data_file);
+  (plot_file ? remove(plot_file) : 0);
+  (data_file ? remove(data_file) : 0);
 
   /*
    * Save the names of the data file and instruction file so that these
@@ -85,6 +84,6 @@ int plot_quadratic (list, parameters, nwork, verbose, save)
     save_plot (command, save);
   if (verbose && save)
     G_percent (1, 1, 1);
- 
+
   return 0;
 }

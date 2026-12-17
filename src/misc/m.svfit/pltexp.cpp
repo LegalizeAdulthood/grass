@@ -4,18 +4,14 @@
 
 #define PLT_STR "x0(t),f0(x0(t)) 2 2,x1(t),f1(x1(t)) 2 2 "
 
-/* int plot_gaussian (HGN *list) */
+/* int plot_exponential (HGN *list) */
 
-int plot_gaussian (list, parameters, nwork, verbose, save)
-  char *save;
-  int nwork, verbose;
-  HGN *list;
-  PARAM parameters;
+int plot_exponential(HGN *list, PARAM parameters, int nwork, int verbose, char *save)
 /*
  * Plotting function. Creates data file and {\tt [g.]gnuplot} instruction
- * file for plotting the working list with a gaussian semivariogram model
- * defined in structure {\tt parameters}. Does not check to see if
- * model parameters are given.
+ * file for plotting the working list with a exponential semivariogram
+ * model defined in structure {\tt parameters}. Does not check to
+ * see if model parameters are given.
  */
 {
   char *tmp_file_name, buf[1024], **rbuf, sbuf[128];
@@ -35,7 +31,7 @@ int plot_gaussian (list, parameters, nwork, verbose, save)
   for (i = 0; i < n - 1; ++i)
     fprintf (tmp_file, "%s\n", rbuf[i]);
   fprintf (tmp_file, "set size 1,0.9\n");
-  fprintf (tmp_file, "set title 'Gaussian Semivariogram'\n");
+  fprintf (tmp_file, "set title 'Exponential Semivariogram'\n");
   fprintf (tmp_file, "set nokey\n");
   fprintf (tmp_file, "set xlabel 'lag (h)'\n");
 #ifdef DUMB
@@ -51,7 +47,7 @@ int plot_gaussian (list, parameters, nwork, verbose, save)
   fprintf (tmp_file, "x0(t) = a+(b-a)*t\n");
   fprintf (tmp_file, "x1(t) = c+(d-c)*t\n");
   fprintf (tmp_file, "f0(x) = %f*x/b\n", parameters.c0);
-  fprintf (tmp_file, "f1(x) = %f+%f*(1.0-exp(-3.0*(x/%f)**2))\n",
+  fprintf (tmp_file, "f1(x) = %f+%f*(1.0-exp(-x/%f))\n",
 	   parameters.c0, parameters.c1, parameters.range);
 
   fprintf (tmp_file, "plot [t=0:1] %s using 1:2 with points 2 1, %s\n",
@@ -64,13 +60,16 @@ int plot_gaussian (list, parameters, nwork, verbose, save)
 #endif				/* DUMB */
   fclose (tmp_file);		/* very important */
 
-  strcat (buf, sbuf);
-  sprintf (buf, "%s %s ", plot_program, tmp_file_name);
-  G_system (buf);
+  if (plot_program && *plot_program)
+  {
+    snprintf(buf, sizeof(buf), "%s \"%s\"", plot_program, tmp_file_name);
+    if (G_system(buf) != 0)
+      G_warning("Unable to display the semivariogram plot");
+  }
 
   /* get rid of the previous temporary files */
-  unlink (plot_file);
-  unlink (data_file);
+  (plot_file ? remove(plot_file) : 0);
+  (data_file ? remove(data_file) : 0);
 
   /*
    * Save the names of the data file and instruction file so that these
@@ -85,6 +84,5 @@ int plot_gaussian (list, parameters, nwork, verbose, save)
     save_plot (command, save);
   if (verbose && save)
     G_percent (1, 1, 1);
-
   return 0;
 }

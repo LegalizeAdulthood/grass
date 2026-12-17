@@ -1,3 +1,4 @@
+#include "gis_terminal.h"
 /*-m.svfit
 **
 ** Author: James Darrell McCauley
@@ -31,9 +32,7 @@
 char *plot_file, *data_file;
 const char *plot_program;
 
-int main (argc, argv)
-  char **argv;
-  int argc;
+int main(int argc, char **argv)
 {
   char *mapset, *input, *graphfile, errmsg[200];
   int i, j, nh, nwork, in_range;
@@ -145,7 +144,7 @@ int main (argc, argv)
   in_range = nwork = 0;
   if ((list = (HGN *) G_malloc (nh * sizeof (HGN))) == NULL)
     G_fatal_error ("No memory");
-  if(isatty(fileno(fd)))
+  if(gis_isatty(fileno(fd)))
   {
     printf ("Enter semivariogram points, one per line, in the format: h gamma N(h)\n");
     printf ("When finished, type: Control-D\n");
@@ -154,7 +153,7 @@ int main (argc, argv)
   while ((j = fscanf (fd, "%lf %lf %d", &list[nwork].h,
 		      &list[nwork].g, &list[nwork].n)) != EOF)
   {
-    if (list[nwork].h <= range)
+    if (j == 3 && list[nwork].h <= range)
       in_range++;
     if (nwork == nh - 1)
     {
@@ -163,10 +162,18 @@ int main (argc, argv)
 	G_fatal_error ("No more memory");
     }
     if (j != 3)
-      G_warning ("problem scanning input; line ignored");
+    {
+      int character;
+      do
+        character = fgetc(fd);
+      while (character != '\n' && character != EOF);
+      G_warning("Problem scanning input; line ignored");
+    }
     else
       nwork++;
   }
+  if (fd != stdin)
+    fclose(fd);
   if (nwork==0)
   {
     G_usage();
@@ -177,8 +184,7 @@ int main (argc, argv)
 
   a = (double **) G_malloc (nwork * sizeof (double *));
   b = (double *) G_malloc (nwork * sizeof (double));
-  x = (double *) G_malloc (PMAX * sizeof (double));
-  if (a == NULL || x == NULL || b == NULL)
+  if (a == NULL || b == NULL)
     G_fatal_error ("Memory allocation error ");
   for (i = 0; i < nwork; ++i)
   {
@@ -197,7 +203,7 @@ int main (argc, argv)
     else
       fprintf (stderr, "Least squares regression ...        ");
   }
-  if (m > n)
+  if (m >= n)
     x = solvex (a, n, m, b);
   else
     G_fatal_error ("Not enough points - range too small");
@@ -214,7 +220,7 @@ int main (argc, argv)
     free (a[i]);
   free (a);
   free (b);
-  free (x);
+  G_free_vector(x);
   free (list);
   exit(0);
 }

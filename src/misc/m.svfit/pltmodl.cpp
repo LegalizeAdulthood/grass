@@ -3,15 +3,11 @@
 
 /*-void plot_model ( HGN *list, PARAM parameters, int nwork) */
 
-void plot_model (list, parameters, nwork, save, verbose)
-  char * save;
-  int nwork, verbose;
-  HGN *list;
-  PARAM parameters;
+void plot_model(HGN *list, PARAM parameters, int nwork, char * save, int verbose)
 
 /*
  * Driver function for plotting semivariogram models with their data.
- * The current model is determined from 
+ * The current model is determined from
  * \verb|parameters.model| and the appropriate function is called.
  */
 {

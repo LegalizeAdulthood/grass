@@ -4,12 +4,10 @@
 
 /* char *hgnwrite (HGN *, int) */
 
-char *hgnwrite (list, nwork)
-  int nwork;
-  HGN *list;
+char *hgnwrite(HGN *list, int nwork)
 /*
  * Writes working list to a temporary file in the form
- * $$\magnitude{\vec{h}}\:\gamma\:N\left(\vec{h}\right).$$ 
+ * $$\magnitude{\vec{h}}\:\gamma\:N\left(\vec{h}\right).$$
  * A pointer to a char
  * array, containing the name of the temporary file, is returned.
  */
@@ -22,8 +20,7 @@ char *hgnwrite (list, nwork)
   tmpfilename = G_tempfile ();
   if ((tmpfileptr = fopen (tmpfilename, "w")) == NULL)
   {
-    sprintf (errmsg, "Failed to open temp file (%s)", tmpfile);
-    G_fatal_error (errmsg);
+    G_fatal_error("Failed to open temp file (%s)", tmpfilename);
   }
 
   for (i = 0; i < nwork; ++i)
@@ -35,4 +32,3 @@ char *hgnwrite (list, nwork)
   fclose (tmpfileptr);
   return (npoints==0)? NULL : tmpfilename;
 }
-

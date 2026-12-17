@@ -1,11 +1,10 @@
+#include <cstring>
 #include "gis.h"
 #include "svfit.h"
 
 /* void save_plot (char *command) */
 
-void save_plot (command, keep)
-  char *command;
-  char *keep;
+void save_plot(const char *command, char *keep)
 
 /*
  * Saves two files: {\tt [g.]gnuplot} instruction file and the data file.
@@ -14,7 +13,7 @@ void save_plot (command, keep)
  * function is called after each plot is made to the graphics monitor.
  */
 {
-  FILE *old = NULL, *new = NULL;
+  FILE *old = NULL, *destination = NULL;
   char print[1024], plot[1024], data[1024], buf[1024];
   extern char *plot_file, *data_file;
 
@@ -40,11 +39,11 @@ void save_plot (command, keep)
 
   /* first save the plotting instructions */
   if ((old = fopen (plot_file, "r")) == NULL ||
-      (new = fopen (plot, "w")) == NULL)
+      (destination = fopen (plot, "w")) == NULL)
   {
     G_warning ("Error opening temporary file");
-    fclose (old);
-    fclose (new);
+    if (old) fclose(old);
+    if (destination) fclose(destination);
     return;
   }
   else
@@ -54,34 +53,34 @@ void save_plot (command, keep)
       if (buf[0] != 'c' || buf[1] != 'd')
       {
 	if (buf[0] == 'p' && buf[1] == 'l' && buf[2] == 'o')
-	  fprintf (new, command, data, data, data);
-	else if (new != NULL)
-	  fprintf (new, "%s", buf);
+	  fprintf (destination, command, data, data, data);
+	else if (destination != NULL)
+	  fprintf (destination, "%s", buf);
       }
     }
-    fclose (old);
-    fclose (new);
-    unlink (plot_file);
+    if (old) fclose(old);
+    if (destination) fclose(destination);
+    (plot_file ? remove(plot_file) : 0);
   }
 
   /* next save the data */
   if ((old = fopen (data_file, "r")) == NULL ||
-      (new = fopen (data, "w")) == NULL)
+      (destination = fopen (data, "w")) == NULL)
   {
     G_warning ("Error opening temporary file");
-    fclose (old);
-    fclose (new);
+    if (old) fclose(old);
+    if (destination) fclose(destination);
   }
   else
   {
     while (fgets (buf, 1024, old) != NULL)
-      fprintf (new, "%s", buf);
-    fclose (old);
-    fclose (new);
-    unlink (data_file);
+      fprintf (destination, "%s", buf);
+    if (old) fclose(old);
+    if (destination) fclose(destination);
+    (data_file ? remove(data_file) : 0);
   }
 
   /* For good measure */
-  unlink (data_file);
-  unlink (plot_file);
+  (data_file ? remove(data_file) : 0);
+  (plot_file ? remove(plot_file) : 0);
 }

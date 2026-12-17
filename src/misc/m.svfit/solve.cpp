@@ -1,9 +1,7 @@
 #include <math.h>
 #include "gis.h"
 
-double *solvex (a, n, m, bee)
-  int n, m;
-  double **a, *bee;
+double *solvex(double **a, int n, int m, double *bee)
 
 /*
  * Given the design matrix {\tt a} ($\mbox{\tt m} \times \mbox{\tt n}$) and
@@ -32,5 +30,7 @@ double *solvex (a, n, m, bee)
        singular_value[i]=0.0;
   G_svbksb(a,singular_value,v,m,n,bee,x);
 
+  G_free_matrix(v);
+  G_free_vector(singular_value);
   return x;
 }

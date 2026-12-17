@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include<stdio.h>
 #include<string.h>
 
@@ -8,11 +9,9 @@
 
 /* #define TESTING  */
 
-/* char **cdpath (char *buf, int *p, char *prefix, char *suffix) */
+/* char **cdpath (char *buf, int *p, const char *prefix, const char *suffix) */
 
-char **cdpath (buf, p, prefix, suffix)
-  char *buf, *prefix, *suffix;
-  int *p;
+char **cdpath(char *buf, int *p, const char *prefix, const char *suffix)
 
 /*-
  * Takes a string in {\tt buf} (such as {\tt "/home/grass/data"}) and
@@ -29,7 +28,7 @@ char **cdpath (buf, p, prefix, suffix)
  */
 {
   char **dirs;
-  int cp, i, j, len, n, m;
+  int cp, i, j = 0, len, n, m;
 
   len = strlen (buf);
   for (i = 0, n = 0, m = 0; i < len; ++i)

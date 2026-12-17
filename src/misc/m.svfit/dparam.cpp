@@ -1,19 +1,16 @@
 #include "gis.h"
 #include "svfit.h"
 
-void display_parameters (parameters)
-  PARAM parameters;
+void display_parameters(PARAM parameters)
 /*
- * displays semivariogram model parameters, stored in the 
+ * displays semivariogram model parameters, stored in the
  * structure {\tt parameters}. Does not
  * check to see if a model has been defined (i.e., if {\tt parameters} has
  * anything but garbage stored in it).
  */
 {
-  extern char *modelnames[NMODELS];
-  extern char *estimatornames[NESTIMATORS];
 
-  /* fprintf (stdout, "Estimator: %s\n", 
+  /* fprintf (stdout, "Estimator: %s\n",
 estimatornames[parameters.estimator]); */
   fprintf (stdout, "  model = %s\n", modelnames[parameters.model]);
 /*-
@@ -43,7 +40,7 @@ estimatornames[parameters.estimator]); */
 
   if (parameters.model == RBF)
     fprintf (stdout, "tension = %g\n", parameters.c1);
-  else 
+  else
     fprintf (stdout, "     c1 = %g\n", parameters.c1);
 
   if (parameters.c0 < 0)

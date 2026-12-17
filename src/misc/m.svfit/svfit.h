@@ -1,5 +1,5 @@
 #ifndef lint
-static char *version= "0.4B <20 Oct 1994>";
+static const char *const version= "0.4B <20 Oct 1994>";
 #endif
 
 extern const char *plot_program;
@@ -25,7 +25,7 @@ extern const char *plot_program;
 #define RBF 9
 
 #ifndef lint
-static char *modelnames[NMODELS] = { 
+static const char *const modelnames[NMODELS] = {
         "(undefined)",
         "Linear",
         "Spherical",
@@ -51,7 +51,7 @@ static char *modelnames[NMODELS] = {
 #define CORRELOGRAM 	9
 
 #ifndef lint
-static char *estimatornames[NESTIMATORS] = { 
+static const char *const estimatornames[NESTIMATORS] = {
  "(undefined)",
  "Classical",
  "Mean Fourth Root",
@@ -88,10 +88,18 @@ struct pstruct
 };
 typedef struct pstruct PARAM;
 
-char **cdpath ();
-void save_plot ();
-PARAM pre_model();
-void update_parameters ();
-void display_parameters ();
-double *solvex ();
-char *hgnwrite ();
+char **cdpath(char *path, int *count, const char *prefix, const char *suffix);
+void save_plot(const char *command, char *basename);
+PARAM pre_model(double **design, int *rows, int *cols, double *values,
+                HGN *samples, double range, int count, int model, int weighted);
+void update_parameters(double *values, PARAM *parameters);
+void display_parameters(PARAM parameters);
+double *solvex(double **design, int cols, int rows, double *values);
+char *hgnwrite(HGN *samples, int count);
+void plot_model(HGN *samples, PARAM parameters, int count, char *save, int verbose);
+int plot_linear(HGN *samples, PARAM parameters, int count, int verbose, char *save);
+int plot_spherical(HGN *samples, PARAM parameters, int count, int verbose, char *save);
+int plot_exponential(HGN *samples, PARAM parameters, int count, int verbose, char *save);
+int plot_gaussian(HGN *samples, PARAM parameters, int count, int verbose, char *save);
+int plot_quadratic(HGN *samples, PARAM parameters, int count, int verbose, char *save);
+int plot_hole_effect(HGN *samples, PARAM parameters, int count, int verbose, char *save);

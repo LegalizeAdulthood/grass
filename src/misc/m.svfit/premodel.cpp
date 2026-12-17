@@ -5,10 +5,7 @@
 
 /*-void pre_model (double **a, int *m, int *n, double *b, HGN *wrk_list) */
 
-PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
-  int *m, *n, nwork, model, weighted;
-  double **a, *b, range;
-  HGN *wrk_list;
+PARAM pre_model(double **a, int *m, int *n, double *b, HGN *wrk_list, double range, int nwork, int model, int weighted)
 
 /*
  * Pre-modeling: prepares design matrix {\tt a[0..m][0..n]} and vector
@@ -18,7 +15,7 @@ PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
  */
 {
   int i, j;
-  PARAM parameters;
+  PARAM parameters{};
 
   parameters.model=model;
   parameters.range=range;
@@ -28,18 +25,17 @@ PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
   {
   case LINEAR:
     *n = 2;
-    while (wrk_list[*m].h <= parameters.range && *m < nwork)
+    while (*m < nwork && wrk_list[*m].h <= parameters.range)
     {
       a[*m][0] = 1.0;
       a[*m][1] = wrk_list[*m].h;
       b[*m] = wrk_list[*m].g;
       (*m)++;
     }
-    (*m)--;
     break;
   case SPHERICAL:
     *n = 2;
-    while (wrk_list[*m].h <= parameters.range && *m < nwork)
+    while (*m < nwork && wrk_list[*m].h <= parameters.range)
     {
       a[*m][0] = 1.0;
       a[*m][1] = 1.5 * wrk_list[*m].h / parameters.range - 0.5
@@ -47,11 +43,10 @@ PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
       b[*m] = wrk_list[*m].g;
       (*m)++;
     }
-    (*m)--;
     break;
   case EXPONENTIAL:
     *n = 2;
-    while (wrk_list[*m].h <= parameters.range && *m < nwork)
+    while (*m < nwork && wrk_list[*m].h <= parameters.range)
     {
       a[*m][0] = 1.0;
       /* a[*m][1] = 1 - exp (-3.0*wrk_list[*m].h / parameters.range); */
@@ -59,22 +54,20 @@ PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
       b[*m] = wrk_list[*m].g;
       (*m)++;
     }
-    (*m)--;
     break;
   case GAUSSIAN:
     *n = 2;
-    while (wrk_list[*m].h <= parameters.range && *m < nwork)
+    while (*m < nwork && wrk_list[*m].h <= parameters.range)
     {
       a[*m][0] = 1.0;
       a[*m][1] = 1 - exp (-3.0 * pow (wrk_list[*m].h / parameters.range, 2.0));
       b[*m] = wrk_list[*m].g;
       (*m)++;
     }
-    (*m)--;
     break;
   case QUADRATIC:
     *n = 2;
-    while (wrk_list[*m].h <= parameters.range && *m < nwork)
+    while (*m < nwork && wrk_list[*m].h <= parameters.range)
     {
       a[*m][0] = 1.0;
       a[*m][1] = pow (wrk_list[*m].h, 2.0)
@@ -82,12 +75,11 @@ PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
       b[*m] = wrk_list[*m].g;
       (*m)++;
     }
-    (*m)--;
     break;
   case HOLE_EFFECT:
     *n = 2;
-    /* while (wrk_list[*m].h <= parameters.range && *m < nwork)  */
-    while ( *m < nwork) 
+    /* while (*m < nwork && wrk_list[*m].h <= parameters.range)  */
+    while ( *m < nwork)
     {
       a[*m][0] = 1.0;
       a[*m][1] = 1 - parameters.range * sin (wrk_list[*m].h / parameters.range)
@@ -95,7 +87,6 @@ PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
       b[*m] = wrk_list[*m].g;
       (*m)++;
     }
-    (*m)--;
     break;
   case POWER:
     /*
@@ -105,19 +96,18 @@ PARAM pre_model (a, m, n, b, wrk_list, range, nwork, model, weighted)
     parameters.c2 = -1.0;
     while (parameters.c2 <= 0 || parameters.c2 > 2.0)
     {
-      do 
+      do
         printf("Enter lambda (0<lambda<2): ");
       while (scanf ("%lf",&parameters.c2) != 1);
     }
     *n = 2;
-    while (wrk_list[*m].h <= parameters.range && *m < nwork)
+    while (*m < nwork && wrk_list[*m].h <= parameters.range)
     {
       a[*m][0] = 1.0;
       a[*m][1] = pow (wrk_list[*m].h, parameters.c2);
       b[*m] = wrk_list[*m].g;
       (*m)++;
     }
-    (*m)--;
     break;
   default:
     parameters.model = 0;

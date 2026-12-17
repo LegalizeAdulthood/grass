@@ -4,17 +4,13 @@
 
 #define PLT_STR "x0(t),f0(x0(t)) 2 2,x1(t),f1(x1(t)) 2 2,x2(t),f2(x2(t)) 2 2"
 
-/* int plot_linear (HGN *list) */
+/* int plot_spherical (HGN *list) */
 
-int plot_linear (list, parameters, nwork, verbose, save)
-  char * save;
-  int nwork, verbose;
-  HGN *list;
-  PARAM parameters;
+int plot_spherical(HGN *list, PARAM parameters, int nwork, int verbose, char *save)
 
 /*
  * Plotting function. Creates data file and {\tt [g.]gnuplot} instruction
- * file for plotting the working list with a linear semivariogram model
+ * file for plotting the working list with a spherical semivariogram model
  * defined in structure {\tt parameters}. Does not check to see if
  * model parameters are given.
  */
@@ -36,7 +32,7 @@ int plot_linear (list, parameters, nwork, verbose, save)
   for (i = 0; i < n - 1; ++i)
     fprintf (tmp_file, "%s\n", rbuf[i]);
   fprintf (tmp_file, "set size 1,0.9\n");
-  fprintf (tmp_file, "set title 'Linear Semivariogram'\n");
+  fprintf (tmp_file, "set title 'Spherical Semivariogram'\n");
   fprintf (tmp_file, "set nokey\n");
   fprintf (tmp_file, "set xlabel 'lag (h)'\n");
 #ifdef DUMB
@@ -57,31 +53,42 @@ int plot_linear (list, parameters, nwork, verbose, save)
   fprintf (tmp_file, "x1(t) = c+(d-c)*t\n");
   fprintf (tmp_file, "x2(t) = e+(f-e)*t\n");
   fprintf (tmp_file, "f0(x) = %g*x/b\n", parameters.c0);
-  fprintf (tmp_file, "f1(x) = %g+%g*x\n", parameters.c0, parameters.c1);
+  fprintf (tmp_file, "f1(x) = %g+%g*(1.5*x/%g - 0.5*(x/%g)**3)\n",
+       parameters.c0, parameters.c1, parameters.range, parameters.range);
   fprintf (tmp_file, "f2(x) = %g\n", parameters.sill);
   fprintf (tmp_file, "plot [t=0:1] %s using 1:2 with points 2 1, %s\n",
 	   rbuf[n - 1], PLT_STR);
   sprintf (command,
 	   "plot [t=0:1] '%s' using 1:2 title %c%c with points 2 1, %s%s",
 	   "%s", 042, 042, PLT_STR, "\n");
-#ifdef DUMB
+#ifdef PAUSE
   fprintf (tmp_file, "pause -1  '%s'\n", RETURN);
-#endif				/* DUMB */
+#endif				/* PAUSE */
   fclose (tmp_file);		/* very important */
 
-  strcat (buf, sbuf);
-  sprintf (buf, "%s %s ", plot_program, tmp_file_name);
-  G_system (buf);
+  if (plot_program && *plot_program)
+  {
+    snprintf(buf, sizeof(buf), "%s \"%s\"", plot_program, tmp_file_name);
+    if (G_system(buf) != 0)
+      G_warning("Unable to display the semivariogram plot");
+  }
 
+  /* get rid of the previous temporary files */
+  (plot_file ? remove(plot_file) : 0);
+  (data_file ? remove(data_file) : 0);
+
+  /*
+   * Save the names of the data file and instruction file so that these
+   * can be recovered later.
+   */
   plot_file = tmp_file_name;
   data_file = file;
 
-  /* save plot if requested */
   if (verbose && save)
     fprintf (stderr, "Saving plot files ...               ");
   if (save)
     save_plot (command, save);
   if (verbose && save)
     G_percent (1, 1, 1);
-
+  return 0;
 }
