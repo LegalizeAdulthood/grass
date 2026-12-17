@@ -1,7 +1,7 @@
 /*
  * Authors:
- * Roman Waupotitsch, Michael Shapiro, Helena Mitasova, Bill Brown, 
- * Lubos Mitas, Jaro Hofierka 
+ * Roman Waupotitsch, Michael Shapiro, Helena Mitasova, Bill Brown,
+ * Lubos Mitas, Jaro Hofierka
  */
 
 #include "gis.h"
@@ -12,15 +12,12 @@
 
 /*---------------------------------------------------------------------------*/
 
-void *map = NULL;
-extern void * G3d_openNewParam ();
+static G3D_Map *map = nullptr;
+
 
 /*---------------------------------------------------------------------------*/
 static void
-fatalError (errorMsg)
-
-     char *errorMsg;
-
+fatalError(const char *errorMsg)
 {
   if (map != NULL) {
     /* should unopen map here! */
@@ -60,23 +57,18 @@ setParams ()
   param.nv->type = TYPE_STRING;
   param.nv->required = NO;
   param.nv->multiple = NO;
-  param.nv->answer = "none";
-  param.nv->description = 
+  param.nv->answer = G_store("none");
+  param.nv->description =
     "String representing NULL value data cell (use 'none' if no such value)";
 }
 
 /*---------------------------------------------------------------------------*/
 
 static void
-getParams (input, output, convertNull, nullValue)
-
-     char **input, **output;
-     int *convertNull;
-     double *nullValue;
-
+getParams(char **input, char **output, int *convertNull, double *nullValue)
 {
  *input = param.input->answer;
- *output = param.output->answer; 
+ *output = param.output->answer;
  *convertNull = (strcmp(param.nv->answer, "none") != 0);
  if (*convertNull)
    if (sscanf (param.nv->answer, "%lf", nullValue) != 1)
@@ -86,12 +78,7 @@ getParams (input, output, convertNull, nullValue)
 /*---------------------------------------------------------------------------*/
 
 static void
-readHeaderString (fp, valueString, value)
-
-     FILE *fp;
-     char *valueString;
-     double *value;
-
+readHeaderString(FILE *fp, const char *valueString, double *value)
 {
   static char format[100];
 
@@ -99,17 +86,14 @@ readHeaderString (fp, valueString, value)
   if (fscanf (fp, format, value) != 1)
     fatalError ("readHeaderString: header value invalid");
 
-  while (fgetc (fp) != '\n');
+  int character;
+  while ((character = fgetc(fp)) != '\n' && character != EOF) {}
 }
 
 /*---------------------------------------------------------------------------*/
 
 static FILE *
-openAscii (asciiFile, region)
-
-     char *asciiFile;
-     G3D_Region *region;
-
+openAscii(char *asciiFile, G3D_Region *region)
 {
   FILE *fp;
   double tmp;
@@ -121,7 +105,8 @@ openAscii (asciiFile, region)
     exit (-1) ;
   }
 
-  G3d_getWindow (region);
+  G3d_initDefaults();
+  G3d_getWindow(region);
 
   readHeaderString (fp, "north:", &(region->north));
   readHeaderString (fp, "south:", &(region->south));
@@ -141,18 +126,12 @@ openAscii (asciiFile, region)
 #define MAX(a,b) (a > b ? a : b)
 
 static void
-asciiToG3d (fp, region, convertNull, nullValue)
-
-     FILE *fp;
-     G3D_Region *region;
-     int convertNull;
-     double nullValue;
-
+asciiToG3d(FILE *fp, G3D_Region *region, int convertNull, double nullValue)
 {
   int x, y, z;
   double value;
   int tileX, tileY, tileZ;
-  
+
 /*
   G3d_getTileDimensionsMap (map, &tileX, &tileY, &tileZ);
   G3d_minUnlocked (map, G3D_USE_CACHE_X);
@@ -171,13 +150,14 @@ fprintf(stderr,"rows=%d cols=%d depths=%d\n",region->rows,region->cols,region->d
       for (x = 0; x < region->cols; x++) {
 	if (fscanf (fp, "%lf", &value) != 1)
 	  fatalError ("asciiToG3d: read failed");
-	
+
 	if (convertNull && (value == nullValue))
 	  G3d_setNullValue (&value, 1, G3D_DOUBLE);
-	G3d_putDouble (map, x, y, z, value);
+	if (!G3d_putDouble(map, x, y, z, value))
+	  fatalError("asciiToG3d: write failed");
       }
 /*
-    if (! G3d_flushTilesInCube (map, 
+    if (! G3d_flushTilesInCube (map,
 				0, 0, MAX (0, z - tileZ),
 				region->rows - 1,
 				region->cols - 1, z))
@@ -185,7 +165,7 @@ fprintf(stderr,"rows=%d cols=%d depths=%d\n",region->rows,region->cols,region->d
 */
   }
 /*
-  if (! G3d_flushAllTiles (map))  
+  if (! G3d_flushAllTiles (map))
     fatalError ("asciiTog3d: error flushing tiles");
 
   G3d_autolockOff (map);
@@ -196,11 +176,7 @@ fprintf(stderr,"rows=%d cols=%d depths=%d\n",region->rows,region->cols,region->d
 /*---------------------------------------------------------------------------*/
 
 int
-main (argc, argv) 
-     
-     int argc;
-     char *argv[];
-
+main(int argc, char *argv[])
 {
   char *input, *output;
   int convertNull;
@@ -224,24 +200,25 @@ main (argc, argv)
   if (G_parser (argc, argv)) exit(1);
 
   getParams (&input, &output, &convertNull, &nullValue);
-  if (! G3d_getStandard3dParams (&useTypeDefault, &type, 
-				 &useLzwDefault, &doLzw, 
-				 &useRleDefault, &doRle, 
-				 &usePrecisionDefault, &precision, 
+  if (! G3d_getStandard3dParams (&useTypeDefault, &type,
+				 &useLzwDefault, &doLzw,
+				 &useRleDefault, &doRle,
+				 &usePrecisionDefault, &precision,
 				 &useDimensionDefault, &tileX, &tileY, &tileZ))
     fatalError ("main: error getting standard parameters");
 
   fp = openAscii (input, &region);
-  
-  map = G3d_openNewParam (output, G3D_DOUBLE, G3D_USE_CACHE_XY,
+
+  G3d_adjustRegion(&region);
+  map = static_cast<G3D_Map *>(G3d_openNewParam (output, G3D_DOUBLE, G3D_USE_CACHE_XY,
 			  &region,
-			  type, doLzw, doRle, precision, tileX, tileY, tileZ);
+			  type, doLzw, doRle, precision, tileX, tileY, tileZ));
 
   if (map == NULL) fatalError ("main: error opening g3d file");
 
   asciiToG3d (fp, &region, convertNull, nullValue);
 
-  if (! G3d_closeCell (map)) 
+  if (! G3d_closeCell (map))
     fatalError ("main: error closing new g3d file");
   map = NULL;
   if (fclose (fp)) fatalError ("main: error closing ascii file");

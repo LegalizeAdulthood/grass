@@ -400,6 +400,9 @@ void *G3d_openCellOldNoHeader(char *name, char *mapset);
 void * G3d_openCellOld(char *name, char *mapset, G3D_Region *window, int typeIntern,
                        int cache);
 void * G3d_openCellNew(char *name, int typeIntern, int cache, G3D_Region *region);
+void *G3d_openNewParam(char *name, int memory_type, int cache, G3D_Region *region,
+                       int file_type, int use_lzw, int use_rle, int precision,
+                       int tile_x, int tile_y, int tile_z);
 /* grass/src/libes/g3d/g3dparam.c */
 void G3d_setStandard3dInputParams(void);
 int G3d_getStandard3dParams(int *useTypeDefault, int *type, int *useLzwDefault,

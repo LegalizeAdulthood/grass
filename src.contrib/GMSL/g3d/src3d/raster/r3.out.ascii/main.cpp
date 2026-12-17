@@ -23,23 +23,23 @@ typedef	struct {
 } paramType;
 
 /* protos */
-void fatalError(char *errorMsg);
+void fatalError(const char *errorMsg);
 void setParams();
 void getParams(char **input, char **output, int *decim);
-void writeHeaderString(FILE *fp, char *valueString, double value);
-void writeHeaderString2(FILE *fp, char *valueString, int value);
+void writeHeaderString(FILE *fp, const char *valueString, double value);
+void writeHeaderString2(FILE *fp, const char *valueString, int value);
 FILE *openAscii(char *asciiFile, G3D_Region region);
 void G3dToascii(FILE *fp, G3D_Region region, int decim);
 
 /* globals */
-void *map = NULL;
+static G3D_Map *map = nullptr;
 paramType param;
 
 /*---------------------------------------------------------------------------*/
 /* Simple error handling routine, will eventually replace this with
  * G3D_fatalError.
  */
-void fatalError(char *errorMsg) {
+void fatalError(const char *errorMsg) {
   if (map != NULL) {
     /* should unopen map here! */
   }
@@ -70,7 +70,7 @@ void setParams() {
   param.decimals->type = TYPE_INTEGER;
   param.decimals->required = NO;
   param.decimals->multiple = NO;
-  param.decimals->answer = "8";
+  param.decimals->answer = G_store("8");
   param.decimals->options = "0-20";
   param.decimals->description = "Number of decimal places for floats";
 
@@ -79,7 +79,7 @@ void setParams() {
   param.null_val->type = TYPE_STRING;
   param.null_val->required = NO;
   param.null_val->description = "Char string to represent no data cell";
-  param.null_val->answer = "*";
+  param.null_val->answer = G_store("*");
 
   param.header = G_define_flag();
   param.header->key = 'h';
@@ -99,7 +99,7 @@ void getParams(char **input, char **output, int *decim) {
 /* This function is used to write parts of the header for the output
  * ASCII file.
  */
-void writeHeaderString(FILE *fp, char *valueString, double value) {
+void writeHeaderString(FILE *fp, const char *valueString, double value) {
   static char format[100];
 
   sprintf (format, "%s %%lf\n", valueString);
@@ -107,7 +107,7 @@ void writeHeaderString(FILE *fp, char *valueString, double value) {
     fatalError ("writeHeaderString: header value invalid");
 }
 
-void writeHeaderString2(FILE *fp, char *valueString, int value) {
+void writeHeaderString2(FILE *fp, const char *valueString, int value) {
   static char format[100];
 
   sprintf (format, "%s %%d\n", valueString);
@@ -153,8 +153,7 @@ FILE *openAscii(char *asciiFile, G3D_Region region) {
  */                              /* * */
 void G3dToascii(FILE *fp, G3D_Region region, int decim) {
   double d1 = 0;
-  double *d1p;
-  float *f1p;
+  float f1;
   int x, y, z;
   int rows, cols, depths, typeIntern;
 
@@ -174,18 +173,18 @@ void G3dToascii(FILE *fp, G3D_Region region, int decim) {
 
 	typeIntern = G3d_tileTypeMap (map);
 
-	d1p = &d1; f1p = (float *) &d1;
 
 	for (z = 0; z < depths; z++)
     for (y = rows-1; y >= 0; y--) {    /* north to south */
       for (x = 0; x < cols; x++) {
-	G3d_getValue (map, x, y, z, d1p, typeIntern);
 	if (typeIntern == G3D_FLOAT) {
-	  if (G3d_isNullValueNum(f1p, G3D_FLOAT))
+	  G3d_getValue(map, x, y, z, &f1, G3D_FLOAT);
+	  if (G3d_isNullValueNum(&f1, G3D_FLOAT))
 	    fprintf (fp, "%s ", param.null_val->answer);
 	  else
-	    fprintf (fp, "%.*f ", decim, *f1p);
+	    fprintf (fp, "%.*f ", decim, f1);
 	} else {
+	  G3d_getValue(map, x, y, z, &d1, G3D_DOUBLE);
 	  if (G3d_isNullValueNum(&d1, G3D_DOUBLE))
 	    fprintf (fp, "%s ", param.null_val->answer);
 	  else
@@ -233,13 +232,13 @@ main (int argc, char *argv[]) {
     exit (1);
   }
 
-/*  map = G3d_openCellOld(input, G_find_grid3(input, ""), G3D_DEFAULT_WINDOW,
+/*  map = static_cast<G3D_Map *>(G3d_openCellOld(input, G_find_grid3(input, ""), G3D_DEFAULT_WINDOW,
 			G3D_TILE_SAME_AS_FILE,
 			G3D_NO_CACHE);*/
   /* using cache mode due to bug */
-  map = G3d_openCellOld(input, G_find_grid3(input, ""), G3D_DEFAULT_WINDOW,
+  map = static_cast<G3D_Map *>(G3d_openCellOld(input, G_find_grid3(input, ""), G3D_DEFAULT_WINDOW,
 			G3D_TILE_SAME_AS_FILE,
-			G3D_USE_CACHE_DEFAULT);
+			G3D_USE_CACHE_DEFAULT));
   if (map == NULL)
     G3d_fatalError("main: error opening g3d file");
 
