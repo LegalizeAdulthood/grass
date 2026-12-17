@@ -4,11 +4,16 @@
 #include <stdlib.h>
 #include <signal.h>
 #include <string.h>
+#include <gis/gis_fd.h>
+#ifdef USE_MONITOR_NAMED_PIPES
+#include "monitor_pipe.h"
+#else
 #include <unistd.h>
+#endif
 #include <errno.h>
 #include <string>
 
-#ifndef USE_G_SOCKS
+#if !defined(USE_G_SOCKS) && !defined(USE_MONITOR_NAMED_PIPES)
 #include <fcntl.h>
 #include <pwd.h>
 /* for locking based on inode number of a fifo */
@@ -34,20 +39,22 @@
 #define CANT_READ -2
 #define CANT_WRITE -3
 
-#ifndef USE_G_SOCKS
+#if !defined(USE_G_SOCKS) && !defined(USE_MONITOR_NAMED_PIPES)
 static ino_t _fifo_ino;
 #endif
 
 static unsigned char outbuf[BUFFERSIZ] ;
 static int cursiz;
+#ifndef USE_MONITOR_NAMED_PIPES
 static volatile sig_atomic_t no_mon;
+#endif
 
 static int _rfd = -1;
 static int _wfd = -1;
 
 static int quiet;
 
-#ifndef USE_G_SOCKS
+#if !defined(USE_G_SOCKS) && !defined(USE_MONITOR_NAMED_PIPES)
 static int find_process(int pid);
 static int get_ids(char *file, int *id, int count);
 static char *who_locked_driver(void);
@@ -58,7 +65,9 @@ static int lock_driver(int lock_pid);
 
 static int unlock_driver(int wipeout);
 static int sync_driver(char *name);
+#ifndef USE_MONITOR_NAMED_PIPES
 static void dead(int signal);
+#endif
 
 
 int
@@ -198,7 +207,7 @@ _get (char *buf, int n)
 {
     while (n > 0)
     {
-        const ssize_t x = read(_rfd, buf, n);
+        const int x = gis_fd_read(_rfd, buf, n);
         if (x < 0 && errno == EINTR)
             continue;
         if (x <= 0)
@@ -220,7 +229,7 @@ flushout(void)
     int sent = 0;
     while (sent < cursiz)
     {
-        const ssize_t size = write(_wfd, outbuf + sent, cursiz - sent);
+        const int size = gis_fd_write(_wfd, outbuf + sent, cursiz - sent);
         if (size < 0 && errno == EINTR)
             continue;
         if (size <= 0)
@@ -260,10 +269,12 @@ int
 R_open_driver(void)
 {
     int verbose;
+#ifndef USE_MONITOR_NAMED_PIPES
     int attempt;
+#endif
     struct MON_CAP *mon;
     char *name;
-#ifndef USE_G_SOCKS
+#if !defined(USE_G_SOCKS) && !defined(USE_MONITOR_NAMED_PIPES)
     char *user;
     char our_input_file[512], our_output_file[512];
     int key, lock;
@@ -396,6 +407,23 @@ R_open_driver(void)
     /* We couldn't connect... */
     return (NO_RUN);
 
+#elif defined(USE_MONITOR_NAMED_PIPES)
+    G_free(mon->name);
+    _rfd = monitor_pipe_connect(name);
+    if (_rfd < 0)
+    {
+        if (verbose)
+            fprintf(stderr, _("Cannot connect to monitor <%s>.\n"), name);
+        return NO_RUN;
+    }
+    _wfd = _rfd;
+    if (!sync_driver(name))
+    {
+        R_release_driver();
+        return NO_RUN;
+    }
+    return OK;
+
 #else /* USE_G_SOCKS */
 
     /* get the fifos and get the inode number of one of them */
@@ -498,6 +526,28 @@ R_open_quiet(void)
 static int
 sync_driver(char *name)
 {
+#ifdef USE_MONITOR_NAMED_PIPES
+    _send_ident(BEGIN);
+    flushout();
+    const ULONGLONG started = GetTickCount64();
+    const DWORD timeout = 5000;
+    int count = 0;
+    while (GetTickCount64() - started < timeout)
+    {
+        const DWORD remaining = timeout - static_cast<DWORD>(GetTickCount64() - started);
+        unsigned char byte = 0;
+        if (!monitor_pipe_wait_for_data(_rfd, remaining) ||
+            gis_fd_read(_rfd, &byte, 1) != 1)
+            return 0;
+        if (!byte)
+            ++count;
+        else if (byte == COMMAND_ESC && count >= BEGIN_SYNC_COUNT)
+            return 1;
+        else
+            count = 0;
+    }
+    return 0;
+#else
     struct sigaction handler = {};
     struct sigaction previous = {};
     int attempt;
@@ -554,35 +604,44 @@ sync_driver(char *name)
     fprintf (stderr, _("ERROR - no response from graphics monitor <%s>.\n"),
         name);
     exit(-1);
+#endif
 }
 
+#ifndef USE_MONITOR_NAMED_PIPES
 static void
 dead(int sig)
 {
     no_mon = 1 ;
 }
+#endif
 
 int
 _hold_signals (int hold)
 {
     static void (*sigint)(int);
+#ifdef SIGQUIT
     static void (*sigquit)(int);
+#endif
 
     if (hold)
     {
         sigint  = signal (SIGINT, SIG_IGN);
+#ifdef SIGQUIT
         sigquit = signal (SIGQUIT, SIG_IGN);
+#endif
     }
     else
     {
         signal (SIGINT, sigint);
+#ifdef SIGQUIT
         signal (SIGQUIT, sigquit);
+#endif
     }
 
     return 0;
 }
 
-#ifdef USE_G_SOCKS
+#if defined(USE_G_SOCKS) || defined(USE_MONITOR_NAMED_PIPES)
 
 static int
 unlock_driver (int wipeout)
@@ -862,8 +921,9 @@ R_close_driver(void)
         return 0;
     R_stabilize();
 
-    close (_rfd);
-    close (_wfd);
+    gis_fd_close(_rfd);
+    if (_wfd != _rfd)
+        gis_fd_close(_wfd);
     _wfd = _rfd = -1;
     unlock_driver(0);
 
@@ -874,9 +934,9 @@ int
 R_release_driver(void)
 {
     if (_rfd >= 0)
-        close(_rfd);
-    if (_wfd >= 0)
-        close(_wfd);
+        gis_fd_close(_rfd);
+    if (_wfd >= 0 && _wfd != _rfd)
+        gis_fd_close(_wfd);
     cursiz = 0;
     _wfd = _rfd = -1;
     unlock_driver (1);

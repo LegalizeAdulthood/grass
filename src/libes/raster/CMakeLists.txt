@@ -45,7 +45,7 @@ add_library(grass-raster STATIC
     pad_select.cpp
     parse_mon.cpp
     perror.cpp)
-if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
+if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO OR USE_MONITOR_NAMED_PIPES)
     target_sources(grass-raster PRIVATE io.cpp)
     install(TARGETS grass-raster ARCHIVE DESTINATION lib COMPONENT monitor-client)
     install(FILES
@@ -53,6 +53,12 @@ if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
         "${PROJECT_SOURCE_DIR}/src/include/monitors.h"
         DESTINATION include COMPONENT monitor-client)
 endif()
+if(USE_MONITOR_NAMED_PIPES)
+    target_sources(grass-raster PRIVATE monitor_pipe.cpp)
+    target_link_libraries(grass-raster PRIVATE advapi32)
+endif()
+target_include_directories(grass-raster
+    PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private")
 target_compile_definitions(grass-raster PRIVATE USE_NLS=0)
 target_include_directories(grass-raster
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include"

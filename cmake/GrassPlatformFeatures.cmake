@@ -82,3 +82,23 @@ check_cxx_source_compiles([=[
 ]=] HAVE_POSIX_LOCAL_SOCKET_API)
 set(HAVE_UNIX_DOMAIN_SOCKETS ${HAVE_POSIX_LOCAL_SOCKET_API})
 check_cxx_symbol_exists(mkfifo "sys/stat.h" HAVE_MKFIFO)
+
+include(CMakePushCheckState)
+cmake_push_check_state(RESET)
+set(CMAKE_REQUIRED_LIBRARIES advapi32)
+check_cxx_source_compiles([=[
+    #include <windows.h>
+    #include <sddl.h>
+    #include <io.h>
+    #include <fcntl.h>
+
+    int main()
+    {
+        LPWSTR identifier = nullptr;
+        ConvertSidToStringSidW(nullptr, &identifier);
+        HANDLE pipe = CreateNamedPipeW(L"", PIPE_ACCESS_DUPLEX,
+            PIPE_TYPE_BYTE | PIPE_REJECT_REMOTE_CLIENTS, 1, 0, 0, 0, nullptr);
+        return _open_osfhandle(reinterpret_cast<intptr_t>(pipe), _O_BINARY);
+    }
+]=] HAVE_LOCAL_NAMED_PIPES)
+cmake_pop_check_state()

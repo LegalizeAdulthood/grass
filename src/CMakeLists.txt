@@ -7,6 +7,8 @@ if(GRASS_USE_MONITOR_FIFO)
     endif()
 elseif(HAVE_UNIX_DOMAIN_SOCKETS)
     set(USE_G_SOCKS ON)
+elseif(HAVE_LOCAL_NAMED_PIPES)
+    set(USE_MONITOR_NAMED_PIPES ON)
 endif()
 
 configure_file(
