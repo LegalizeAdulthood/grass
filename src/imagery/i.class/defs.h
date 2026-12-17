@@ -29,8 +29,9 @@ typedef struct
 typedef struct
 {
     int   type;         /* object type */
-    int (*handler)();	/* routine to handle the event */
-    char *label;	/* label to display if MENU or OPTION */
+    int (*menu_handler)(void);	/* routine to handle the event */
+    int (*pointer_handler)(int x, int y, int button);
+    const char *label;	/* label to display if MENU or OPTION */
     int   binding;      /* OPTION bindings */
     int  *status;	/* MENU,OPTION status */
     int top,bottom,left,right;
@@ -43,13 +44,13 @@ typedef struct
 
 
 #define MENU(label,handler,status) \
-	{MENU_OBJECT,handler,label,0,status,0,0,0,0}
+	{MENU_OBJECT,handler,NULL,label,0,status,0,0,0,0}
 #define OPTION(label,binding,status) \
-	{OPTION_OBJECT,NULL,label,binding,status,0,0,0,0}
+	{OPTION_OBJECT,NULL,NULL,label,binding,status,0,0,0,0}
 #define INFO(label,status) \
-	{INFO_OBJECT,NULL,label,0,status,0,0,0,0}
+	{INFO_OBJECT,NULL,NULL,label,0,status,0,0,0,0}
 #define OTHER(handler,status) \
-	{OTHER_OBJECT,handler,NULL,0,status,0,0,0,0}
+	{OTHER_OBJECT,NULL,handler,NULL,0,status,0,0,0,0}
 
 
 struct signalflag
@@ -86,7 +87,7 @@ struct region
         POINT *perimeter;
 
 } ;
-extern int edge_order(const void *, const void *);
+extern int edge_order(const void *left, const void *right);
 
 /* the mouse buttons and the numbers they return */
 #define LEFT_BUTTON 1

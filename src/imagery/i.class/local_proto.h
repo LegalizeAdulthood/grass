@@ -3,7 +3,7 @@ int add_point(int, int);
 /* analyze_sig.c */
 int analyze_sig(void);
 /* ask_files.c */
-int ask_files(char *);
+int ask_files(char *program);
 /* band_files.c */
 int open_band_files(void);
 int close_band_files(void);
@@ -28,9 +28,9 @@ int Resume_curses(void);
 int Curses_allow_interrupts(int);
 int Curses_clear_window(Window *);
 int Curses_outline_window(Window *);
-int Curses_write_window(Window *, int, int, char *);
+int Curses_write_window(Window *window, int row, int column, const char *text);
 int Curses_replot_screen(void);
-int Curses_prompt_gets(char *, char *);
+int Curses_prompt_gets(const char *prompt, char *answer);
 int Beep(void);
 int Curses_getch(int);
 /* define_reg.c */
@@ -57,8 +57,8 @@ int g_init(void);
 /* graphics.c */
 int Init_graphics(void);
 int Outline_box(int, int, int, int);
-int Text_width(char *);
-int Text(char *, int, int, int, int, int);
+int Text_width(const char *text);
+int Text(const char *text, int top, int bottom, int left, int right, int border);
 int Uparrow(int, int, int, int);
 int Downarrow(int, int, int, int);
 /* histograms.c */
@@ -68,7 +68,7 @@ int init_region(void);
 /* input.c */
 int Input_pointer(Objects *);
 int Input_box(Objects *, int, int);
-int Input_other(int (*)(), char *);
+int Input_other(int (*function)(void), const char *type);
 int use_mouse_msg(void);
 int Menu_msg(const char *message);
 int Start_mouse_in_menu(void);
@@ -97,11 +97,7 @@ int nstd200(void);
 int nstd225(void);
 int nstd250(void);
 /* main.c */
-#ifdef __GNUC_MINOR__
-void quit(void) __attribute__ ((__noreturn__));
-#else
-void quit(void);
-#endif
+[[noreturn]] void quit(void);
 int error(char *, int);
 /* mouse.c */
 int Mouse_pointer(int *, int *, int *);
@@ -128,7 +124,7 @@ int save_region(void);
 /* set_signals.c */
 int set_signals(void);
 /* sigint.c */
-int sigint(int);
+void sigint(int signal_number);
 /* signature.c */
 int init_sig_routines(int);
 int prepare_signature(int);
@@ -140,7 +136,7 @@ int write_signatures(void);
 /* title.c */
 int display_title(View *);
 /* view.c */
-int Configure_view(View *, char *, char *, double, double);
+int Configure_view(View *view, const char *name, const char *mapset, double ew_res, double ns_res);
 int In_view(View *, int, int);
 int Erase_view(View *);
 double magnification(View *);
