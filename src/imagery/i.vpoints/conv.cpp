@@ -2,25 +2,25 @@
 /* conversion routines to convert from view x,y to cell col,row
  * as well as cell col,row to cell east,north
  */
-int 
+int
 view_to_col (View *view, int x)
 {
     return x - view->cell.left;
 }
 
-int 
+int
 view_to_row (View *view, int y)
 {
     return y - view->cell.top;
 }
 
-int 
+int
 col_to_view (View *view, int col)
 {
     return view->cell.left + col;
 }
 
-int 
+int
 row_to_view (View *view, int row)
 {
     return view->cell.top + row;
@@ -32,27 +32,26 @@ row_to_view (View *view, int row)
  * bottom or right edge (location == 1.0)
  */
 
-double 
+double
 row_to_northing (struct Cell_head *cellhd, int row, double location)
 {
     return cellhd->north - (row + location) * cellhd->ns_res;
 }
 
-double 
+double
 col_to_easting (struct Cell_head *cellhd, int col, double location)
 {
     return cellhd->west + (col + location) * cellhd->ew_res;
 }
 
-double 
+double
 northing_to_row (struct Cell_head *cellhd, double north)
 {
     return  (cellhd->north - north) / cellhd->ns_res;
 }
 
-double 
+double
 easting_to_col (struct Cell_head *cellhd, double east)
 {
     return  (east - cellhd->west) / cellhd->ew_res;
 }
-

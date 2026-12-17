@@ -32,7 +32,7 @@ int driver (void)
     return 0;
 }
 
-static int 
+static int
 really_quit (void)
 {
     int stop(), dont_stop();
@@ -48,19 +48,19 @@ really_quit (void)
     return 0; /* don't quit */
 }
 
-static int 
+static int
 dont_stop (void)
 {
     return 1;
 }
 
-static int 
+static int
 stop (void)
 {
     return -1;
 }
 
-static int 
+static int
 go_refresh (void)
 {
     /* re_fresh_rast(); segfault */
@@ -68,7 +68,7 @@ go_refresh (void)
     return 1;
 }
 
-static int 
+static int
 do_re_fresh (void)
 {
     static Objects objects[] =
@@ -78,7 +78,7 @@ do_re_fresh (void)
 	MENU("YES",go_refresh,&use),
 	{0}
     };
-    
+
     Input_pointer (objects);
     return 0; /* don't quit */
 }

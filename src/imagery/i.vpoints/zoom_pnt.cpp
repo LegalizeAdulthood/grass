@@ -1,3 +1,4 @@
+#include <cmath>
 #include <math.h>
 #include "globals.h"
 #include "raster.h"
@@ -7,7 +8,7 @@ static int target_flag;
 static int zoom1(int,int);
 static int cancel(void);
 
-int 
+int
 zoom_point (void)
 {
     static int use = 1;
@@ -31,7 +32,6 @@ static int zoom1(int x,int y)	/* called by Input_pointer */
     int nrows, ncols;
     struct Cell_head cellhd;
     int mag;
-    double magnification();
     double north, south, east, west;
     double ns_range, ew_range, pnt_north, pnt_east,x_range,y_range;
 
@@ -96,7 +96,7 @@ static int zoom1(int x,int y)	/* called by Input_pointer */
     }
     if(!ask_magnification (&mag))
 	return 1;
-/* 
+/*
  * Determine the zoom window (ie, cellhd)
  */
 
@@ -252,7 +252,7 @@ else
 	pick_view->cell.ns_res, pick_view->cell.ew_res);
 
     if (target_flag)
-    { 
+    {
 	zoomvect (zoom_view);
         VIEW_MAP2_ZOOM->cell.configured = 1;
     }
@@ -266,7 +266,7 @@ else
 }
 
 
-static int 
+static int
 cancel (void)
 {
     return -1;

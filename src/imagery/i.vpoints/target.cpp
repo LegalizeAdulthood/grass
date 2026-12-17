@@ -1,5 +1,5 @@
 #include <string.h>
-#include <unistd.h>
+#include <filesystem>
 #include "globals.h"
 
 /* read the target for the group and cast it into the alternate GRASS env */
@@ -19,8 +19,7 @@ int get_target (void)
 	goto error;
     }
 
-    sprintf (buf, "%s/%s", G_gisdbase(), location);
-    if (access(buf,0) != 0)
+    if (!std::filesystem::is_directory(std::filesystem::path(G_gisdbase()) / location))
     {
 	sprintf (buf,"Target location [%s] not found\n", location);
 	goto error;
@@ -43,7 +42,7 @@ int get_target (void)
 error:
     strcat (buf, "Please run i.target for group ");
     strcat (buf, group.name);
-    G_fatal_error (buf);
+    G_fatal_error("%s", buf);
 }
 
 int select_current_env (void)

@@ -1,3 +1,4 @@
+#include <filesystem>
 #include "globals.h"
 
 static int use = 1;
@@ -8,8 +9,6 @@ static int choose_cellfile (char *,char *);
 
 int plotcell(int x,int y)
 {
-    int cancel();
-    int plot();
     static Objects objects[] =
     {
 	MENU("CANCEL", cancel, &use),
@@ -21,7 +20,7 @@ int plotcell(int x,int y)
  * if the target cell file list is ready, ask the user which side
  * should be plotted, otherwise can only plot group files
  */
-    if (access (cell_list,0) == 0)
+    if (std::filesystem::is_regular_file(cell_list))
 	Input_pointer (objects);
     else
 	plot (VIEW_MAP1->left+1,0);
@@ -29,7 +28,7 @@ int plotcell(int x,int y)
     return 0;
 }
 
-static int 
+static int
 cancel (void)
 {
     return 1;

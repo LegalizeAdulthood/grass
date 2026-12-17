@@ -1,3 +1,4 @@
+#include "monitor_event.h"
 #include <curses.h>
 #include "imagery.h"
 
@@ -47,8 +48,8 @@ typedef struct
 typedef struct
 {
     int   type;         /* object type */
-    int (*handler)();	/* routine to handle the event */
-    char *label;	/* label to display if MENU or OPTION */
+    int (*handler)(int x, int y, int button);	/* routine to handle the event */
+    const char *label;	/* label to display if MENU or OPTION */
     int   binding;      /* OPTION bindings */
     int  *status;	/* MENU,OPTION status */
     int top,bottom,left,right;
@@ -61,10 +62,10 @@ typedef struct
 
 
 #define MENU(label,handler,status) \
-	{MENU_OBJECT,handler,label,0,status,0,0,0,0}
+	{MENU_OBJECT,monitor_event<handler>,label,0,status,0,0,0,0}
 #define OPTION(label,binding,status) \
 	{OPTION_OBJECT,NULL,label,binding,status,0,0,0,0}
 #define INFO(label,status) \
 	{INFO_OBJECT,NULL,label,0,status,0,0,0,0}
 #define OTHER(handler,status) \
-	{OTHER_OBJECT,handler,NULL,0,status,0,0,0,0}
+	{OTHER_OBJECT,monitor_event<handler>,NULL,0,status,0,0,0,0}

@@ -4,7 +4,7 @@ static int where_am_i (View *,int,int, Window *,double *,double *,Window *,int);
 static int where_12 (View *,int,int);
 static int where_21 (View *,int,int);
 
-int 
+int
 where (int x, int y)
 {
     if (VIEW_MAP1->cell.configured && In_view (VIEW_MAP1, x, y))
@@ -56,7 +56,7 @@ static int where_am_i (
     Curses_write_window (INFO_WINDOW, 18, 3, buf);
 
 /* if tranformation equation is useable, determine point via equation */
-    if (group.equation_stat <= 0 || windnum == 2) 
+    if (group.equation_stat <= 0 || windnum == 2)
        {
        Curses_write_window (INFO_WINDOW, 15, 18, "           ");
        Curses_write_window (INFO_WINDOW, 17, 18, "                 ");

@@ -2,7 +2,7 @@
 
 static int cancel(void);
 
-int 
+int
 zoom (void)
 {
     static int use = 1;
@@ -20,7 +20,7 @@ zoom (void)
     return 0;	/* return, but don't QUIT */
 }
 
-static int 
+static int
 cancel (void)
 {
     return -1;

@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string.h>
 #include <unistd.h>
 #include "globals.h"
@@ -90,11 +91,11 @@ static int do_3rd (void)
 
 static int delete_mark (void)
 {
-   if(delete_mode) 
+   if(delete_mode)
       {
        strcpy(pick_msg," Double click to include/exclude point");
        strcpy(delete_msg,"delete_off");
-       delete_mode = 0;     
+       delete_mode = 0;
       }
    else
       {
@@ -111,22 +112,22 @@ int delete_control_point (int n)
 {
     int i;
     char msg[80];
- 
+
     if((n < 0) | (n > group.points.count -1))
         {
         sprintf(msg,"%d is an invalid control point index value.",n);
-	G_warning(msg);
+	G_warning("%s", msg);
 	return 1;
 	}
     for(i = n; i < group.points.count -1; i++)
 	{
 	G_copy(&group.points.e1[i], &group.points.e1[i+1], sizeof(group.points.e1[0]));
 	G_copy(&group.points.n1[i], &group.points.n1[i+1], sizeof(group.points.n1[0]));
-	G_copy(&group.points.e2[i], &group.points.e2[i+1], sizeof(group.points.e2[0])); 
+	G_copy(&group.points.e2[i], &group.points.e2[i+1], sizeof(group.points.e2[0]));
 	G_copy(&group.points.n2[i], &group.points.n2[i+1], sizeof(group.points.n2[0]));
 	G_copy(&group.points.status[i], &group.points.status[i+1], sizeof(group.points.status[0]));
 	}
-    group.points.count -= 1; 
+    group.points.count -= 1;
     if(I_put_control_points(group.name,&group.points) < 0)
 	{
 	G_fatal_error("bad return on I_put_control_points");
@@ -228,8 +229,8 @@ static int pick(int x,int y)
     n = (y - report.top)/height;
     if (n == cur) /* second click! */
     {
-    
-    if(!delete_mode) 
+
+    if(!delete_mode)
        {
        group.points.status[first_point+n] = !group.points.status[first_point+n];
        compute_transformation();
@@ -238,7 +239,7 @@ static int pick(int x,int y)
        }
     else
       {
-      delete_control_point(first_point+n);       
+      delete_control_point(first_point+n);
       first_point = 0;
       compute_transformation();
       pager = 1;
@@ -249,7 +250,7 @@ static int pick(int x,int y)
     show_point (first_point+n, 0);
     if(!delete_mode)
         R_standard_color (RED);
-    else  
+    else
         R_standard_color(WHITE);
     Outline_box (report.top + n*height, report.top +(n+1)*height,
 		         report.left, report.right-1);
@@ -292,7 +293,7 @@ static int dotext (
     if (centered)
 	R_move_rel ((right-left-strlen(text)*size)/2,0);
     R_set_window (top, bottom, left, right);	/* for text clipping */
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
    return 0;
@@ -304,7 +305,6 @@ static int compute_transformation (void)
     double d,d1,d2,sum;
     double e1, e2, n1, n2;
     double xval, yval, gval;
-    double sqrt();
     static int order_pnts[3] = { 3, 6, 10};
     char   msg[40];
 
@@ -312,7 +312,7 @@ static int compute_transformation (void)
     xval = yval = gval = 0.0;
 
     CRS_Compute_equation(trans_order);
-    if (group.equation_stat <= 0) 
+    if (group.equation_stat <= 0)
     {
        if(group.equation_stat == 0)
        {
@@ -324,7 +324,7 @@ static int compute_transformation (void)
      }
 
 
-/* compute the row,col error plus ground error 
+/* compute the row,col error plus ground error
  * keep track of largest and second largest error
  */
     sum = 0.0;
@@ -339,7 +339,7 @@ static int compute_transformation (void)
 
 	if((d = xres[n] = e1-group.points.e1[n]) < 0)
 	    d = -d;
-	if (d > xval) 
+	if (d > xval)
 	{
 	    xmax = n;
 	    xval = d;
@@ -546,7 +546,7 @@ int analyze (void)
 	MENU("FILE", to_file, &use),
 	MENU("OVERLAY", do_warp, &use),
 	MENU(delete_msg, delete_mark, &use),
-        INFO("Transformation->", &use), 
+        INFO("Transformation->", &use),
         MENU(order_msg, get_order, &use),
 	INFO(pick_msg, &use),
 	OTHER(pick,&use),
@@ -683,9 +683,9 @@ int analyze (void)
 	    line++;
 
 	    if(!delete_mode)
-   		color = BLACK;
+                color = BLACK;
 	    else
-   		color = BLUE;
+                color = BLUE;
 
 	    if(group.equation_stat > 0 && group.points.status[curp] > 0)
 	    {
@@ -724,15 +724,15 @@ int analyze (void)
 
 		if(group.equation_stat == -1)
 		{
-	    		color = RED;
-	    		strcpy (buf, "Poorly placed control points");
+                        color = RED;
+                        strcpy (buf, "Poorly placed control points");
 		}
 		else
 		{
-   		if(group.equation_stat == -2)
-      			G_fatal_error("NOT ENOUGH MEMORY");
-   		else
-      			G_fatal_error("PARAMETER ERROR");
+                if(group.equation_stat == -2)
+                        G_fatal_error("NOT ENOUGH MEMORY");
+                else
+                        G_fatal_error("PARAMETER ERROR");
 		}
 
 	}
@@ -743,7 +743,7 @@ int analyze (void)
 	}
 	else
 	{
-	    color = BLACK; 
+	    color = BLACK;
 	    sprintf (buf, "Overall rms error: %.2f", rms);
 	}
 	dotext (buf, bottom-height, bottom, left, right-1, 0, color);
@@ -771,4 +771,3 @@ int analyze (void)
     display_points(1);
     return 0; /* return but don't QUIT */
 }
-

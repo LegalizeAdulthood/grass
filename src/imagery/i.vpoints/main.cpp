@@ -1,3 +1,7 @@
+#include <cstdlib>
+#include <cstdio>
+#include <chrono>
+#include <thread>
 /*
     REVISION of i.points to work with vector map layers
 	and 2nd/3rd order transformations
@@ -12,7 +16,7 @@
 
 $Id$
 
-VERSION DATE: 6-30-92          
+VERSION DATE: 6-30-92
 
 */
 
@@ -49,7 +53,7 @@ int main (int argc, char *argv[])
     if (group.ref.nfiles <= 0)
     {
 	fprintf (stderr, "Group [%s] contains no files\n", group.name);
-	sleep(3);
+	std::this_thread::sleep_for(std::chrono::seconds(3));
 	exit(1);
     }
 /* write group files to group list file */
@@ -109,7 +113,7 @@ use_digitizer = 0;
 
 /*    DELETED 6-25-92 if want to permanently delete, delete digit.c
 and other references to digitizer stuff
-  
+
 setup_digitizer();
     if (use_digitizer)
     {
@@ -118,7 +122,7 @@ setup_digitizer();
 	from_flag = 1;
     }
 */
- 
+
 /*go do the work */
     cellmap_present=0;
     driver();
@@ -138,13 +142,13 @@ int quit (int n)
 	    G_gisbase(), digit_points);
 	system (command);
     }
-    unlink (tempfile1);
-    unlink (tempfile2);
-    unlink (cell_list);
-    unlink (group_list);
-    unlink (vect_list);
-    unlink (digit_points);
-    unlink (digit_results);
+    std::remove(tempfile1);
+    std::remove(tempfile2);
+    std::remove(cell_list);
+    std::remove(group_list);
+    std::remove(vect_list);
+    std::remove(digit_points);
+    std::remove(digit_results);
     exit(n);
 }
 

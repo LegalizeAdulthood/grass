@@ -54,9 +54,9 @@ int set_menu_colors (struct Colors *colors)
 /* MAGENTA */
     G_add_color_rule((CELL)253,150,  90, 150, (CELL)253,150,  90, 150, colors);
 /* AQUA */
-    G_add_color_rule((CELL)254, 50, 120, 120, (CELL)254, 50, 120, 120, colors); 
+    G_add_color_rule((CELL)254, 50, 120, 120, (CELL)254, 50, 120, 120, colors);
 /*      */
-    G_add_color_rule((CELL)255,250,   0,   0, (CELL)255,250,   0,   0, colors); 
+    G_add_color_rule((CELL)255,250,   0,   0, (CELL)255,250,   0,   0, colors);
 
     set_colors (colors);
 
@@ -71,14 +71,14 @@ int cursor_color (void)
     static Objects objects[] =
     {
 	MENU("DONE", done, &use),
- 	INFO("Pick a Color ->", &use),
+        INFO("Pick a Color ->", &use),
 	MENU("BLUE", set_blue, &use),
 	MENU("GRAY", set_gray, &use),
 	MENU("GREEN", set_green, &use),
 	MENU("RED", set_red, &use),
 	MENU("WHITE", set_white, &use),
 	MENU("YELLOW", set_yellow, &use),
-	{0} 
+	{0}
     };
 
     Input_pointer (objects);
@@ -126,7 +126,7 @@ static int set_cur_clr(int curs_color)
     struct Colors *colors;
 
     colors = &VIEW_MAP1->cell.colors;
-    
+
     switch(curs_color)
 	{
 	case 5:    /* BLUE */
@@ -163,21 +163,21 @@ static int set_cur_clr(int curs_color)
     set_colors (colors);
     return 0;
 }
- 
+
 int get_vector_color (void)
 {
     static int use=1;
-	
+
     static Objects objects[] =
     {
- 	INFO("Pick color for vectors ->", &use),
+        INFO("Pick color for vectors ->", &use),
 	MENU("BLUE", setmap_blue, &use),
 	MENU("GRAY", setmap_gray, &use),
 	MENU("GREEN", setmap_green, &use),
 	MENU("RED", setmap_red, &use),
 	MENU("WHITE", setmap_white, &use),
 	MENU("YELLOW", setmap_yellow, &use),
-	{0} 
+	{0}
     };
 
     Input_pointer(objects);
@@ -217,4 +217,4 @@ static int setmap_yellow (void)
 static int done (void)
 {
 	return -1;
-} 
+}

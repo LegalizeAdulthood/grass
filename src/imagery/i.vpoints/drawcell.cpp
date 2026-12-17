@@ -36,7 +36,7 @@ int drawcell (View *view, int initflag)
     }
 
     display_title (view);
-     
+
     set_colors (colors);
 
     R_standard_color(BLACK);

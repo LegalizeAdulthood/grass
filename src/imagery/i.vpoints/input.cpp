@@ -11,9 +11,9 @@ static int select_option (Objects *,Objects *);
 static int draw_option_boxes (Objects *);
 static int visible(Objects *);
 
-#define TEXT_COLOR BLACK  
+#define TEXT_COLOR BLACK
 #define FILL_COLOR GREEN    /* GREY  */
-#define OUTLINE_COLOR WHITE 
+#define OUTLINE_COLOR WHITE
 
 /* Input: drive mouse. returns status of handler that returns != 0 */
 int Input_pointer (Objects *objects)
@@ -26,7 +26,7 @@ int Input_box (Objects *objects, int ax, int ay)
     return mouse (objects,ax,ay,1);
 }
 
-int Input_other (int (*function)(void), char *type)
+int Input_other (int (*function)(void), const char *type)
 {
     int stat;
     char msg[1024];
@@ -241,7 +241,7 @@ static int visible(Objects *object)
     return (*object->status > 0);
 }
 
-int Menu_msg(char *msg)
+int Menu_msg(const char *msg)
 {
     int size, edge;
 

@@ -8,13 +8,13 @@ static int target_flag;
 static int zoom2(int,int);
 static int zoom1(int,int);
 
-static int 
+static int
 cancel (void)
 {
     return -1;
 }
 
-int 
+int
 zoom_box (void)
 {
     static int use = 1;
@@ -35,7 +35,6 @@ zoom_box (void)
 static int zoom1(int x,int y)	/* called by Input_pointer */
 {
     static int use = 1;
-    int zoom2();
     static Objects objects[] =
     {
 	MENU("CANCEL",cancel,&use),
@@ -44,8 +43,8 @@ static int zoom1(int x,int y)	/* called by Input_pointer */
 	{0}
     };
 
-/* 
- * user has marked first corner 
+/*
+ * user has marked first corner
  * this determines which view is being zoomed
  */
     x1 = x;
@@ -96,7 +95,7 @@ static int zoom2 (int x,int y)
 
     x2 = x;
     y2 = y;
-/* 
+/*
  * user has completed the zoom window.
  * must be in same view as first corner
  */
@@ -131,7 +130,7 @@ static int zoom2 (int x,int y)
 	bottom = y1;
     }
 
-/* 
+/*
  * Determine the zoom window (ie, cellhd)
  * must copy the current view cellhd first, to preserve header info
  * (such as projection, zone, and other items.)
@@ -185,9 +184,9 @@ static int zoom2 (int x,int y)
         zoom_view->cell.ns_res = cellhd.ns_res;
         zoom_view->cell.ew_res = cellhd.ew_res;
     }
-       
 
-    G_adjust_window_to_box (&cellhd, &zoom_view->cell.head, zoom_view->nrows, 
+
+    G_adjust_window_to_box (&cellhd, &zoom_view->cell.head, zoom_view->nrows,
         zoom_view->ncols);
 
     Configure_view (zoom_view, pick_view->cell.name, pick_view->cell.mapset,
@@ -208,4 +207,3 @@ static int zoom2 (int x,int y)
 
     return 1;	/* pop back */
 }
-
