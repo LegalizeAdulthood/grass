@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -14,6 +15,84 @@
 namespace
 {
 constexpr Gint workstation = 1;
+
+constexpr Gint screen_transform = 1;
+
+class ScreenCoordinates
+{
+public:
+    Gpoint world(Gfloat x, Gfloat y) const
+    {
+        return {x - screen_left, screen_bottom - 1.0f - y};
+    }
+
+    Gpoint screen(const Gpoint &point) const
+    {
+        return {point.x + screen_left, screen_bottom - 1.0f - point.y};
+    }
+
+    bool configure()
+    {
+        width = static_cast<Gfloat>(screen_right - screen_left - 1);
+        height = static_cast<Gfloat>(screen_bottom - screen_top - 1);
+        scale = std::max(width, height);
+        if (width <= 0 || height <= 0)
+            return false;
+
+        Glimit workstation_window = {0, width / scale, 0, height / scale};
+        return gsetwswindow(workstation, &workstation_window) == GERROR_NONE &&
+            set_clip(screen_top, screen_bottom, screen_left, screen_right);
+    }
+
+    bool set_clip(int top, int bottom, int left, int right)
+    {
+        top = std::max(top, screen_top);
+        bottom = std::min(bottom, screen_bottom);
+        left = std::max(left, screen_left);
+        right = std::min(right, screen_right);
+        clip_top = top;
+        clip_bottom = bottom;
+        clip_left = left;
+        clip_right = right;
+        drawable = top < bottom && left < right;
+        if (!drawable)
+            return true;
+
+        const Gpoint lower = world(static_cast<Gfloat>(left), static_cast<Gfloat>(bottom - 1));
+        const Gpoint upper = world(static_cast<Gfloat>(right - 1), static_cast<Gfloat>(top));
+        // Pixel-centered clipping permits a frame one pixel wide or tall.
+        Glimit window = {std::max(0.0f, lower.x - 0.49f),
+                         std::min(width, upper.x + 0.49f),
+                         std::max(0.0f, lower.y - 0.49f),
+                         std::min(height, upper.y + 0.49f)};
+        Glimit viewport = {window.xmin / scale, window.xmax / scale,
+                           window.ymin / scale, window.ymax / scale};
+        return gsetwindow(screen_transform, &window) == GERROR_NONE &&
+            gsetviewport(screen_transform, &viewport) == GERROR_NONE &&
+            gselntran(screen_transform) == GERROR_NONE && gsetclip(GCLIP) == GERROR_NONE;
+    }
+
+    int clip_segment(double *x, double *y, double *previous_x, double *previous_y) const
+    {
+        if (!drawable)
+            return 1;
+        return clip(clip_top, clip_bottom - 1, clip_left, clip_right - 1,
+                    x, y, previous_x, previous_y);
+    }
+
+    bool drawable = false;
+
+private:
+    int clip_top = 0;
+    int clip_bottom = 0;
+    int clip_left = 0;
+    int clip_right = 0;
+    Gfloat width = 0;
+    Gfloat height = 0;
+    Gfloat scale = 0;
+};
+
+ScreenCoordinates coordinates;
 
 namespace fs = std::filesystem;
 fs::path png_output;
@@ -108,7 +187,7 @@ int Graph_Set(int argc, char *argv[])
     }
     NCOLORS = 256;
     char font[] = "romans";
-    if (!init_frame() || Font_get(font))
+    if (!coordinates.configure() || !init_frame() || Font_get(font))
     {
         Graph_Close();
         return -1;
@@ -138,6 +217,16 @@ int Erase()
     return gclearws(workstation, GCONDITIONALLY) || !publish_png() ? 1 : 0;
 }
 
+int Set_window(int top, int bottom, int left, int right)
+{
+    return coordinates.set_clip(top, bottom, left, right) ? 0 : 1;
+}
+
+int window_clip(double *x, double *y, double *previous_x, double *previous_y)
+{
+    return coordinates.clip_segment(x, y, previous_x, previous_y);
+}
+
 int Font_get(char *filename)
 {
     const std::string name = std::filesystem::path(filename).filename().string();
@@ -154,7 +243,13 @@ int Font_get(char *filename)
 int can_do_float() { return 0; }
 int reset_color(int index, int red, int green, int blue) { return 0; }
 int color(int index) { return 0; }
-int draw_line(int x1, int y1, int x2, int y2) { return 0; }
+int draw_line(int x1, int y1, int x2, int y2)
+{
+    if (!coordinates.drawable)
+        return 0;
+    Gpoint points[] = {coordinates.world(x1, y1), coordinates.world(x2, y2)};
+    return gpolyline(2, points);
+}
 int Polygon_abs(int *x, int *y, int count) { return 0; }
 int Get_location_with_box(int cx, int cy, int *x, int *y, int *button) { return 0; }
 int Get_location_with_line(int cx, int cy, int *x, int *y, int *button) { return 0; }
