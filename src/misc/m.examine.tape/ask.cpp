@@ -1,3 +1,4 @@
+#include <cstdlib>
 /******************************************************
 
 NAME:		ask()
@@ -16,8 +17,8 @@ PARMS:		prompt: prompt to print
 ******************************************************/
 #include <string.h>
 #include <stdio.h>
- 
-int ask (char *prompt, char *answer, char *dflt)
+
+int ask(const char *prompt, char *answer, const char *dflt)
 {
     char *a;
     char *b;
@@ -39,6 +40,7 @@ int ask (char *prompt, char *answer, char *dflt)
 	    fprintf (stdout,"\n");
 	    exit(1);
 	}
+        answer[strcspn(answer, "\r\n")] = '\0';
 	for (a = b = answer; *b == ' ' || *b == '\t'; b++)
 		;
 	while (*a++ = *b++)

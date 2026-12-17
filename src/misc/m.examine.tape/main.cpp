@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <vector>
+#include "imagery.h"
 /*********************************************************************
 
 NAME:		m.examine.tape
@@ -11,7 +14,6 @@ and optionally a file to hold the results.
 ********************************************************************/
 
 #include <stdio.h>
-#include <unistd.h>
 #include <signal.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -21,21 +23,19 @@ and optionally a file to hold the results.
 /* modify this line if your tape drive can't handle requests this large */
 #define TAPE_BUF_SIZE 32767
 
-int interrupt;
+volatile sig_atomic_t interrupt;
 
 int main (int argc, char *argv[])
 {
     char tapename[100];
     int file;
     int record;
-    int n;
+    int n = 0;
     int prevn;
     int tapefd;
-    char *buf;
     int ibs;
     FILE *out;
     int screen;
-    char *malloc();
     char tmp1[100];
     char tmp2[100];
 
@@ -50,17 +50,12 @@ int main (int argc, char *argv[])
     while (sscanf(tmp1, "%d", &ibs) != 1 || ibs <= 0);
 
 /* allocate the buffer */
-    buf = malloc (ibs);
-    if (buf == NULL)
-    {
-	fprintf (stderr, "Out of Memory\n");
-	exit(1);
-    }
+    std::vector<char> buffer(ibs);
 
 /* mount the tape */
     ask("Please mount and load tape, then hit <RETURN>: ",NULL,NULL) ;
 
-    while((tapefd = open(tapename, 0)) < 0)
+    while((tapefd = I_tape_open(tapename)) < 0)
 	ask("\nMount tape and put on-line. Then hit <RETURN> to continue: ",NULL, NULL) ;
 
     out = 0;
@@ -71,10 +66,11 @@ int main (int argc, char *argv[])
     {
 	while(1)
 	{
-	    ask("enter file name: ",buf,NULL);
-	    if (out = fopen(buf,"w"))
+	    char report[100];
+	    ask("enter file name: ", report, nullptr);
+	    if (out = fopen(report, "w"))
 		break;
-	    perror(buf);
+	    perror(report);
 	}
 
 	setbuf(out,0);
@@ -83,12 +79,14 @@ int main (int argc, char *argv[])
     }
     interrupt = 0;
     signal (SIGINT, sigint);
+#ifdef SIGQUIT
     signal (SIGQUIT, sigint);
+#endif
     signal (SIGTERM, sigint);
 
     for (file = 1; !interrupt ; file++)
     {
-	prevn = n = read (tapefd, buf, ibs);
+	prevn = n = I_tape_read_record(tapefd, buffer.data(), ibs);
 	if (n <= 0) break;
 
 	if (screen)
@@ -132,7 +130,7 @@ int main (int argc, char *argv[])
 	    }
 	    if (screen)
 		counter (record) ;
-	    n = read (tapefd, buf, ibs) ;
+	    n = I_tape_read_record(tapefd, buffer.data(), ibs) ;
 	    if (n < 0) {fprintf (stderr, "\n"); perror (tapename);}
 	}
 	if (out)
@@ -149,10 +147,11 @@ int main (int argc, char *argv[])
 	fclose(out);
     }
 
-  return 0;
+    I_tape_close(tapefd);
+    return n < 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 
-void 
+void
 sigint (int n)
 {
     interrupt = 1;

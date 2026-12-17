@@ -9,7 +9,7 @@ int counter (int n)
     int len;
     int extra;
 
-    if (n < 0) 
+    if (n < 0)
     {
 	backsp = 0;
 	if (n == -1) fprintf(stderr,"\n");
