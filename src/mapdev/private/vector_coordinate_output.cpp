@@ -133,7 +133,7 @@ void VectorCoordinateOutput::publish()
         std::error_code error;
         fs::create_hard_link(staged, output, error);
         if (error && !fs::copy_file(staged, output))
-            throw std::runtime_error("Unable to publish the transformed vector");
+            throw std::runtime_error("Unable to publish the vector output");
         published[i] = true;
     }
     complete = true;

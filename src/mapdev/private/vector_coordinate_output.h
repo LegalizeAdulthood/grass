@@ -21,6 +21,7 @@ public:
     dig_head prepare(Map_info &source, const std::filesystem::path &source_mapset,
                      const std::string &input_name, dig_head header,
                      const VectorCoordinates &transform);
+    const std::string &staged_name() const { return staging; }
     void publish();
 
 private:
