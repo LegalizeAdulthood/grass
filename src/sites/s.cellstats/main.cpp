@@ -1,12 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
-#include <assert.h>
+#include <memory>
+#include <stdexcept>
+#include <string>
 #include "gis.h"
 #include "site.h"
 #include "cell_site.h"
 #include "univar.h"
+#include "site_file.h"
 
 #define  STAT_NONE -1
 #define  STAT_M     0
@@ -43,6 +45,8 @@ setup_report_stats (char **answers)
             stat_order[i] = STAT_NONE;
         }
         do {
+            if (count >= STAT_ALL)
+                throw std::runtime_error("Too many statistics to report");
             for (i = 0; i < STAT_ALL; i++) {
                 if (!strcmp(stat_keys[i], *answers)) {
                     stat_order[count++] = i;
@@ -51,8 +55,6 @@ setup_report_stats (char **answers)
             }
             if (i == STAT_ALL)
                 G_fatal_error ("statistic '%s' argument is invalid", *answers);
-            if (count > STAT_ALL)
-                G_fatal_error ("too many statistic type arguments");
         } while (NULL != *(++answers));
     }
     else {
@@ -62,8 +64,8 @@ setup_report_stats (char **answers)
 }
 
 static void
-write_report_stats (Site *theSite, UNIV *stats, 
-                    int row, int col, 
+write_report_stats (Site *theSite, UNIV *stats,
+                    int row, int col,
                     struct Cell_head *window, FILE *outfile)
 {
     int i;
@@ -98,7 +100,7 @@ write_report_stats (Site *theSite, UNIV *stats,
             case STAT_SUM:
                 theSite->dbl_att[i] = stats->sum; break;
             case STAT_N:
-                /* TODO: n is INT and not dbl. But then it must go into the 
+                /* TODO: n is INT and not dbl. But then it must go into the
                          first position due to the site_list column/type order */
                 theSite->dbl_att[i] = stats->n; break;
             default:
@@ -107,75 +109,37 @@ write_report_stats (Site *theSite, UNIV *stats,
                 break;
         }
     }
-    theSite->north = G_row_to_northing ((double)row + 0.5, window); 
+    theSite->north = G_row_to_northing ((double)row + 0.5, window);
     theSite->east  = G_col_to_easting  ((double)col + 0.5, window);
     G_site_put (outfile, theSite);
 }
 
-static void 
-write_site_head (const char *input, const char *mapset,
-                 const char *output, const char *stats,
-                 int field, int samplesize, FILE *ofp)
+static void write_site_head(const char *input, const char *mapset,
+                            const char *stats, int field, int samplesize,
+                            SiteFile &output)
 {
-    Site_head head = {NULL, NULL, NULL, NULL, NULL, NULL};
-    struct TimeStamp ts;
-    char *cptr;
-    char timestr[512];
-    const char fmt1[] = "s.cellstats input=%s@%s stats=%s field=%d min=%d";
-    const char fmt2[] = "s.cellstats input=%s@%s field=%d min=%d";
-    size_t len;
-    int    tint;
-    time_t ticks;
-    struct tm *tm_data;
-    
-    /* don't do head if no output file name (stdout) */
-    if (NULL != output) {
-        head.name = (char *)output;
-        if (NULL != stats)
-            len = sizeof fmt1 + strlen(stats);
-        else
-            len = sizeof fmt2;
-        tint = field;
-        do {
-            len++;
-            tint /= 10;
-        } while (tint);
-        tint = samplesize;
-        do {
-            len++;
-            tint /= 10;
-        } while (tint);
-        len += strlen (input) + strlen(mapset) + 1;
-        cptr = G_malloc(len);
-        if (NULL != stats)
-            sprintf (cptr, fmt1, input, mapset, stats, field, samplesize);
-        else
-            sprintf (cptr, fmt2, input, mapset, field, samplesize);
-        head.desc = cptr;
-        G_init_timestamp(&ts);
-        ticks = time(0);
-        tm_data = localtime (&ticks);
-        if (!strftime (timestr, sizeof timestr, "%d %b %Y %H:%M:%S %z", tm_data))
-            timestr[0] = '\0';
-        datetime_scan (&ts.dt[0], timestr);
-        ts.count = 1;
-        head.time = &ts;
-        G_site_put_head (ofp, &head);
-        G_free (cptr);
-    }
+    std::string description = std::string("s.cellstats input=") + input + "@" + mapset;
+    if (stats)
+        description += std::string(" stats=") + stats;
+    description += " field=" + std::to_string(field) + " min=" + std::to_string(samplesize);
+
+    DateTime now{};
+    TimeStamp timestamp{};
+    datetime_get_local_time(&now);
+    G_set_timestamp(&timestamp, &now);
+    output.write_header(description, &timestamp);
 }
 
 int main (int argc, char *argv[])
 {
     char             *mapset     = NULL;
     int               attrib     = -1;
-    FILE             *infile     = NULL;
     FILE             *outfile    = NULL;
     Cell_Site        *cs_array   = NULL;
     struct Cell_head  window;
     Site_Counts       counter    = {0,0};
     int               ones_cnt   = 0;
-    unsigned long     ndbls      = 0;
+    int               ndbls      = 0;
     int               quiet      = NO;
     int               samplesize;
     int               sites_skipped = 0;
@@ -190,17 +154,17 @@ int main (int argc, char *argv[])
         struct Option *mincnt;
         struct Option *stats;
     } option;
-    
+
     G_gisinit (argv[0]);
 
     module                      = G_define_module();
-    module->description         = "Calculate statistics for sites within each"
+    module->description         = "Calculate statistics for sites within each "
                                   "cell of the current region";
-    
+
     flag.quiet                  = G_define_flag();
     flag.quiet->key             = 'q';
     flag.quiet->description     = "run quietly";
-    
+
     option.input                = G_define_option();
     option.input->key           = "input";
     option.input->required      = YES;
@@ -214,14 +178,14 @@ int main (int argc, char *argv[])
     option.output->type         = TYPE_STRING;
     option.output->description  = "name of output sites file";
     option.output->gisprompt    = "new,site_lists,sites";
-    
+
     option.attrib               = G_define_option();
     option.attrib->key          = "field";
     option.attrib->required     = NO;
     option.attrib->type         = TYPE_INTEGER;
     option.attrib->description  = "field index for double attribute";
     option.attrib->answer       = "1";
-    
+
     option.mincnt               = G_define_option();
     option.mincnt->key          = "min";
     option.mincnt->required     = NO;
@@ -230,105 +194,117 @@ int main (int argc, char *argv[])
     option.mincnt->answer       = "1";
 
     option.stats                = G_define_option();
-    option.stats->key           = "stats"; 
+    option.stats->key           = "stats";
     option.stats->key_desc      = "stat";
     option.stats->required      = NO;
     option.stats->type          = TYPE_STRING;
     option.stats->multiple      = YES;
     option.stats->options       = "m,s,cv,skw,kur,mse,mav,min,q1,med,q3,max,sum,n";
     option.stats->description   = "report only selected statistics";
-    
+
     if (G_parser(argc,argv))
         exit(EXIT_FAILURE);
-    
+
     G_get_window (&window);
-    
+
     if (flag.quiet->answer) quiet = YES;
-    
+
     if (NULL == (mapset = G_find_file("site_lists", option.input->answer, "")))
         G_fatal_error ("sites file '%s' not found", option.input->answer);
-    
-    infile = G_fopen_sites_old (option.input->answer, mapset);
-    if (infile == NULL) 
-        G_fatal_error ("opening input sites file '%s@%s'",
-                       option.input->answer, mapset);
+
+    const std::unique_ptr<FILE, decltype(&fclose)> infile(
+        G_fopen_sites_old(option.input->answer, mapset), fclose);
+    if (!infile)
+        G_fatal_error("Cannot open sites file '%s@%s'", option.input->answer, mapset);
 
     attrib = atoi(option.attrib->answer);
     if (attrib < 1)
-        G_fatal_error ("field index must be a positive number");
-    attrib--;
-    
-    if (NULL == option.output->answer) {
-        outfile = stdout;
-    }
-    else {
-        if (NULL != G_find_file("site_lists", option.output->answer, G_mapset()))
-            G_fatal_error ("output sites '%s' exists", option.output->answer);
-        outfile = G_fopen_sites_new (option.output->answer);
-        if (NULL == outfile)
-            G_fatal_error ("opening output sites file '%s'", option.output->answer);
-    }
+        G_fatal_error("Field index must be positive");
+    --attrib;
 
     samplesize = atoi(option.mincnt->answer);
     if (samplesize < 1)
-        G_fatal_error ("minimum sample size must be greater than zero");
-    
-    ndbls = setup_report_stats (option.stats->answers);
-    
-    counter = CS_Make_Index (infile, attrib, &window, &cs_array);
-    fclose (infile);
-    if (counter.count < 0) {
-        G_fatal_error ("indexing sites failed.");
-    }
-    else if (counter.count == 0) {
-        if (!quiet)
-            G_warning ("No sites in the current region!");
-        exit (EXIT_SUCCESS);
-    }
-    else {
-        Site *theSite = G_site_new_struct (CELL_TYPE, 2, 0, ndbls);
-        UNIV stats;
-        int row, col, start, stop;
-        
-        write_site_head (option.input->answer, mapset, option.output->answer,
-                         option.stats->answer, attrib+1, samplesize, outfile);
-        for (start = 0; start < counter.count; start = stop) {
-            row = cs_array[start].row;
-            col = cs_array[start].col;
-            for (stop = start;
-                 stop < counter.count && cs_array[stop].row == row 
-                              && cs_array[stop].col == col;
-                 stop++)
+        G_fatal_error("Minimum sample size must be positive");
+
+    try
+    {
+        ndbls = setup_report_stats(option.stats->answers);
+        counter = CS_Make_Index(infile.get(), attrib, &window, &cs_array);
+        const std::unique_ptr<Cell_Site, decltype(&G_free)> cells(cs_array, G_free);
+        if (counter.count < 0)
+            throw std::runtime_error("Cannot index sites for cell statistics");
+
+        std::unique_ptr<SiteFile> output;
+        outfile = stdout;
+        if (option.output->answer)
+        {
+            if (G_find_file2("site_lists", option.output->answer, G_mapset()))
+                throw std::runtime_error("Output sites list already exists");
+            output = std::make_unique<SiteFile>(option.output->answer);
+            outfile = output->stream();
+        }
+
+        if (counter.count == 0)
+        {
+            if (!quiet)
+                G_warning("No sites in the current region");
+            if (output)
+                output->publish();
+            return EXIT_SUCCESS;
+        }
+
+        const std::unique_ptr<Site, decltype(&G_site_free_struct)> site(
+            G_site_new_struct(CELL_TYPE, 2, 0, ndbls), G_site_free_struct);
+        if (!site)
+            throw std::runtime_error("Cannot allocate a site record");
+
+        if (output)
+            write_site_head(option.input->answer, mapset, option.stats->answer,
+                            attrib + 1, samplesize, *output);
+        int stop;
+        for (int start = 0; start < counter.count; start = stop)
+        {
+            const int row = cs_array[start].row;
+            const int col = cs_array[start].col;
+            for (stop = start; stop < counter.count && cs_array[stop].row == row &&
+                 cs_array[stop].col == col; ++stop)
                 ;
-            if ((stop - start) == 1) 
-                ones_cnt++;
-            if ((stop - start) < samplesize) { 
-                sites_skipped += stop - start;
-            }
-            else {
-                stats = univariate (&cs_array[start], stop - start);
-                write_report_stats (theSite, &stats, row, 
-                                    col, &window, outfile);
+            const int size = stop - start;
+            if (size == 1)
+                ++ones_cnt;
+            if (size < samplesize)
+                sites_skipped += size;
+            else
+            {
+                UNIV stats = univariate(&cs_array[start], size);
+                write_report_stats(site.get(), &stats, row, col, &window, outfile);
             }
         }
-        G_site_free_struct (theSite);
+        if (output)
+            output->publish();
+        else if (fflush(stdout) == EOF || ferror(stdout))
+            throw std::runtime_error("Cannot write site statistics");
     }
-    G_free (cs_array);
+    catch (const std::exception &error)
+    {
+        G_warning("%s", error.what());
+        return EXIT_FAILURE;
+    }
 
     if (!quiet) {
         if (ones_cnt > 0)
-            printf("\n*** Counted %d statistics calculated with a "
+            fprintf(stderr, "\n*** Counted %d statistics calculated with a "
                "sample size of one.\n    The standard deviation, "
                "coefficient of variation, skewness and kurtosis\n"
                "    are invalid for those sites (category = 1).\n\n",
                ones_cnt);
-        
-        printf("Number of input sites                      : %d\n"
+
+        fprintf(stderr, "Number of input sites                      : %lld\n"
                "Sites in the region                        : %d\n"
                "Sites discarded due to minimum sample size : %d\n",
-               counter.count + counter.discard, counter.count, sites_skipped);
+               static_cast<long long>(counter.count) + counter.discard, counter.count, sites_skipped);
     }
-    
+
     return EXIT_SUCCESS;
 }
 
