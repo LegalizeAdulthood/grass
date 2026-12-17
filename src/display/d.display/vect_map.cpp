@@ -7,7 +7,7 @@
 *
 * AUTHOR(S):    James Westervelt, U.S. Army CERL
 *
-* PURPOSE:      A menu-driven, highly interactive display program for viewing 
+* PURPOSE:      A menu-driven, highly interactive display program for viewing
 *               maps and producing final map products (GRASS Display Program)
 *
 * COPYRIGHT:    (C) 2001 by the GRASS Development Team
@@ -51,11 +51,11 @@ int vect_map()
 	sptr = colorlist;
 
 	for (i=0; i<=MAX_COLOR_NUM; i++) {
-		coloraptr[i] = sptr; 
+		coloraptr[i] = sptr;
 		while (*sptr != ',' && *sptr != '\0') {
 			sptr++;
 		}
-		*sptr = '\0';		
+		*sptr = '\0';
 		sptr++;
 	}
 
@@ -63,10 +63,10 @@ int vect_map()
 	{
 		fprintf (stdout,"\nEnter number of color desired:\n") ;
 
-		for (i=0; i<=MAX_COLOR_NUM; i++) {	
+		for (i=0; i<=MAX_COLOR_NUM; i++) {
 			fprintf(stdout," %d - %s \n", i+1, coloraptr[i]);
 		}
-		
+
 		fprintf (stdout," > ") ;
 		if(fgets(buff,128,stdin) == NULL) return -1;
 		if(sscanf(buff, "%d", &option) != 1)
@@ -74,7 +74,7 @@ int vect_map()
 		fprintf (stdout,"%d\n", option) ;
 		if(option < 1 || option > MAX_COLOR_NUM+1)
 			continue ;
-			
+
 		color=coloraptr[option-1];
 		break;
 	}

@@ -25,7 +25,7 @@ int show_legend(void)
 	{
 	    if (-1 == G_read_range(mapname, mapset, &range))
 	          return 0;
- 	    cats_num = range.max - range.min + 2 ;
+            cats_num = range.max - range.min + 2 ;
 	    /* one for no-data */
 	}
 	else
@@ -38,12 +38,12 @@ int show_legend(void)
 
 	if (cats_num < 25)
 	{
- 	    sprintf(buff,"'%s@%s' lines=30", mapname, mapset) ;
+            sprintf(buff,"'%s@%s' lines=30", mapname, mapset) ;
 	    gorun("d.legend", buff) ;
 	}
 	else
 	{
- 	    if (!fp && cats_num < 12 * 25)
+            if (!fp && cats_num < 12 * 25)
 		sprintf(buff,"'%s@%s' lines=25 cols=12", mapname, mapset) ;
 	    else
 		sprintf(buff,"'%s@%s'", mapname, mapset) ;

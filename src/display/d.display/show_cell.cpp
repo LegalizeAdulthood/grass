@@ -17,11 +17,11 @@ int show_cell()
 	Derase("black") ;
 	R_close_driver();
 
-	if (NULL != (fptr = popen("d.text", "w")))
+	if (NULL != (fptr = G_popen("d.text", "w")))
 	{
 		fprintf(fptr, ".S 60\n.C white\n.B\n") ;
 		fprintf(fptr, "%s\n", G_get_cell_title (mapname, mapset)) ;
-		pclose(fptr) ;
+		G_pclose(fptr) ;
 	}
 
 	if (R_open_driver() != 0)
@@ -58,7 +58,7 @@ int Draw_outline()
 	 */
 	G_internal_get_window (&wind,"","WIND",G_mapset()) ;
 
-	if (NULL != (fptr = popen("d.mapgraph", "w")))
+	if (NULL != (fptr = G_popen("d.mapgraph", "w")))
 	{
 		double dx, dy, x, y ;
 		dx = wind.east - wind.west ;
@@ -89,7 +89,7 @@ int Draw_outline()
 		fprintf(fptr, "color white\n") ; fprintf(fptr, "draw %.2f %.2f\n", x, y) ;
 		x = wind.west ;
 		fprintf(fptr, "color black\n") ; fprintf(fptr, "draw %.2f %.2f\n", x, y) ;
-		pclose(fptr) ;
+		G_pclose(fptr) ;
 	}
 
 	return 0;

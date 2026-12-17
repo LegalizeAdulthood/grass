@@ -20,7 +20,7 @@ int show_region()
 	Derase("black") ;
 	R_close_driver();
 
-	if (NULL != (fptr = popen("d.text", "w")))
+	if (NULL != (fptr = G_popen("d.text", "w")))
 	{
 		G_format_northing (wind.south, sbuf, wind.proj);
 		G_format_northing (wind.north, nbuf, wind.proj);
@@ -34,7 +34,7 @@ int show_region()
 		fprintf(fptr, "  N:%11s E:%11s\n", nbuf, ebuf);
 		fprintf(fptr, "\nCELL-SIZE\n") ;
 		fprintf(fptr, "  n-s:%7s   e-w:%7s\n", nsbuf, ewbuf);
-		pclose(fptr) ;
+		G_pclose(fptr) ;
 	}
 
 	return 0;

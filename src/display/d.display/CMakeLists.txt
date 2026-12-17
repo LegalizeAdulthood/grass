@@ -4,3 +4,8 @@ add_library(grass-d-display-menu STATIC color.cpp digitize.cpp do_exit.cpp do_pa
 target_process_features(grass-d-display-menu)
 target_link_libraries(grass-d-display-menu PRIVATE grass-d grass-display grass-raster grass-gis grass-vask)
 target_folder(grass-d-display-menu "Display")
+
+add_library(grass-d-display-navigation STATIC cell3d.cpp cell_map.cpp show_cell.cpp show_leg.cpp show_region.cpp site.cpp use_mouse.cpp vect_map.cpp zoom.cpp)
+target_link_libraries(grass-d-display-navigation PRIVATE
+    grass-d-display-menu grass-d grass-display grass-raster grass-gis grass-vask)
+target_folder(grass-d-display-navigation "Display")
