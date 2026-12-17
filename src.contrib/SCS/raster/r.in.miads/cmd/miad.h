@@ -8,8 +8,8 @@ struct MIAD_INFO
     int ORIGIN_LINE;      /* num. of line in above strip contain. ref. */
     int ORIGIN_CELL;      /* num. of cell in above line contain. ref. */
     int CELL_SIZE;        /* size in meters of each MIADS cell */
-    char MIADS_MAP_NAME[40];  /* MIADS data set name */
-    char OUTPUT_FILE[40];     /* user output file of Mimportcell format */
+    const char *MIADS_MAP_NAME;  /* MIADS data set name */
+    const char *OUTPUT_FILE;     /* user output file of Mimportcell format */
     int minc;              /* minimum cell in a strip */
     int mins;              /* minimum strip number */
     int minl;              /* minimum line number in a strip */
@@ -29,16 +29,15 @@ static int  icode, row, col, recrd, recnt, rows, cols;
 static int  swit, last_strip=0, cat_cnt=0, last_cat_cnt=0;
 static int  data_cell_cnt=0, cellcnt=0,j,m,value();
 static char dummy, null='\0';
-static char buffer [82], sav_bufr[81];
+static char buffer [83], sav_bufr[81];
 static char *str, *lin, Data[73];
-static char Bytes[3], STRIP[3], LINE[5], DUM[1];
-static char Output_name[40], *tempname;
+static char Bytes[3], STRIP[3], LINE[5], DUM[32];
+static char *tempname;
 static char answer[30];
 static char category_file[1000][3];
 static double N_bnd, S_bnd, E_bnd, W_bnd;
 static double maxN, minS, maxE, minW;
 static unsigned char *ptr;
-static int input_file;
 /* proces.c */
-int proces(struct MIAD_INFO *);
-int mvbyt(int, char *, char *);
+int proces(struct MIAD_INFO *info);
+int mvbyt(int count, const char *source, char *destination);

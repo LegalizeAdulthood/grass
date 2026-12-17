@@ -1,3 +1,4 @@
+#include <string>
 /* @(#)proces.c	2.0  10/2/87 */
 /* purpose:  Program for GIS  MIADS conversion to r.in.ll (Mimport.ll3.0) format
  *         finds:  UTM north, south, east, and west
@@ -10,7 +11,6 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -22,10 +22,12 @@
 int proces (struct MIAD_INFO *Mhd)
 {
 
-	FILE *output_file, *tmp_file, *rpt_file;
+	FILE *output_file, *rpt_file;
+        FILE *tmp_file = nullptr;
+        const std::string stem = Mhd->OUTPUT_FILE;
 
 /* initialize */
-       	   reccnt = recnt = outcnt = swit = 0; cnt = -1;
+           reccnt = recnt = outcnt = swit = 0; cnt = -1;
 	   row=col=icode=0;
            str = STRIP; lin = LINE;
 	   maxN = maxE = 0; minS = minW = 999999999;
@@ -37,14 +39,14 @@ int proces (struct MIAD_INFO *Mhd)
 		    }
 
 /* open input */
-	   if((input_file = open (Mhd->MIADS_MAP_NAME,0)) == -1)
+	   FILE *input = fopen(Mhd->MIADS_MAP_NAME, "r");
+           if (!input)
 		{
                 G_fatal_error ("can't open Miads data file");
 		return (1);
 		}
 /* open report file for writing*/
-           sprintf (Output_name, "%s.rept",Mhd->OUTPUT_FILE);
-           rpt_file = fopen (Output_name,"w");
+           rpt_file = fopen((stem + ".rept").c_str(), "w");
 	   if (! rpt_file)
 		{
 	        return (1);
@@ -53,28 +55,29 @@ int proces (struct MIAD_INFO *Mhd)
 /* main process */
 	    for (record=0;;++record)
 	        {
-                if((n_read = read(input_file, buffer, 81)) == 0) 
+                if (!fgets(buffer, sizeof(buffer), input))
                    {
+                   if (ferror(input))
+                       G_fatal_error("Cannot read MIADS data");
+                   if (!tmp_file)
+                       break;
                    DONE = 1;
                    goto AT_END;
                    }
-                if (n_read < 0)
-                   {
-                   G_fatal_error ("read error in Miads data file");
-                   return(1);
-                   }
-                n_read--;
-                buffer[n_read] = '\0';
+                n_read = static_cast<int>(strcspn(buffer, "\r\n"));
+                buffer[n_read] = 0;
+                if (buffer[0] != '$' && n_read != 80)
+                    G_fatal_error("Invalid MIADS record width");
   /* save latest record */
 		sprintf (sav_bufr,"%s",buffer); reccnt++;
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr," rec# %d\n %s\n",reccnt,sav_bufr);
 #endif
    NEXT_STRIP:
                  mvbyt (1, &sav_bufr[0], &DUM[0]);
   /* check for title */
                  if ((strncmp(DUM,"$",1) != 0))
- 		    {
+                    {
   /* strip process */
     /* get the strip and line no. */
                      mvbyt (2, &sav_bufr[74], &STRIP[0]);
@@ -82,7 +85,7 @@ fprintf(stderr," rec# %d\n %s\n",reccnt,sav_bufr);
     /* convert to numbers */
                      strip_no = atoi (str);
                      line_no = atoi (lin);
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr," lst strip %d,  strip# %d,  line# %d\n",last_strip,strip_no,line_no);
 #endif
     /* initialize counters */
@@ -91,13 +94,13 @@ fprintf(stderr," lst strip %d,  strip# %d,  line# %d\n",last_strip,strip_no,line
                           Mhd->mins=Mhd->maxs=strip_no;
                           Mhd->minl=Mhd->maxl=line_no;
 			  Mhd->minc=36;
- 			  Mhd->maxc=0;
+                          Mhd->maxc=0;
    /* open a temp file for writing*/
-  	                  tempname = G_tempfile() ;
+                          tempname = G_tempfile() ;
 	                  if((tmp_file = fopen (tempname,"a+")) == NULL)
 		            {
                             G_fatal_error ("can't open temp data file");
-	        	    return (1);
+                            return (1);
 		            }
 			  last_strip = strip_no;
                           swit++;
@@ -110,8 +113,8 @@ fprintf(stderr," lst strip %d,  strip# %d,  line# %d\n",last_strip,strip_no,line
       AT_END :
 	       fprintf(stderr," Processing Strip %d\n",last_strip);
       /* put some info. about this strip no. in report file */
-  	       sprintf (buffer," Strip %d \n",last_strip);
-	       fputs (buffer, rpt_file);      
+               sprintf (buffer," Strip %d \n",last_strip);
+	       fputs (buffer, rpt_file);
                sprintf (buffer,"\t Minimum line %d, maximum line %d\n",Mhd->minl,Mhd->maxl);
 	       fputs (buffer, rpt_file);
 	       Mhd->minc = Mhd->minc++;
@@ -120,7 +123,7 @@ fprintf(stderr," lst strip %d,  strip# %d,  line# %d\n",last_strip,strip_no,line
 	       fputs (buffer, rpt_file);
       /* produce Mimportcell format for the strip */
       /* calculate parameters */
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr," maxs %d, mins %d\n",Mhd->maxs,Mhd->mins);
 fprintf(stderr," maxl %d, minl %d\n",Mhd->maxl,Mhd->minl);
 fprintf(stderr," maxc %d, minc %d\n",Mhd->maxc,Mhd->minc);
@@ -160,9 +163,11 @@ fprintf(stderr," maxc %d, minc %d\n",Mhd->maxc,Mhd->minc);
                sprintf (buffer,"\t East:  %.2f, West:  %.2f\n",E_bnd,W_bnd);
 	       fputs (buffer, rpt_file);
       /* Create a strip name */
-       	       sprintf (Output_name,"%s.strip%d",Mhd->OUTPUT_FILE,last_strip);
+               const std::string strip_name = stem + ".strip" + std::to_string(last_strip);
       /* Open  output file */
-	       output_file = fopen (Output_name,"w");
+	       output_file = fopen(strip_name.c_str(), "w");
+               if (!output_file)
+                   G_fatal_error("Cannot write MIADS strip output");
       /* Output the Mimportcell header info. */
                sprintf(buffer,"north: %.2f\nsouth: %.2f\n",N_bnd,S_bnd);
 	       fputs (buffer, output_file);
@@ -173,7 +178,7 @@ fprintf(stderr," maxc %d, minc %d\n",Mhd->maxc,Mhd->minc);
 
       /* alloc memory for a [rows][cols] int. array*/
 	       ptr = (unsigned char *) G_calloc(cols,rows);
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr,"alloc %d cols, %d rows\n",cols,rows);
 #endif
 
@@ -182,8 +187,8 @@ fprintf(stderr,"alloc %d cols, %d rows\n",cols,rows);
                 for (recrd=0;;++recrd)
 		   {
       /* +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
-  		   if (!fgets (buffer, 81, tmp_file)) break;
-		   recnt = recnt++;
+                   if (!fgets (buffer, 81, tmp_file)) break;
+		   ++recnt;
 		   mvbyt (1, &buffer[0], &DUM[0]);
 		   if ((strncmp(DUM,"$",1) != 0))
 		      {
@@ -193,39 +198,39 @@ fprintf(stderr,"alloc %d cols, %d rows\n",cols,rows);
 		      row = (atoi (lin)) - Mhd->minl;
 		      col = ((atoi (str)) - Mhd->mins) * 36;
        /* handle data fields */
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr,"strip %s, line %s\n",str,lin);
 fprintf (stderr,"%s\n",Data);
-sleep(1); 
+sleep(1);
 #endif
 		      k = 0;
 		      while (k <= 71)
 			 {
 			 mvbyt (2, &Data[k], &Bytes[0]);
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr," k= %d,  Byte in !%s!  ",k,Bytes);
 #endif
-		 	 m = col + k / 2;
+                         m = col + k / 2;
 			 icode = 0;
         /* look for an empty field, skip it */
 			 if ((strncmp(Bytes,"  ",2) != 0))
 			    {
 	/* find input string in category file, assign numeric value of the
 		   array element position to memory location */
-               		    for (icode=1; icode<=999; icode++)
+                            for (icode=1; icode<=999; icode++)
 			       {
 	/* compare for match */
-	        	       if (strncmp(Bytes,category_file[icode],2) == 0)
+                               if (strncmp(Bytes,category_file[icode],2) == 0)
 				  {
 	/* match, assigned already */
-		  	          break;
+                                  break;
 			          }else
 	/* no match, is this element blank (unassigned) */
 	                  if (strncmp(category_file[icode]," ",1) == 0)
 				{
 	/* blank, assign input value to this element */
 				    sprintf (category_file[icode],"%s",Bytes);
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr," new code - cat (%d) !%s!\n",icode,category_file[icode]);
 #endif
 				    cat_cnt++;
@@ -238,7 +243,7 @@ fprintf(stderr," new code - cat (%d) !%s!\n",icode,category_file[icode]);
         /* assign code value to memory array */
 				*(ptr+row*cols+m) = icode;
 			        if ( icode != 0) data_cell_cnt++;
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr," map[%d] = %d \n",row*cols+m,*(ptr+row*cols+m));
 sleep(2);
 #endif
@@ -256,7 +261,7 @@ sleep(2);
               while ( i <= cellcnt-1)
                   {
 	          sprintf(DUM,"%d ",*(ptr+i));
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf (stderr," map[%d] = %s\n",i,DUM);
 #endif
                   fputs (DUM,output_file);
@@ -269,13 +274,16 @@ fprintf (stderr," map[%d] = %s\n",i,DUM);
               sprintf (buffer,"\t number of new categories %d\n",cat_cnt-last_cat_cnt-1);
 	      fputs (buffer, rpt_file);
    /*  strip complete, clean up */
-              fclose (tmp_file);
+              fclose(tmp_file);
+              tmp_file = nullptr;
+              remove(tempname);
               fclose(output_file);
               G_free (ptr);
 	      cellcnt = swit = 0;
 	      last_cat_cnt = cat_cnt-1;
 	      sprintf (buffer, "%s", sav_bufr);
               if (DONE) break;
+              goto NEXT_STRIP;
    /* --------------------------------------------------------------- */
 	      }
 /*  same strip */
@@ -299,7 +307,7 @@ fprintf (stderr," map[%d] = %s\n",i,DUM);
 			     k++;k++;
 			     }
  /* output buffer to tmp_file */
-#ifdef  DEBUG 
+#ifdef  DEBUG
 fprintf(stderr,"%s\n", sav_bufr);
 #endif
 			   fputs (sav_bufr, tmp_file);
@@ -308,15 +316,14 @@ fprintf(stderr,"%s\n", sav_bufr);
  /* output the Title to the screen */
                            fprintf (stderr,"%s\n",sav_bufr);
  /* put Title in report file */
-      		           fputs (sav_bufr, rpt_file);
-                	   }
+                           fputs (sav_bufr, rpt_file);
+                           }
                            continue;
                }
 /* =================================================================== */
 /* output category file   */
-CAT_OUT:
-         sprintf (Output_name,"%s.cats",Mhd->OUTPUT_FILE);
-	 output_file = fopen (Output_name,"w");
+         output_file = fopen((stem + ".cats").c_str(), "w");
+         if (!output_file) G_fatal_error("Cannot write MIADS categories");
 
   /* Put in header info. */
 	 sprintf (buffer,"# %d categories\n",cat_cnt--);
@@ -332,11 +339,10 @@ CAT_OUT:
 		  sprintf (buffer,"%d:%s\n",i,category_file[i]);
 		  fputs (buffer, output_file);
 		  }
-             } 
+             }
  /* all done, good-bye */
-         close(input_file);
+         fclose(input);
          fclose(output_file);
-  	 fclose(tmp_file);
  /* Put project summary in report file */
          sprintf (buffer,"\t\n\n Project Window :\n");
 	 fputs (buffer, rpt_file);
@@ -352,12 +358,11 @@ CAT_OUT:
   /* Print project summary */
          fprintf (stderr,"\n A full report is available on %s.rept\n",Mhd->OUTPUT_FILE);
 	 fprintf (stderr,"\n\n Files created :\n");
-	 sprintf (buffer, "ls %s*\n",Mhd->OUTPUT_FILE);
-	 system (buffer);
+
 	 return (0);
 }
 
-int mvbyt (int tcnt, char *addr1, char *addr2)
+int mvbyt (int tcnt, const char *addr1, char *addr2)
 {
 	int mcnt;
         for (mcnt=0; mcnt<tcnt; ++mcnt){

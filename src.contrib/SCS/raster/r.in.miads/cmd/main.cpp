@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 /*
  * $Id$
  * @(#)main.c	1.1   02/28/90
@@ -7,7 +10,7 @@
 *
 *  ------Rev 4.+ arguements --------------------------------------
 *    Input arguements:
-*             r.miadin  input=Miads data file to read 
+*             r.miadin  input=Miads data file to read
 *                       output=raster data file to create
 *                       strip=Miads file strip number of reference cell
 *                       line=Miads file line number of reference cell
@@ -18,22 +21,21 @@
 *
 */
 
-#include <unistd.h>
 #include "gis.h"
 #include "miad.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
-	struct MIAD_INFO Mhd ;
+	struct MIAD_INFO Mhd{};
         struct Option *inopt, *outopt, *strpopt, *lineopt, *cellopt;
 	struct Option *Nopt, *Eopt, *sizeopt;
 	int  i ;
-	int fdI, fdO;
+
 	struct GModule *module;
 
         G_gisinit (argv[0]);
-        
+
         /* Set description */
         module              = G_define_module();
         module->description = ""\
@@ -94,34 +96,34 @@ main (int argc, char *argv[])
             exit (-1);
 
           /* Check for files existance  */
-	if ((fdI = access(inopt->answer,4)) != 0)
+	if (!std::ifstream(inopt->answer))
 		{
 		fprintf(stderr,"\n\n\tThe input file %s can NOT be accessed !\n",inopt->answer);
 		exit(-1);
 		}
 	/*
 	     Check for files non-existance */
-       	if ((fdO = access(outopt->answer,0)) != -1)
+        if (std::filesystem::exists(outopt->answer))
 		{
 		fprintf(stderr,"\n\n\tThe output file %s ALREADY exists!\n",outopt->answer);
 		exit(-1);
 		}
-    
+
         sscanf(strpopt->answer,"%d",&Mhd.ORIGIN_STRIP) ;
         sscanf(lineopt->answer,"%d",&Mhd.ORIGIN_LINE) ;
         sscanf(cellopt->answer,"%d",&Mhd.ORIGIN_CELL) ;
         sscanf(Nopt->answer,"%lf",&Mhd.UTM_NORTH) ;
         sscanf(Eopt->answer,"%lf",&Mhd.UTM_EAST) ;
         sscanf(sizeopt->answer,"%d",&Mhd.CELL_SIZE) ;
-        sprintf(Mhd.MIADS_MAP_NAME,"%s",inopt->answer) ;
-        sprintf(Mhd.OUTPUT_FILE   ,"%s",outopt->answer) ;
+        Mhd.MIADS_MAP_NAME = inopt->answer;
+        Mhd.OUTPUT_FILE = outopt->answer;
 
-  	if ((i = proces(&Mhd)) != 0)
+        if ((i = proces(&Mhd)) != 0)
 		{
 		fprintf (stdout," Error in process routine\n");
-		} 
+		}
 
 
-	exit(0);
+	return i == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 
 }
