@@ -56,6 +56,7 @@ add_subdirectory(v.bubble)
 add_subdirectory(v.to.sites)
 add_subdirectory(v.to.rast)
 add_subdirectory(v.to.db)
+add_subdirectory(v.autocorr)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
