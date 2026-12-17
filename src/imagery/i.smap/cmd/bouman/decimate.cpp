@@ -1,8 +1,9 @@
 #include "bouman.h"
 #include "region.h"
 
-static void decimate (LIKELIHOOD ***,struct Region *,int,LIKELIHOOD ***,double);
-static void up_ll (LIKELIHOOD *,int,double,LIKELIHOOD *);
+static void decimate(LIKELIHOOD ***fine, Region *region, int classes,
+                     LIKELIHOOD ***coarse, double alpha);
+static void up_ll(LIKELIHOOD *fine, int classes, double alpha, LIKELIHOOD *coarse);
 
 
 void make_pyramid (
@@ -20,7 +21,7 @@ void make_pyramid (
     /* save region stucture */
     copy_reg(region,&region_buff);
 
-    D=0; 
+    D=0;
     reg_to_wdht(region,&wd,&ht);
     while((wd>2)&&(ht>2)) {
       if(vlevel>=2)
@@ -46,7 +47,7 @@ static void decimate (
 {
     struct Region *region2,reg_spc; /* coarse resolution region */
     int  wflag,hflag;               /* flags indicate odd number of pixels */
-    int	 i,j,m;
+    int  i,j,m;
     LIKELIHOOD *node;               /* coarse resolution point */
     LIKELIHOOD *pt1,*pt2,*pt3,*pt4; /* fine resolution neighbors */
 
@@ -117,10 +118,10 @@ static void up_ll (
 {
     static int m;
     static double sum,max,cprob[256];
- 
+
     if(alpha!=1.0) {
       max = pt1[0];
-      for(m=1; m<M; m++) 
+      for(m=1; m<M; m++)
         if(pt1[m]>max) max= pt1[m];
 
       sum = 0;
@@ -128,9 +129,9 @@ static void up_ll (
         cprob[m] = exp(pt1[m]-max);
         sum += cprob[m];
       }
- 
+
       sum = ((1-alpha)*sum)/M;
- 
+
       for(m=0; m<M; m++)
         pt2[m] += log( sum + alpha*cprob[m]) + max;
     }
@@ -146,11 +147,11 @@ char ***get_pyramid (int w0, int h0, unsigned size)
 
     D = levels(w0,h0);
     pym=(char ***)G_malloc((D+1)*sizeof(char *));
- 
+
     D=0; wn = w0; hn = h0;
     pym[D]=(char **)get_img(wn,hn,size);
     while((wn>2)&&(hn>2)) {
-      D++; 
+      D++;
       wn = wn/2;
       hn = hn/2;
       pym[D]=(char **)get_img(wn,hn,size);
@@ -178,11 +179,11 @@ char ****get_cubic_pyramid (int w0, int h0, int M, unsigned size)
 
     D = levels(w0,h0);
     pym=(char ****)G_malloc((D+1)*sizeof(char *));
- 
+
     D=0; wn = w0; hn = h0;
     pym[D]=(char ***)multialloc(size,3,hn,wn,M);
     while((wn>2)&&(hn>2)) {
-      D++; 
+      D++;
       wn = wn/2;
       hn = hn/2;
       pym[D]=(char ***)multialloc(size,3,hn,wn,M);
@@ -192,18 +193,18 @@ char ****get_cubic_pyramid (int w0, int h0, int M, unsigned size)
 }
 
 
-void free_cubic_pyramid (char *pym, int wd, int ht, int M)
+void free_cubic_pyramid (char *pym, int wd, int ht)
 {
     int  i,D;
     char **pt;
 
     pt = (char **)pym;
     D=levels(wd,ht);
-    for(i=0; i<=D; i++) multifree(pt[i],M);
+    for(i=0; i<=D; i++) multifree(pt[i],3);
     G_free(pym);
 }
 
-int levels (int wd, int ht) 
+int levels (int wd, int ht)
 {
     int D;
 

@@ -1,20 +1,22 @@
 #include "bouman.h"
 #include "region.h"
-#ifdef __CYGWIN__
-#define HUGE HUGE_VAL
-#endif
+#include <cstdlib>
+#include <limits>
+
+constexpr double infinite_cost = std::numeric_limits<double>::infinity();
 #define EM_PRECISION 1e-4
 #define ML_PRECISION 1e-6
 
-static void seq_MAP_routine ( unsigned char ***, struct Region *,
-    LIKELIHOOD ****, int, double *, int);
-static double alpha_dec_max (double ***);
-static void print_N ( double ***);
-static void print_alpha ( double *);
-static void interp (unsigned char **,struct Region *,unsigned char **,
-    LIKELIHOOD ***,int,double *,int,double ***,int);
-void MLE (unsigned char **, LIKELIHOOD ***, struct Region *, int);
-static int up_char (int,int,struct Region *,unsigned char **,unsigned char **);
+static void seq_MAP_routine(unsigned char ***segmentation, Region *region,
+                            LIKELIHOOD ****pyramid, int classes, double *alpha, int verbose);
+static double alpha_dec_max(double ***statistics);
+static void print_N(double ***statistics);
+static void print_alpha(double *alpha);
+static void interp(unsigned char **fine, Region *region, unsigned char **coarse,
+                   LIKELIHOOD ***likelihood, int classes, double *alpha, int period,
+                   double ***statistics, int calculate_statistics);
+static int up_char(int row, int column, Region *region, unsigned char **image,
+                   unsigned char **neighbors);
 
 void seq_MAP (
     unsigned char ***sf_pym,    /* pyramid of segmentations */
@@ -30,7 +32,11 @@ void seq_MAP (
     /* Repeat segmentation to get values for alpha_dec */
     for(repeat=0; repeat<2; repeat++) {
       /* Construct image log likelihood pyramid */
-      make_pyramid(ll_pym,region,M,alpha_dec,vlevel);
+      Region local = *region;
+      local.xmax -= local.xmin;
+      local.ymax -= local.ymin;
+      local.xmin = local.ymin = 0;
+      make_pyramid(ll_pym,&local,M,alpha_dec,vlevel);
       if(vlevel>=2) fprintf(stderr, "pyramid constructed\n");
 
       /* Perform sequential MAP segmentation using EM algorithm */
@@ -38,7 +44,7 @@ void seq_MAP (
     }
 }
 
-static void 
+static void
 seq_MAP_routine (
     unsigned char ***sf_pym,    /* pyramid of segmentations */
     struct Region *region,      /* specifies image subregion */
@@ -58,9 +64,15 @@ seq_MAP_routine (
     double diff1;            /* change in parameter estimates */
     double diff2;            /* change in log likelihood */
     struct Region *regionary;/* array of region stuctures */
-   
+
     /* determine number of resolutions */
     D = levels_reg(region);
+
+    if (D == 0)
+    {
+        MLE(sf_pym[0], ll_pym[0], region, M);
+        return;
+    }
 
     /* allocate memory */
     if((N=(double ***)multialloc(sizeof(double),3,2,3,2))==NULL) exit(-1);
@@ -100,7 +112,7 @@ seq_MAP_routine (
       if(vlevel>=4) print_alpha(alpha);
       /* Apply EM algorithm to estimate alpha. Continue for *
        * fixed number of iterations or until convergence.   */
-      do { 
+      do {
         interp(sf_pym[D],&(regionary[D]),sf_pym[D+1],ll_pym[D],M,
           alpha,period[D],N,1);
         if(vlevel>=4) print_N(N);
@@ -133,7 +145,7 @@ seq_MAP_routine (
 static double alpha_dec_max (double ***N)
 {
     int i,j,k;
-    double N_marg[2]; /* Marginal transition rate */ 
+    double N_marg[2]; /* Marginal transition rate */
     double N_sum;     /* total number of transitions counted */
 
     for(k=0; k<2; k++) {
@@ -174,7 +186,7 @@ static void print_alpha (
 )
 {
     fprintf(stderr, "Transition probabilities %f %f %f;"
-      ,alpha[0],alpha[1],alpha[2]);  
+      ,alpha[0],alpha[1],alpha[2]);
     fprintf(stderr, " %f\n",1.0-alpha[0]-2*alpha[1]-alpha[2]);
 }
 
@@ -216,32 +228,34 @@ segmentation and texture statistics. */
   /* set constants */
   alpha0=alpha[0]; alpha1=alpha[1]; alpha2=alpha[2];
   Constant = (1-alpha0-2*alpha1-alpha2)/M;
-  if(Constant<0) { 
-    fprintf(stderr,"interp: invalid parameter values\n"); 
+  if(Constant<0) {
+    fprintf(stderr,"interp: invalid parameter values\n");
     exit(-1); }
 
   /* precompute logs and zero static vector */
-  for(nn0=0; nn0<2; nn0++) 
-  for(nn1=0; nn1<3; nn1++) 
+  for(nn0=0; nn0<2; nn0++)
+  for(nn1=0; nn1<3; nn1++)
   for(nn2=0; nn2<2; nn2++) {
     tmp=(alpha0*nn0+alpha1*nn1+alpha2*nn2)+Constant;
-    if(tmp==0) log_tbl[nn0][nn1][nn2] = HUGE;
+    if(tmp==0) log_tbl[nn0][nn1][nn2] = infinite_cost;
     else log_tbl[nn0][nn1][nn2] = - log(tmp);
-    if(statflag) N[nn0][nn1][nn2] = 0; 
-  } 
+    if(statflag) N[nn0][nn1][nn2] = 0;
+  }
 
   /* classify points and compute expectation of N */
-  for(i=region->ymin; i<region->ymax; i+=period) 
-  for(j=region->xmin; j<region->xmax; j+=period) { 
+  for(i=region->ymin; i<region->ymax; i+=period)
+  for(j=region->xmin; j<region->xmax; j+=period) {
     /* compute minimum cost class */
-    mincost = HUGE; 
-    bflag=up_char(i,j,region,sf2,nbr); 
-    for(m=0; m<M; m++) { 
+    mincost = infinite_cost;
+    best = 0;
+    bflag=up_char(i,j,region,sf2,nbr);
+    LIKELIHOOD *pixel = ll[i - region->ymin][j - region->xmin];
+    for(m=0; m<M; m++) {
       nn0=n0[m] = (m==(*nbr[0]));
       nn1=n1[m] = (m==(*nbr[1])) + (m==(*nbr[2]));
       nn2=n2[m] = (m==(*nbr[3]));
 
-      pdf[m] = cost = log_tbl[nn0][nn1][nn2] -ll[i][j][m];
+      pdf[m] = cost = log_tbl[nn0][nn1][nn2] -pixel[m];
       if(cost<mincost) { mincost=cost; best=m; }
     }
     sf1[i][j] = best;
@@ -250,11 +264,12 @@ segmentation and texture statistics. */
     if((!bflag)&&(statflag)) {
       Z=0.0;
       for(m=0; m<M; m++) {
-        if(pdf[m]==HUGE) pdf[m]=0;
+        if(pdf[m]==infinite_cost) pdf[m]=0;
         else pdf[m] = exp(mincost-pdf[m]);
         Z += pdf[m];
       }
-      for(m=0; m<M; m++) N[n0[m]][n1[m]][n2[m]] += pdf[m]/Z;
+      if (Z > 0)
+        for(m=0; m<M; m++) N[n0[m]][n1[m]][n2[m]] += pdf[m]/Z;
     }
   }
 
@@ -276,10 +291,11 @@ void MLE ( /* computes maximum likelihood classification */
 
     for(i=region->ymin; i<region->ymax; i++)
     for(j=region->xmin; j<region->xmax; j++) {
-      max = ll[i][j][0];
+      const LIKELIHOOD *pixel = ll[i - region->ymin][j - region->xmin];
+      max = pixel[0];
       best = 0;
       for(m=1; m<M; m++) {
-        if(max<ll[i][j][m]) { max=ll[i][j][m]; best=m; }
+        if (max < pixel[m]) { max = pixel[m]; best = m; }
       }
       sf[i][j] = best;
     }
@@ -337,6 +353,3 @@ static int up_char (
 
     return(bflag);
 }
-
-
-

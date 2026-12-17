@@ -1,3 +1,6 @@
+#ifndef GRASS_SMAP_REGION_H
+#define GRASS_SMAP_REGION_H
+
 struct Region
 {
     int xmin,xmax;
@@ -11,26 +14,30 @@ struct Region
     } free;
 };
 
-/* decimate.c */
-void make_pyramid(LIKELIHOOD ****, struct Region *, int, double *, int);
-char ***get_pyramid(int, int, unsigned int);
-void free_pyramid(char *, int, int);
-char ****get_cubic_pyramid(int, int, int, unsigned int);
-void free_cubic_pyramid(char *, int, int, int);
-int levels(int, int);
-/* interp.c */
-void seq_MAP(unsigned char ***, struct Region *, LIKELIHOOD ****, int, double *, int);
-void MLE(unsigned char **, LIKELIHOOD ***, struct Region *, int);
-/* reg_util.c */
-int levels_reg(struct Region *);
-void dec_reg(struct Region *);
-void copy_reg(struct Region *, struct Region *);
-void reg_to_wdht(struct Region *, int *, int *);
+/* decimate.cpp */
+void make_pyramid(LIKELIHOOD ****pyramid, Region *region, int classes,
+                  double *alpha, int depth);
+char ***get_pyramid(int width, int height, unsigned int size);
+void free_pyramid(char *pyramid, int width, int height);
+char ****get_cubic_pyramid(int width, int height, int classes, unsigned int size);
+void free_cubic_pyramid(char *pyramid, int width, int height);
+int levels(int width, int height);
+/* interp.cpp */
+void seq_MAP(unsigned char ***segmentation, Region *region, LIKELIHOOD ****pyramid,
+             int classes, double *alpha, int verbose);
+void MLE(unsigned char **classes, LIKELIHOOD ***likelihood, Region *region, int class_count);
+/* reg_util.cpp */
+int levels_reg(Region *region);
+void dec_reg(Region *region);
+void copy_reg(Region *source, Region *destination);
+void reg_to_wdht(Region *region, int *width, int *height);
 /* read_block.c */
-int read_block (CELL ***, struct Region *, struct files *);
+int read_block(CELL ***samples, Region *region, struct files *input);
 /* segment.c */
 #ifdef GRASS_IMAGERY_H
 /* model.c */
-void extract_init(struct SigSet *);
-void extract(CELL ***, struct Region *, LIKELIHOOD ***, struct SigSet *);
+void extract_init(struct SigSet *signatures);
+void extract(CELL ***samples, Region *region, LIKELIHOOD ***likelihood, struct SigSet *signatures);
+#endif
+
 #endif

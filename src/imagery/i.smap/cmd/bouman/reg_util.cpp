@@ -24,7 +24,7 @@ int levels_reg (struct Region *region)
     return(D);
 }
 
-void 
+void
 dec_reg (struct Region *region)
 {
      region->xmin = region->xmin/2;
@@ -33,7 +33,7 @@ dec_reg (struct Region *region)
      region->ymax = region->ymax/2;
 }
 
-void 
+void
 copy_reg (struct Region *region1, struct Region *region2)
 {
      region2->xmin = region1->xmin;
@@ -47,10 +47,9 @@ copy_reg (struct Region *region1, struct Region *region2)
      region2->free.bottom = region1->free.bottom;
 }
 
-void 
+void
 reg_to_wdht (struct Region *region, int *wd, int *ht)
 {
      *wd = region->xmax - region->xmin;
      *ht = region->ymax - region->ymin;
 }
-

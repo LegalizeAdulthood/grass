@@ -43,18 +43,18 @@ void line_search (
     double eps   /* Precision of convergence */
 )
 {
-	int code;     /* error code for solve subroutine */
-	double x;     /* distance along line */
-	double max;   /* maximum value for x */
+        int code;     /* error code for solve subroutine */
+        double x;     /* distance along line */
+        double max;   /* maximum value for x */
 
-	normalize(b);
+        normalize(b);
 
-	a[0]=eps*b[0]; a[1]=eps*b[1]; a[2]=eps*b[2];
+        a[0]=eps*b[0]; a[1]=eps*b[1]; a[2]=eps*b[2];
 
-	/* enforce condition [1,2,1][a[0],a[1],a[2]]^t <1-eps */
-	max = (1-eps)/(b[0]+2*b[1]+b[2]);
+        /* enforce condition [1,2,1][a[0],a[1],a[2]]^t <1-eps */
+        max = (1-eps)/(b[0]+2*b[1]+b[2]);
 
-	/* set global variables for solve routine */
+        /* set global variables for solve routine */
         N_glb = N;
         b_glb = b;
         eps_glb = eps;
@@ -72,11 +72,11 @@ void line_search (
         /* compute a */
         a[0] = x*b[0];
         a[1] = x*b[1];
-        a[2] = x*b[2]; 
+        a[2] = x*b[2];
 }
 
 
-int 
+int
 normalize (
 /* normalize the vector b[3]. Return 0 if null vector */
     double b[3]
@@ -97,7 +97,7 @@ double func (double x)
         tmp[0] = x*b_glb[0];
         tmp[1] = x*b_glb[1];
         tmp[2] = x*b_glb[2];
-        
+
         gradient(grad,N_glb,tmp,M_glb);
         return(b_glb[0]*grad[0]+b_glb[1]*grad[1]+b_glb[2]*grad[2]);
 }
@@ -114,7 +114,7 @@ double log_like (
         double iM,tmp,sum;
         int n1,n2,n3;
 
-        iM = 1.0/M;   
+        iM = 1.0/M;
         sum = 0;
         for (n1 = 0; n1<=1; n1++)
         for (n2 = 0; n2<=2; n2++)
@@ -124,9 +124,9 @@ double log_like (
         }
         return(sum);
 }
- 
 
-void 
+
+void
 gradient (
 /* computes the gradient of the log likelihood being maximized. */
     double grad[3],   /* gradient vector; output */
@@ -137,7 +137,7 @@ gradient (
 {
         double iM,tmp;
         int n1,n2,n3;
- 
+
         iM = 1.0/M;
         grad[0]=grad[1]=grad[2]=0;
         for (n1 = 0; n1<=1; n1++)
@@ -150,5 +150,3 @@ gradient (
           grad[2] += tmp*(n3-iM)*N[n1][n2][n3];
         }
 }
-
-
