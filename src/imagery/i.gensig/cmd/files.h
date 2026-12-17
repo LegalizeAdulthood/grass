@@ -10,13 +10,14 @@ struct files
     CELL **band_cell;
     int nbands;
 };
-int closefiles(struct files *);
-int compute_covariances(struct files *, struct Signature *);
-int get_training_classes(struct files *, struct Signature *);
-int initialize_signatures(struct files *, struct Signature *);
-int compute_means(struct files *, struct Signature *);
-int read_training_map(CELL *, int, int, struct files *);
+int closefiles(struct files *input);
+int compute_covariances(struct files *input, struct Signature *signatures);
+int get_training_classes(struct files *input, struct Signature *signatures);
+int initialize_signatures(struct files *input, struct Signature *signatures);
+int compute_means(struct files *input, struct Signature *signatures);
+void read_complete_training_row(int row, struct files *input);
+int read_training_map(CELL *classes, int row, int columns, struct files *input);
 #ifdef _l_parms_h
-int read_training_labels(struct parms *, struct files *);
-int openfiles(struct parms *, struct files *);
+int read_training_labels(struct parms *options, struct files *input);
+int openfiles(struct parms *options, struct files *input);
 #endif

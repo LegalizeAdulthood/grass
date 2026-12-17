@@ -7,5 +7,5 @@ struct parms
 	char *subgroup;
 	char *sigfile;
 };
-int parse(int, char *[], struct parms *);
-int write_sigfile(struct parms *, struct Signature *);
+int parse(int argc, char *argv[], struct parms *options);
+int write_sigfile(struct parms *options, struct Signature *signatures);

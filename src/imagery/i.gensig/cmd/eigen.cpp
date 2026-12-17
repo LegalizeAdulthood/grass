@@ -1,16 +1,16 @@
 #include "gis.h"
 #include "local_proto.h"
 #include <math.h>
-double **matrix(), *vector();
 
 
-/* Computes eigenvalues (and eigen vectors if desired) for	*
-*  symmetric matices. 						*/
-int 
+
+/* Computes eigenvalues (and eigen vectors if desired) for      *
+*  symmetric matices.                                           */
+int
 eigen (
-    double **M,	 /* Input matrix */
+    double **M,  /* Input matrix */
     double *lambda, /* Output eigenvalues */
-    int n	 /* Input matrix dimension */
+    int n        /* Input matrix dimension */
 )
 {
     int   i,j;
@@ -18,21 +18,24 @@ eigen (
     int stat; /* 0 error, 1 ok */
 
     a = matrix(1,n,1,n);
-    lambda--;
+    double *values = vector(1,n);
     e = vector(1,n);
 
     for(i=1; i<=n; i++)
-    for(j=1; j<=n; j++) 
+    for(j=1; j<=n; j++)
       a[i][j] = M[i-1][j-1];
 
-    tred2(a,n,lambda,e);
-    stat = tqli(lambda,e,n,a);
-    
+    tred2(a,n,values,e);
+    stat = tqli(values,e,n,a);
+
     /* Returns eigenvectors */
-/*  for(i=1; i<=n; i++) 
-    for(j=1; j<=n; j++) 
+/*  for(i=1; i<=n; i++)
+    for(j=1; j<=n; j++)
       M[i-1][j-1] = a[i][j]; */
 
+    for (i = 1; i <= n; i++)
+        lambda[i - 1] = values[i];
+    free_vector(values,1,n);
     free_matrix(a,1,n,1,n);
     free_vector(e,1,n);
 
@@ -42,7 +45,7 @@ eigen (
 
 #define SIGN(a,b) ((b)<0 ? -fabs(a) : fabs(a))
 
-int 
+int
 tqli (double d[], double e[], int n, double **z)
 {
     int m,l,iter,i,k;
@@ -101,7 +104,7 @@ tqli (double d[], double e[], int n, double **z)
 
 
 
-int 
+int
 tred2 (double **a, int n, double d[], double e[])
 {
     int l,k,j,i;
