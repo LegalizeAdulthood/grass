@@ -1,7 +1,7 @@
 #include "all.h"
 
 /**************************************************************/
-void 
+void
 dsqoy (
 
 /*
@@ -49,7 +49,7 @@ dsqoy (
           sslope[endaddr]);
       rhydr=area/per;
       *dsdisch=sqrt(dslope)*strick[endaddr]*area*pow((double)rhydr,(double)2./3.);
-      } 
+      }
    if(ltype[nl]==5)
       {
       /* do APFA type II calculations */
@@ -85,7 +85,7 @@ dsqoy (
         slope=(xk[last+tnum*NUMBPTS]-xk[last+tnum*NUMBPTS-1])/ht_spc[tnum];
         conv=xk[last+tnum*NUMBPTS]+(depth1-(float)last*ht_spc[tnum])*slope;
         }
-      else  
+      else
         {
         /* INSIDE DATA RANGE, SO INTERPOLATE */
         if(interv!=0)

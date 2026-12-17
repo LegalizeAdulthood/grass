@@ -1,7 +1,7 @@
 #include "all.h"
 
 /*******************************************************************/
-void 
+void
 dsyot (
 /*
  *    THIS SUBROUTINE CALCULATES THE DOWNSTREAM DISCHARGE BOUNDARY
@@ -19,7 +19,7 @@ dsyot (
 {
    float lakelev,highelev=0.0,lowelev=0.0,ystep=0.0;
    lakelev=217.28;
-   if(dltype==0) 
+   if(dltype==0)
       {
       /* this is the outlet */
       highelev=highspot;

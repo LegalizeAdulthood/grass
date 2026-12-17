@@ -1,6 +1,6 @@
 #include "all.h"
 
-void 
+void
 weir_coeff (
 
 /********************************************************************
@@ -50,7 +50,7 @@ Upgraded by F.L. Ogden 11-21-94 at UCONN.
    *d=1.0;
    *g=q[i+j*NODES]-q[i+1+j*NODES];
 
-   if((yds-yw) < 2.0/3.0*(yus-yw)) 
+   if((yds-yw) < 2.0/3.0*(yus-yw))
       {
       /* FREE FLOWING */
       *ap=0.0;
@@ -61,7 +61,7 @@ Upgraded by F.L. Ogden 11-21-94 at UCONN.
       }
    else
       {
-      if((yus-yds)<=eps) 
+      if((yus-yds)<=eps)
          {
          /* FLOODED, SINGULAR */
 	  *ap=width*root2g*sqrt((double)eps)/eps*(yus-2.*yds+yw);

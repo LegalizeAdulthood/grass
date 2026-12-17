@@ -1,10 +1,10 @@
 #include "all.h"
 
 /*******************************************************************/
- void 
+ void
 usqot (
 
-/*     
+/*
  *    GIVEN ARRAYS OF Q(T) FOR ALL FIRST ORDER STREAMS, THIS SUBROUTINE
  *    LINEARLY INTERPOLATES Q(T) VALUES FOR INTERMEDIATE TIMES.
  */

@@ -4,9 +4,9 @@
 void reservoir (
 
 
-/*     
- *  This subroutine is used to adjust the reservoir w.s.e with inflows   
- *  and outflows. 
+/*
+ *  This subroutine is used to adjust the reservoir w.s.e with inflows
+ *  and outflows.
  */
     int j,
     int ninfs,

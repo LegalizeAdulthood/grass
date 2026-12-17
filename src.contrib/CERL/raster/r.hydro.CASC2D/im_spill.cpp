@@ -1,11 +1,11 @@
 #include "all.h"
 
 /*******************************************************************/
- void 
+ void
 spill (
 
 
-/*     
+/*
  *    GIVEN ARRAYS OF Q(T) FOR ALL FIRST ORDER STREAMS, THIS SUBROUTINE
  *    LINEARLY INTERPOLATES Q(T) VALUES FOR INTERMEDIATE TIMES.
  */
@@ -28,8 +28,8 @@ spill (
    double delty,wconst,qspil;
    double lakewse;
    int    ii;
-     
-   if(yes_drain) 
+
+   if(yes_drain)
      {
      *qus=qmin;
      return;
@@ -46,7 +46,7 @@ spill (
    else
       {
       *qus=qmin;
-      } 
+      }
 
    if(numqpipe[lakenum]!=0)
       {

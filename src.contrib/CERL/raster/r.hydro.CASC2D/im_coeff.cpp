@@ -5,10 +5,10 @@
  *       ----------- COEFF.FOR ---------------               12/28/91
  *
  */
-   void 
+   void
 coeff (
 /*
- *   THIS SUBROUTINE CALCULATES THE COEFFICIENTS FOR PRIESSMANN'S 
+ *   THIS SUBROUTINE CALCULATES THE COEFFICIENTS FOR PRIESSMANN'S
  *   DOUBLE SWEEP METHOD.  VERSION BY J.C. YANG FROM CHARIMA CODE
  */
     float *area,
@@ -44,7 +44,7 @@ coeff (
 {
 
 /*
- *     DEFINE LOCAL VARIABLES 
+ *     DEFINE LOCAL VARIABLES
  */
       int i1;
       float delts,arepi,arepi1,ypi,ypi1,arei,areis,areic,
@@ -124,7 +124,7 @@ coeff (
       *c=-(1.-phi)*wi/delts;
       *d=(*b);
 /*
- *    ADD LATERAL INFLOW (qlat[i+j*NODES]) 
+ *    ADD LATERAL INFLOW (qlat[i+j*NODES])
  *    TO THE g COEFFICIENT BELOW BUT !!!NOT!!! IF DRAINING!!!!!!!!!!
  *
  *    THIS BUG WAS HUNTED DOWN AND KILLED BY FLO 10-30-94
