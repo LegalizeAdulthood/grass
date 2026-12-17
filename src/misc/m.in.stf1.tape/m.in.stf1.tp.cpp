@@ -1,3 +1,4 @@
+#include <cstdlib>
 /* extract records from an input file by matching column contents */
 
 #include <stdio.h>
@@ -7,16 +8,16 @@
 #define MAXLINE 10000
 #define NPARS 100
 
-int mycmp(char *, char *, int, int);
-int usage(char *);
-int get_input_record(FILE *, char *);
+int mycmp(const char *expected, const char *text, int length, int match);
+int usage(const char *program);
+int get_input_record(FILE *input, char *buffer);
 int print_idents(void);
 
 int main (int argc, char *argv[])
 {
 int actual_len, in_len, count, i, j, k, count_flag, outstyle;
-int column[NPARS], not_flag[NPARS], str_len[NPARS];
-char id_name[70],buf[MAXLINE],*str[NPARS],*p;
+int column[NPARS]{}, not_flag[NPARS]{}, str_len[NPARS]{};
+char id_name[70],buf[MAXLINE + 3],*str[NPARS],*p;
 
   if (argc < 2 || argc > NPARS-1
           || !strcmp("help",argv[1]) || !strncmp("-help",argv[1],2) ||
@@ -30,21 +31,21 @@ char id_name[70],buf[MAXLINE],*str[NPARS],*p;
       column[k] = 0;
       i = 1;
       while (argv[k][i]) {
-        if (argv[k][i] = 'n') outstyle = 1;
-        if (argv[k][i] = 'f'){print_idents(); exit(0); }
+        if (argv[k][i] == 'n') outstyle = 1;
+        if (argv[k][i] == 'f'){print_idents(); exit(0); }
         i++;
       }
     continue;
     }
 
-    if (sscanf(argv[k],"N%d=%s",&column[k],buf) == 2 ||
-        sscanf(argv[k],"%d!=%s",&column[k],buf) == 2 )  not_flag[k]=0;
+    if (sscanf(argv[k],"N%d=%9999s",&column[k],buf) == 2 ||
+        sscanf(argv[k],"%d!=%9999s",&column[k],buf) == 2 )  not_flag[k]=0;
     else
-      if (sscanf(argv[k],"%d=%s",&column[k],buf) == 2 ) not_flag[k]=1;
+      if (sscanf(argv[k],"%d=%9999s",&column[k],buf) == 2 ) not_flag[k]=1;
     else {
       j = -1;
-      if       (sscanf(argv[k],"%[A-Z0-9]=%s",id_name,buf) == 2) j = 1;
-        else if(sscanf(argv[k],"%[A-Z0-9]!=%s",id_name,buf) == 2) j = 0;
+      if       (sscanf(argv[k],"%69[A-Z0-9]=%9999s",id_name,buf) == 2) j = 1;
+        else if(sscanf(argv[k],"%69[A-Z0-9]!=%9999s",id_name,buf) == 2) j = 0;
       if (j >= 0) {
         for (i=0; id[i].col != 0; i++)
           if (!strcmp(id_name,id[i].name)) {
@@ -74,10 +75,11 @@ char id_name[70],buf[MAXLINE],*str[NPARS],*p;
   while ((in_len=get_input_record(stdin,buf+1)) != EOF) {
     count_flag++;
     for (k=1; k < argc; k++){
-      if (column[k] > in_len) continue; /* out of range column is ok */
+      if (!column[k] || column[k] > in_len) continue; /* out of range column is ok */
+      if (str_len[k] > in_len - column[k] + 1) goto bad;
       if (mycmp(str[k],buf+(column[k]),str_len[k],not_flag[k]))
         goto bad;
-    } 
+    }
     count++;
     if (outstyle==1) {
       fprintf (stdout,"%6d %6.6s\n",count_flag-1,buf+19);
@@ -100,8 +102,8 @@ char id_name[70],buf[MAXLINE],*str[NPARS],*p;
 
 /* compare string p with s for n chars long. Return 0 for good. */
 /* f=1 for a match being good; f=0 for a non-match being good */
-int 
-mycmp (char *p, char *s, int n, int f)
+int
+mycmp (const char *p, const char *s, int n, int f)
 {
 int k;
 
@@ -112,8 +114,8 @@ int k;
   return (f==0? 1 : 0);
 }
 
-int 
-usage (char *p)
+int
+usage (const char *p)
 {
 char msg[2000];
 
@@ -133,14 +135,14 @@ char msg[2000];
   strcat(msg,p);
   strcat(msg," 51=tract N37=9753 < infile > outfile\n");
   strcat(msg,"\nThis program must be run in command mode only.\n\n");
-  
-  fprintf(stderr,msg);
+
+  fputs(msg, stderr);
   exit (1);
 }
 
 int get_input_record (FILE *fp, char *buffer)
 {
-  register int c,j;
+  int c,j;
 
   /* skip <LF> and possible <CR>  and get first char */
   /* anything less than 'space' is terminator char */
@@ -148,7 +150,10 @@ int get_input_record (FILE *fp, char *buffer)
   while (1){
     c = getc(fp);
     if (c == 0) continue; /* ignore nulls */
-    if (c == EOF) return (EOF); 
+    if (c == EOF) {
+      if (!j) return EOF;
+      break;
+    }
     if (c >= (int) ' '){
       buffer[j++] = c;
       if (j >= MAXLINE) {
@@ -162,7 +167,7 @@ int get_input_record (FILE *fp, char *buffer)
 
   buffer[j] = '\0';    /* terminate with null */
 
-  return (j-1);
+  return j;
 } /* end of get_input_record() */
 
 int print_idents (void)
@@ -182,4 +187,3 @@ fprintf (stdout,"Matrix Section follows, beginning in column 301.\n");
 
    return 0;
 }
-
