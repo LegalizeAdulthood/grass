@@ -1,3 +1,4 @@
+#include <cstring>
 #include <stdio.h>
 #include "config.h"
 #include "local_proto.h"

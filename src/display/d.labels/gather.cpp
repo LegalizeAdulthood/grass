@@ -6,7 +6,7 @@
 #define CAPTURE(X) strncpy (X, value, sizeof(X)); X[sizeof(X) - 1] = 0
 #define FIELD(X) strcmp(X,field)==0
 
-int 
+int
 gather (FILE *in)
 {
     char buf[200];
@@ -17,7 +17,7 @@ gather (FILE *in)
    {
 	*value = 0;
 	*field = 0;
-	if (sscanf (buf,"%[^:]:%[^\n]", field, value) < 1)
+	if (sscanf (buf,"%99[^:]:%99[^\n]", field, value) < 1)
 		continue;
 	if (FIELD("text") || FIELD("#text"))
 	{

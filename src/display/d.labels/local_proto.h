@@ -8,7 +8,7 @@ int do_label(FILE *);
 int show_it(void);
 int scan_ref(char *);
 /* gather.c */
-int gather(FILE *);
+int gather(FILE *stream);
 /* get_loc.c */
 int get_location(int, char *, char *);
 /* in_window.c */
@@ -20,7 +20,7 @@ int modify(void);
 /* opencell.c */
 int opencell(char *, char *, char *);
 /* output.c */
-int output(FILE *, char *, char *);
+int output(FILE *stream, const char *label, const char *value);
 /* proc_new.c */
 int process_new(FILE *, char *, char *);
 /* proc_old.c */
@@ -36,7 +36,7 @@ int show_loc(void);
 /* show_a_label.c */
 int show_a_label(char *);
 /* update.c */
-int update(FILE *);
+int update(FILE *stream);
 /* where.c */
 int where(char *, char *);
 int get_button(int);
