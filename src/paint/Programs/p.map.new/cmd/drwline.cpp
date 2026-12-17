@@ -4,6 +4,7 @@
 #include "regionline.h"
 #include "misc.h"
 #include "graphics.h"
+#include "local_proto.h"
 
 int drwline (double e1, double n1, double e2, double n2)
 {
@@ -25,7 +26,7 @@ int drwline (double e1, double n1, double e2, double n2)
 		}
 
 
- 	set_width (dline.width);
+        set_width (dline.width);
 	if (dline.linestyle != NULL)
 		set_line_style(dline.linestyle, dline.colors);
 	else

@@ -38,3 +38,10 @@ if(TARGET grass-paint-applib)
         grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
     target_folder(grass-p-map-new-scalebar "Paint")
 endif()
+
+if(TARGET grass-paint-applib)
+    add_library(grass-p-map-new-region OBJECT rotatebox.cpp dobackground.cpp mask_grid.cpp do_newgrid.cpp griddraw.cpp do_region.cpp drwline.cpp)
+    target_link_libraries(grass-p-map-new-region PRIVATE
+        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+    target_folder(grass-p-map-new-region "Paint")
+endif()

@@ -8,6 +8,7 @@
 #include "fullwindow.h"
 #include "grid.h"
 #include "sgrid.h"
+#include "local_proto.h"
 
 double intervalh, intervalw;
 static int overlap (BOX *, BOX *);
@@ -30,7 +31,7 @@ int drawgrid (void)
     if (m1panels > 1 && set_grid_on)
 	m_set_grid	= 1;
 
-    if (strcmp (grid.pattern, "tick")==0) 
+    if (strcmp (grid.pattern, "tick")==0)
 	tick = 1;
 
     G_plot_where_xy(fullwindow.west, fullwindow.north, &x, &y);
@@ -39,7 +40,7 @@ int drawgrid (void)
     G_plot_where_en(x, y, &dticke, &dtickn);
 
     intervalh	= (fullwindow.north - dtickn)/2;
-    intervalw	= (dticke - fullwindow.west)/2; 
+    intervalw	= (dticke - fullwindow.west)/2;
 
 /* draw horizontal lines in 3 pieces -- lat-lon lines must not
  * extend more than half the globe
@@ -61,7 +62,7 @@ int drawgrid (void)
 	    if (g == fullwindow.south)
 		continue;
 
-	    if (tick){ 
+	    if (tick){
 		draw_tickew(g);
 	        if (fullwindow.south+intervalh+intervalh <= g)
                    G_plot_line(fullwindow.west, g, fullwindow.west+intervalh, g);
@@ -87,7 +88,7 @@ int drawgrid (void)
 	    continue;
 	if (g == fullwindow.west)
 	    continue;
-	if (tick) 
+	if (tick)
 	   draw_tickns(g);
 	else
            G_plot_line(g, graphics.window.north, g, graphics.window.south);
@@ -307,10 +308,10 @@ if (parms.grid < (int)(2. * intervalh))
     g = floor (graphics.window.east/parms.grid) * parms.grid -
 	parms.grid;
 else
-    g = floor (graphics.window.east/parms.grid) * parms.grid; 
+    g = floor (graphics.window.east/parms.grid) * parms.grid;
 
 
-    for ( ; g > graphics.window.west+intervalw*2; g -= parms.grid ) 
+    for ( ; g > graphics.window.west+intervalw*2; g -= parms.grid )
     {
 	if (g == fullwindow.east)
 	    continue;

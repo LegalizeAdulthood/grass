@@ -1,3 +1,4 @@
+#include <cstring>
 #include <stdlib.h>
 #include "gis.h"
 #include "regionline.h"
@@ -21,13 +22,13 @@ int do_region (int after_masking)
 	clrct	= 0;
 
 
-	fd = fopen(regline.other, "r");	
+	fd = fopen(regline.other, "r");
 	if (fd == NULL)
 	   return 1;
 
 
-	while (fgets (buf, sizeof buf, fd)) 
-	{ 
+	while (fgets (buf, sizeof buf, fd))
+	{
 	*value	= 0;
 	*field	= 0;
         if (sscanf (buf, "%[^:]:%[^\n]", field, value) < 1) continue;
@@ -58,7 +59,7 @@ int do_region (int after_masking)
 
 	if (FIELD("style")) {
 	   G_strip(value);
-	   if ( (strcmp (value, "solid")== 0) || 
+	   if ( (strcmp (value, "solid")== 0) ||
 	        (strcmp (value, "NULL") == 0) ){
 		dline.linestyle = NULL;
 		continue;

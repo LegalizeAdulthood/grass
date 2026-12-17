@@ -1,6 +1,7 @@
 #include <math.h>
 #include "text.h"
 #include "graphics.h"
+#include "local_proto.h"
 
 # define RpD ((2 * 3.1415926535897932384626434) / 360.0) /* radians/degree */
 # define D2R(d) ((double)(d * RpD))         /* degrees->radians */
@@ -67,7 +68,7 @@ else if (rot > 270.0 && rot < 360.0) {
 	x1= rbox.left + xhalf;
 	y1= rbox.bottom + yhalf;
 }
-else   
+else
 {
 x1= rbox.left   ;
 y1= rbox.bottom ;
@@ -80,32 +81,32 @@ y2= y1 - width * sinrot ;
 x3= x2-height * cosrot90 ;
 y3= y2-height * sinrot90 ;
 
-x4= x1  - height * cosrot90 ; 
-y4= y1  - height * sinrot90  ; 
+x4= x1  - height * cosrot90 ;
+y4= y1  - height * sinrot90  ;
 
 
 
 if (bg >=0) {
-if (rot == 0.0 || rot == 90.0 || rot == 180.0 || rot == 270.0 || rot == 360.0) {	
+if (rot == 0.0 || rot == 90.0 || rot == 180.0 || rot == 270.0 || rot == 360.0) {
 	int i;
 	int top, bottom;
 	set_color(bg);
 	if (y3 < y2)  { bottom=y3; top=y2;}
-	else if (y3 > y2) { bottom= y2; top= y3; } 
+	else if (y3 > y2) { bottom= y2; top= y3; }
 	else if (y4 < y2) {top= y2; bottom= y4; }
 	else { top = y4; bottom=y2;}
 	for (i=bottom; i<=top; i++)
 		draw_line(x1, i, x3, i);
 		}
 else
-if (rot > 0.0 && rot < 90.0) 
+if (rot > 0.0 && rot < 90.0)
 dobg(x3,y3, x1,y1, x4,y4, x2,y2, bg);
 else if (rot > 90.0 && rot < 180.0)
-dobg(x2,y2, x4,y4, x3, y3, x1, y1, bg); 
+dobg(x2,y2, x4,y4, x3, y3, x1, y1, bg);
 else if (rot > 180.0 && rot < 270.0)
-dobg(x1,y1, x3,y3, x2,y2, x4, y4, bg); 
+dobg(x1,y1, x3,y3, x2,y2, x4, y4, bg);
 else if (rot > 270.0 && rot < 360.0)
-dobg(x4,y4, x2,y2, x1,y1, x3, y3, bg); 
+dobg(x4,y4, x2,y2, x1,y1, x3, y3, bg);
 
 }
 if (border >=0) {

@@ -1,5 +1,6 @@
 #include "graphics.h"
 #include "text.h"
+#include "local_proto.h"
 
 void dobg (int tx, int ty, int bx, int by, int lx, int ly,
     int rx, int ry, int bg)
@@ -8,7 +9,7 @@ int xleft, xright;
 int i;
 int c1, c2, c3, c4;
 float grad1, grad2;
-int	fx,fy, sx, sy; 
+int	fx,fy, sx, sy;
 
    if (ry >= ly) {
       fx = lx;
@@ -37,7 +38,7 @@ int	fx,fy, sx, sy;
        xright= (i - c2) / grad2;
        draw_line (xleft, i, xright, i);
    }
-	
+
    for (i=fy; i<sy; i++) {
        xleft = (i - c2) / grad2;
        xright= (i - c4) / grad2;

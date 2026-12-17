@@ -1,29 +1,31 @@
+#include <cstring>
 #include "gis.h"
 #include "graphics.h"
 #include "parms.h"
 #include "grid.h"
 #include "fullwindow.h"
 #include "sgrid.h"
+#include "local_proto.h"
 
 int pre_mask_grid (void)
 /* added by Olga, apr, 94. This function puts MAXCOLOR+1 on all the empty cells
 in masked out area, so that the grid is not drawn there (dots are only drawn
 on empty (0) cells). Later on mask_grid() will erase not the whole
 masked area with 0 (as it did before) but only the cells = MAXCOLOR + 1,
-i.e the cells which were not a part of some drawing other than grid. 
+i.e the cells which were not a part of some drawing other than grid.
 this way all the previous images stay and only the grid is masked out */
 
 {
     int rasrow;
     int row;
-    register unsigned char *ras;
-    register CELL *c;
-    register CELL *cbuf;
-    register int col;
+    unsigned char *ras;
+    CELL *c;
+    CELL *cbuf;
+    int col;
     int masked = 0;
 
     if (strcmp (grid.gridon, "all") == 0)
-       	return 0;
+        return 0;
 
     if (strcmp (grid.gridon, "data") == 0)
 	masked = 1;
@@ -68,12 +70,12 @@ int mask_grid (void)
 {
     int rasrow;
     int row;
-    register unsigned char *ras;
-    register int col;
+    unsigned char *ras;
+    int col;
     int masked = 0;
 
     if (strcmp (grid.gridon, "all") == 0)
-       	return 0;
+        return 0;
 
     if (strcmp (grid.gridon, "data") == 0)
 	masked = 1;

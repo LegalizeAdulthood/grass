@@ -5,6 +5,7 @@
 #include "parms.h"
 #include "fullwindow.h"
 #include "grid.h"
+#include "local_proto.h"
 
 int do_newgrid (void)
 {
@@ -26,7 +27,7 @@ int do_newgrid (void)
 
     set_width (grid.width);
     if (grid.linestyle != NULL)
- 	set_line_style(grid.linestyle, grid.colors);
+        set_line_style(grid.linestyle, grid.colors);
     else
 	set_color(grid.colors[0]);
 
