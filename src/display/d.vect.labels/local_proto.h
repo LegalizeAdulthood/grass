@@ -6,8 +6,10 @@
 
 /* do_labels.c */
 int initialize_options(void);
-int do_labels(FILE *, struct Cell_head,  char *, char *, char *, char *, char *,
- char *, int, int,  int, int, char *);
+int do_labels(FILE *input, struct Cell_head window, char *position,
+              char *text_color, char *text_size, char *background_color,
+              char *border_color, char *font, int column, int index, int mouse,
+              int mark, const char *sites_path);
 int show_it(int);
 int scan_ref(char *);
 char* G_strchg(char*, char, char);

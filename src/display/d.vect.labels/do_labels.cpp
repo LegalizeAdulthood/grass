@@ -1,5 +1,6 @@
-/* 
- * $Id$ 
+#include <cstdio>
+/*
+ * $Id$
  *
  * this file is adapted from d.site.labels
  */
@@ -77,7 +78,7 @@ void my_attr_copy(char *theText, Site *theSite, int attr, int index) {
       G_fatal_error("No string attributes!\n");
     if (theSite->str_alloc <= index)
       G_fatal_error("String index out of range!\n");
-    G_strncpy(theText, theSite->str_att[index], 
+    G_strncpy(theText, theSite->str_att[index],
 	      MAX_SITE_STRING);
     break;
   case SITE_ATTR_DBL:
@@ -115,21 +116,19 @@ void my_attr_copy(char *theText, Site *theSite, int attr, int index) {
 
 
 int do_labels (FILE *infile, struct Cell_head window,
-	       char *position, char *text_color, char *text_size, 
+	       char *position, char *text_color, char *text_size,
 	       char *bg_color, char *border_color,  char *font_name,
-	       int column, int index, int mouse, int mark, char *sites_name)
+	       int column, int index, int mouse, int mark, const char *sites_path)
 {
   char prn_east[80], prn_north[80];
   int screenx, screeny, button, nDims=0, nDbls=0, nStrs=0;
   RASTER_MAP_TYPE maptype=-1;
   double pnorth, peast, dist, tdist, teast, tnorth;
   Site *theSite;
-  char temp[500];
 
   if (G_site_describe(infile, &nDims, &maptype, &nStrs, &nDbls) !=0){
     /* remove temp file before exit */
-    sprintf(temp, "g.remove sites=%s > /dev/null", sites_name);
-    system(temp);
+    std::remove(sites_path);
     G_fatal_error("Unable to get format of temporal site file (no cats in vector map)!\n");
     }
 
@@ -164,7 +163,7 @@ int do_labels (FILE *infile, struct Cell_head window,
 	  dist = 999999.0 * 999999.0;
 	  teast = 0.0; tnorth = 0.0;
 	  rewind(infile);
-	  while (G_site_get(infile, theSite) == 0) 
+	  while (G_site_get(infile, theSite) == 0)
             {
 	      teast = theSite->east;
 	      tnorth = theSite->north;
@@ -178,22 +177,22 @@ int do_labels (FILE *infile, struct Cell_head window,
 		  my_attr_copy(text, theSite, column, index);
                 }
             }
-	  show_it(mouse); 
+	  show_it(mouse);
         }
     }
-                                    
+
   else
     {
-      while (G_site_get(infile, theSite) == 0) 
-        {	
+      while (G_site_get(infile, theSite) == 0)
+        {
 	  east = theSite->east;
 	  north = theSite->north;
-	  if (east >= window.west && 
-	      east <= window.east && 
-	      north >= window.south && 
+	  if (east >= window.west &&
+	      east <= window.east &&
+	      north >= window.south &&
 	      north <= window.north)
             {
-	      my_attr_copy(text, theSite, column, index); 
+	      my_attr_copy(text, theSite, column, index);
 	      show_it(mouse);
 	      /* This is probably useless...
 		 G_format_easting(east, prn_east, G_projection());
@@ -208,7 +207,7 @@ int do_labels (FILE *infile, struct Cell_head window,
   G_site_free_struct(theSite);
   return 0;
 }
-	
+
 int show_it (int mouse)
 {
   int n_lines ;

@@ -6,7 +6,7 @@
 * MODULE:       d.vect.labels
 * AUTHOR(S):    Code modified from d.site.labels
 *               Stefano Merler <merler@itc.it>
-* PURPOSE:      
+* PURPOSE:
 * COPYRIGHT:    (C) 2001 by the GRASS Development Team
 *
 *               This program is free software under the GNU General Public
@@ -19,7 +19,9 @@
 *
 *****************************************************************************/
 
-#include <unistd.h>
+#include <cstdio>
+#include <filesystem>
+#include <string>
 #include <stdlib.h>
 #include <string.h>
 #include "gis.h"
@@ -29,8 +31,6 @@
 #include "Vect.h"
 #include "colors.h"
 #include "local_proto.h"
-#include <sys/types.h>
-#include <dirent.h>
 
 /* uncomment for debug output */
 /*#define DEBUG*/
@@ -50,25 +50,20 @@ int main (int argc, char **argv)
   int level;
   char temp[500];
   int i, column, index;
-  DIR *dir;
-  char name_tmp_site_file[500];
-  char full_path_name_tmp_site_file[500];
-  char full_path_name_tmp_site_directory[500];
   FILE *fpout;
   FILE *infile ;
   int t, b, l, r ;
   struct Cell_head window ;
-  char buf[500] ;
   char position[MAX_SITE_STRING];
   char window_name[64] ;
   int mouse;
 
   G_gisinit(argv[0]) ;
-  
+
   module = G_define_module();
   module->description =
     "Labels vectors using the attribute value or the category value.";
-  
+
   vect_opt = G_define_option() ;
   vect_opt->key        = "map" ;
   vect_opt->type       = TYPE_STRING ;
@@ -163,12 +158,12 @@ int main (int argc, char **argv)
   /* find input vector file */
   mapset=G_find_vector2(vect_opt->answer,"");
   if (mapset == NULL)
-    G_fatal_error ("warning: %s - vector file not found", 
+    G_fatal_error ("warning: %s - vector file not found",
 	     vect_opt->answer);
 
   /* open vector file and  fill map info structure*/
   if (flag_v->answer)
-  	fprintf(stderr, "Reading vector map...\n");
+        fprintf(stderr, "Reading vector map...\n");
   level = Vect_open_old (&Map,vect_opt->answer , mapset);
   if (level < 0)
     G_fatal_error ("Vector file [%s] not available", vect_opt->answer);
@@ -182,26 +177,21 @@ int main (int argc, char **argv)
 
   if((Cats.num <= 0) && (column == SITE_ATTR_STR)){
     sprintf(temp, "No categories labels found. Using categories values");
-    G_warning (temp);
+    G_warning ("%s", temp);
     column = SITE_ATTR_CAT;
   }
 
   /* name (and full path name) of tmp sites file */
-  sprintf(full_path_name_tmp_site_directory,"%s/%s/site_lists",
-          G_location_path(),G_mapset());
+  char *temporary_name = G_tempfile();
+  const std::string name_tmp_site_file =
+      "TMP_" + std::filesystem::path(temporary_name).filename().string();
+  G_free(temporary_name);
+  const std::string full_path_name_tmp_site_file =
+      (std::filesystem::path(G_location_path()) / G_mapset() /
+       "site_lists" / name_tmp_site_file).string();
   /* generate site_lists/ directory if not yet present */
-  if((dir=opendir(full_path_name_tmp_site_directory))==NULL){
-      sprintf(buf, "mkdir %s", full_path_name_tmp_site_directory);
-      G_system(buf);
-  }
-  
-  sprintf(name_tmp_site_file,"TMP_%s_%s",G_whoami(),
-	  G_date());
-  G_strchg(name_tmp_site_file,' ','_');
-  G_strchg(name_tmp_site_file,':','_');
-  sprintf(full_path_name_tmp_site_file,"%s/%s/site_lists/%s",
-	  G_location_path(),G_mapset(),name_tmp_site_file);
-    
+  G_make_mapset_element("site_lists");
+
   /* build tmp sites file */
   /* next to come: use sites library!!!!!! */
 
@@ -209,15 +199,17 @@ int main (int argc, char **argv)
 	fprintf(stderr, "Writing (temporal) sites file for labels...\n");
 
 
+  fpout = fopen(full_path_name_tmp_site_file.c_str(), "w");
+  if (!fpout)
+    G_fatal_error("Can't create support sites file [%s]", name_tmp_site_file.c_str());
+
   switch(column){
   case SITE_ATTR_CAT:  /* this is the cat num value */
-    fpout=fopen(full_path_name_tmp_site_file,"w");
     for(i=1;i<=Map.n_atts;i++){
       if (flag_v->answer) G_percent(i,Map.n_atts,2);
       fprintf(fpout,"%f|%f|#%d\n",Map.Att[i].x,Map.Att[i].y,
 	      Map.Att[i].cat);
     }
-    fclose(fpout);
     break;
   case SITE_ATTR_STR:
 #ifdef DEBUG
@@ -225,7 +217,6 @@ int main (int argc, char **argv)
            fprintf(stderr,"Attributes number %d\n",Map.n_atts);
            fprintf(stderr,"Cats number %d\n",Cats.ncats);
 #endif
-    fpout=fopen(full_path_name_tmp_site_file,"w");
     for(i=1;i<=Map.n_atts;i++){
       if (flag_v->answer) G_percent(i,Map.n_atts,2);
       cat1 = G_get_cat(Map.Att[i].cat,&Cats);
@@ -242,32 +233,32 @@ int main (int argc, char **argv)
        fprintf(fpout,"%f|%f|#%d @\"%s\"\n",Map.Att[i].x,Map.Att[i].y,i,cat1);
       }
     }
-    fclose(fpout);
     break;
-  case SITE_ATTR_COORD: 
-    fpout=fopen(full_path_name_tmp_site_file,"w");
+  case SITE_ATTR_COORD:
     for(i=1;i<=Map.n_atts;i++){
       if (flag_v->answer) G_percent(i,Map.n_atts,2);
       fprintf(fpout,"%f|%f|#%d\n",Map.Att[i].x,Map.Att[i].y,
 	      Map.Att[i].cat);
     }
-    fclose(fpout);
     break;
   default:
     break;
   }
 
 
+  if (fclose(fpout) != 0)
+    G_fatal_error("Can't finish support sites file [%s]", name_tmp_site_file.c_str());
+  Vect_close(&Map);
+
   /* Open sites file */
-  infile = G_fopen_sites_old (name_tmp_site_file, G_mapset()) ;
+  infile = fopen(full_path_name_tmp_site_file.c_str(), "r") ;
   if (infile == NULL)
     {
-      sprintf(buf,"Can't open sitesfile [%s]", name_tmp_site_file);
-      G_fatal_error(buf) ;
+      G_fatal_error("Can't open sitesfile [%s]", name_tmp_site_file.c_str());
     }
 
   /* for compatibility with do_labels (orig from d.site.labels) */
-     
+
   index = 0;
   mouse = 0;
   sprintf(position, "center bottom");
@@ -288,7 +279,7 @@ int main (int argc, char **argv)
   if (D_check_map_window(&window))
     G_fatal_error("Setting map window") ;
 
-  if (G_set_window(&window) == -1) 
+  if (G_set_window(&window) == -1)
     G_fatal_error("Current window not settable") ;
 
   /* Determine conversion factors */
@@ -302,9 +293,9 @@ int main (int argc, char **argv)
   /* Go draw the cell file */
   if (flag_v->answer)
 	fprintf(stderr, "Drawing labels...\n");
-  do_labels(infile,window, position, color_opt->answer, size_opt->answer, 
-            backgr_opt->answer, border_opt->answer, 
-            font_opt->answer, column, index, mouse,flag_m->answer, name_tmp_site_file);
+  do_labels(infile,window, position, color_opt->answer, size_opt->answer,
+            backgr_opt->answer, border_opt->answer,
+            font_opt->answer, column, index, mouse,flag_m->answer, full_path_name_tmp_site_file.c_str());
 
   D_add_to_list(G_recreate_command()) ;
 
@@ -316,13 +307,12 @@ int main (int argc, char **argv)
   /* remove tmp sites file */
   if(!flag_s->answer){
     if (flag_v->answer) fprintf(stderr,"Removing temporal sites file\n");
-    sprintf(temp, "g.remove sites=%s > /dev/null",name_tmp_site_file);
-    system(temp);
+    if (std::remove(full_path_name_tmp_site_file.c_str()) != 0)
+      G_warning("Cannot remove support sites file [%s]", name_tmp_site_file.c_str());
   }else{
-    fprintf(stderr,"\nSite file %s saved!\n\n",name_tmp_site_file);
+    fprintf(stderr,"\nSite file %s saved!\n\n",name_tmp_site_file.c_str());
   }
- 
+
 
   return 0;
 }
-
