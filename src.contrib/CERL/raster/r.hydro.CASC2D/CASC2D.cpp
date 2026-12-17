@@ -1,79 +1,43 @@
 /*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@                                                                       
+@@@
 @@@  Copyleft 1994 by B. Saghafian and F. L. Ogden
 @@@
-@@@  This program is primarily based on the two-dimensional 
+@@@  This program is primarily based on the two-dimensional
 @@@  rainfall-runoff model called CASC2D originally developed
-@@@  by Prof. Julien in APL and later reworked and enhanced in 
-@@@  Fortran by Bahram Saghafian while at Colorado State University. 
+@@@  by Prof. Julien in APL and later reworked and enhanced in
+@@@  Fortran by Bahram Saghafian while at Colorado State University.
 @@@  For references, see:
 @@@
 @@@      Julien, P. Y., and B. Saghafian, 1991, CASC2D user manual:
 @@@      A two-dimensional watershed rainfall-runoff model, Civil
 @@@      Engineeing Report No. CER90-91PYJ-BS-12, Colorado State
 @@@      University, Fort Collins, CO.
-@@@ 
+@@@
 @@@  and
 @@@
-@@@      Julien, P. Y., Saghafian, B., and F. L. Ogden, 1995, "Raster-Based 
+@@@      Julien, P. Y., Saghafian, B., and F. L. Ogden, 1995, "Raster-Based
 @@@      Hydrologic Modeling of Spatially-Varied Surface Runoff", Water
 @@@      Resources Bulletin, AWRA, Vol. 31, NO. 3, pp. 523-536.
 @@@
 @@@  The following C program has been reformulated by Bahram Saghafian based
-@@@  on the original Fortran version to become part of the GRASS GIS for 
+@@@  on the original Fortran version to become part of the GRASS GIS for
 @@@  hydrologic simulations. Numerous enhancements have been added in the
-@@@  transition from the original code to the current one. The implicit channel 
-@@@  routing code has been developed and contributed by Dr. Fred L. Ogden, 
-@@@  formerly at Colorado State University and The University of Iowa, 
-@@@  now Assistant Professor of Civil and Environmental Engineering 
+@@@  transition from the original code to the current one. The implicit channel
+@@@  routing code has been developed and contributed by Dr. Fred L. Ogden,
+@@@  formerly at Colorado State University and The University of Iowa,
+@@@  now Assistant Professor of Civil and Environmental Engineering
 @@@  at the University of Connecticut, Storrs, CT.
 @@@
-@@@  Use of this program is allowed as long as above information is retained 
-@@@  and properly acknowledged. Modifications are permitted at own risk 
+@@@  Use of this program is allowed as long as above information is retained
+@@@  and properly acknowledged. Modifications are permitted at own risk
 @@@  provided that original developers are mentioned.
-@@@  
+@@@
 @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*/
 
 
 #include "all.h"
-
-/*!!!!!!!!!!!!!!!!!!!!!!!!!
-@@
-@@ GLOBAL Common Variables
-@@
-@@!!!!!!!!!!!!!!!!!!!!!!!*/
-
-int   nrows,ncols;
-int   GNUM,TNUM;
-double w;
-
-/*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-@@
-@@ GLOBAL Channel Routing Variables
-@@
-@@!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
-
-int   *con_vect, *con_link, *con_node;
-int   nlinks,maxnodes;
-int   NODES,LINKS,NUM,NUMBPTS,NUMTBL,TBNUM;
-float *qlat;
-
-char  *channel_file,*chn_link_map,*chn_node_map;
-int   chn_link_fd,chn_node_fd;
-CELL  *chn_link_tmp,*chn_node_tmp;
-
-/*!!!!!!!!!!!!!!!!!!!!!!!
-@@
-@@ GLOBAL Lake Variables
-@@
-@@!!!!!!!!!!!!!!!!!!!!!!*/
-
-int   *lake_cat,*lake_cells;
-double *lake_el, *qtolake;
-
-
 
 /*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 @@@@@                                                          @@@@@
@@ -85,12 +49,12 @@ int main (int argc, char *argv[])
 {
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!
- Overland & General Variables 
+ Overland & General Variables
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      CELL   *init_depth_cell,
 	    *mask_tmp,
-	    *elev_tmp, 
+	    *elev_tmp,
 	    *roughness_tmp,
 	    *radar_tmp;
      int    mask_fd, elev_fd, init_depth_fd, roughness_fd;
@@ -107,11 +71,11 @@ int main (int argc, char *argv[])
      int    coindex;
 
      double dt;
-     double rman,crain,eastout,northout,sout,hov;    
+     double rman,crain,eastout,northout,sout,hov;
      double vin,dvin,vsur1,vsur2,vout,vintercep,vinftot,qoutov,vout_region;
      double alfaovout,hout,elunit;
      double wunit,uvol;
-     double sqrt(),pow(),base,power;
+     double base,power;
      double tmpeast,tmpnorth;
      double dmin;
 
@@ -132,9 +96,9 @@ int main (int argc, char *argv[])
      double tpeak,qpeak;
 
      struct Cell_head window;
-      
+
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  Infiltration Variables 
+  Infiltration Variables
 !!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      CELL   *soil_K_cell,
@@ -146,9 +110,9 @@ int main (int argc, char *argv[])
      int    soil_K_fd, soil_H_fd, soil_P_fd, soil_M_fd;
      int    soil_LN_fd, soil_RS_fd;
      int    yes_inf, yes_redist_cons, yes_redist_vary;
-     float  *vinf;   
+     float  *vinf;
      int    *iter_pond_1,*iter_n,*no_wat_prof;
-     int    *iter_i_less_k; 
+     int    *iter_i_less_k;
      float  *frate;
      float  *teta_n,*vinf_n,*surf_moist;
      char   *soil_K_map, *soil_H_map,*soil_P_map,*soil_M_map,
@@ -166,7 +130,7 @@ int main (int argc, char *argv[])
      char   *storage_cap_map,*intercep_exp_map;
 
                         /* sv=storage capacity of vegetation
-                         * exp=interception coefficient in interception 
+                         * exp=interception coefficient in interception
                          * equation */
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -181,7 +145,7 @@ int main (int argc, char *argv[])
      int    *lake_type;
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  Map-Writing/Reading Variables 
+  Map-Writing/Reading Variables
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      CELL   *depth_tmp,
@@ -202,7 +166,7 @@ int main (int argc, char *argv[])
      struct Colors colors;
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  Explicit Channel Variables 
+  Explicit Channel Variables
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      int    link,node;
@@ -219,7 +183,7 @@ int main (int argc, char *argv[])
      double dummy;
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  Implicit (Priessman) Channel Variables 
+  Implicit (Priessman) Channel Variables
   Some are shared between Implicit and explicit
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
@@ -250,7 +214,7 @@ int main (int argc, char *argv[])
 
      int   yes_phyd,*plink,*pnode,ptot;
 
-     int   *numqpipe;      /* These are added for riser 
+     int   *numqpipe;      /* These are added for riser
 			    * pipe reservoir outlets
 			    */
      /* these variables were added to accomodate break point channel
@@ -275,15 +239,15 @@ int main (int argc, char *argv[])
 
      struct
      {
-          struct Option *mask_wat, *elevation, *init_depth, 
-	  *roughness, *soil_K, *soil_H, *soil_P, *soil_M, 
-	  *soil_LN, *soil_RS, *lake_map_name, *lake_elevation, 
-	  *chn_link, *chn_node, *channel,*discharge, *raingage, 
-	  *depth, *inf, *moist, *rate, *dis_rain, *time_step, 
-	  *Manning_n, *unif_rain, *outlet, *num_time,*num_rain, 
-	  *gage_time_step, *radar_map, *radar_time_step, 
+          struct Option *mask_wat, *elevation, *init_depth,
+	  *roughness, *soil_K, *soil_H, *soil_P, *soil_M,
+	  *soil_LN, *soil_RS, *lake_map_name, *lake_elevation,
+	  *chn_link, *chn_node, *channel,*discharge, *raingage,
+	  *depth, *inf, *moist, *rate, *dis_rain, *time_step,
+	  *Manning_n, *unif_rain, *outlet, *num_time,*num_rain,
+	  *gage_time_step, *radar_map, *radar_time_step,
 	  *num_raingage, *num_write, *elevation_unit,
-	  *lake_unit, *threshold, *space_unit, *storage_cap, 
+	  *lake_unit, *threshold, *space_unit, *storage_cap,
 	  *intercep_exp, *phyd, *qprof, *yprof, *hydout, *table;
        }  parm;
 
@@ -298,19 +262,19 @@ int main (int argc, char *argv[])
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      G_gisinit (argv[0]);
-     
+
      /* Set description */
      module              = G_define_module();
      module->description = ""\
      "Fully integrated distributed cascaded 2D hydrologic modeling.";
-     
+
      parm.mask_wat=G_define_option();
      parm.mask_wat-> key       ="watershed_mask";
      parm.mask_wat-> type      = TYPE_STRING;
      parm.mask_wat-> required  = NO;
      parm.mask_wat-> gisprompt ="old,cell,raster";
      parm.mask_wat-> description="map of watershed boundary (or mask); recommended";
-    
+
      parm.elevation=G_define_option();
      parm.elevation-> key       ="elevation";
      parm.elevation-> type      = TYPE_STRING;
@@ -323,21 +287,21 @@ int main (int argc, char *argv[])
      parm.init_depth-> type      = TYPE_STRING;
      parm.init_depth-> required  = NO;
      parm.init_depth-> gisprompt ="old,cell,raster";
-     parm.init_depth-> description="map of initial overland (not lakes) depth in mm";    
+     parm.init_depth-> description="map of initial overland (not lakes) depth in mm";
 
      parm.storage_cap=G_define_option();
      parm.storage_cap-> key       ="storage_capacity";
      parm.storage_cap-> type      = TYPE_STRING;
      parm.storage_cap-> required  = NO;
      parm.storage_cap-> gisprompt ="old,cell,raster";
-     parm.storage_cap-> description="map of vegetation storage capacity in tenths of mm";    
+     parm.storage_cap-> description="map of vegetation storage capacity in tenths of mm";
 
      parm.intercep_exp=G_define_option();
      parm.intercep_exp-> key       ="interception_coefficient";
      parm.intercep_exp-> type      = TYPE_STRING;
      parm.intercep_exp-> required  = NO;
      parm.intercep_exp-> gisprompt ="old,cell,raster";
-     parm.intercep_exp-> description="map of interception coefficient (values in 1000*actual coefficient)";    
+     parm.intercep_exp-> description="map of interception coefficient (values in 1000*actual coefficient)";
 
      parm.roughness=G_define_option();
      parm.roughness-> key       ="roughness_map";
@@ -351,82 +315,82 @@ int main (int argc, char *argv[])
      parm.soil_K-> type      = TYPE_STRING;
      parm.soil_K-> required  = NO;
      parm.soil_K-> gisprompt ="old,cell,raster";
-     parm.soil_K-> description="map of soil saturated hydraulic conductivity in tenths of mm/hr";    
+     parm.soil_K-> description="map of soil saturated hydraulic conductivity in tenths of mm/hr";
 
      parm.soil_H=G_define_option();
      parm.soil_H-> key       ="capillary";
      parm.soil_H-> type      = TYPE_STRING;
      parm.soil_H-> required  = NO;
      parm.soil_H-> gisprompt ="old,cell,raster";
-     parm.soil_H-> description="map of soil capillary pressure head at the wetting front in tenths of mm";    
+     parm.soil_H-> description="map of soil capillary pressure head at the wetting front in tenths of mm";
 
      parm.soil_P=G_define_option();
      parm.soil_P-> key       ="porosity";
      parm.soil_P-> type      = TYPE_STRING;
      parm.soil_P-> required  = NO;
      parm.soil_P-> gisprompt ="old,cell,raster";
-     parm.soil_P-> description="map of soil effective porosity (values in 1000*porosirty)";    
+     parm.soil_P-> description="map of soil effective porosity (values in 1000*porosirty)";
 
      parm.soil_M=G_define_option();
      parm.soil_M-> key       ="moisture";
      parm.soil_M-> type      = TYPE_STRING;
      parm.soil_M-> required  = NO;
      parm.soil_M-> gisprompt ="old,cell,raster";
-     parm.soil_M-> description="map of soil initial moisture (values in 1000*moisture)";    
+     parm.soil_M-> description="map of soil initial moisture (values in 1000*moisture)";
      parm.soil_LN=G_define_option();
      parm.soil_LN-> key       ="pore_index";
      parm.soil_LN-> type      = TYPE_STRING;
      parm.soil_LN-> required  = NO;
      parm.soil_LN-> gisprompt ="old,cell,raster";
-     parm.soil_LN-> description="map of soil pore-size distribution index (Brooks-Corey lambda) in 1000*index";    
+     parm.soil_LN-> description="map of soil pore-size distribution index (Brooks-Corey lambda) in 1000*index";
 
      parm.soil_RS=G_define_option();
      parm.soil_RS-> key       ="residual_sat";
      parm.soil_RS-> type      = TYPE_STRING;
      parm.soil_RS-> required  = NO;
      parm.soil_RS-> gisprompt ="old,cell,raster";
-     parm.soil_RS-> description="map of soil residual saturation (values in 1000*residual saturation)";    
+     parm.soil_RS-> description="map of soil residual saturation (values in 1000*residual saturation)";
 
      parm.lake_map_name=G_define_option();
      parm.lake_map_name-> key       ="lake_map";
      parm.lake_map_name-> type      = TYPE_STRING;
      parm.lake_map_name-> required  = NO;
      parm.lake_map_name-> gisprompt ="old,cell,raster";
-     parm.lake_map_name-> description="map of lakes categories";    
+     parm.lake_map_name-> description="map of lakes categories";
 
      parm.lake_elevation=G_define_option();
      parm.lake_elevation-> key       ="lake_elev";
      parm.lake_elevation-> type      = TYPE_STRING;
      parm.lake_elevation-> required  = NO;
      parm.lake_elevation-> gisprompt ="old,cell,raster";
-     parm.lake_elevation-> description="map of lakes initial water surface elevation (for unit see unit_lake)";    
+     parm.lake_elevation-> description="map of lakes initial water surface elevation (for unit see unit_lake)";
 
      parm.radar_map=G_define_option();
      parm.radar_map-> key       ="radar_intensity_map";
      parm.radar_map-> type      = TYPE_STRING;
      parm.radar_map-> required  = NO;
      parm.radar_map-> gisprompt ="old,cell,raster";
-     parm.radar_map-> description="map of radar- (or otherwise-) generated time series of rainfall intensity in mm/hr";    
+     parm.radar_map-> description="map of radar- (or otherwise-) generated time series of rainfall intensity in mm/hr";
 
      parm.chn_link=G_define_option();
      parm.chn_link-> key       ="links_map";
      parm.chn_link-> type      = TYPE_STRING;
      parm.chn_link-> required  = NO;
      parm.chn_link-> gisprompt ="old,cell,raster";
-     parm.chn_link-> description="map of channel network link numbers";    
+     parm.chn_link-> description="map of channel network link numbers";
 
      parm.chn_node=G_define_option();
      parm.chn_node-> key       ="nodes_map";
      parm.chn_node-> type      = TYPE_STRING;
      parm.chn_node-> required  = NO;
      parm.chn_node-> gisprompt ="old,cell,raster";
-     parm.chn_node-> description="map of channel network node numbers";    
+     parm.chn_node-> description="map of channel network node numbers";
 
      parm.channel=G_define_option();
      parm.channel-> key       ="channel_input";
      parm.channel-> type      = TYPE_STRING;
      parm.channel-> required  = NO;
-     parm.channel-> description="channel input data file name (ASCII)";    
+     parm.channel-> description="channel input data file name (ASCII)";
 
      parm.table=G_define_option();
      parm.table-> key       ="table_input";
@@ -438,13 +402,13 @@ int main (int argc, char *argv[])
      parm.qprof-> key       ="dis_profile";
      parm.qprof-> type      = TYPE_STRING;
      parm.qprof-> required  = NO;
-     parm.qprof-> description="channel initial discharge profile file name (ASCII)";    
+     parm.qprof-> description="channel initial discharge profile file name (ASCII)";
 
      parm.yprof=G_define_option();
      parm.yprof-> key       ="wat_surf_profile";
      parm.yprof-> type      = TYPE_STRING;
      parm.yprof-> required  = NO;
-     parm.yprof-> description="channel intial water surface profile file name (ASCII)";    
+     parm.yprof-> description="channel intial water surface profile file name (ASCII)";
 
      parm.phyd=G_define_option();
      parm.phyd-> key       ="hyd_location";
@@ -463,7 +427,7 @@ int main (int argc, char *argv[])
      parm.outlet-> key       ="outlet_eastNnorthNslope";
      parm.outlet-> type      = TYPE_DOUBLE;
      parm.outlet-> required  = YES;
-     parm.outlet-> key_desc  ="east,north,bedslope";  
+     parm.outlet-> key_desc  ="east,north,bedslope";
      parm.outlet-> description="easting, northing, and bed slope at the outlet cell";
 
      parm.Manning_n=G_define_option();
@@ -587,7 +551,7 @@ int main (int argc, char *argv[])
      parm.dis_rain-> description="output map of distributed rainfall intensity in mm/hr";
 
 /*!!!!!!!!!!!!!!!!!!!
-  DEFINING FLAGS 
+  DEFINING FLAGS
 !!!!!!!!!!!!!!!!!!!*/
 
      flag.s=G_define_flag();
@@ -642,43 +606,46 @@ int main (int argc, char *argv[])
 
      fprintf(stderr,"     r.hydro.CASC2D \n     Version 1.00 8/1995 Copyleft by B. Saghafian and F. L. Ogden \n\n");
 
-     sscanf(parm.outlet->answer,"%lf,%lf,%lf", &eastout, &northout, &sout);
+     if (sscanf(parm.outlet->answer, "%lf,%lf,%lf", &eastout, &northout, &sout) != 3)
+        G_fatal_error("The watershed outlet requires easting, northing, and slope");
      sscanf(parm.time_step->answer,"%i", &dtt);
      sscanf(parm.num_rain->answer,"%i", &raintime);
      sscanf(parm.num_time->answer,"%i", &totime);
+     if (dtt <= 0 || raintime < 0 || totime <= 0)
+        G_fatal_error("The time step and duration must be positive");
 
-     if(parm.elevation_unit->answer == NULL) 
+     if(parm.elevation_unit->answer == NULL)
      {
 	elunit=1.0;
      }
-     else 
+     else
      {
         sscanf(parm.elevation_unit->answer,"%lf", &elunit);
      }
 
-     if(parm.lake_unit->answer == NULL) 
+     if(parm.lake_unit->answer == NULL)
      {
 	lake_elunit=1.0;
      }
-     else 
+     else
      {
         sscanf(parm.lake_unit->answer,"%lf", &lake_elunit);
      }
 
-     if(parm.threshold->answer == NULL) 
+     if(parm.threshold->answer == NULL)
      {
 	dmin=0.0;
      }
-     else 
+     else
      {
         sscanf(parm.threshold->answer,"%lf", &dmin);
      }
 
-     if(parm.space_unit->answer == NULL) 
+     if(parm.space_unit->answer == NULL)
      {
 	wunit=1.0;
      }
-     else 
+     else
      {
         sscanf(parm.space_unit->answer,"%lf", &wunit);
      }
@@ -688,18 +655,18 @@ int main (int argc, char *argv[])
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      yes_radar=FALSE;
-     if(parm.radar_map->answer != NULL) 
+     if(parm.radar_map->answer != NULL)
      {
 	yes_radar=TRUE;
-        if(parm.radar_time_step->answer == NULL) 
+        if(parm.radar_time_step->answer == NULL)
 	{
 	   sprintf(buf,"radar time step is not specified\n");
-	   G_fatal_error(buf);
+	   G_fatal_error("%s", buf);
 	   exit(1);
         }
 	else
 	{
-	   sscanf(parm.radar_time_step->answer,"%d", &radt); 
+	   sscanf(parm.radar_time_step->answer,"%d", &radt);
         }
      }
 
@@ -708,29 +675,29 @@ int main (int argc, char *argv[])
      yes_thiessen=flag.t->answer;
      if(!yes_radar)
      {
-     if(!yes_gage) 
+     if(!yes_gage)
      {
-        if(parm.unif_rain->answer == NULL) 
+        if(parm.unif_rain->answer == NULL)
 	{
           sprintf(buf,"ERROR: Niether raingage rainfall file nor constant rainfall intensity is provided\n");
-          G_fatal_error(buf);
+          G_fatal_error("%s", buf);
           exit(1);
         }
         sscanf(parm.unif_rain->answer,"%lf", &crain);
 	crain=crain/(1000.*3600.);   /* change unit from mm/hr to m/sec */
      }
-     else 
+     else
      {
-	if(parm.gage_time_step->answer == NULL) 
+	if(parm.gage_time_step->answer == NULL)
 	{
           sprintf(buf,"raingage rainfall time interval is not provided\n");
-          G_fatal_error(buf);
+          G_fatal_error("%s", buf);
           exit(1);
 	}
-	if(parm.num_raingage->answer == NULL) 
+	if(parm.num_raingage->answer == NULL)
 	{
           sprintf(buf,"number of raingages is not provided\n");
-          G_fatal_error(buf);
+          G_fatal_error("%s", buf);
           exit(1);
         }
         sscanf(parm.gage_time_step->answer,"%d", &gdt);
@@ -743,7 +710,7 @@ int main (int argc, char *argv[])
 	if(yes_gage)
 	{
 	   sprintf(buf,"ERROR: Either raingage or radar rainfall can be simulated not both\n");
-	   G_fatal_error(buf);
+	   G_fatal_error("%s", buf);
 	   exit(1);
         }
 	else
@@ -751,14 +718,14 @@ int main (int argc, char *argv[])
 	   if(parm.unif_rain->answer != NULL)
 	   {
 	      sprintf(buf,"ERROR: Either radar or uniform rainfall can be simulated ot both\n");
-	      G_fatal_error(buf);
+	      G_fatal_error("%s", buf);
 	      exit(1);
            }
         }
      }
 
      yes_write=FALSE;
-     if(parm.num_write->answer != NULL) 
+     if(parm.num_write->answer != NULL)
      {
 	yes_write=TRUE;
 	sscanf(parm.num_write->answer,"%i", &writime);
@@ -782,7 +749,7 @@ int main (int argc, char *argv[])
 
      yes_quiet=flag.q->answer;
 
-     if(yes_drain && yes_bkwater) 
+     if(yes_drain && yes_bkwater)
      {
        fprintf(stderr,"Either -d or -b flags may be set not both.\n");
        exit(-2);
@@ -798,30 +765,30 @@ int main (int argc, char *argv[])
   Checking Main Maps
 !!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
-/* 
+/*
  * mask map
  */
 
      yes_mask=FALSE;
-     if( (mask_map = parm.mask_wat->answer) != NULL) 
+     if( (mask_map = parm.mask_wat->answer) != NULL)
      {
 	yes_mask=TRUE;
         mapset = G_find_cell(mask_map,"");
         if(!mapset)
         {
         sprintf(buf,"watershed mask map [%s] not found\n", mask_map);
-        G_fatal_error(buf);
+        G_fatal_error("%s", buf);
         exit(1);
         }
 
         if((mask_fd=G_open_cell_old(mask_map,mapset))<0)
         {
            sprintf(buf,"cannot open watershed map file\n");
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
            exit(1);
         }
      }
-     if(yes_mask && yes_flow_out) 
+     if(yes_mask && yes_flow_out)
      {
 	fprintf(stderr, "ERROR: The -o flag may ONLY be used when the watershed boundary map (mask) is NOT specified.\n");
 	exit(1);
@@ -836,13 +803,13 @@ int main (int argc, char *argv[])
      if(!mapset)
      {
        sprintf(buf,"elevation map file [%s] not found\n", elev_map);
-       G_fatal_error(buf);
+       G_fatal_error("%s", buf);
        exit(1);
      }
-     if((elev_fd=G_open_cell_old(elev_map,mapset))<0)      
+     if((elev_fd=G_open_cell_old(elev_map,mapset))<0)
      {
         sprintf(buf,"cannot open elevation file\n");
-        G_fatal_error(buf);
+        G_fatal_error("%s", buf);
         exit(1);
      }
 
@@ -850,7 +817,7 @@ int main (int argc, char *argv[])
 
      elev_tmp=G_allocate_cell_buf();
 
-/* 
+/*
  * initial depth map
  */
 
@@ -862,7 +829,7 @@ int main (int argc, char *argv[])
           if((init_depth_fd=G_open_cell_old(init_depth_map,mapset))<0)
           {
              sprintf(buf,"cannot open initial depth file\n");
-             G_fatal_error(buf);
+             G_fatal_error("%s", buf);
 	     exit(1);
           }
 
@@ -874,62 +841,62 @@ int main (int argc, char *argv[])
      }
 
 /*
- * Checking for either roughness map or uniform roughness value 
+ * Checking for either roughness map or uniform roughness value
  */
 
-     if(parm.roughness->answer != NULL && parm.Manning_n->answer != NULL) 
+     if(parm.roughness->answer != NULL && parm.Manning_n->answer != NULL)
      {
         sprintf(buf,"Provide EITHER the overland roughness map OR the overland uniform Manning n value, NOT both.\n");
-        G_fatal_error(buf);
+        G_fatal_error("%s", buf);
         exit(1);
      }
-     if(parm.roughness->answer == NULL && parm.Manning_n->answer == NULL) 
+     if(parm.roughness->answer == NULL && parm.Manning_n->answer == NULL)
      {
         sprintf(buf,"You must provide EITHER the roughness map OR the uniform Manning n value.\n");
-        G_fatal_error(buf);
+        G_fatal_error("%s", buf);
         exit(1);
      }
-	
+
      yes_dist_rough=FALSE;
-     if(parm.roughness->answer != NULL) 
+     if(parm.roughness->answer != NULL)
      {
 	yes_dist_rough=TRUE;
         roughness_map = parm.roughness->answer;
         mapset = G_find_cell(roughness_map,"");
-        if(!mapset) 
+        if(!mapset)
 	{
            sprintf(buf," roughness map [%s] not found\n", roughness_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
            exit(1);
         }
 
         if((roughness_fd=G_open_cell_old(roughness_map,mapset))<0)
         {
            sprintf(buf,"cannot open [%s] map\n",roughness_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
            exit(1);
         }
 
         roughness_tmp=G_allocate_cell_buf();
 	fprintf(stderr,"Spatially distributed roughness from [%s] map is modeled.\n",roughness_map);
      }
-     else 
+     else
      {
 	sscanf(parm.Manning_n->answer,"%lf", &rman);
 	fprintf(stderr,"Uniform roughness value of [%f] is modeled.\n",rman);
      }
 
 /*
- * Checking for the raingage ascii file 
+ * Checking for the raingage ascii file
  */
 
-     if(yes_gage) 
+     if(yes_gage)
      {
         raingage_file=parm.raingage->answer;
-        if((rain_fd=fopen(raingage_file,"r")) == NULL) 
+        if((rain_fd=fopen(raingage_file,"r")) == NULL)
 	{
           sprintf(buf,"cannot open [%s] ascii file\n",raingage_file);
-          G_fatal_error(buf);
+          G_fatal_error("%s", buf);
           exit(1);
         }
         grow=(int*) malloc(nrg*sizeof(int));
@@ -939,9 +906,9 @@ int main (int argc, char *argv[])
      }
 
 /*
- * Checking for interception maps 
+ * Checking for interception maps
  */
-     
+
      yes_intercep=FALSE;
      storage_cap_map=parm.storage_cap->answer;
      intercep_exp_map=parm.intercep_exp->answer;
@@ -949,44 +916,44 @@ int main (int argc, char *argv[])
      if(yes_intercep)
      {
 	fprintf(stderr,"Interception losses will be computed\n");
-	if(storage_cap_map == NULL) 
+	if(storage_cap_map == NULL)
 	{
            sprintf(buf,"vegetation's storage capacity file name is not provided");
-	   G_fatal_error(buf);
+	   G_fatal_error("%s", buf);
 	   exit(1);
         }
 	if(intercep_exp_map == NULL)
 	{
 	   sprintf(buf,"interception exponent file name is not provided");
-	   G_fatal_error(buf);
+	   G_fatal_error("%s", buf);
 	   exit(1);
         }
 
 	mapset=G_find_cell(storage_cap_map,"");
-	if(!mapset) 
+	if(!mapset)
 	{
 	   sprintf(buf,"vegetation's storage capacity map [%s] not found\n",storage_cap_map);
-	   G_fatal_error(buf);
+	   G_fatal_error("%s", buf);
 	   exit(1);
 	}
-        if((storage_cap_fd=G_open_cell_old(storage_cap_map, mapset))<0) 
+        if((storage_cap_fd=G_open_cell_old(storage_cap_map, mapset))<0)
 	{
 	   sprintf(buf,"cannot open [%s] file\n",storage_cap_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
 	   exit(1);
 	}
 
 	mapset=G_find_cell(intercep_exp_map,"");
-	if(!mapset) 
+	if(!mapset)
 	{
 	   sprintf(buf,"interception exponent map [%s] not found\n",intercep_exp_map);
-	   G_fatal_error(buf);
+	   G_fatal_error("%s", buf);
 	   exit(1);
         }
-        if((intercep_exp_fd=G_open_cell_old(intercep_exp_map, mapset))<0) 
+        if((intercep_exp_fd=G_open_cell_old(intercep_exp_map, mapset))<0)
 	{
 	   sprintf(buf,"cannot open [%s] file\n",intercep_exp_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
 	   exit(1);
 	}
 
@@ -1008,88 +975,88 @@ int main (int argc, char *argv[])
 
      if(soil_K_map!=NULL || soil_H_map!=NULL || soil_P_map!=NULL ||
 	soil_M_map!=NULL) yes_inf=TRUE;
-     if(yes_inf) 
+     if(yes_inf)
      {
        fprintf(stderr,"Infiltration losses will be computed\n");
-       if(soil_K_map == NULL) 
-       { 
+       if(soil_K_map == NULL)
+       {
 	 sprintf(buf,"soil saturated hydraulic conductivity map name is not provided");
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
 	 exit(1);
        }
-       if(soil_H_map == NULL) 
-       { 
-  	 sprintf(buf,"soil capillary pressure map name is not provided");
-         G_fatal_error(buf);
+       if(soil_H_map == NULL)
+       {
+         sprintf(buf,"soil capillary pressure map name is not provided");
+         G_fatal_error("%s", buf);
          exit(1);
        }
-       if(soil_P_map == NULL) 
-       { 
+       if(soil_P_map == NULL)
+       {
          sprintf(buf,"soil effective porosity map name is not provided");
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-       if(soil_M_map == NULL) 
-       { 
+       if(soil_M_map == NULL)
+       {
          sprintf(buf,"soil moisture map name is not provided");
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
        mapset=G_find_cell(soil_K_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"saturated hydraulic conductivity map [%s] not found\n", soil_K_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
-       if((soil_K_fd=G_open_cell_old(soil_K_map, mapset))<0) 
+       if((soil_K_fd=G_open_cell_old(soil_K_map, mapset))<0)
        {
          sprintf(buf,"cannot open [%s] map\n",soil_K_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
        mapset=G_find_cell(soil_H_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"capillary pressure head map [%s] not found\n", soil_H_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-       if((soil_H_fd=G_open_cell_old(soil_H_map, mapset))<0) 
+       if((soil_H_fd=G_open_cell_old(soil_H_map, mapset))<0)
        {
          sprintf(buf,"cannot open [%s] map\n",soil_H_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
        mapset=G_find_cell(soil_P_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"effective porosity map [%s] not found\n", soil_P_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-       if((soil_P_fd=G_open_cell_old(soil_P_map, mapset))<0) 
+       if((soil_P_fd=G_open_cell_old(soil_P_map, mapset))<0)
        {
          sprintf(buf,"cannot open [%s] map\n",soil_P_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
        mapset=G_find_cell(soil_M_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"initial soil moisture map [%s] not found\n", soil_M_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-       if((soil_M_fd=G_open_cell_old(soil_M_map, mapset))<0) 
+       if((soil_M_fd=G_open_cell_old(soil_M_map, mapset))<0)
        {
          sprintf(buf,"cannot open [%s] map\n",soil_M_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
@@ -1100,64 +1067,64 @@ int main (int argc, char *argv[])
      }
 
 /*
- *  Checking for the other soil parameter files 
+ *  Checking for the other soil parameter files
  *  when redistribution is modeled.
  */
 
      yes_redist_vary=FALSE;
      soil_LN_map=parm.soil_LN->answer;
      soil_RS_map=parm.soil_RS->answer;
-     if(soil_LN_map!=NULL || soil_RS_map!=NULL) 
+     if(soil_LN_map!=NULL || soil_RS_map!=NULL)
      {
 	yes_redist_vary=TRUE;
 	if(yes_inf == FALSE) sprintf(buf,"ERROR: While soil moisture redistribution is sought other infiltration maps are not provided.\n");
-	G_fatal_error(buf);
+	G_fatal_error("%s", buf);
 	exit(1);
      }
 
-     if(yes_redist_vary) 
+     if(yes_redist_vary)
      {
        fprintf(stderr,"Soil moisture redistribution based on soil pore-size distribution index and soil residual saturation maps will be modeled\n");
 
-       if(soil_LN_map == NULL) 
-       { 
+       if(soil_LN_map == NULL)
+       {
          sprintf(buf,"soil pore-size distribution index map name is not provided");
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-  
-       if(soil_RS_map == NULL) 
-       { 
+
+       if(soil_RS_map == NULL)
+       {
          sprintf(buf,"soil residual saturation file name is not provided");
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-  
+
        mapset=G_find_cell(soil_LN_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"pore-size distribution index map [%s] not found\n", soil_LN_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-       if((soil_LN_fd=G_open_cell_old(soil_LN_map, mapset))<0) 
+       if((soil_LN_fd=G_open_cell_old(soil_LN_map, mapset))<0)
        {
          sprintf(buf,"cannot open [%s] map\n",soil_LN_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
        mapset=G_find_cell(soil_RS_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"residual saturation map [%s] not found\n", soil_RS_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
-       if((soil_RS_fd=G_open_cell_old(soil_RS_map, mapset))<0) 
+       if((soil_RS_fd=G_open_cell_old(soil_RS_map, mapset))<0)
        {
          sprintf(buf,"cannot open [%s] map\n",soil_RS_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
 
@@ -1166,48 +1133,48 @@ int main (int argc, char *argv[])
      }
 
 /*
- * Checking for lake maps 
+ * Checking for lake maps
  */
 
      yes_lake=FALSE;
      lake_cat_map=parm.lake_map_name->answer;
      if(lake_cat_map!=NULL)  yes_lake=TRUE;
-     if(yes_lake) 
+     if(yes_lake)
      {
        mapset=G_find_cell(lake_cat_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"lake category map [%s] not found\n", lake_cat_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
        if((lake_cat_fd=G_open_cell_old(lake_cat_map,mapset))<0)
        {
          sprintf(buf,"cannot open [%s]\n", lake_cat_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
 	 exit(1);
        }
        lake_tmp=G_allocate_cell_buf();
 
        lake_el_map=parm.lake_elevation->answer;
-       if(lake_el_map==NULL) 
+       if(lake_el_map==NULL)
        {
          sprintf(buf,"lake initial water surface elevation map [%s] not provided\n", lake_el_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
 	 exit(1);
        }
 
        mapset=G_find_cell(lake_el_map,"");
-       if(!mapset) 
+       if(!mapset)
        {
          sprintf(buf,"lake initial water surface elevation map [%s] not found\n",                lake_el_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
        if((lake_el_fd=G_open_cell_old(lake_el_map,mapset))<0)
        {
          sprintf(buf,"cannot open [%s]\n", lake_el_map);
-         G_fatal_error(buf);
+         G_fatal_error("%s", buf);
          exit(1);
        }
        lake_el_tmp=G_allocate_cell_buf();
@@ -1226,50 +1193,50 @@ int main (int argc, char *argv[])
 	if(channel_file==NULL)
 	{
 	   sprintf(buf,"channel input datafile is not specified\n");
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
 	   exit(1);
 	}
 
         chn_link_map=parm.chn_link->answer;
-        if(chn_link_map==NULL) 
+        if(chn_link_map==NULL)
 	{
 	   sprintf(buf,"channel link map [%s] not provided\n", chn_link_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
 	   exit(1);
         }
         mapset=G_find_cell(chn_link_map,"");
-        if(!mapset) 
+        if(!mapset)
 	{
            sprintf(buf,"channel link map [%s] not found\n",chn_link_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
            exit(1);
         }
         if((chn_link_fd=G_open_cell_old(chn_link_map,mapset))<0)
         {
            sprintf(buf,"cannot open [%s]\n",chn_link_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
            exit(1);
         }
         chn_link_tmp=G_allocate_cell_buf();
 
         chn_node_map=parm.chn_node->answer;
-        if(chn_node_map==NULL) 
+        if(chn_node_map==NULL)
 	{
 	   sprintf(buf,"channel node map [%s] not provided\n", chn_node_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
 	   exit(1);
         }
         mapset=G_find_cell(chn_node_map,"");
-        if(!mapset) 
+        if(!mapset)
 	{
            sprintf(buf,"channel node map [%s] not found\n",chn_node_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
            exit(1);
         }
         if((chn_node_fd=G_open_cell_old(chn_node_map,mapset))<0)
         {
            sprintf(buf,"cannot open [%s]\n",chn_node_map);
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
            exit(1);
         }
         chn_node_tmp=G_allocate_cell_buf();
@@ -1282,14 +1249,14 @@ int main (int argc, char *argv[])
 	if(qprof_file==NULL)
 	{
 	   sprintf(buf,"discharge profile file is not specified\n");
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
 	   exit(1);
 	}
         yprof_file=parm.yprof->answer;
 	if(yprof_file==NULL)
 	{
 	   sprintf(buf,"water surface profile file is not specified\n");
-           G_fatal_error(buf);
+           G_fatal_error("%s", buf);
 	   exit(1);
 	}
 
@@ -1297,7 +1264,7 @@ int main (int argc, char *argv[])
         hydout_file=parm.hydout->answer;
         yes_phyd=FALSE;
         if(phyd_file != NULL) yes_phyd=TRUE;
- 
+
         table_file=parm.table->answer;
      }
 
@@ -1312,7 +1279,7 @@ int main (int argc, char *argv[])
      fprintf(stderr, "   north: %f\n   south: %f\n   east: %f\n   west: %f\n   n_s resolution in meters: %f\n   e_w resolution in meters: %f\n   number of rows: %d\n   number of columns: %d \n\n", window.north,window.south,window.east,window.west, window.ns_res/wunit,window.ew_res/wunit,nrows,ncols);
 
 
-     if(abs(1.-window.ew_res/window.ns_res) > 1e-3 && !flag.s->answer) 
+     if(abs(1.-window.ew_res/window.ns_res) > 1e-3 && !flag.s->answer)
      {
        fprintf(stderr, "The cells are not square within a tolerance of 0.1 percent\n ew_res=%f ns_res=%f\n",window.ew_res,window.ns_res);
        exit(1);
@@ -1332,25 +1299,25 @@ int main (int argc, char *argv[])
 /*!!!!!!!!!!!!!!!!!!!
    Time variables
 !!!!!!!!!!!!!!!!!!!*/
-  
+
      if(dtt==0)
      {
 	sprintf(buf,"The computational time step (in seconds) must be an integer greater than or equal to one\n");
-        G_fatal_error(buf);
+        G_fatal_error("%s", buf);
         exit(1);
      }
 
      niter=totime/dtt;
      nitrn=raintime/dtt;
 
-     if(yes_write) 
+     if(yes_write)
      {
 	num_w=writime/dtt;
-        if( (niter/num_w)+1 > 2000) 
+        if( (niter/num_w)+1 > 2000)
 	{
 	     fprintf(stderr, "Too many output raster depth maps \n");
              exit(1);
-        }               
+        }
 	     /* 2000 in the maximum number of output raster files */
 	ndigit=1;
         if((niter/num_w) >= 10) ndigit=2;
@@ -1358,14 +1325,14 @@ int main (int argc, char *argv[])
         if((niter/num_w) >= 1000) ndigit=4;
      }
 
-     if(yes_radar) 
+     if(yes_radar)
      {
 	rread=radt/dtt;
-        if( (nitrn/rread)+1 > 10000) 
+        if( (nitrn/rread)+1 > 10000)
 	{
 	     fprintf(stderr, "Too many rainfall maps \n");
              exit(1);
-        }               
+        }
 	     /* 10000 in the maximum number of readable rainfall maps */
 	rdigit=1;
         if((nitrn/rread) >= 10) rdigit=2;
@@ -1375,27 +1342,27 @@ int main (int argc, char *argv[])
      if(yes_gage) nread=gdt/dtt;
      dt=(double)dtt;
 
-     if(totime%dtt !=0) fprintf(stderr,"Warning: Total simulation time is not divisible by the computational time step. \n"); 
+     if(totime%dtt !=0) fprintf(stderr,"Warning: Total simulation time is not divisible by the computational time step. \n");
      if(raintime%dtt !=0) fprintf(stderr,"Warning: Duration of rainfall is not divisible by the computational time step. \n");
      if(yes_gage && gdt%dtt !=0) fprintf(stderr,"Warning: Raingage time increment is not divisible by the computational time step. \n");
      if(yes_radar && radt%dtt !=0) fprintf(stderr,"Warning: Rainfall map time increment is not divisible by the computational time step. \n");
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-   Processing output: ascii files & GRASS raster maps 
+   Processing output: ascii files & GRASS raster maps
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      discharge_file=parm.discharge->answer;
      if((discharge_fd=fopen(discharge_file,"w")) == NULL)
      {
         sprintf(buf,"cannot open [%s] ascii output file\n",discharge_file);
-        G_fatal_error(buf);
+        G_fatal_error("%s", buf);
         exit(1);
      }
 
      yes_w_surf_dep=FALSE;
-     if(yes_write) 
+     if(yes_write)
      {
-       if(parm.depth->answer != NULL) 
+       if(parm.depth->answer != NULL)
        {
        yes_w_surf_dep=TRUE;
        depth_tmp=G_allocate_cell_buf();
@@ -1403,15 +1370,15 @@ int main (int argc, char *argv[])
        for (nfile=0; nfile<=(niter/num_w); nfile++)
        {
           sprintf(buf,"%s.%.*d",parm.depth->answer,ndigit,nfile);
-	  depth_file[nfile]=G_store(buf);  
+	  depth_file[nfile]=G_store(buf);
        }
        }
      }
 
      yes_w_inf_dep=FALSE;
-     if(yes_inf && yes_write) 
+     if(yes_inf && yes_write)
      {
-       if(parm.inf->answer != NULL) 
+       if(parm.inf->answer != NULL)
        {
        yes_w_inf_dep=TRUE;
        inf_tmp=G_allocate_cell_buf();
@@ -1419,15 +1386,15 @@ int main (int argc, char *argv[])
        for (nfile=0; nfile<=(niter/num_w); nfile++)
        {
           sprintf(buf,"%s.%.*d",parm.inf->answer,ndigit,nfile);
-	  inf_dep_file[nfile]=G_store(buf);  
+	  inf_dep_file[nfile]=G_store(buf);
        }
        }
      }
 
      yes_w_surf_moist=FALSE;
-     if(yes_inf && yes_write) 
+     if(yes_inf && yes_write)
      {
-       if(parm.moist->answer != NULL) 
+       if(parm.moist->answer != NULL)
        {
        yes_w_surf_moist=TRUE;
        surf_moist_tmp=G_allocate_cell_buf();
@@ -1435,15 +1402,15 @@ int main (int argc, char *argv[])
        for (nfile=0; nfile<=(niter/num_w); nfile++)
        {
           sprintf(buf,"%s.%.*d",parm.moist->answer,ndigit,nfile);
-	  surf_moist_file[nfile]=G_store(buf);  
+	  surf_moist_file[nfile]=G_store(buf);
        }
        }
      }
 
      yes_w_inf_rate=FALSE;
-     if(yes_inf && yes_write) 
+     if(yes_inf && yes_write)
      {
-       if(parm.rate->answer != NULL) 
+       if(parm.rate->answer != NULL)
        {
        yes_w_inf_rate=TRUE;
        inf_rate_tmp=G_allocate_cell_buf();
@@ -1451,15 +1418,15 @@ int main (int argc, char *argv[])
        for (nfile=0; nfile<=(niter/num_w); nfile++)
        {
           sprintf(buf,"%s.%.*d",parm.rate->answer,ndigit,nfile);
-	  inf_rate_file[nfile]=G_store(buf);  
+	  inf_rate_file[nfile]=G_store(buf);
        }
        }
      }
 
      yes_w_dis_rain=FALSE;
-     if((yes_gage || yes_radar) && yes_write) 
+     if((yes_gage || yes_radar) && yes_write)
      {
-     if(parm.dis_rain->answer != NULL) 
+     if(parm.dis_rain->answer != NULL)
      {
        yes_w_dis_rain=TRUE;
        dis_rain_tmp=G_allocate_cell_buf();
@@ -1467,13 +1434,13 @@ int main (int argc, char *argv[])
        for (nfile=0; nfile<=(niter/num_w); nfile++)
        {
           sprintf(buf,"%s.%.*d",parm.dis_rain->answer,ndigit,nfile);
-	  dis_rain_file[nfile]=G_store(buf);  
+	  dis_rain_file[nfile]=G_store(buf);
        }
        }
      }
 
 /*!!!!!!!!!!!!!!!!!
-   Rainfall maps 
+   Rainfall maps
 !!!!!!!!!!!!!!!!!*/
 
      if(yes_radar)
@@ -1484,26 +1451,26 @@ int main (int argc, char *argv[])
 	{
 		  /* The rainfall maps should start from *.1 */
 	    sprintf(buf,"%s.%.*d",parm.radar_map->answer,rdigit,nfile);
-	    radar_file[nfile]=G_store(buf);  
+	    radar_file[nfile]=G_store(buf);
 
             mapset=G_find_cell(radar_file[nfile],"");
-            if(!mapset) 
+            if(!mapset)
 	    {
               sprintf(buf,"rainfall map [%s] not found\n", radar_file[nfile]);
-              G_fatal_error(buf);
+              G_fatal_error("%s", buf);
               exit(1);
             }
             if((radar_fd[nfile]=G_open_cell_old(radar_file[nfile],mapset))<0)
             {
               sprintf(buf,"cannot open [%s]\n", radar_file[nfile]);
-              G_fatal_error(buf);
+              G_fatal_error("%s", buf);
 	      exit(1);
             }
 	}
      }
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-   Setup mask and space matrices 
+   Setup mask and space matrices
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      if( (mask=G_alloc_imatrix(nrows,ncols)) == NULL) fprintf(stderr,
@@ -1513,10 +1480,10 @@ int main (int argc, char *argv[])
      GNUM=0;
      for(row=0; row<nrows; row++)
      {
-	if(yes_mask) 
+	if(yes_mask)
 	{
-          if(G_get_map_row(mask_fd,mask_tmp,row)<0) 
-	  { 
+          if(G_get_map_row(mask_fd,mask_tmp,row)<0)
+	  {
 	    sprintf(buf,"cannot get row # [%d] of [%s]",row,mask_map);
 	    exit(1);
           }
@@ -1526,9 +1493,9 @@ int main (int argc, char *argv[])
 	{
 	   if(yes_mask) mask[row][col]=mask_tmp[col];
            if(!yes_mask) mask[row][col]=1;
-	   if(mask[row][col]==0) 
+	   if(mask[row][col]==0)
 	   {
-	      space[row][col]=0; 
+	      space[row][col]=0;
 	      continue;
            }
 	   else
@@ -1541,7 +1508,7 @@ int main (int argc, char *argv[])
       }
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!
-  MEMORY ALLOCATION 
+  MEMORY ALLOCATION
 !!!!!!!!!!!!!!!!!!!!!!!!*/
 
      fprintf(stderr, "allocating memory for the arrays\n");
@@ -1556,21 +1523,21 @@ int main (int argc, char *argv[])
      if( (dqov=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
 	  "cannot allocate memory for increment overland discharge array");
 
-     if(yes_dist_rough) 
+     if(yes_dist_rough)
      {
         if( (rough=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
-	     "cannot allocate memory for distributed roughness array"); 
+	     "cannot allocate memory for distributed roughness array");
      }
 
-     if(yes_gage || yes_radar) 
+     if(yes_gage || yes_radar)
      {
         if( (rint=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
-	     "cannot allocate memory for rainfall intensity array"); 
+	     "cannot allocate memory for rainfall intensity array");
      }
 
-     if(yes_lake) 
+     if(yes_lake)
      {
-	if( (lake_cat=(int*) malloc(TNUM*sizeof(int))) == NULL) fprintf(stderr, 
+	if( (lake_cat=(int*) malloc(TNUM*sizeof(int))) == NULL) fprintf(stderr,
 	     "cannot allocate memory for lake category array");
      }
 
@@ -1584,38 +1551,38 @@ int main (int argc, char *argv[])
 	     "cannot allocate memory for interception exponent array");
      }
 
-     if(yes_inf)  
+     if(yes_inf)
      {
         if( (K=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
-	     "cannot allocate memory for hydraulic conductivity array"); 
+	     "cannot allocate memory for hydraulic conductivity array");
         if( (H=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
-	     "cannot allocate memory for capillary suction head array"); 
+	     "cannot allocate memory for capillary suction head array");
         if( (P=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
-	     "cannot allocate memory for effective porosity array"); 
+	     "cannot allocate memory for effective porosity array");
         if( (M=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
-	     "cannot allocate memory for antecedent soil moisture array"); 
+	     "cannot allocate memory for antecedent soil moisture array");
         if( (vinf=(float*) malloc(TNUM*sizeof(float))) == NULL) fprintf(stderr,
-	     "cannot allocate memory for infiltration depth array"); 
-	if(yes_w_inf_rate) 
+	     "cannot allocate memory for infiltration depth array");
+	if(yes_w_inf_rate)
 	{
-	   if( (frate=(float*) malloc(TNUM*sizeof(float))) == NULL) 
+	   if( (frate=(float*) malloc(TNUM*sizeof(float))) == NULL)
 	   fprintf(stderr, "cannot allocate memory for arrray of infil rate");
 	}
 
-        if(yes_redist_cons || yes_redist_vary) 
+        if(yes_redist_cons || yes_redist_vary)
         {
-          if(yes_redist_vary) 
+          if(yes_redist_vary)
 	  {
 	     if((LN=(float*) malloc(TNUM*sizeof(float)))==NULL) fprintf(stderr,
-             "cannot allocate memory for pore size distribution array"); 
+             "cannot allocate memory for pore size distribution array");
              if((RS=(float*) malloc(TNUM*sizeof(float)))==NULL) fprintf(stderr,
-             "cannot allocate memory for residual saturation array"); 
+             "cannot allocate memory for residual saturation array");
           }
 
           if((teta_n=(float*)malloc(TNUM*sizeof(float)))==NULL) fprintf(stderr,
-          "cannot allocate memory for surface soil moisture array"); 
+          "cannot allocate memory for surface soil moisture array");
           if((vinf_n=(float*)malloc(TNUM*sizeof(float)))==NULL) fprintf(stderr,
-          "cannot alloc mem. for accum. infil dep. of 1st miost. prof. array"); 
+          "cannot alloc mem. for accum. infil dep. of 1st miost. prof. array");
 	  if( (iter_pond_1=(int*) malloc(TNUM*sizeof(int))) == NULL) fprintf
 	  (stderr, "cannot allocate memory for ponding time array");
 	  if( (iter_n=(int*) malloc(TNUM*sizeof(int))) == NULL) fprintf(stderr,
@@ -1623,11 +1590,11 @@ int main (int argc, char *argv[])
 
 	  if((no_wat_prof=(int*)malloc(TNUM*sizeof(int)))==NULL)fprintf(stderr,
           "cannot allocate memory for array of number of soil water profiles");
-	  if( (iter_i_less_k = (int*) malloc(TNUM*sizeof(int))) == NULL) 
+	  if( (iter_i_less_k = (int*) malloc(TNUM*sizeof(int))) == NULL)
 	  fprintf(stderr,"cannot allocate memory for iteration array of when very initial rainfall intensity at some cell is less than hydraulic conductivity");
-	  if(yes_w_surf_moist) 
+	  if(yes_w_surf_moist)
 	  {
-	    if( (surf_moist=(float*) malloc(TNUM*sizeof(float))) == NULL) 
+	    if( (surf_moist=(float*) malloc(TNUM*sizeof(float))) == NULL)
 	    fprintf(stderr, "cannot alloc mem. for arrray of suface moisture");
           }
        }
@@ -1641,24 +1608,24 @@ int main (int argc, char *argv[])
      for(row=0; row<nrows; row++)
      {
 
-        if(G_get_map_row(elev_fd,elev_tmp,row)<0) 
-	{ 
+        if(G_get_map_row(elev_fd,elev_tmp,row)<0)
+	{
 	   sprintf(buf,"cannot get row # [%d] of [%s]",row,elev_map);
 	   exit(1);
         }
 
-	if(yes_dist_rough) 
+	if(yes_dist_rough)
 	{
-          if(G_get_map_row(roughness_fd,roughness_tmp,row)<0) 
-	  { 
+          if(G_get_map_row(roughness_fd,roughness_tmp,row)<0)
+	  {
 	    sprintf(buf,"cannot get row # [%d] of [%s]",row,roughness_map);
 	    exit(1);
           }
         }
 
-        if(init_depth_fd!=-1) 
+        if(init_depth_fd!=-1)
 	{
-           if(G_get_map_row(init_depth_fd,init_depth_cell,row)<0) 
+           if(G_get_map_row(init_depth_fd,init_depth_cell,row)<0)
 	   {
 	      sprintf(buf,"cannot get row # [%d] of [%s]",row,init_depth_map);
 	      exit(1);
@@ -1667,50 +1634,50 @@ int main (int argc, char *argv[])
 
         if(yes_intercep)
 	{
-	   if(G_get_map_row(storage_cap_fd,storage_cap_cell,row)<0) 
+	   if(G_get_map_row(storage_cap_fd,storage_cap_cell,row)<0)
 	   {
               sprintf(buf,"cannot get row # [%d] of [%s]",row,storage_cap_map);
 	      exit(1);
 	   }
-	   if(G_get_map_row(intercep_exp_fd,intercep_exp_cell,row)<0) 
+	   if(G_get_map_row(intercep_exp_fd,intercep_exp_cell,row)<0)
 	   {
               sprintf(buf,"cannot get row # [%d] of [%s]",row,intercep_exp_map);
 	      exit(1);
 	   }
         }
 
-        if(yes_inf) 
+        if(yes_inf)
 	{
-           if(G_get_map_row(soil_K_fd,soil_K_cell,row)<0) 
-	   { 
+           if(G_get_map_row(soil_K_fd,soil_K_cell,row)<0)
+	   {
 	      sprintf(buf,"cannot get row # [%d] of [%s]",row,soil_K_map);
 	      exit(1);
            }
-           if(G_get_map_row(soil_H_fd,soil_H_cell,row)<0) 
-	   { 
+           if(G_get_map_row(soil_H_fd,soil_H_cell,row)<0)
+	   {
 	      sprintf(buf,"cannot get row # [%d] of [%s]",row,soil_H_map);
 	      exit(1);
            }
-           if(G_get_map_row(soil_P_fd,soil_P_cell,row)<0) 
-	   { 
+           if(G_get_map_row(soil_P_fd,soil_P_cell,row)<0)
+	   {
 	      sprintf(buf,"cannot get row # [%d] of [%s]",row,soil_P_map);
 	      exit(1);
            }
-           if(G_get_map_row(soil_M_fd,soil_M_cell,row)<0) 
-	   { 
+           if(G_get_map_row(soil_M_fd,soil_M_cell,row)<0)
+	   {
 	      sprintf(buf,"cannot get row # [%d] of [%s]",row,soil_M_map);
 	      exit(1);
            }
 
-          if(yes_redist_vary) 
+          if(yes_redist_vary)
 	  {
-             if(G_get_map_row(soil_LN_fd,soil_LN_cell,row)<0) 
-	     { 
+             if(G_get_map_row(soil_LN_fd,soil_LN_cell,row)<0)
+	     {
 	       sprintf(buf,"cannot get row # [%d] of [%s]",row,soil_LN_map);
 	       exit(1);
              }
-             if(G_get_map_row(soil_RS_fd,soil_RS_cell,row)<0) 
-	     { 
+             if(G_get_map_row(soil_RS_fd,soil_RS_cell,row)<0)
+	     {
 	       sprintf(buf,"cannot get row # [%d] of [%s]",row,soil_RS_map);
 	       exit(1);
              }
@@ -1741,14 +1708,14 @@ int main (int argc, char *argv[])
 	     exp[vect]=(float)intercep_exp_cell[col]/1000.;
           }
 
-	  if(yes_inf) 
+	  if(yes_inf)
 	  {
 	     K[vect]=(float)soil_K_cell[col]/(10000.*3600.);
 	     H[vect]=(float)soil_H_cell[col]/10000.;
 	     P[vect]=(float)soil_P_cell[col]/1000.;
 	     M[vect]=(float)soil_M_cell[col]/1000.;
 				/* The integer maps of soil parameters
-				 * are converted back to the original 
+				 * are converted back to the original
 				 * real (float) values.  */
 	     if(M[vect]>P[vect])
 	     {
@@ -1758,17 +1725,17 @@ int main (int argc, char *argv[])
 	     vinf[vect]=0;
 
 	     if(yes_w_inf_rate) frate[vect]=0;
-	     if(yes_redist_cons || yes_redist_vary) 
+	     if(yes_redist_cons || yes_redist_vary)
 	     {
-	        if(yes_redist_vary) 
+	        if(yes_redist_vary)
 		{
 				             /* pore-size distribution index
-					      * input had been multiplied by 
+					      * input had been multiplied by
 					      * a thousand */
-		   LN[vect]=(float)soil_LN_cell[col]/1000.;    
+		   LN[vect]=(float)soil_LN_cell[col]/1000.;
 				             /* residual saturation input*/
-                   RS[vect]=(float)soil_RS_cell[col]/1000.;    
-	           if(RS[vect] >  M[vect]) 
+                   RS[vect]=(float)soil_RS_cell[col]/1000.;
+	           if(RS[vect] >  M[vect])
 	           {
 		      fprintf(stderr, "Data Error: The residual saturation at %d th row and % d th column must be less than the initial moisture\n", row, col);
 		      exit(1);
@@ -1781,7 +1748,7 @@ int main (int argc, char *argv[])
 	        iter_pond_1[vect]=0;
 	        iter_n[vect]=0;
 	        no_wat_prof[vect]=0;
-	        if(yes_w_surf_moist) 
+	        if(yes_w_surf_moist)
 		   surf_moist[vect]=(float)soil_M_cell[col]/1000.;
 	     }
           }
@@ -1789,18 +1756,18 @@ int main (int argc, char *argv[])
      }
 
 
-/* 
+/*
  * Lake/Reservoir memory allocation & initialization
  */
 
      vlake1=0;
-     if(yes_lake) 
+     if(yes_lake)
      {
 	nlake=0;
         for(row=0; row<nrows; row++)
         {
-           if(G_get_map_row(lake_cat_fd,lake_tmp,row)<0) 
-	   { 
+           if(G_get_map_row(lake_cat_fd,lake_tmp,row)<0)
+	   {
 	      sprintf(buf,"cannot get row # [%d] of [%s]",row,lake_cat_map);
 	      exit(1);
            }
@@ -1819,13 +1786,13 @@ int main (int argc, char *argv[])
         if((lake_el=(double*) malloc((nlake+1)*sizeof(double))) == NULL) fprintf(stderr,"cannot allocate memory for array of lake water surface elevtion");
         if((lake_type=(int*) malloc((nlake+1)*sizeof(int))) == NULL) fprintf(stderr,"cannot allocate memory for array of lake type");
         if((qtolake=(double*) malloc((nlake+1)*sizeof(double))) == NULL) fprintf(stderr,"cannot allocate memory for array of discharge to lake");
-         
+
         if( (check=(double*) malloc(TNUM*sizeof(double))) == NULL) fprintf(stderr, "cannot allocate memory for check array");
 
         for(row=0; row<nrows; row++)
 	{
-           if(G_get_map_row(lake_el_fd,lake_el_tmp,row)<0) 
-	   { 
+           if(G_get_map_row(lake_el_fd,lake_el_tmp,row)<0)
+	   {
 	      sprintf(buf,"cannot get row # [%d] of [%s]",row,lake_el_map);
 	      exit(1);
            }
@@ -1839,17 +1806,17 @@ int main (int argc, char *argv[])
 
 	      check[vect]=lake_el_tmp[col]/lake_elunit;
 
-              lake_el[lake_cat[vect]]=lake_el_tmp[col]/lake_elunit; 
-	      if(((float)lake_el[lake_cat[vect]] - elev[vect]) < 0) 
-	      { 
-                fprintf(stderr, "SERIOUS WARNING/POSSIBLE ERROR: The inintial water surface elevation value of [%f] at lake category [%d] is lower than the bed elevation value of [%f] at row= [%d] and col=[%d]. Islands cannot be simulated.\n", lake_el[lake_cat[vect]],lake_cat[vect],elev[vect],row,col); 
-	      }	
+              lake_el[lake_cat[vect]]=lake_el_tmp[col]/lake_elunit;
+	      if(((float)lake_el[lake_cat[vect]] - elev[vect]) < 0)
+	      {
+                fprintf(stderr, "SERIOUS WARNING/POSSIBLE ERROR: The inintial water surface elevation value of [%f] at lake category [%d] is lower than the bed elevation value of [%f] at row= [%d] and col=[%d]. Islands cannot be simulated.\n", lake_el[lake_cat[vect]],lake_cat[vect],elev[vect],row,col);
+	      }
               else
               {
 	         vlake1=vlake1+((float)lake_el[lake_cat[vect]]-elev[vect])*w*w;
               }
 
-           } 
+           }
         }
 
 	for(vect=1; vect<=GNUM; vect++)
@@ -1871,19 +1838,19 @@ int main (int argc, char *argv[])
      if(yes_mask) free(mask_tmp);
      free(elev_tmp);
      if(yes_dist_rough) free(roughness_tmp);
-     if(yes_inf) 
-     {  
+     if(yes_inf)
+     {
 	free(soil_K_cell);
 	free(soil_H_cell);
 	free(soil_P_cell);
 	free(soil_M_cell);
-	if(yes_redist_vary) 
+	if(yes_redist_vary)
         {
 	   free(soil_LN_cell);
 	   free(soil_RS_cell);
         }
      }
-     if(yes_lake) 
+     if(yes_lake)
      {
 	free(lake_tmp);
         free(lake_el_tmp);
@@ -1891,10 +1858,10 @@ int main (int argc, char *argv[])
      }
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-     RAINGAGE RAINFALL DATA 
+     RAINGAGE RAINFALL DATA
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
-     if(yes_gage) 
+     if(yes_gage)
      {
 	tmpeast=0;
 	tmpnorth=0;
@@ -1903,8 +1870,8 @@ int main (int argc, char *argv[])
 	   grow[igage]=0;
 	   gcol[igage]=0;
 	   rgint[igage]=0;
-        } 
-       
+        }
+
 	fprintf(stderr," reading easting and northing of raingages\n");
         for(igage=0; igage<nrg; igage++)
         {
@@ -1915,7 +1882,7 @@ int main (int argc, char *argv[])
      }
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  IMPLICIT OR EXPLICIT CHANNEL DATA 
+  IMPLICIT OR EXPLICIT CHANNEL DATA
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
      vsur1=0.;
@@ -1927,7 +1894,7 @@ int main (int argc, char *argv[])
            return(-2);
         }
 
-	if(!yes_drain && !yes_bkwater)  /* OPEN FILES FOR READING */ 
+	if(!yes_drain && !yes_bkwater)  /* OPEN FILES FOR READING */
         {
            if((yunit=fopen(yprof_file,"r"))==NULL)
 	   {
@@ -1985,10 +1952,10 @@ int main (int argc, char *argv[])
             /* there are some link type 8, or break-point cross-sectional
 	       data.  So read the table file.  */
 
-            if(table_file == NULL) 
+            if(table_file == NULL)
             {
                sprintf(buf,"channel look-up table file is not specified\n");
-               G_fatal_error(buf);
+               G_fatal_error("%s", buf);
                exit(1);
             }
             if((tunit=fopen(table_file,"r"))==NULL)
@@ -1999,40 +1966,40 @@ int main (int argc, char *argv[])
 
 	    read_table(tunit,&NUMTBL,&NUMBPTS,&TBNUM,&xarea,&xtw,
 		       &xk,&numhts,&ht_spc,&maxtab);
-         }   
+         }
 
          /* For mass balance computation */
-         
-         if((dum1=(float*) malloc(NUM*sizeof(float))) == NULL) 
+
+         if((dum1=(float*) malloc(NUM*sizeof(float))) == NULL)
          {
            fprintf(stderr,"cannot allocate memory for dum1 array");
            exit(-2);
          }
-         if((dum2=(float*) malloc(NUM*sizeof(float))) == NULL) 
+         if((dum2=(float*) malloc(NUM*sizeof(float))) == NULL)
          {
            fprintf(stderr,"cannot allocate memory for dum2 array");
            exit(-2);
          }
-         if((dum3=(float*) malloc(NUM*sizeof(float))) == NULL) 
+         if((dum3=(float*) malloc(NUM*sizeof(float))) == NULL)
          {
            fprintf(stderr,"cannot allocate memory for dum3 array");
            exit(-2);
          }
-         if((farea=(float*) malloc(NUM*sizeof(float))) == NULL) 
+         if((farea=(float*) malloc(NUM*sizeof(float))) == NULL)
          {
            fprintf(stderr,"cannot allocate memory for farea array");
            exit(-2);
          }
-         
 
- 	 if(abs(delt-(float)dt)>1e-3) 
+
+         if(abs(delt-(float)dt)>1e-3)
 	 {
 	    fprintf(stderr,"ERROR: The time step %f in [%s] is not equal to the computational overland time step %f\n",delt,channel_file,dt);
             exit(1);
          }
 
-	 delt=delt/60.;   /* delt for implicit channel routing 
-                           * must change to min 
+	 delt=delt/60.;   /* delt for implicit channel routing
+                           * must change to min
                            */
 
                           /* These are for overland/channel
@@ -2111,7 +2078,7 @@ int main (int argc, char *argv[])
 
 	   /* if draining, we need to know the normal depth at the outlet
 	      of the channel network.   */
- 
+
          if(yes_drain || yes_bkwater)
          {
 	    norm_calc(nlinks,nx1,ltype,backdep,yp,qp,bel,
@@ -2123,7 +2090,7 @@ int main (int argc, char *argv[])
          }
      }
 
-/*   
+/*
  *   The following if only for EXPLICIT scheme.
  */
 
@@ -2139,7 +2106,7 @@ int main (int argc, char *argv[])
 	"cannot allocate memory for array of channel network column addresses");
      }
 
-/*   
+/*
  *   READING CHANNEL/OVERLAND CONNECTIVITY
  */
 
@@ -2147,17 +2114,17 @@ int main (int argc, char *argv[])
      {
         for(row=0; row<nrows; row++)
 	{
-	    if(G_get_map_row(chn_link_fd,chn_link_tmp,row)<0) 
+	    if(G_get_map_row(chn_link_fd,chn_link_tmp,row)<0)
 	    {
 	       sprintf(buf,"cannot get row # [%d] of [%s]",row,chn_link_map);
 	       exit(1);
             }
-	    if(G_get_map_row(chn_node_fd,chn_node_tmp,row)<0) 
+	    if(G_get_map_row(chn_node_fd,chn_node_tmp,row)<0)
 	    {
 	       sprintf(buf,"cannot get row # [%d] of [%s]",row,chn_node_map);
 	       exit(1);
             }
-            
+
 	    for(col=0; col<ncols; col++)
 	    {
                 vect=space[row][col];
@@ -2174,7 +2141,7 @@ int main (int argc, char *argv[])
 		   chn_col[con_node[vect]+con_link[vect]*NODES]=col;
 		   hch[con_node[vect]+con_link[vect]*NODES]=0;
 		   dqch[con_node[vect]+con_link[vect]*NODES]=0;
-	           if(vect==vectout) 
+	           if(vect==vectout)
 		   {
 	              linkout=con_link[vect];
 		      nodeout=con_node[vect];
@@ -2197,7 +2164,7 @@ int main (int argc, char *argv[])
         }
      }
 
-/* 
+/*
  * Initial channel water surface volume
  */
 
@@ -2227,7 +2194,7 @@ int main (int argc, char *argv[])
              }
           }
        }
-       
+
      }
 
 /*!!!!!!!!!!!!!!!!!!!!
@@ -2251,7 +2218,7 @@ int main (int argc, char *argv[])
      if(yes_inf) fprintf(discharge_fd,"infiltration is computed\n");
      fprintf(discharge_fd,"computational time step (sec), total simulation time (sec), and rainfall duration (sec): %6.2f  %i  %i\n",dt,totime,raintime);
 
-     if(!yes_english_unit) 
+     if(!yes_english_unit)
      {
 	 uvol=1.0;
 	 fprintf(discharge_fd,"\n  Time (min)   Discharge (cms)\n");
@@ -2276,19 +2243,19 @@ int main (int argc, char *argv[])
      rainrate=0;
      intrate=0;        /*set interception rate to zero */
 
-/* 
- *  Calculation of Stationary Variables 
+/*
+ *  Calculation of Stationary Variables
  */
 
      if(vectout != '\0')
      {
         if(yes_dist_rough)
-        { 
-	   alfaovout=sqrt(sout)/rough[vectout]; 
+        {
+	   alfaovout=sqrt(sout)/rough[vectout];
 	}
         else
-        { 
-	   alfaovout=sqrt(sout)/rman; 
+        {
+	   alfaovout=sqrt(sout)/rman;
 	}
      }
 
@@ -2312,7 +2279,7 @@ for ( itime=1; itime<=niter+1; itime++ )
                   chn_dep,sslope,sslope2,ltype,ndep,yfirst,
                   ystep,qmin,marea0,parea0,mtw0,ptw0,mk0,pk0,
 		  marea1,parea1,mtw1,ptw1,mk1,pk1,numqpipe,yes_drain,
-		  /*  the following were added FLO 10-8-94 to 
+		  /*  the following were added FLO 10-8-94 to
 		      accomod break-point x-sect. description */
                   xarea,xtw,xk,numhts,ht_spc,maxtab,table_num,
                   NUMBPTS,lowspot,highspot,normout,tdrain);
@@ -2321,7 +2288,7 @@ for ( itime=1; itime<=niter+1; itime++ )
        if(itime==niter) goto DRAIN;
 
        /* the following lines write to the discharge file */
-       fprintf(discharge_fd,"%8.2f  %9.2f cms   %7.4f  m\n", 
+       fprintf(discharge_fd,"%8.2f  %9.2f cms   %7.4f  m\n",
                (float)itime*dt/60.0,
                qp[nx1[nlinks]+nlinks*NODES],
                yp[nx1[nlinks]+nlinks*NODES]-bel[nx1[nlinks]+nlinks*NODES]);
@@ -2329,9 +2296,9 @@ for ( itime=1; itime<=niter+1; itime++ )
        continue;
      }
 
-     if(yes_write) 
+     if(yes_write)
      {
-	if( ((itime-1)%num_w) == 0 ) 
+	if( ((itime-1)%num_w) == 0 )
 	{
            WRITE_FILES(buf,windex=1,itime,dt,num_w,yes_w_surf_dep,depth_fd,
 		 depth_file,yes_w_inf_dep,inf_fd,inf_dep_file,yes_w_surf_moist,
@@ -2348,67 +2315,67 @@ for ( itime=1; itime<=niter+1; itime++ )
      if(itime>niter) break;
      icall=0;
      if(itime>nitrn)  rindex=0;
-     if(itime<=nitrn && yes_gage) 
+     if(itime<=nitrn && yes_gage)
      {
-        if( ((itime-1)%nread) == 0 ) 
+        if( ((itime-1)%nread) == 0 )
 	{
            icall=1;
            READ_GAGE_FILE(rgint,nrg,rain_fd);
            if(!yes_thiessen) RAIN_SQ_DIS(yes_rg_mmhr,
-			   			space,nrg,grow,gcol,rgint,rint);
+                                                space,nrg,grow,gcol,rgint,rint);
            if(yes_thiessen) RAIN_THIESSEN(yes_rg_mmhr,
-			   			space,nrg,grow,gcol,rgint,rint);
+                                                space,nrg,grow,gcol,rgint,rint);
 	}
      }
 
-     if(itime<=nitrn && yes_radar) 
+     if(itime<=nitrn && yes_radar)
      {
 	if( ((itime-1)%rread) == 0 )
 	{
            itmp=1+itime/rread;
-	   for(row=0; row<nrows; row++) 
+	   for(row=0; row<nrows; row++)
            {
                if(G_get_map_row(radar_fd[itmp],radar_tmp,row)<0)
-	       { 
+	       {
 		  sprintf(buf,"cannot get row # [%d] of [%s]",
-			  row,radar_file[itmp]); 
-		  exit(1); 
+			  row,radar_file[itmp]);
+		  exit(1);
 	       }
-	       for(col=0; col<ncols; col++) 
+	       for(col=0; col<ncols; col++)
 	       {
 		   if(space[row][col]==0) continue;
 	           vect=space[row][col];
-	           rint[vect]=radar_tmp[col]; 
-	           rint[vect]=rint[vect]/(1000*3600); 
-	       } 
+	           rint[vect]=radar_tmp[col];
+	           rint[vect]=rint[vect]/(1000*3600);
+	       }
             }
 	 }
-     }	
+     }
 
 /*!!!!!!!!!!!!!!!!!!
   LAKES RESET
 !!!!!!!!!!!!!!!!!!*/
 
-			       /* Lakes could exist without channel network. 
+			       /* Lakes could exist without channel network.
                                 * If channel routing is also performed then
-				* the lakes are implicit channel LINK type 4 
+				* the lakes are implicit channel LINK type 4
 				* but LAKE type 2. If, however, explicit
                                 * channel routing is performed or there are
                                 * isolated pond area, then such lakes are
                                 * of type 1 lakes. (confused yet?)
                                 */
-     if(yes_lake) 
+     if(yes_lake)
      {
         for(ilake=1; ilake<=nlake; ilake++)
         {
             vlake2=vlake2+(float)qtolake[ilake]*dt;
 
-            /* For all lakes in explicit routing OR lakes which are not 
+            /* For all lakes in explicit routing OR lakes which are not
 	     * part of implicit link numbering */
-	    if(lake_type[ilake]!=2) lake_el[ilake]=lake_el[ilake] + 
+	    if(lake_type[ilake]!=2) lake_el[ilake]=lake_el[ilake] +
 			   qtolake[ilake]*dt/(w*w*(double)lake_cells[ilake]);
 
-            qtolake[ilake]=0;  
+            qtolake[ilake]=0;
         }
      }
 
@@ -2420,11 +2387,11 @@ for ( itime=1; itime<=niter+1; itime++ )
      for(vect=1; vect<=GNUM; vect++)
      {
 
-	  if(yes_gage || yes_radar) 
+	  if(yes_gage || yes_radar)
 	  {
 	     rainrate=rindex*rint[vect];
 	  }
-          else 
+          else
 	  {
              rainrate=rindex*crain;
           }
@@ -2439,18 +2406,18 @@ for ( itime=1; itime<=niter+1; itime++ )
           else
 	  {
              hov=dqov[vect]*dt/(w*w);
-	     if(yes_intercep && rindex==1) 
+	     if(yes_intercep && rindex==1)
 		INTERCEPTION(vect,dt,Inter,sv,exp,rainrate,&intrate);
              hov=hov+h[vect]+rindex*(rainrate-intrate)*dt;
 
-             if(hov<0) 
-	     {        
+             if(hov<0)
+	     {
 
                CRASH(discharge_fd,coindex=1,vect,link=0,node=0,
 		     itime,space,dt,window,Inter,h,vinf,yes_intercep,
 		     yes_inf,&vintercep,&vsur2,yes_lake,&vlake2,elev,&vinftot);
 
-               if(yes_write) 
+               if(yes_write)
 		   WRITE_FILES(buf,windex=2,itime,dt,num_w,yes_w_surf_dep,
 		   depth_fd,depth_file,yes_w_inf_dep,inf_fd,inf_dep_file,
 		   yes_w_surf_moist,surf_moist_fd,surf_moist_file,
@@ -2463,23 +2430,23 @@ for ( itime=1; itime<=niter+1; itime++ )
 	       goto PRINT;
              }
 
-	     if(yes_inf && !yes_redist_cons && !yes_redist_vary) 
-	     { 
-	        if(K[vect] >0 && (hov/dt)>1e-9) 
+	     if(yes_inf && !yes_redist_cons && !yes_redist_vary)
+	     {
+	        if(K[vect] >0 && (hov/dt)>1e-9)
                    INF_NODIST(itime,vect,dt,vinf,frate,
                               yes_w_inf_rate,K,H,P,M,&hov);
              }
 
-	     if(yes_inf && (yes_redist_cons || yes_redist_vary)) 
+	     if(yes_inf && (yes_redist_cons || yes_redist_vary))
 	     {
-	        if(K[vect] >0) 
+	        if(K[vect] >0)
                    INF_REDIST(yes_redist_vary,vect,dt,vinf,itime,
 	           iter_pond_1,iter_i_less_k,teta_n,vinf_n,yes_w_surf_moist,
-	           surf_moist, yes_w_inf_rate,frate,no_wat_prof, 
+	           surf_moist, yes_w_inf_rate,frate,no_wat_prof,
 	           iter_n,K,H,P,M,LN,RS,&hov);
              }
-	  
-	     h[vect]=hov; 
+
+	     h[vect]=hov;
 	     dqov[vect]=0;
           }
 
@@ -2488,7 +2455,7 @@ for ( itime=1; itime<=niter+1; itime++ )
           if(itime == niter && yes_inf) vinftot=vinftot+vinf[vect]*w*w;
 
      }
-     
+
      vin=vin+dvin;
      dvin=0;
 
@@ -2496,7 +2463,7 @@ for ( itime=1; itime<=niter+1; itime++ )
   EXPLICIT CHANNEL DEPTH UPDATE
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
-     if(yes_channel) 
+     if(yes_channel)
      {
           for(link=1; link<=nlinks; link++)
           {
@@ -2539,7 +2506,7 @@ for ( itime=1; itime<=niter+1; itime++ )
 			   qtoch = h[vect]*w*(w+wid+2.*z*depth)/dt;
 		*/
                    h[vect]=h[vect]-qtoch*dt/(w*(w+wid+2.*z*depth));
-                }   
+                }
 
 		if(qtoch!=0)
 		{
@@ -2547,14 +2514,14 @@ for ( itime=1; itime<=niter+1; itime++ )
 		   hch[node+link*NODES]=hch[node+link*NODES]+dhch;
                 }
 
-	        if(hch[node+link*NODES] <0) 
-		{ 
+	        if(hch[node+link*NODES] <0)
+		{
 		   CRASH(discharge_fd,2,vect,link,node,itime,
 			 space,dt,window,Inter,h,vinf,yes_intercep,
 			 yes_inf,&vintercep,&vsur2,yes_lake,&vlake2,elev,
 			 &vinftot);
 
-                   if(yes_write) 
+                   if(yes_write)
 		   WRITE_FILES(buf,windex=2,itime,dt,num_w,yes_w_surf_dep,
 		   depth_fd,depth_file,yes_w_inf_dep,inf_fd,inf_dep_file,
 		   yes_w_surf_moist,surf_moist_fd,surf_moist_file,
@@ -2565,19 +2532,19 @@ for ( itime=1; itime<=niter+1; itime++ )
 		   dis_rain_tmp,nitrn,vinf,surf_moist,frate,rint,space,
 		   yes_lake,elev,&colors);
 
-		   goto PRINT; 
+		   goto PRINT;
 
 		}
 
-		if(itime == niter) 
+		if(itime == niter)
 		{
-		   if(hch[node+link*NODES]<depth) 
+		   if(hch[node+link*NODES]<depth)
 		   {
-		       vsur2=vsur2+(wid+z*hch[node+link*NODES])* 
+		       vsur2=vsur2+(wid+z*hch[node+link*NODES])*
 		       hch[node+link*NODES]*w;
 		   }
                    else
-		   {   
+		   {
 		       vsur2=vsur2+(wid+z*depth)*depth*w+
 		       (hch[node+link*NODES]-depth)*(wid+2.*z*depth)*w;
 		   }
@@ -2606,26 +2573,26 @@ for ( itime=1; itime<=niter+1; itime++ )
 	    vect2=space[jj][kk];
             if(vect2==0) continue;
 
-	    if(yes_flow_out) 
+	    if(yes_flow_out)
 	    {
 	       set_flow_out_basin=0;
-	       if(l==-1 && col==0)        set_flow_out_basin=1; 
-	       if(l==-1 && col==ncols-2)  set_flow_out_basin=2; 
-	       if(l==0  && row==0)        set_flow_out_basin=3; 
-	       if(l==0  && row==nrows-2)  set_flow_out_basin=4; 
+	       if(l==-1 && col==0)        set_flow_out_basin=1;
+	       if(l==-1 && col==ncols-2)  set_flow_out_basin=2;
+	       if(l==0  && row==0)        set_flow_out_basin=3;
+	       if(l==0  && row==nrows-2)  set_flow_out_basin=4;
             }
 
 	    if(yes_lake && lake_cat[vect] !=0 &&  lake_cat[vect2] !=0) continue;
 	    if(yes_lake && (lake_cat[vect] != 0 || lake_cat[vect2] !=0))
 	    {
-               OV_LAKE(rman,vect,vect2,dmin,yes_dist_rough,elev,rough,h,dqov); 
+               OV_LAKE(rman,vect,vect2,dmin,yes_dist_rough,elev,rough,h,dqov);
 	    }
 	    else
 	    {
-               if(h[vect]>=dmin || h[vect2]>=dmin) 
+               if(h[vect]>=dmin || h[vect2]>=dmin)
 	       OV_FLOW(dt,rman,row,col,vect,vect2,dmin,vectout,yes_dist_rough,
 	       yes_flow_out,set_flow_out_basin,elev,rough,h,dqov,space,
-	       &vout_region); 
+	       &vout_region);
             }
 
           }
@@ -2636,8 +2603,8 @@ for ( itime=1; itime<=niter+1; itime++ )
   EXPLICIT CHANNEL ROUTING
 !!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
-     if(yes_channel) 
-     { 
+     if(yes_channel)
+     {
        for(link=1; link<=nlinks; link++)
        {
 	 nodetmp=nx1[link]-1;
@@ -2665,7 +2632,7 @@ for ( itime=1; itime<=niter+1; itime++ )
 	    elev2=(double)elev[vect2];
 
 					      /* within the lake links */
-            if(ltype[link]==4 && itmp==link)  continue;  
+            if(ltype[link]==4 && itmp==link)  continue;
 	    if(ltype[link]==4 && itmp!=link)  /* at outlet of lake links */
 	    {
 	       if(lake_el[lake_cat[vect]]-bel[node+link*NODES] > 0)
@@ -2714,7 +2681,7 @@ for ( itime=1; itime<=niter+1; itime++ )
 	  */
              qlat[node+link*NODES]=qtoch/w;
 	     h[con_vect[node+link*NODES]]=h[con_vect[node+link*NODES]]
-		        		     -qtoch*dt/(w*w);
+                                             -qtoch*dt/(w*w);
 
           }
        }
@@ -2725,7 +2692,7 @@ for ( itime=1; itime<=niter+1; itime++ )
                   chn_dep,sslope,sslope2,ltype,ndep,yfirst,
                   ystep,qmin,marea0,parea0,mtw0,ptw0,mk0,pk0,
 		  marea1,parea1,mtw1,ptw1,mk1,pk1,numqpipe,yes_drain,
-		  /* the following were added by FLO 10-8-94 to 
+		  /* the following were added by FLO 10-8-94 to
 		  allow breakpoint description of x-sections */
 		  xarea,xtw,xk,numhts,ht_spc,maxtab,table_num,NUMBPTS,
 		  lowspot,highspot,normout,tdrain);
@@ -2784,7 +2751,7 @@ for ( itime=1; itime<=niter+1; itime++ )
      qout=0;
      if(vectout != '\0' && !yes_priess)
      {
-        hout=h[vectout]; 
+        hout=h[vectout];
         qoutov=w*alfaovout*pow((base=hout),(power=1.667));
      /* To force qoutov < current flow: cho
 	if(qoutov > h[vectout]*w*w/dt)
@@ -2795,25 +2762,25 @@ for ( itime=1; itime<=niter+1; itime++ )
      }
      vout=vout+qoutov*dt;
 
-     if(yes_channel && linkout!='\0') 
+     if(yes_channel && linkout!='\0')
      {
         hout=hch[nodeout+linkout*NODES];
         depth=chn_dep[nodeout+linkout*NODES];
         wid=bottom[nodeout+linkout*NODES];
         z=sslope[nodeout+linkout*NODES];
         manout=1./strick[nodeout+linkout*NODES];
-        if(hout <= depth) 
+        if(hout <= depth)
         {
            wetpout=wid+2.*hout*sqrt((double)(1.+z*z));
            areaout=hout*(wid+z*hout);
         }
-        else 
+        else
         {
            wetpout=wid+2.*depth*sqrt((double)(1.+z*z));
            areaout=depth*(wid+z*depth)+(hout-depth)*(wid+2.*z*depth);
         }
         qoutch=(1./manout)*pow(base=areaout,power=1.667)*
-      	       pow(base=(1./wetpout),power=0.667)*sqrt(sout);
+               pow(base=(1./wetpout),power=0.667)*sqrt(sout);
         dhch=0;
         qtoch=-1.0*qoutch;
         if(qtoch!=0)
@@ -2832,7 +2799,7 @@ for ( itime=1; itime<=niter+1; itime++ )
      qout=qoutov+qoutch;  /* this is the total outflow discharge. */
      vout=vout+qoutch*dt; /* we have added overland outflow already. */
 
-     if(qout > qpeak) 
+     if(qout > qpeak)
      {
        qpeak=qout;
        tpeak=itime*dt/60.;       /* time to peak in minutes   */
@@ -2841,7 +2808,7 @@ for ( itime=1; itime<=niter+1; itime++ )
      if(!yes_quiet) fprintf(stderr,
                     "iteration, time (min), & discharge : %d  %f   %f\n",
                     itime,(float)(itime*dt/60),qout*uvol);
- 
+
      fprintf(discharge_fd,"%8.2f  %9.2f \n", (float)itime*dt/60.,qout*uvol);
 
 }
@@ -2855,10 +2822,10 @@ for ( itime=1; itime<=niter+1; itime++ )
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
 
-PRINT: 
+PRINT:
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  Writing the end of discharge file 
+  Writing the end of discharge file
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
 if(!yes_english_unit)       /* write in SI units */
@@ -2872,30 +2839,30 @@ if(!yes_english_unit)       /* write in SI units */
    if(yes_lake) fprintf(discharge_fd,
                 " initial volume of lake (cu. m)= %20.2f\n", vlake1*uvol);
    if(yes_lake) fprintf(discharge_fd,
-   " change in lake volume (cu. m)= %20.2f  percent of total mass= %10.7f\n", 
-   (vlake2-vlake1)*uvol,100.*(vlake2-vlake1)/vin); 
+   " change in lake volume (cu. m)= %20.2f  percent of total mass= %10.7f\n",
+   (vlake2-vlake1)*uvol,100.*(vlake2-vlake1)/vin);
 
    if(yes_intercep) fprintf(discharge_fd,
    " interception volume (cu. m)= %20.2f   percent of total mass= %10.7f\n",
    vintercep*uvol,100.*vintercep/vin);
 
    /*
-   fprintf(discharge_fd," initial surface volume (cu. m)= %20.2f \n end-of-simulation surface volume (cu. m)= %20.2f\n", vsur1*uvol,vsur2*uvol); 
+   fprintf(discharge_fd," initial surface volume (cu. m)= %20.2f \n end-of-simulation surface volume (cu. m)= %20.2f\n", vsur1*uvol,vsur2*uvol);
    fprintf(discharge_fd,
-   " percent of change in surface volume (cu. m)= %10.7f\n", 
-   (vsur2-vsur1)*100./vin); 
+   " percent of change in surface volume (cu. m)= %10.7f\n",
+   (vsur2-vsur1)*100./vin);
    */
 
    fprintf(discharge_fd,
-   " outflow volume (cu. m)= %20.2f    percent of total mass= %10.7f\n", 
-   vout*uvol, 100.*vout/vin); 
+   " outflow volume (cu. m)= %20.2f    percent of total mass= %10.7f\n",
+   vout*uvol, 100.*vout/vin);
 
    if(yes_inf) fprintf(discharge_fd,
-   "infiltration volume (cu. m)= %20.2f    percent of total mass= %10.7f\n", 
-   vinftot*uvol,100.*vinftot/vin); 
+   "infiltration volume (cu. m)= %20.2f    percent of total mass= %10.7f\n",
+   vinftot*uvol,100.*vinftot/vin);
 
-   if(yes_flow_out) fprintf(discharge_fd, 
-   "volume flowing out of region (cu. m)= %20.2f  percent of total mass= %10.7f\n", vout_region*uvol,100*vout_region/vin); 
+   if(yes_flow_out) fprintf(discharge_fd,
+   "volume flowing out of region (cu. m)= %20.2f  percent of total mass= %10.7f\n", vout_region*uvol,100*vout_region/vin);
 }
 else
 {                         /* write in english unit */
@@ -2908,30 +2875,30 @@ else
    if(yes_lake) fprintf(discharge_fd,
                 " initial volume of lake (cu. ft)= %20.2f\n", vlake1*uvol);
    if(yes_lake) fprintf(discharge_fd,
-   " change in lake volume (cu. ft)= %20.2f  percent of total mass= %10.7f\n", 
-   (vlake2-vlake1)*uvol,100.*(vlake2-vlake1)/vin); 
+   " change in lake volume (cu. ft)= %20.2f  percent of total mass= %10.7f\n",
+   (vlake2-vlake1)*uvol,100.*(vlake2-vlake1)/vin);
 
    if(yes_intercep) fprintf(discharge_fd,
    " interception volume (cu. ft)= %20.2f   percent of total mass= %10.7f\n",
    vintercep*uvol,100.*vintercep/vin);
 
    /*
-   fprintf(discharge_fd," initial surface volume (cu. ft)= %20.2f \n end-of-simulation surface volume (cu. ft)= %20.2f\n", vsur1*uvol,vsur2*uvol); 
+   fprintf(discharge_fd," initial surface volume (cu. ft)= %20.2f \n end-of-simulation surface volume (cu. ft)= %20.2f\n", vsur1*uvol,vsur2*uvol);
    fprintf(discharge_fd,
-   " percent of change in surface volume (cu. ft)= %10.7f\n", 
-   (vsur2-vsur1)*100./vin); 
+   " percent of change in surface volume (cu. ft)= %10.7f\n",
+   (vsur2-vsur1)*100./vin);
    */
 
    fprintf(discharge_fd,
-   " outflow volume (cu. ft)= %20.2f    percent of total mass= %10.7f\n", 
-   vout*uvol, 100.*vout/vin); 
+   " outflow volume (cu. ft)= %20.2f    percent of total mass= %10.7f\n",
+   vout*uvol, 100.*vout/vin);
 
    if(yes_inf) fprintf(discharge_fd,
-   " infiltration volume (cu. ft)= %20.2f    percent of total mass= %10.7f\n", 
-   vinftot*uvol,100.*vinftot/vin); 
+   " infiltration volume (cu. ft)= %20.2f    percent of total mass= %10.7f\n",
+   vinftot*uvol,100.*vinftot/vin);
 
-   if(yes_flow_out) fprintf(discharge_fd, 
-   "volume flowing out of region (cu. ft)= %20.2f  percent of total mass= %10.7f\n", vout_region*uvol,100*vout_region/vin); 
+   if(yes_flow_out) fprintf(discharge_fd,
+   "volume flowing out of region (cu. ft)= %20.2f  percent of total mass= %10.7f\n", vout_region*uvol,100*vout_region/vin);
 
 }
 
