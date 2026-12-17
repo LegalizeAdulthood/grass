@@ -6,7 +6,7 @@ void flow_route (
 
 
 /*
- *    DECLARE VARIABLES PASSED TO THE FUNCTION 
+ *    DECLARE VARIABLES PASSED TO THE FUNCTION
  */
 
  /*   Overland Connection Variables   */
@@ -214,7 +214,7 @@ void flow_route (
 /*
  *      INCORPORATE UPSTREAM BOUNDARY CONDITIONS
  *        (must be done each iteration)
- */         
+ */
 	for(j=1;j<=nlinks;j++)
         {
 	if(ltype[j] != 4)
@@ -282,7 +282,7 @@ void flow_route (
                 {
 /*              CALL SUBROUTINE WEIR_COEFF TO CALCULATE WEIR COEFFS.   */
                 weir_coeff(i,j,strick,bottom,sslope,bel,y,q,
-                             &a,&b,&c,&d,&g,&ap,&bp,&cp,&dp,&gp,grav);           
+                             &a,&b,&c,&d,&g,&ap,&bp,&cp,&dp,&gp,grav);
                 }
 
 /*           CHECK THE FROUDE NUMBER   */
@@ -305,14 +305,14 @@ void flow_route (
 
              denom=b-m[i+j*NODES]*(c+d*e[i+j*NODES]);
              e[i+1+j*NODES]=(l[i+j*NODES]*(c+d*e[i+j*NODES])-a)/denom;
-                           
+
              f[i+1+j*NODES]=(nn[i+j*NODES]*(c+d*e[i+j*NODES])+d*f[i+j*NODES]+g)/
-                            denom;                            
+                            denom;
 /*
              e[i+1+j*NODES]=(-ap+cp*l[i+j*NODES]+dp*e[i+j*NODES]*l[i+j*NODES])/
                       (bp-cp*m[i+j*NODES]-dp*e[i+j*NODES]*m[i+j*NODES]);
              f[i+1+j*NODES]=(cp*nn[i+j*NODES]+dp*e[i+j*NODES]*nn[i+j*NODES]+dp*
-		f[i+j*NODES]+gp)/(bp-cp*m[i+j*NODES]-dp*e[i+j*NODES]*m[i+j*NODES]); 
+		f[i+j*NODES]+gp)/(bp-cp*m[i+j*NODES]-dp*e[i+j*NODES]*m[i+j*NODES]);
  */
 
              }
@@ -392,7 +392,7 @@ void flow_route (
          }
       for(j=1;j<=nlinks;j++)
          {
-         if(ltype[j]!=4) 
+         if(ltype[j]!=4)
             {
             for(i=1;i<=nx1[j];i++)
                {
@@ -407,7 +407,7 @@ void flow_route (
 
    for(j=1;j<=nlinks;j++)
       {
-      if(ltype[j]!=4) 
+      if(ltype[j]!=4)
          {
          for(i=1;i<=nx1[j];i++)
             {

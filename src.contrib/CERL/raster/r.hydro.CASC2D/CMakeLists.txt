@@ -17,3 +17,7 @@ target_folder(grass-casc2d-geometry "Contributed")
 add_library(grass-casc2d-conditions STATIC im_coeff.cpp im_dsyot.cpp im_usqot.cpp im_weir_coeff.cpp im_spill.cpp im_reservoir.cpp im_dsqoy.cpp im_ddsqoy.cpp)
 target_link_libraries(grass-casc2d-conditions PRIVATE grass-gis grass-gmath)
 target_folder(grass-casc2d-conditions "Contributed")
+
+add_library(grass-casc2d-implicit STATIC im_flow_route.cpp im_read_input.cpp)
+target_link_libraries(grass-casc2d-implicit PRIVATE grass-gis grass-gmath)
+target_folder(grass-casc2d-implicit "Contributed")
