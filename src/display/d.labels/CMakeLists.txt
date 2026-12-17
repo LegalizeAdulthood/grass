@@ -7,3 +7,13 @@ target_link_libraries(grass-paint-label-editor-display PRIVATE grass-paint-label
 target_folder(grass-paint-label-editor-display "Display")
 target_include_directories(grass-paint-label-editor-display PRIVATE
     "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
+
+add_executable(grass-d-labels main.cpp check_resp.cpp modify.cpp proc_new.cpp proc_old.cpp setup.cpp)
+target_link_libraries(grass-d-labels PRIVATE
+    grass-paint-label-editor-display grass-paint-label-records grass-vask grass-display grass-raster grass-gis)
+target_include_directories(grass-d-labels PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
+set_target_properties(grass-d-labels PROPERTIES
+    OUTPUT_NAME d.labels
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
+target_folder(grass-d-labels "Display")

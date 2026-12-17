@@ -97,14 +97,14 @@ else if (!strcmp(config.opaque,"help")||!strcmp(config.opaque,"HELP"))
    }
 else
    helpcode=0;
- 
+
 if (helpcode)
    {
    fprintf (stdout,"\n%s\n\nHit <RETURN> to continue:",helptext[helpcode-1]);
    fgets(buf,512,stdin);
    return(0);
    }
-else 
+else
    {
    /* check color */
    if (!(!strcmp(config.color,"aqua")   || !strcmp(config.color,"black") ||

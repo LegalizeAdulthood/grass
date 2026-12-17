@@ -5,7 +5,7 @@
 #include "config.h"
 #include "local_proto.h"
 
-int 
+int
 process_old (FILE *in, char *file, char *upd_file)
 {
     char *tmp_fname;
@@ -22,7 +22,7 @@ process_old (FILE *in, char *file, char *upd_file)
 	return -1;
 
     tmp_fname = G_tempfile();
-    
+
     out = fopen (upd_file, "w");
     if (!out)
        {
@@ -37,7 +37,7 @@ process_old (FILE *in, char *file, char *upd_file)
       option = get_location(2,ch_east,ch_north);
       if (option == 1) return(1);
       else if (option != 0) continue;
-     
+
       rewind(in);
       config.count = 0;
       dist = 9999999.0;
@@ -49,11 +49,11 @@ process_old (FILE *in, char *file, char *upd_file)
         sscanf(config.east,"%lf",&e_coord);
         sscanf(config.north,"%lf",&n_coord);
         eastsq = (East - e_coord) * (East - e_coord);
-        northsq = (North - n_coord) * (North - n_coord); 
+        northsq = (North - n_coord) * (North - n_coord);
         dist2 = sqrt(eastsq + northsq);
 
-                     /* compare to coordinates, find closest */ 
-        if (dist > dist2) 
+                     /* compare to coordinates, find closest */
+        if (dist > dist2)
            {
            dist = dist2;
            label_num = config.count + 1;
@@ -63,18 +63,18 @@ process_old (FILE *in, char *file, char *upd_file)
                                                 strcpy(config.border,"yellow");
            else if (!strcmp(config.border,"yellow"))
                                                 strcpy(config.border,"green");
-           else if (!strcmp(config.border,"blue")) 
+           else if (!strcmp(config.border,"blue"))
                                                 strcpy(config.border,"violet");
-           else if (!strcmp(config.border,"green")) 
+           else if (!strcmp(config.border,"green"))
                                                 strcpy(config.border,"cyan");
            else if (!strcmp(config.border,"orange"))
                                                 strcpy(config.border,"brown");
-           else if (!strcmp(config.border,"cyan")) 
+           else if (!strcmp(config.border,"cyan"))
                                                 strcpy(config.border,"magenta");
            else strcpy(config.border,"white");
 
-           tmp = fopen(tmp_fname,"w");   /* re-open temp file */ 
-           update(tmp);                  /* write label info to it */ 
+           tmp = fopen(tmp_fname,"w");   /* re-open temp file */
+           update(tmp);                  /* write label info to it */
            fclose(tmp);
            }
         config.count++;
@@ -91,8 +91,8 @@ process_old (FILE *in, char *file, char *upd_file)
             if (config.count+1 == label_num)
                {
                strcpy(config.border, border);
-               tmp = fopen(tmp_fname,"w");   /* re-open temp file */ 
-               update(tmp);                  /* write label info to it */ 
+               tmp = fopen(tmp_fname,"w");   /* re-open temp file */
+               update(tmp);                  /* write label info to it */
                fclose(tmp);
                chk_status = 0;
                show_a_label(tmp_fname);
@@ -115,7 +115,7 @@ process_old (FILE *in, char *file, char *upd_file)
                  fclose(tmp);
                  strcpy (reset_loc,"no");           /* not ok */
                  setup (file,0);
-	         if(!modify())             
+	         if(!modify())
 	           {
                    mods = 0;
                    ok = 1;
@@ -135,8 +135,8 @@ process_old (FILE *in, char *file, char *upd_file)
                       strcpy (config.color,"black");
                       strcpy (config.background,"black");
                       strcpy (config.border,"black");
-                      tmp = fopen(tmp_fname,"w");  /* open temp file */ 
-                      update(tmp);                /* write label info to it */ 
+                      tmp = fopen(tmp_fname,"w");  /* open temp file */
+                      update(tmp);                /* write label info to it */
                       fclose(tmp);
                       chk_status = 0;
                       show_a_label(tmp_fname);
@@ -146,7 +146,7 @@ process_old (FILE *in, char *file, char *upd_file)
                         {
                         get_location(3,config.east,config.north);
                              /* check for within current window */
-                        if (get_location(4,config.east,config.north)) 
+                        if (get_location(4,config.east,config.north))
                                                                  break;
                         }
                              /* restore original colors */
@@ -156,8 +156,8 @@ process_old (FILE *in, char *file, char *upd_file)
                       ok = 0;
                       }
                    }
-                 tmp = fopen(tmp_fname,"w");   /* re-open temp file */ 
-                 update(tmp);                  /* write label info to it */ 
+                 tmp = fopen(tmp_fname,"w");   /* re-open temp file */
+                 update(tmp);                  /* write label info to it */
                  fclose(tmp);
                     /* plot label for users approval */
                  ok = show_a_label(tmp_fname);
@@ -167,7 +167,7 @@ process_old (FILE *in, char *file, char *upd_file)
            config.count++;
            update(out);
            }    /* end while gather */
-        if (mods) 
+        if (mods)
            {
            fclose (out);
            sav_file(upd_file, file);

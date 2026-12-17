@@ -1,11 +1,11 @@
 #include <string.h>
 #include <stdio.h>
-#include <unistd.h>
+
 #include "gis.h"
 #include "config.h"
 #include "local_proto.h"
 
-int 
+int
 process_new (FILE *in, char *file, char *upd_file)
 {
     char *tmp_fname;
@@ -42,7 +42,7 @@ process_new (FILE *in, char *file, char *upd_file)
         /* ask user to indicate location of next label */
 	if (get_location(3,config.east,config.north))
            {      /* QUIT */
-           if (mods > 0) 
+           if (mods > 0)
              {
              fclose (out);
              return(1);
@@ -73,8 +73,8 @@ process_new (FILE *in, char *file, char *upd_file)
               if (!strcmp("N",reset_loc)  || !strcmp("no",reset_loc) ||
                   !strcmp("NO",reset_loc) || !strcmp("n",reset_loc) )
                  {
-                 tmp = fopen(tmp_fname,"w");   /* open temp file */ 
-                 update(tmp);                  /* write label info to it */ 
+                 tmp = fopen(tmp_fname,"w");   /* open temp file */
+                 update(tmp);                  /* write label info to it */
                  fclose(tmp);
                  if(strcmp(config.skip,"YES")==0||strcmp(config.skip,"yes")==0)
                     ok=1;
@@ -85,22 +85,22 @@ process_new (FILE *in, char *file, char *upd_file)
                     if (!ok)  /* clear label from the screen */
                       {
 		      /* Don't do this do_label already handles it better
-		       * 
-                      	strcpy (color,config.color);
-                      	strcpy (background,config.background);
-                      	strcpy (border,config.border);
-                      	strcpy (config.color,"black");
-                      	strcpy (config.background,"black");
-                      	strcpy (config.border,"black");
-                      	tmp = fopen(tmp_fname,"w");   
-                      	update(tmp);                 
-                      	fclose(tmp);
-                      	chk_status = 0;
-                      	show_a_label(tmp_fname);
-                      	chk_status = 1;
-                      	strcpy (config.color,color);
-                      	strcpy (config.background,background);
-                      	strcpy (config.border,border);
+		       *
+                        strcpy (color,config.color);
+                        strcpy (background,config.background);
+                        strcpy (border,config.border);
+                        strcpy (config.color,"black");
+                        strcpy (config.background,"black");
+                        strcpy (config.border,"black");
+                        tmp = fopen(tmp_fname,"w");
+                        update(tmp);
+                        fclose(tmp);
+                        chk_status = 0;
+                        show_a_label(tmp_fname);
+                        chk_status = 1;
+                        strcpy (config.color,color);
+                        strcpy (config.background,background);
+                        strcpy (config.border,border);
 		       */
 		      ok = 1;
                       }
@@ -112,7 +112,7 @@ process_new (FILE *in, char *file, char *upd_file)
                       mods++;
                       }
                     }   /* end user approval */
-                 unlink (tmp_fname); 
+                 remove(tmp_fname);
                  }
               }   /* end of if ok  */
            }  /* end while !ok */

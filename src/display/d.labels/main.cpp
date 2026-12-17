@@ -1,8 +1,9 @@
+#include <cstdlib>
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include <unistd.h>
+#include "gis_fd.h"
 #include "gis.h"
 #define MAIN
 #include "config.h"
@@ -17,7 +18,7 @@ static void exit_func (void) {
 		remove (panel_save);
 }
 
-int 
+int
 main (int argc, char **argv)
 {
     char name[30];
@@ -33,7 +34,7 @@ main (int argc, char **argv)
 
     option = 0;
 
-    mapset = G_ask_any ("enter new or existing paint labels file", 
+    mapset = G_ask_any ("enter new or existing paint labels file",
 			    name, element, "labels", 0);
     if (mapset == NULL)
 	  exit(0);
@@ -71,7 +72,7 @@ main (int argc, char **argv)
     stat = 1;
     while (stat != 0)
       {
-      G_clear_screen(); 
+      G_clear_screen();
       fprintf (stdout,"PAINT LABELS\n");
 
       if (!in)
@@ -81,10 +82,10 @@ main (int argc, char **argv)
       config.count = 0;
 
            /* edit existing labels */
-      if (option == 1)   
+      if (option == 1)
            {
            G_clear_screen();
-           stat = process_old (in, name, tempfile);  
+           stat = process_old (in, name, tempfile);
            rewind (in);
            }
 
@@ -104,13 +105,13 @@ main (int argc, char **argv)
               }
 
             /* option = 2, quit */
-      else stat = 0; 
+      else stat = 0;
 
     } /* end of while stat != 0 */
- 
+
     if (!file_status) G_remove(element,name);
-    unlink (tempfile);
-    fclose (in);
+    remove(tempfile);
+    if (in) fclose (in);
 
     exit(0);
 }
@@ -122,7 +123,7 @@ int sav_file (char *input, char *output)
 	char buf[1024];
 
         if (!file_status) file_status = 1;
-	in = open (input, 0);
+	in = gis_fd_open(input, 0);
 	if (in < 0)
 	{
 	  fprintf (stdout,"error in sav_file input\n");
@@ -136,11 +137,11 @@ int sav_file (char *input, char *output)
 	  perror (output);
 	  exit(1);
 	  }
-	while ((n = read (in, buf, sizeof buf)) > 0)
-	    write (out, buf, n);
+	while ((n = gis_fd_read(in, buf, sizeof buf)) > 0)
+	    gis_fd_write(out, buf, n);
 
-	close (in);
-	close (out);
+	gis_fd_close(in);
+	gis_fd_close(out);
 
 	return 0;
 }
