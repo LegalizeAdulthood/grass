@@ -1,4 +1,4 @@
-#include "mat.h"
+#include "matrixdefs.h"
 #include "local_proto.h"
 
 /*
@@ -7,11 +7,11 @@
 
 int m_copy (MATRIX *a, MATRIX *b)
 {
-    register int r, c;
-    register double *ap, *bp;
+    int r, c;
+    double *ap, *bp;
 
-    if (b->nrows == 0)
-        return error ("=: arg2 not defined\n");
+    if (!matrix_defined(b))
+        return ortho_matrix_diagnostic("=: arg2 not defined\n");
 
     r = b->nrows;
     a->nrows = b->nrows;

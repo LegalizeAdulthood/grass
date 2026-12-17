@@ -1,6 +1,6 @@
 #include <math.h>
-#include "imagery.h"
 #include "mat.h"
+#include "matrixdefs.h"
 #include "local_proto.h"
 
 #define ZERO 1.0e-8
@@ -11,10 +11,10 @@
 
 int isnull (MATRIX *a)
 {
-    register int i, j, rows, cols;
+    int i, j, rows, cols;
 
-    if (a->nrows == 0)
-        return error ("isnull: argument not defined.\n");
+    if (!matrix_defined(a))
+        return ortho_matrix_diagnostic("isnull: argument not defined.\n");
 
     rows = a->nrows;
     cols = a->ncols;

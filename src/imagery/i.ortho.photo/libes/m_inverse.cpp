@@ -18,19 +18,19 @@ int inverse (MATRIX *a, MATRIX *b)
     int i, j, k, l, ir=0, ic=0, nr, nc;
     int ipivot[MAXROWS], itemp[MAXROWS][2];
     double pivot[MAXROWS], t;
-    static MATRIX m;
+    MATRIX m{};
 
-    if (a->nrows == 0)
-        return matrix_error ("inv: arg1 not defined\n");
+    if (!matrix_defined(a))
+        return ortho_matrix_diagnostic("inv: arg1 not defined\n");
 
     if (a->nrows != a->ncols)
-        return matrix_error ("inv: matrix not square\n");
+        return ortho_matrix_diagnostic("inv: matrix not square\n");
 
     if (isnull (a))
     {
         /* fprintf (stderr, " inv: matrix is singular\n"); */
-        return matrix_error ("inv: matrix is singular. Check camera definitions!\n");
-    } 
+        return ortho_matrix_diagnostic("inv: matrix is singular. Check camera definitions!\n");
+    }
     m_copy (&m, a);
     nr = a->nrows;
     nc = a->ncols;
@@ -60,16 +60,16 @@ int inverse (MATRIX *a, MATRIX *b)
                         }
                         break;
                     case  1:
-                        return matrix_error ("inv: matrix is singular. Check camera definitions!\n");
+                        return ortho_matrix_diagnostic("inv: matrix is singular. Check camera definitions!\n");
                         break;
                     default: /* shouldn't get here */
-                        return matrix_error ("inv: matrix is singular. Check camera definitions!\n");
+                        return ortho_matrix_diagnostic("inv: matrix is singular. Check camera definitions!\n");
                         break;
                 }
         }
         ipivot[ic] += 1;
         if (ipivot[ic] > 1) /* check for dependency */
-            return matrix_error ("inv: matrix is singular. Check camera definitions!\n");
+            return ortho_matrix_diagnostic("inv: matrix is singular. Check camera definitions!\n");
         /* interchange rows to put pivot element on diagonal */
         if (ir != ic)
             for (l = 0; l < nc; l++)
@@ -85,7 +85,7 @@ int inverse (MATRIX *a, MATRIX *b)
 
         /* check for zero pivot */
         if (fabs (pivot[i]) < EPSILON)
-            return matrix_error ("inv: matrix is singular. Check camera definitions!\n");
+            return ortho_matrix_diagnostic("inv: matrix is singular. Check camera definitions!\n");
 
         /* divide pivot row by pivot element */
         m.x[ic][ic] = 1.0;
@@ -118,19 +118,9 @@ int inverse (MATRIX *a, MATRIX *b)
             m.x[k][ic] = t;
         }
     }
-    
+
     b->nrows = nr;
     b->ncols = nc;
     m_copy (b, &m);
     return 1;
 }
-
-
-
-
-
-
-
-
-
-

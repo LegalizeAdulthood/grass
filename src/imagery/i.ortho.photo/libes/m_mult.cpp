@@ -9,22 +9,22 @@
 
 int m_mult (MATRIX *a, MATRIX *b, MATRIX *c)
 {
-    register int i, j, k, nr, nc, ncols;
+    int i, j, k, nr, nc, ncols;
     char message[256];
-    static MATRIX m;
+    MATRIX m{};
 
-    if (a->nrows == 0)
-        return error ("*: arg1 not defined\n");
-    else if (b->nrows == 0)
-        return error ("*: arg2 not defined\n");
+    if (!matrix_defined(a))
+        return ortho_matrix_diagnostic("*: arg1 not defined\n");
+    else if (!matrix_defined(b))
+        return ortho_matrix_diagnostic("*: arg2 not defined\n");
 
     /* check for conformity */
     if (a->ncols != b->nrows)
     {
         sprintf (message, "*: matrices not conformable, %d x %d * %d x %d\n",
             a->nrows, a->ncols, b->nrows, b->ncols);
-        fprintf (stderr, message);
-        return error (message);
+
+        return ortho_matrix_diagnostic(message);
     }
 
     ncols = a->ncols;

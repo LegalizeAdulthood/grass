@@ -6,14 +6,14 @@
  * transpose: returns arg2 as the transpose of arg1
  */
 
-int 
+int
 transpose (MATRIX *a, MATRIX *b)
 {
-    register int i, j, nr, nc;
-    static MATRIX m;
+    int i, j, nr, nc;
+    MATRIX m{};
 
-    if (a->nrows == 0)
-        return error ("\': arg1 not defined\n");
+    if (!matrix_defined(a))
+        return ortho_matrix_diagnostic("\': arg1 not defined\n");
 
     nr = a->nrows;
     nc = a->ncols;

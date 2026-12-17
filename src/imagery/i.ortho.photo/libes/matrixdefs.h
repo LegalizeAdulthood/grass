@@ -1,19 +1,21 @@
-/* matrixdefs.h */
+#ifndef GRASS_ORTHO_MATRIX_DEFS_H
+#define GRASS_ORTHO_MATRIX_DEFS_H
 
-/*
- *   Matrix defs for orthoref.c
- */
+/* Matrix operations for orthoref. */
+#include "mat.h"
 
-/* m_add.c */
-int m_add(MATRIX *, MATRIX *, MATRIX *);
-/* m_copy.c */
-int m_copy(MATRIX *, MATRIX *);
-/* m_inverse.c */
-int inverse (MATRIX *, MATRIX *);
-int isnull (MATRIX *);
-/* m_mult.c */
-int m_mult(MATRIX *, MATRIX *, MATRIX *);
-/* m_transpose.c */
-int transpose(MATRIX *, MATRIX *);
-/* m_zero.c */
-int zero(MATRIX *);
+inline bool matrix_defined(const MATRIX *value)
+{
+    return value && value->nrows > 0 && value->nrows <= MAXROWS &&
+           value->ncols > 0 && value->ncols <= MAXCOLS;
+}
+
+int m_add(MATRIX *left, MATRIX *right, MATRIX *result);
+int m_copy(MATRIX *result, MATRIX *source);
+int inverse(MATRIX *matrix, MATRIX *result);
+int isnull(MATRIX *matrix);
+int m_mult(MATRIX *left, MATRIX *right, MATRIX *result);
+int transpose(MATRIX *matrix, MATRIX *result);
+int zero(MATRIX *matrix);
+
+#endif
