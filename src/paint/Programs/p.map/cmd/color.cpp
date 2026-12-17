@@ -1,4 +1,4 @@
-/* 
+/*
    These functions are for the new color logic.
    They convert the printer color levels and multiplier factors
    into lookup tables for 0-255 rgb GRASS colors.
@@ -89,7 +89,7 @@ int build_color_tables (void)
     return 0;
 }
 
-int 
+int
 build_dither_tables (void)
 {
     mix(red_low, red_hi, red_extra, red_level_to_255, red_nlevels, DITHER_SIZE);
@@ -99,7 +99,7 @@ build_dither_tables (void)
     return 0;
 }
 
-int 
+int
 dump_color_tables (void)
 {
     int i;
@@ -143,10 +143,10 @@ static int build (int nlevels,int mult,int *level,int *value,int *level_to_255)
 }
 
 /* this routine converts a GRASS rgb color to a printer color number
-   the rgb are from 0-255. 
+   the rgb are from 0-255.
 */
-int 
-printer_color_number (register int red, register int grn, register int blu)
+int
+printer_color_number (int red, int grn, int blu)
 {
     if (red < 0) red = 0;
     else if (red > 255) red = 255;
@@ -160,8 +160,8 @@ printer_color_number (register int red, register int grn, register int blu)
     return red_value[red] + grn_value[grn] + blu_value[blu];
 }
 
-int 
-red_carryover (register int color)
+int
+red_carryover (int color)
 {
     if (color < 0) color = 0;
     else if (color > 255) color = 255;
@@ -169,8 +169,8 @@ red_carryover (register int color)
     return color - red_level_to_255 [ red_level[color]];
 }
 
-int 
-grn_carryover (register int color)
+int
+grn_carryover (int color)
 {
     if (color < 0) color = 0;
     else if (color > 255) color = 255;
@@ -178,8 +178,8 @@ grn_carryover (register int color)
     return color - grn_level_to_255 [ grn_level[color]];
 }
 
-int 
-blu_carryover (register int color)
+int
+blu_carryover (int color)
 {
     if (color < 0) color = 0;
     else if (color > 255) color = 255;
@@ -245,7 +245,7 @@ static int dither (
     return 0;
 }
 
-int 
+int
 red_dither (unsigned char *color, int row, int col, int ncols)
 {
     dither (color, row, col, ncols, red_low, red_hi, red_extra);
@@ -253,7 +253,7 @@ red_dither (unsigned char *color, int row, int col, int ncols)
     return 0;
 }
 
-int 
+int
 grn_dither (unsigned char *color, int row, int col, int ncols)
 {
     dither (color, row, col, ncols, grn_low, grn_hi, grn_extra);
@@ -261,7 +261,7 @@ grn_dither (unsigned char *color, int row, int col, int ncols)
     return 0;
 }
 
-int 
+int
 blu_dither (unsigned char *color, int row, int col, int ncols)
 {
     dither (color, row, col, ncols, blu_low, blu_hi, blu_extra);

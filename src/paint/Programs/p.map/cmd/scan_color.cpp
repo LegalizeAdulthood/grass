@@ -8,7 +8,7 @@ int scan_color (char *buf, int *n, int *r, int *g, int *b)
 
     char name[100];
 
-    if (sscanf (buf, "%s", name) != 1)
+    if (sscanf (buf, "%99s", name) != 1)
 	return 0;
     if (G_color_values (name, &fr, &fg, &fb) > 0)
     {
@@ -23,7 +23,7 @@ int scan_color (char *buf, int *n, int *r, int *g, int *b)
     }
 
     fr = fg = fb = -1;
-    if (sscanf(buf,"%f %f %f %s",&fr,&fg,&fb,name) == 3
+    if (sscanf(buf,"%f %f %f %99s",&fr,&fg,&fb,name) == 3
     && fr >= 0 && fr <= 1 && fg >= 0 && fg <= 1 && fb >= 0 && fb <= 1)
     {
 	*n = Pcolornum (fr,fg,fb);
@@ -37,7 +37,7 @@ int scan_color (char *buf, int *n, int *r, int *g, int *b)
     }
 
     *n = -1;
-    if (sscanf(buf,"%d%s", n, name) == 1
+    if (sscanf(buf,"%d%99s", n, name) == 1
     && *n >= 0 && *n < ncolors)
     {
 	Pcolorvalue (*n, &fr, &fg, &fb);

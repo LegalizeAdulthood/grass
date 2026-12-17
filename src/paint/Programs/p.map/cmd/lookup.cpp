@@ -7,9 +7,9 @@
    corresponds to the row,col for the pattern for cat,
    else return -1
 */
-int lookup_from_pattern (register CELL cat, register int row, register int col)
+int lookup_from_pattern (CELL cat, int row, int col)
 {
-    register PATTERN *p;
+    PATTERN *p;
 
     if (parms.pattern == NULL)
 	return -1;

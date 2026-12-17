@@ -3,7 +3,7 @@
 #include "pattern.h"
 #include "local_proto.h"
 
-static int read_pats (char *,int);
+static int read_pats(char *indexfile, int file);
 
 int read_predefined_patterns (void)
 {
@@ -45,7 +45,8 @@ static int read_pats (char *indexfile,int file)
     while (G_getl (buf, sizeof buf, fd))
     {
 	line++;
-	if (sscanf (buf, "%s %ld %d %d %d", name, &offset, &nlines, &nrows, &ncols) != 5)
+	if (sscanf (buf, "%99s %ld %d %d %d", name, &offset, &nlines, &nrows, &ncols) != 5 ||
+            offset < 0 || nlines < 0 || nrows < 0 || ncols < 0)
 	{
 	    sprintf (buf, ": line %d", line);
 	    error (indexfile, buf, "invalid pattern index file");

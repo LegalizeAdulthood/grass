@@ -14,8 +14,8 @@ PATTERN
 #define TEMP_PATTERNS 3
 
 /* pattern.c */
-int read_pattern(PATTERN *, int);
-int get_pattern(char *, PATTERN *);
-int next_pattern(PATTERN *, int);
-int print_pattern(PATTERN *);
+int read_pattern(PATTERN *pattern, int lines);
+int get_pattern(char *name, PATTERN *pattern);
+int next_pattern(PATTERN *pattern, int first);
+int print_pattern(PATTERN *pattern);
 #endif

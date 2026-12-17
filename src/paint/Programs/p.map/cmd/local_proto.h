@@ -6,24 +6,24 @@ int builtin_patterns(void);
 int lowercase(char *);
 int uppercase(char *);
 /* cat_color.c */
-int cat_color_num(int);
+int cat_color_num(int category);
 /* cellfile.c */
 int cellfile(char *, char *);
 /* chars.c */
 /* chk_scale.c */
 int check_scale(char *);
 /* color.c */
-int set_colormode(char *);
+int set_colormode(char *name);
 int build_color_tables(void);
 int build_dither_tables(void);
 int dump_color_tables(void);
-int printer_color_number(int,int,int);
-int red_carryover(int);
-int grn_carryover(int);
-int blu_carryover(int);
-int red_dither(unsigned char *, int, int, int);
-int grn_dither(unsigned char *, int, int, int);
-int blu_dither(unsigned char *, int, int, int);
+int printer_color_number(int red, int green, int blue);
+int red_carryover(int color);
+int grn_carryover(int color);
+int blu_carryover(int color);
+int red_dither(unsigned char *value, int row, int column, int width);
+int grn_dither(unsigned char *value, int row, int column, int width);
+int blu_dither(unsigned char *value, int row, int column, int width);
 /* comment.c */
 int commentfile(char *);
 /* cont_move.c */
@@ -104,14 +104,14 @@ int labelfile(char *, char *);
 int line_eq(int, int, int, int, int, int);
 /* line_style.c */
 int set_line_style_solid(void);
-int set_line_style(char *, int [9]);
+int set_line_style(char *text, int colors[9]);
 int regress_line_style(void);
 #ifdef GRASS_GIS_H
 /* ctable.c */
-int ctable(struct Categories *, struct Colors *, struct Cell_stats *);
+int ctable(struct Categories *categories, struct Colors *colors, struct Cell_stats *counts);
 int do_label(FILE *, int);
 /* lookup.c */
-int lookup_from_pattern(CELL, int, int);
+int lookup_from_pattern(CELL category, int row, int column);
 /* map.c */
 int map(struct Cell_head *);
 /* mask_vctrs.c */
@@ -134,15 +134,15 @@ int outlinefile(void);
 /* patcc.c */
 int main(int, char *[]);
 /* patcolor.c */
-int scan_patcolor(char *, int *, int *);
+int scan_patcolor(char *text, int *number, int *color);
 /* pattern.c */
-int add_pattern_to_list(char *, long, int, int, int, int);
-int find_pattern(char *, long *, int *, int *, int *, int *);
-int begin_pattern(char *);
-int store_pattern(char *);
+int add_pattern_to_list(char *name, long offset, int lines, int rows, int columns, int file);
+int find_pattern(char *name, long *offset, int *lines, int *rows, int *columns, int *file);
+int begin_pattern(char *name);
+int store_pattern(char *text);
 int end_pattern(void);
 int any_patterns(void);
-int open_pattern_file(int, int);
+int open_pattern_file(int file, int mode);
 int close_pattern_file(void);
 int unlink_pattern_file(void);
 /* plfile.c */
@@ -152,7 +152,7 @@ int add_to_plfile(char *);
 /* predef_pat.c */
 int read_predefined_patterns(void);
 /* scan_color.c */
-int scan_color(char *, int *, int *, int *, int *);
+int scan_color(char *text, int *number, int *red, int *green, int *blue);
 /* scan_gis.c */
 int scan_gis(char *, char *, char *, char *, char *, char *, int);
 /* scan_misc.c */
@@ -170,7 +170,7 @@ int set_color(int);
 /* set_grphcs.c */
 int init_graphics(int);
 /* set_pat.c */
-int set_pattern(int, char *);
+int set_pattern(int category, char *name);
 int set_all_patterns(void);
 /* set_width.c */
 int set_width(int);

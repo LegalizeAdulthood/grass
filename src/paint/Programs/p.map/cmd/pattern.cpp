@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include <unistd.h>
+#include <limits>
 #include <string.h>
 #include "gis.h"
 #include "pattern.h"
@@ -30,7 +30,7 @@ static int nc;
 static int cur_file = -1;
 static int cur_mode = -1;
 
-int 
+int
 add_pattern_to_list (char *name, long offset, int nlines, int nrows, int ncols, int file)
 {
     PLIST *p;
@@ -55,7 +55,7 @@ add_pattern_to_list (char *name, long offset, int nlines, int nrows, int ncols, 
     return 0;
 }
 
-int 
+int
 find_pattern (char *name, long *offset, int *nlines, int *nrows, int *ncols, int *file)
 {
     PLIST *p;
@@ -75,7 +75,7 @@ find_pattern (char *name, long *offset, int *nlines, int *nrows, int *ncols, int
     return 0;
 }
 
-int 
+int
 read_pattern (PATTERN *p, int nlines)
 {
     char *pp;
@@ -92,12 +92,14 @@ fprintf (stdout,"read_pattern\n");
 
     nrows = p->nrows;
     ncols = p->ncols;
+    if (nrows < 0 || ncols < 0 || nlines < 0)
+        return -1;
     if (nrows == 0) nrows = 1;
     if (ncols == 0) ncols = 1;
 
 
     p->pat = (char **) G_malloc (nrows * sizeof(char *));
-    pp = G_malloc (nrows * ncols);
+    pp = static_cast<char *>(G_malloc(nrows * ncols));
 
     G_zero (pp, nrows*ncols);
 
@@ -126,6 +128,8 @@ fprintf (stdout,"%d\t[%s]\n", row, buf);
 		p->colors[i] = color;
 	    continue;
 	}
+        if (row >= nrows)
+            return -1;
 	for (col = 0; col < p->ncols && buf[col] != 0; col++)
 	{
 	    if (buf[col] >= '1' && buf[col] <= '9')
@@ -151,7 +155,7 @@ fprintf (stdout,"%d\t[%s]\n", row, buf);
     return 0;
 }
 
-int 
+int
 get_pattern (char *name, PATTERN *p)
 {
     long offset;
@@ -164,6 +168,8 @@ fprintf (stdout,"get_pattern(%s)\n",name);
     if (!find_pattern(name, &offset, &nlines, &nrows, &ncols, &file))
 	return 0;
 
+    if (nrows > std::numeric_limits<short>::max() || ncols > std::numeric_limits<short>::max())
+        return 0;
     p->nrows = nrows;
     p->ncols = ncols;
 
@@ -171,8 +177,8 @@ fprintf (stdout,"get_pattern(%s)\n",name);
     if (patternfd == NULL)
 	return 0;
 
-    fseek (patternfd, offset, 0);
-    read_pattern (p, nlines);
+    if (fseek(patternfd, offset, SEEK_SET) != 0 || read_pattern(p, nlines) < 0)
+        return 0;
 
 #ifdef DEBUG
     print_pattern(p);
@@ -181,10 +187,9 @@ fprintf (stdout,"get_pattern(%s)\n",name);
     return 1;
 }
 
-int 
+int
 begin_pattern (char *name)
 {
-    long ftell();
 
 
     open_pattern_file (TEMP_PATTERNS, 1);
@@ -199,7 +204,7 @@ begin_pattern (char *name)
     return 1;
 }
 
-int 
+int
 store_pattern (char *buf)
 {
     int len;
@@ -233,7 +238,7 @@ fprintf (stdout,"  got color(%d) for cat(%d)\n", color, n);
     return 1;
 }
 
-int 
+int
 end_pattern (void)
 {
     if (patternfd)
@@ -245,7 +250,7 @@ end_pattern (void)
     return 0;
 }
 
-int 
+int
 any_patterns (void)
 {
     return plist != NULL;
@@ -254,14 +259,14 @@ any_patterns (void)
 /* this function treats the pattern list as a circular list, ie when
    the end of the list is reached it starts again at the beginning.
 */
-int 
+int
 next_pattern (PATTERN *pat, int first)
 {
     static PLIST *p ;
 
     if (plist == NULL)	/* any patterns? */
 	return 0;
-    if (first)
+    if (first || !p)
 	p = plist;
     pat->nrows = p->nrows;
     pat->ncols = p->ncols;
@@ -269,8 +274,8 @@ next_pattern (PATTERN *pat, int first)
     if (!open_pattern_file (p->file, 0))
 	return 0;
 
-    fseek (patternfd, p->offset, 0);
-    read_pattern (pat, p->nlines);
+    if (fseek(patternfd, p->offset, SEEK_SET) != 0 || read_pattern(pat, p->nlines) < 0)
+        return 0;
 
     p = p->next;
     if (p == NULL)
@@ -278,7 +283,7 @@ next_pattern (PATTERN *pat, int first)
     return 1;
 }
 
-int 
+int
 open_pattern_file (int file, int mode)
 {
     char buf[1024];
@@ -314,7 +319,7 @@ fprintf (stdout,"pattternfile is %s\n", patternfile);
 	break;
     }
 
-    if((patternfd = fopen(name,mode?"a":"r")))
+    if((patternfd = fopen(name,mode?"ab":"rb")))
     {
 	cur_mode = mode;
 	return 1;
@@ -323,7 +328,7 @@ fprintf (stdout,"pattternfile is %s\n", patternfile);
     return 0;
 }
 
-int 
+int
 close_pattern_file (void)
 {
     if (patternfd)
@@ -335,17 +340,21 @@ close_pattern_file (void)
     return 0;
 }
 
-int 
+int
 unlink_pattern_file (void)
 {
     close_pattern_file();
-    unlink (patternfile);
+    if (patternfile)
+    {
+        remove(patternfile);
+        G_free(patternfile);
+    }
     patternfile = NULL;
 
     return 0;
 }
 
-int 
+int
 print_pattern (PATTERN *p)
 {
     int row,col;

@@ -112,9 +112,9 @@ fprintf (stdout," ctable \n");
     {
 	if (colormode == COLORMODE_DIFFUSION)
 	{
-	    G_zero (red_carry_below, pcols * sizeof (short)); 
-	    G_zero (grn_carry_below, pcols * sizeof (short)); 
-	    G_zero (blu_carry_below, pcols * sizeof (short)); 
+	    G_zero (red_carry_below, pcols * sizeof (short));
+	    G_zero (grn_carry_below, pcols * sizeof (short));
+	    G_zero (blu_carry_below, pcols * sizeof (short));
 	}
 
         nblocks = cats_appearing + 1 - block;
@@ -182,7 +182,7 @@ fprintf (stdout," ctable \n");
                 }
                 catnum = index[block+b];
 		if(parms.map_type != CELL_TYPE)
-		     name = G_get_ith_d_raster_cat(pcats, catnum, 
+		     name = G_get_ith_d_raster_cat(pcats, catnum,
 						&dmin, &dmax);
 
                 Prle(black, 1);
@@ -191,7 +191,7 @@ fprintf (stdout," ctable \n");
 		{
 		    if(parms.map_type != CELL_TYPE)
 		    {
-		        val = dmin + (double) cc * (dmax-dmin) / 
+		        val = dmin + (double) cc * (dmax-dmin) /
 		 				(double) (BLOCKSIZE-2);
                         G_get_d_raster_color(&val,  &red, &grn, &blu, pcolr);
                     }
@@ -287,7 +287,7 @@ fprintf (stdout," ctable \n");
     G_rewind_cell_stats (statf);
     while (G_next_cell_stat (&catnum, &count, statf))
     {
-        register int t;
+        int t;
 
 #ifdef SKIP0
 	if (catnum == 0)

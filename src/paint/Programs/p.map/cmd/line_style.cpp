@@ -2,7 +2,7 @@
 #include "gis.h"
 #include "graphics.h"
 
-int 
+int
 set_line_style_solid (void)
 {
     graphics.linestyle.len = 0;
@@ -10,7 +10,7 @@ set_line_style_solid (void)
     return 0;
 }
 
-int 
+int
 set_line_style (char *text, int colors[9])
 {
     int len;
@@ -66,4 +66,3 @@ int regress_line_style (void)
 
     return 0;
 }
-

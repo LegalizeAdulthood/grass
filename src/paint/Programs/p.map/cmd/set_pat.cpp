@@ -7,7 +7,7 @@ int set_pattern (int cat, char *name)
 {
     PATTERN p;
     int n;
-	
+
 
 /* translate cat into color lookup number */
     if ((n = cat_color_num (cat)) < 0) return 1;
@@ -27,7 +27,7 @@ int set_pattern (int cat, char *name)
     return 1;
 }
 
-int 
+int
 set_all_patterns (void)
 {
     PATTERN p;
