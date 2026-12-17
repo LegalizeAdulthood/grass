@@ -67,7 +67,7 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    if (G_parser(argc, argv) < 0)
+    if (G_parser(argc, argv) != 0)
        exit(-1);
 
     if (get->answer != NULL)

@@ -51,6 +51,8 @@
  ***************************************************************/
 
 #include <gis/implementation.h>
+#include <fstream>
+#include <string>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -76,40 +78,38 @@ static int set_env(const char *name, const char *value);
 static int unset_env(const char *name);
 static char *get_env(const char *name);
 static int write_env (void);
-static FILE *open_env(const char *mode);
+static const char *gisrc_path(void);
 
 static int 
 read_env (void)
 {
-    char buf[200];
-    char *name;
-    char *value;
-
-    FILE *fd;
-
     if (init)
-	return 1;
+        return 1;
 
     init = 1;
     count = 0;
 
-    if ((fd = open_env ("r")))
-    {
-	while (G_getl (buf, sizeof buf, fd))
-	{
-	    for (name = value = buf; *value; value++)
-		if (*value == ':')
-		    break;
-	    if (*value == 0)
-		continue;
+    const char *path = gisrc_path();
+    if (!path)
+        return 0;
 
-	    *value++ = 0;
-	    G_strip (name);
-	    G_strip (value);
-	    if (*name && *value)
-		set_env (name, value);
-	}
-	fclose (fd);
+    std::ifstream session(path);
+    std::string line;
+    while (std::getline(session, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        const std::size_t separator = line.find(':');
+        if (separator == std::string::npos)
+            continue;
+
+        line[separator] = '\0';
+        char *name = line.data();
+        char *value = name + separator + 1;
+        G_strip(name);
+        G_strip(value);
+        if (*name && *value)
+            set_env(name, value);
     }
 
     return 0;
@@ -217,7 +217,8 @@ static int write_env (void)
 #ifdef SIGQUIT   
     sigquit = signal (SIGQUIT, SIG_IGN);
 #endif
-    if((fd = open_env ("w")))
+    const char *path = gisrc_path();
+    if (path && (fd = fopen(path, "w")))
     {
 	for (n = 0; n < count; n++)
 	    if (env[n].name && env[n].value
@@ -234,7 +235,7 @@ static int write_env (void)
     return 0;
 }
 
-static FILE *open_env (const char *mode)
+static const char *gisrc_path(void)
 {
     if (!gisrc)
 	gisrc = getenv ("GISRC");
@@ -249,7 +250,7 @@ static FILE *open_env (const char *mode)
 	return(NULL);
     }
 
-    return fopen (gisrc, mode);
+    return gisrc;
 }
 
 char *G_getenv(const char *name)
@@ -353,6 +354,8 @@ int G_create_alt_env (void)
 {
     int i;
 
+    read_env();
+
 /* copy env to env2 */
     env2 = env;
     count2 = count;
@@ -360,8 +363,8 @@ int G_create_alt_env (void)
     count = 0;
 
     for (i=0; i < count2; i++)
-	if (env2[count].name)
-	    set_env (env2[count].name, env2[count].value);
+	if (env2[i].name)
+	    set_env (env2[i].name, env2[i].value);
 
     return 0;
 }
