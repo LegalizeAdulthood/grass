@@ -1,6 +1,7 @@
+#include <cstdlib>
 #include "gis.h"
 #include "CC.h"
-#include "local_proto.h"
+#include "geocentric_options.h"
 
 int main(int argc, char *argv[])
 {
@@ -25,7 +26,7 @@ int main(int argc, char *argv[])
     spheroid->options = spheroid_list();
 
     module = G_define_module();
-    module->description = 
+    module->description =
       "Converts UTM coordinates falling within the current "
       "geographic region to geographic (latitude/longitude) "
       "coordinates. ";
@@ -98,47 +99,29 @@ int main(int argc, char *argv[])
 
     fprintf (stdout,"\n\n");
 
-    if (secs = lon_nw - lon_ne)
+    if ((secs = 3600.0 * (lon_nw - lon_ne)) != 0.0)
     {
 	if (secs < 0) secs = - secs;
 	fprintf (stdout,"at northern edge 1 arc second longitude = %f meters\n",
 	    window.ew_res * window.cols / secs);
     }
-    if (secs = lon_sw - lon_se)
+    if ((secs = 3600.0 * (lon_sw - lon_se)) != 0.0)
     {
 	if (secs < 0) secs = - secs;
 	fprintf (stdout,"at southern edge 1 arc second longitude = %f meters\n",
 	    window.ew_res * window.cols / secs);
     }
-    if (secs = lat_nw - lat_sw)
+    if ((secs = 3600.0 * (lat_nw - lat_sw)) != 0.0)
     {
 	if (secs < 0) secs = - secs;
 	fprintf (stdout,"at western edge 1 arc second latitude = %f meters\n",
 	    window.ns_res * window.rows / secs);
     }
-    if (secs = lat_ne - lat_se)
+    if ((secs = 3600.0 * (lat_ne - lat_se)) != 0.0)
     {
 	if (secs < 0) secs = - secs;
 	fprintf (stdout,"at eastern edge 1 arc second latitude = %f meters\n",
 	    window.ns_res * window.rows / secs);
     }
     exit(0);
-}
-
-int 
-usage (char *me)
-{
-    char *CC_spheroid_name();
-    int i;
-
-    fprintf (stderr, "usage: %s spheroid\n", me);
-    fprintf (stderr, "where spheroid is one of\n");
-    for (i = 0; CC_spheroid_name(i); i++)
-    {
-	if (i%3 == 0) fprintf (stderr, "  ");
-	fprintf (stderr, "%-20s ", CC_spheroid_name(i));
-	if (i%3 == 2) fprintf (stderr, "\n");
-    }
-    fprintf (stderr, "\n");
-    exit (1);
 }
