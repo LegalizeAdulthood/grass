@@ -13,7 +13,7 @@
 *
 * PURPOSE:      s.vol.rst interpolates the values to 3-dimensional grid from
 *               point data (climatic stations, drill holes etc.) given in a
-*               sites file named input. Output grid3 file is elev. 
+*               sites file named input. Output grid3 file is elev.
 *               Regularized spline with tension is used for the
 *               interpolation.
 *
@@ -28,16 +28,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include "dataoct.h" 
-#include "externs.h" 
+#include "dataoct.h"
+#include "externs.h"
+#include "gis.h"
 
 
 
-struct quadruple *point_new(x,y,z,w)
- double x;
- double y;
- double z;
- double w;
+struct quadruple *point_new(double x, double y, double z, double w)
 {
 struct quadruple *point;
 
@@ -56,19 +53,10 @@ return point;
 
 
 
-struct octdata *data_new(x_orig,y_orig,z_orig,n_rows,n_cols,n_levs,n_points)
-
-  double x_orig;
-  double y_orig;
-  double z_orig;
-  int    n_rows;
-  int    n_cols;
-  int    n_levs;
-  int    n_points;
-
-
+struct octdata *data_new(double x_orig, double y_orig, double z_orig,
+                         int n_rows, int n_cols, int n_levs, int n_points)
 {
-struct octdata *data; 
+struct octdata *data;
 int i;
 
 if (!(data = (struct octdata*)malloc(sizeof(struct octdata)))) {
@@ -83,6 +71,10 @@ data->n_cols=n_cols;
 data->n_levs=n_levs;
 data->n_points=n_points;
 data->points = (struct quadruple *)malloc(sizeof(struct quadruple)*(KMAX+1));
+if (!data->points) {
+  free(data);
+  return nullptr;
+}
 for (i=0;i<=KMAX;i++) {
   data->points[i].x=0;
   data->points[i].y=0;
@@ -96,31 +88,29 @@ return data;
 
 
 
-int oct_compare(point,data)
- struct quadruple   *point;
- struct octdata *data;
 /* returns the quadrant the point should be inserted in */
 /* called by divide() */
+int oct_compare(struct quadruple *point, struct octdata *data)
 {int cond1,cond2,cond3,cond4,cond5,cond6,rows,cols,levs;
  if (data==NULL) return -1;
- if(data->n_rows % 2==0) { 
+ if(data->n_rows % 2==0) {
    rows=data->n_rows/2;
  }
  else {
-   rows=(int)(data->n_rows/2)+1; 
- } 
- if(data->n_cols % 2==0) { 
+   rows=(int)(data->n_rows/2)+1;
+ }
+ if(data->n_cols % 2==0) {
    cols=data->n_cols/2;
  }
  else {
-   cols=(int)(data->n_cols/2)+1; 
- } 
- if(data->n_levs % 2==0) { 
+   cols=(int)(data->n_cols/2)+1;
+ }
+ if(data->n_levs % 2==0) {
    levs=data->n_levs/2;
  }
  else {
-   levs=(int)(data->n_levs/2)+1; 
- } 
+   levs=(int)(data->n_levs/2)+1;
+ }
  cond1=(point->x>=data->x_orig);
  cond2=(point->x>=data->x_orig+cols*ew_res);
  cond3=(point->y>=data->y_orig);
@@ -142,16 +132,14 @@ int oct_compare(point,data)
    }
  }
  else return 0;
-} 
+}
 
 
-int oct_add_data(point,data)
- struct octdata *data;
- struct quadruple  *point;
+int oct_add_data(struct quadruple *point, struct octdata *data)
 { int n,i,cond;
   double xx,yy,zz,r;
- 
-     cond=1;    
+
+     cond=1;
      for(i=0;i<data->n_points;i++) {
        xx=data->points[i].x - point->x;
        yy=data->points[i].y - point->y;
@@ -171,10 +159,9 @@ int oct_add_data(point,data)
      }
   return cond;
 }
- 
 
-int oct_division_check(data)
- struct octdata *data;
+
+int oct_division_check(struct octdata *data)
 {
    if (data->points == NULL) return -1;
    if (data->n_points < KMAX) return 0;
@@ -182,16 +169,15 @@ int oct_division_check(data)
 }
 
 
-struct octdata ** oct_divide_data(data)
- struct octdata *data;
+struct octdata **oct_divide_data(struct octdata *data)
 {
     struct octdata **datas;
     int             cols1, cols2, rows1, rows2, levs1, levs2;
     int             comp, i, j1, j2, jmin = 0;
     double          dx, dy, dz, x2, y2, z2, dist, mindist,x_or,y_or,z_or;
-    if ((data->n_cols <= 1) || (data->n_rows <= 1))
+    if (data->n_cols <= 1 || data->n_rows <= 1 || data->n_levs <= 1)
     {
-      clean_fatal_error("Points are too concentrated -- please increase DMIN");
+      G_fatal_error("Points are too concentrated -- please increase DMIN");
     }
 
     if (data->n_cols % 2 == 0)
@@ -214,14 +200,14 @@ struct octdata ** oct_divide_data(data)
 	rows2 = (int) (data->n_rows / 2);
 	rows1 = rows2 + 1;
     }
-    if(data->n_levs % 2==0) { 
+    if(data->n_levs % 2==0) {
       levs1=data->n_levs/2;
       levs2=levs1;
     }
     else {
-      levs2=(int)(data->n_levs/2); 
+      levs2=(int)(data->n_levs/2);
       levs1=levs2+1;
-    } 
+    }
     dx=cols1*ew_res;
     dy=rows1*ns_res;
     dz=levs1*tb_res;
@@ -241,14 +227,15 @@ struct octdata ** oct_divide_data(data)
     datas[NWT]=data_new(x_or,y_or+dy,z_or+dz,rows2,cols1,levs2,0);
     datas[NET]=data_new(x_or+dx,y_or+dy,z_or+dz,rows2,cols2,levs2,0);
     for (i=0;i<data->n_points;i++) {
-      comp = oct_compare (data->points+i, data); 
+      comp = oct_compare (data->points+i, data);
       if ((comp<1)||(comp>NUMLEAFS))  {
-        clean_fatal_error("Point out of range");
+        G_fatal_error("Point out of range");
       }
       oct_add_data (data->points+i, datas[comp]);
     }
     data->n_points=0;
-    data->points = NULL;
+    free(data->points);
+    data->points = nullptr;
     return datas;
 }
 
@@ -257,18 +244,12 @@ struct octdata ** oct_divide_data(data)
 
 
 
-int oct_intersect(xmin,xmax,ymin,ymax,zmin,zmax,data)
- double xmin;
- double xmax;
- double ymin;
- double ymax;
- double zmin;
- double zmax;
- struct octdata *data;
+int oct_intersect(double xmin, double xmax, double ymin, double ymax,
+                  double zmin, double zmax, struct octdata *data)
 {
- int ix, ix0, iy, iy0, iz, iz0, izor, iyzoror; 
- 
- ix0 = ((data->x_orig>=xmin)&&(data->x_orig<=xmax)); 
+ int ix, ix0, iy, iy0, iz, iz0, izor, iyzoror;
+
+ ix0 = ((data->x_orig>=xmin)&&(data->x_orig<=xmax));
  iy0 = ((data->y_orig>=ymin)&&(data->y_orig<=ymax));
  iz0 = ((data->z_orig>=zmin)&&(data->z_orig<=zmax));
  iz  = ((zmin>=data->z_orig)&&(zmin<=data->z_orig+data->n_levs*tb_res));
@@ -279,7 +260,7 @@ int oct_intersect(xmin,xmax,ymin,ymax,zmin,zmax,data)
  izor = (iz || iz0);
  iyzoror = ((iy0 && izor) || (iy && izor));
 
- if (  (ix0  && iyzoror) || (ix && iyzoror) ) 
+ if (  (ix0  && iyzoror) || (ix && iyzoror) )
 
  {
     return 1;
@@ -292,17 +273,9 @@ int oct_intersect(xmin,xmax,ymin,ymax,zmin,zmax,data)
 
 
 
-int oct_get_points(points,data,xmin,xmax,ymin,ymax,zmin,zmax,MAX)
- struct quadruple  *points;
- struct octdata *data;
- double xmin;
- double xmax;
- double ymin;
- double ymax;
- double zmin;
- double zmax;
- int    MAX;
- 
+int oct_get_points(struct quadruple *points, struct octdata *data,
+                   double xmin, double xmax, double ymin, double ymax,
+                   double zmin, double zmax, int MAX)
 {
  int i;
  int n=0;
@@ -311,11 +284,11 @@ int oct_get_points(points,data,xmin,xmax,ymin,ymax,zmin,zmax,MAX)
  struct quadruple *point;
     for(i=0;i<data->n_points;i++) {
       point=data->points+i;
-      if(l>=MAX) return MAX+1;
       if ((point->x>=xmin)&&(point->x<=xmax)
         &&(point->y>=ymin)&&(point->y<=ymax)
         &&(point->z>=zmin)&&(point->z<=zmax))
       {
+        if (l >= MAX) return MAX+1;
 	points[l].x = point->x;
 	points[l].y = point->y;
         points[l].z = point->z;
@@ -325,4 +298,4 @@ int oct_get_points(points,data,xmin,xmax,ymin,ymax,zmin,zmax,MAX)
     }
     n = l;
     return n;
-}	
+}

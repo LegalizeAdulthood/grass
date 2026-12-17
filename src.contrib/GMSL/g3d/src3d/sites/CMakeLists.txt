@@ -5,3 +5,4 @@ target_folder(grass-volume-sites "Contributed")
 
 add_subdirectory(s.to.rast3)
 add_subdirectory(s.vol.idw)
+add_subdirectory(s.vol.rst)

@@ -13,7 +13,7 @@
 *
 * PURPOSE:      s.vol.rst interpolates the values to 3-dimensional grid from
 *               point data (climatic stations, drill holes etc.) given in a
-*               sites file named input. Output grid3 file is elev. 
+*               sites file named input. Output grid3 file is elev.
 *               Regularized spline with tension is used for the
 *               interpolation.
 *
@@ -37,15 +37,11 @@
 
 
 
-struct octfunc * OT_functions_new(compare,divide_data,add_data,
-                          intersect,division_check,get_points)  
-    int (*compare) ();
-    VOID_T **(*divide_data) ();
-    int (*add_data) ();
-    int (*intersect) ();
-    int (*division_check) ();
-    int (*get_points) ();
 /* Initializes FUNCTIONS structure with given arguments*/
+struct octfunc *OT_functions_new(decltype(octfunc::compare) compare,
+    decltype(octfunc::divide_data) divide_data, decltype(octfunc::add_data) add_data,
+    decltype(octfunc::intersect) intersect, decltype(octfunc::division_check) division_check,
+    decltype(octfunc::get_points) get_points)
 {
     struct octfunc *functions;
     if (!(functions = (struct octfunc *) malloc (sizeof (struct octfunc))))
@@ -64,13 +60,9 @@ struct octfunc * OT_functions_new(compare,divide_data,add_data,
 
 
 
-struct octtree * OT_tree_new (data, leafs, parent,functions,octant)
-    VOID_T *data;
-    struct octtree **leafs;
-    struct octtree *parent;
-    struct octfunc *functions; 
-    int             octant;
 /*Initializes TREE using given arguments*/
+struct octtree *OT_tree_new(struct octdata *data, struct octtree **leafs,
+                          struct octtree *parent, struct octfunc *functions, int octant)
 {
     struct octtree *tree;
     if (!(tree = (struct octtree *) malloc (sizeof (struct octtree))))
@@ -90,11 +82,7 @@ struct octtree * OT_tree_new (data, leafs, parent,functions,octant)
 
 
 
-int 
-OT_insert_oct (point, tree)
-    struct quadruple  *point;
-    struct octtree *tree;
-
+int OT_insert_oct(struct quadruple *point, struct octtree *tree)
 {
     int     j=0, i, n,k,comp;
     if (tree == NULL)  {
@@ -114,7 +102,7 @@ OT_insert_oct (point, tree)
         j=OT_insert_oct(point, tree->leafs[comp-1]);
       }
       else {
-        if (i==0) { 
+        if (i==0) {
 	    j=tree->functions->add_data (point, tree->data);
 	}
       }
@@ -145,17 +133,15 @@ OT_insert_oct (point, tree)
 
 
 
-int 
-OT_divide_oct (tree)
-    struct octtree *tree;
+int OT_divide_oct(struct octtree *tree)
 {
    int i;
-   VOID_T **datas;
+   struct octdata **datas;
    struct octtree *par;
    struct octtree **leafs;
 
    datas=tree->functions->divide_data(tree->data);
-   if (datas==NULL) 
+   if (datas==NULL)
    {
       fprintf(stderr,"datas is NULL\n");
       return -7;
@@ -165,6 +151,7 @@ OT_divide_oct (tree)
    for (i=1;i<=NUMLEAFS;i++) {
      leafs[i-1]=OT_tree_new(datas[i],NULL,par,tree->functions,i);
    }
+   free(datas);
    tree->leafs=leafs;
    return 1;
 }
@@ -174,19 +161,11 @@ OT_divide_oct (tree)
 
 
 
-int 
-OT_region_data (tree, xmin, xmax, ymin, ymax, zmin, zmax, points, MAX)
-    struct octtree *tree;
-    double          xmin;
-    double          xmax;
-    double          ymin;
-    double          ymax;
-    double          zmin;
-    double          zmax;
-    struct quadruple *points;
-    int             MAX;	/* max number of points we can add (KMAX2) */
- /* note: this KMAX2 can be larger then KMAX */
-
+/* max number of points we can add (KMAX2) */
+/* note: this KMAX2 can be larger then KMAX */
+int OT_region_data(struct octtree *tree, double xmin, double xmax,
+                   double ymin, double ymax, double zmin, double zmax,
+                   struct quadruple *points, int MAX)
 {
     int             n = 0, i,j;
     if (tree == NULL) {
@@ -201,9 +180,9 @@ OT_region_data (tree, xmin, xmax, ymin, ymax, zmin, zmax, points, MAX)
     {
 	if (tree->leafs != NULL)
 	{
-          for(j=0;j<NUMLEAFS;j++)  { 
+          for(j=0;j<NUMLEAFS;j++)  {
             if((n = n + OT_region_data (tree->leafs[j], xmin, xmax,
-                    ymin, ymax, zmin, zmax, points + n, MAX-n)) > MAX) 
+                    ymin, ymax, zmin, zmax, points + n, MAX-n)) > MAX)
               return n;
           }
         }
@@ -216,10 +195,3 @@ OT_region_data (tree, xmin, xmax, ymin, ymax, zmin, zmax, points, MAX)
     }
     return 0;
 }
-
-
-
-
-
-
-
