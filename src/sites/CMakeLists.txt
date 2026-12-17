@@ -10,4 +10,5 @@ add_subdirectory(s.univar)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     add_subdirectory(s.in.dbf)
+    add_subdirectory(s.in.shape)
 endif()

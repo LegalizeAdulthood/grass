@@ -47,9 +47,8 @@ entry for <i>parser</i>.</font>
 <font size=+0>Grass files created have the name extracted from the basename
 of the shapefile.</font>
 <p><font size=+0>All the fields in the associated dbf file are imported,
-but those not recognised as INTEGER, DOUBLE OR STRING are simply recorded
-as INTEGER with a common value of zero. This is a place-holder for possibly
-improved type support in the future.</font>
+with numeric fields followed by text fields. Missing numeric fields
+are represented by zero, and missing text fields by a blank.</font>
 <p><font size=+0>A field may be chosen as the attribute field, or if not,
 a sequential ID field is created.</font>
 <p><font size=+0>Multipoint themes are imported with individual points
@@ -152,7 +151,6 @@ index if no attribute field is given, or the given field is a string field.</fon
 <font size=+0>BUGS AND CAVEAT</font></h2>
 <font size=+0>The projection must be set in the mapset before input.</font>
 <p><font size=+0>Some site maps do not display all markers.</font>
-<p><font size=+0>The time stamp facility does not appear to work at present.</font>
 <br><a NAME="SEE ALSO"></a>
 <h2>
 <font size=+0>SEE ALSO</font></h2>
