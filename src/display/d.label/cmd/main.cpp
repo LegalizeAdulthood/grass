@@ -12,7 +12,7 @@
 
 int label(int, int, int, int, int, int, int);
 
-int 
+int
 main (int argc, char **argv)
 {
 	char window_name[64] ;

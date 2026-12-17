@@ -1,11 +1,11 @@
 #include <stdio.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include "raster.h"
 #include "gis.h"
 
 static int is_not_ok(void);
 
-int 
+int
 label (int T, int B, int L, int R, int backcolor, int textcolor, int dots_per_line)
 {
 	char achar[2] ;
@@ -39,7 +39,10 @@ label (int T, int B, int L, int R, int backcolor, int textcolor, int dots_per_li
 				if (SCREEN_X < L || SCREEN_X > R || SCREEN_Y < T || SCREEN_Y > B)
 					break ;
 				fprintf (stdout, "\nNow type in label >  ") ;
-				fgets(answer,256,stdin) ;
+				if (!fgets(answer,sizeof(answer),stdin)) {
+                    R_panel_delete(panel);
+                    return 0;
+                }
 				if (*answer=='\n')	/* dpg */
 				    break;
 
@@ -65,7 +68,7 @@ label (int T, int B, int L, int R, int backcolor, int textcolor, int dots_per_li
 				R_text(answer) ;
 				R_stabilize() ;
 
-				if(isatty(fileno(stdin)))
+				if(gis_isatty(0))
 				{
 					if (is_not_ok())
 					{
@@ -90,7 +93,7 @@ label (int T, int B, int L, int R, int backcolor, int textcolor, int dots_per_li
 	}
 }
 
-static int 
+static int
 is_not_ok (void)
 {
 	char answer[256] ;
@@ -98,7 +101,8 @@ is_not_ok (void)
 	for(;;)
 	{
 		fprintf (stdout,"\nIs this OK?  y/n : ") ;
-		fgets(answer,256,stdin) ;
+		if (!fgets(answer, sizeof(answer), stdin))
+            return 1;
 		switch(answer[0] & 0177)
 		{
 		case 'y':
