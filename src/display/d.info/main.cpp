@@ -17,11 +17,12 @@
 #include <stdio.h>
 #include "gis.h"
 #include "raster.h"
+#include "display.h"
 
 int main(int argc,char *argv[])
 {
 	struct GModule *module;
-	struct Flag *rflag, *dflag, *cflag;
+	struct Flag *rflag, *dflag, *cflag, *fflag;
 	int l, r, t, b;
 
 	G_gisinit(argv[0]);
@@ -42,10 +43,14 @@ int main(int argc,char *argv[])
 	cflag->key = 'c';
 	cflag->description = "Display number of colors";
 
+	fflag = G_define_flag();
+	fflag->key = 'f';
+	fflag->description = "Display the active frame name and rectangle";
+
 	if (argc > 1 && G_parser(argc, argv))
 		return 1;
 
-	if(!rflag->answer && !dflag->answer && !cflag->answer) {
+	if(!rflag->answer && !dflag->answer && !cflag->answer && !fflag->answer) {
 		G_usage();
 		return 1;
 	}
@@ -72,6 +77,17 @@ int main(int argc,char *argv[])
 		int colors;
 		R_get_num_colors(&colors);
 		printf("colors: %d\n", colors);
+	}
+
+	if (fflag->answer)
+	{
+	    char frame[64];
+	    if (D_get_cur_wind(frame) || D_get_screen_window(&t, &b, &l, &r))
+	    {
+	        R_close_driver();
+	        G_fatal_error("No current frame");
+	    }
+	    printf("frame: %s %d %d %d %d\n", frame, l, r, t, b);
 	}
 
 	R_close_driver();

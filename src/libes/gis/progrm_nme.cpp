@@ -14,7 +14,8 @@
  *   program name set to name (name will be returned by G_program_name
  *
  **********************************************************************/
-#include <string.h>
+#include <filesystem>
+#include <string>
 static char unknown[] = "?";
 static char *name = unknown;
 
@@ -36,18 +37,8 @@ char *G_program_name(void)
 
 int G_set_program_name(const char *s)
 {
-    size_t i;
-
-    i = strlen (s);
-    while (i != 0)
-    {
-	if (s[--i] == '/')
-	{
-	    s += i+1;
-	    break;
-	}
-    }
-    name = G_store (s);
+    const std::string filename = std::filesystem::path(s).filename().string();
+    name = G_store(filename.c_str());
 
     return 0;
 }

@@ -78,8 +78,8 @@ int main (int argc, char **argv)
 	R_open_quiet();  /* don't let library code make us die */
 	if (R_open_driver() == 0)
 	{
-		Sheight = R_screen_bot() - R_screen_top() + 1;
-		Swidth = R_screen_rite() - R_screen_left() + 1;
+		Sheight = R_screen_bot() - R_screen_top();
+		Swidth = R_screen_rite() - R_screen_left();
 
 		Mwind = static_cast<struct Cell_head *>(G_calloc(1, sizeof(struct Cell_head)));
 		R_pad_list (&pads, &npads);
