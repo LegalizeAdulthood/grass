@@ -1,6 +1,9 @@
+#include <cstdlib>
 #include <stdio.h>
 #include <math.h>
 #include "gis.h"
+#include "local_proto.h"
+#include <algorithm>
 
 #define RADIX 2.0
 #define EPSILON 0.000000001
@@ -27,18 +30,18 @@
 /* #define PGM_MAXMAXVAL 65535 */
 #define PGM_MAXMAXVAL 255
 
-void results (), hessenberg (), mkbalanced (), reduction (), simplesrt ();
-float f1_asm (), f2_contrast (), f3_corr (), f4_var (), f5_idm (),
- f6_savg (), f7_svar (), f8_sentropy (), f9_entropy (), f10_dvar (),
- f11_dentropy (), f12_icorr (), f13_icorr (), f14_maxcorr (), *vector (),
-**matrix ();
+static void free_matrix(float **values, int first, int last)
+{
+  for (int row = first; row <= last; ++row)
+    G_free(values[row]);
+  G_free(values);
+}
 
-
-void 
+void
 texture (int **grays, int rows, int cols)
 {
-  register int *gP;
-  int tone[PGM_MAXMAXVAL], R0, R45, R90, angle, d = 1, x, y;
+  int *gP;
+  int tone[PGM_MAXMAXVAL + 1], angle, d = 1, x, y;
   int argn, bps, padright, row, col;
   int itone, jtone, tones;
   float **P_matrix0, **P_matrix45, **P_matrix90, **P_matrix135;
@@ -53,8 +56,8 @@ texture (int **grays, int rows, int cols)
   for (row = rows - 1; row >= 0; --row)
     for (col = 0; col < cols; ++col)
     {
-      if (grays[row][col] > PGM_MAXMAXVAL)
-	G_fatal_error ("Too many categories... try recompiling or reclassifying");
+      if (grays[row][col] < 0 || grays[row][col] > PGM_MAXMAXVAL)
+	G_fatal_error ("Texture requires raster categories in the range 0 to 255");
       tone[grays[row][col]] = grays[row][col];
     }
   for (row = PGM_MAXMAXVAL, tones = 0; row >= 0; --row)
@@ -124,9 +127,9 @@ texture (int **grays, int rows, int cols)
   /* Gray-tone spatial dependence matrices are complete */
 
   /* Find normalizing constants */
-  R0 = 2 * rows * (cols - 1);
-  R45 = 2 * (rows - 1) * (cols - 1);
-  R90 = 2 * (rows - 1) * cols;
+  const double R0 = 2.0 * rows * (cols - 1);
+  const double R45 = 2.0 * (rows - 1) * (cols - 1);
+  const double R90 = 2.0 * (rows - 1) * cols;
 
   /* Normalize gray-tone spatial dependence matrix */
   for (itone = 0; itone < tones; ++itone)
@@ -233,10 +236,11 @@ texture (int **grays, int rows, int cols)
 
 
   fprintf (stderr, " done.\n");
-  exit (0);
+  for (float **direction : {P_matrix0, P_matrix45, P_matrix90, P_matrix135})
+    free_matrix(direction, 0, tones);
 }
 
-float 
+float
 f1_asm (float **P, int Ng)
 
 /* Angular Second Moment */
@@ -259,7 +263,7 @@ f1_asm (float **P, int Ng)
 }
 
 
-float 
+float
 f2_contrast (float **P, int Ng)
 
 /* Contrast */
@@ -286,7 +290,7 @@ f2_contrast (float **P, int Ng)
    */
 }
 
-float 
+float
 f3_corr (float **P, int Ng)
 
 /* Correlation */
@@ -336,7 +340,7 @@ f3_corr (float **P, int Ng)
 }
 
 
-float 
+float
 f4_var (float **P, int Ng)
 
 /* Sum of Squares: Variance */
@@ -359,7 +363,7 @@ f4_var (float **P, int Ng)
   return var;
 }
 
-float 
+float
 f5_idm (float **P, int Ng)
 
 /* Inverse Difference Moment */
@@ -374,15 +378,15 @@ f5_idm (float **P, int Ng)
   return idm;
 }
 
-float Pxpy[2 * PGM_MAXMAXVAL];
+float Pxpy[2 * (PGM_MAXMAXVAL + 1)];
 
-float 
+float
 f6_savg (float **P, int Ng)
 
 /* Sum Average */
 {
   int i, j;
-  extern float Pxpy[2 * PGM_MAXMAXVAL];
+  extern float Pxpy[2 * (PGM_MAXMAXVAL + 1)];
   float savg = 0;
 
   for (i = 0; i <= 2 * Ng; ++i)
@@ -398,13 +402,13 @@ f6_savg (float **P, int Ng)
 }
 
 
-float 
+float
 f7_svar (float **P, int Ng, double S)
 
 /* Sum Variance */
 {
   int i, j;
-  extern float Pxpy[2 * PGM_MAXMAXVAL];
+  extern float Pxpy[2 * (PGM_MAXMAXVAL + 1)];
   float var = 0;
 
   for (i = 0; i <= 2 * Ng; ++i)
@@ -420,13 +424,13 @@ f7_svar (float **P, int Ng, double S)
   return var;
 }
 
-float 
+float
 f8_sentropy (float **P, int Ng)
 
 /* Sum Entropy */
 {
   int i, j;
-  extern float Pxpy[2 * PGM_MAXMAXVAL];
+  extern float Pxpy[2 * (PGM_MAXMAXVAL + 1)];
   float sentropy = 0;
 
   for (i = 0; i <= 2 * Ng; ++i)
@@ -443,7 +447,7 @@ f8_sentropy (float **P, int Ng)
 }
 
 
-float 
+float
 f9_entropy (float **P, int Ng)
 
 /* Entropy */
@@ -459,13 +463,13 @@ f9_entropy (float **P, int Ng)
 }
 
 
-float 
+float
 f10_dvar (float **P, int Ng)
 
 /* Difference Variance */
 {
   int i, j, tmp;
-  extern float Pxpy[2 * PGM_MAXMAXVAL];
+  extern float Pxpy[2 * (PGM_MAXMAXVAL + 1)];
   float sum = 0, sum_sqr = 0, var = 0;
 
   for (i = 0; i <= 2 * Ng; ++i)
@@ -487,13 +491,13 @@ f10_dvar (float **P, int Ng)
   return var;
 }
 
-float 
+float
 f11_dentropy (float **P, int Ng)
 
 /* Difference Entropy */
 {
   int i, j, tmp;
-  extern float Pxpy[2 * PGM_MAXMAXVAL];
+  extern float Pxpy[2 * (PGM_MAXMAXVAL + 1)];
   float sum = 0, sum_sqr = 0, var = 0;
 
   for (i = 0; i <= 2 * Ng; ++i)
@@ -509,7 +513,7 @@ f11_dentropy (float **P, int Ng)
   return -sum;
 }
 
-float 
+float
 f12_icorr (float **P, int Ng)
 
 /* Information Measures of Correlation */
@@ -549,10 +553,13 @@ f12_icorr (float **P, int Ng)
     hy -= py[i] * log10 (py[i] + EPSILON);
   }
   /* fprintf(stderr,"hxy1=%f\thxy=%f\thx=%f\thy=%f\n",hxy1,hxy,hx,hy); */
-  return ((hxy - hxy1) / (hx > hy ? hx : hy));
+  G_free(px);
+  G_free(py);
+  const float denominator = std::max(hx, hy);
+  return denominator > EPSILON ? (hxy - hxy1) / denominator : 0;
 }
 
-float 
+float
 f13_icorr (float **P, int Ng)
 
 /* Information Measures of Correlation */
@@ -592,10 +599,12 @@ f13_icorr (float **P, int Ng)
     hy -= py[i] * log10 (py[i] + EPSILON);
   }
   /* fprintf(stderr,"hx=%f\thxy2=%f\n",hx,hxy2); */
-  return (sqrt (abs (1 - exp (-2.0 * (hxy2 - hxy)))));
+  G_free(px);
+  G_free(py);
+  return sqrt(fabs(1 - exp(-2.0 * (hxy2 - hxy))));
 }
 
-float 
+float
 f14_maxcorr (float **P, int Ng)
 
 /* Returns the Maximal Correlation Coefficient */
@@ -606,7 +615,7 @@ f14_maxcorr (float **P, int Ng)
 
   px = vector (0, Ng);
   py = vector (0, Ng);
-  Q = matrix (1, Ng + 1, 1, Ng + 1);
+  Q = matrix (1, Ng, 1, Ng);
   x = vector (1, Ng);
   iy = vector (1, Ng);
 
@@ -629,8 +638,10 @@ f14_maxcorr (float **P, int Ng)
     for (j = 0; j < Ng; ++j)
     {
       Q[i + 1][j + 1] = 0;
-      for (k = 0; k < Ng; ++k)
-	Q[i + 1][j + 1] += P[i][k] * P[j][k] / px[i] / py[k];
+      if (px[i] > 0)
+        for (k = 0; k < Ng; ++k)
+          if (py[k] > 0)
+            Q[i + 1][j + 1] += P[i][k] * P[j][k] / px[i] / py[k];
     }
   }
 
@@ -641,10 +652,15 @@ f14_maxcorr (float **P, int Ng)
   /* Finding eigenvalue for nonsymetric matrix using QR algorithm */
   hessenberg (Q, Ng, x, iy);
   /* simplesrt(Ng,x); */
-  /* Returns the sqrt of the second largest eigenvalue of Q */
-  for (i = 2, tmp = x[1]; i <= Ng; ++i)
-    tmp = (tmp > x[i]) ? tmp : x[i];
-  return sqrt (x[Ng - 1]);
+  /* Return the square root of the second-largest eigenvalue of Q. */
+  std::sort(x + 1, x + Ng + 1);
+  const float coefficient = Ng > 1 ? sqrt(std::max(0.0f, x[Ng - 1])) : 0;
+  G_free(px);
+  G_free(py);
+  G_free(x);
+  G_free(iy);
+  free_matrix(Q, 1, Ng);
+  return coefficient;
 }
 
 float *
@@ -652,10 +668,10 @@ vector (int nl, int nh)
 {
   float *v;
 
-  v = (float *) G_malloc ((unsigned) (nh - nl + 1) * sizeof (float));
+  v = static_cast<float *>(G_calloc(nh + 1, sizeof(float)));
   if (!v)
     fprintf (stderr, "memory allocation failure"), exit (1);
-  return v - nl;
+  return v;
 }
 
 
@@ -668,25 +684,23 @@ matrix (int nrl, int nrh, int ncl, int nch)
   float **m;
 
   /* allocate pointers to rows */
-  m = (float **) G_malloc ((unsigned) (nrh - nrl + 1) * sizeof (float *));
+  m = static_cast<float **>(G_calloc(nrh + 1, sizeof(float *)));
   if (!m)
     fprintf (stderr, "memory allocation failure"), exit (1);
-  m -= ncl;
 
   /* allocate rows and set pointers to them */
   for (i = nrl; i <= nrh; i++)
   {
-    m[i] = (float *) G_malloc ((unsigned) (nch - ncl + 1) * sizeof (float));
+    m[i] = static_cast<float *>(G_calloc(nch + 1, sizeof(float)));
     if (!m[i])
       fprintf (stderr, "memory allocation failure"), exit (2);
-    m[i] -= ncl;
   }
   /* return pointer to array of pointers to rows */
   return m;
 }
 
-void 
-results (char *c, float *a)
+void
+results (const char *c, float *a)
 {
   int i;
 
@@ -697,7 +711,7 @@ results (char *c, float *a)
   fprintf (stdout, "% 1.3e\n", (a[0] + a[1] + a[2] + a[3]) / 4);
 }
 
-void 
+void
 simplesrt (int n, float arr[])
 {
   int i, j;
@@ -716,7 +730,7 @@ simplesrt (int n, float arr[])
   }
 }
 
-void 
+void
 mkbalanced (float **a, int n)
 {
   int last, j, i;
@@ -767,7 +781,7 @@ mkbalanced (float **a, int n)
 }
 
 
-void 
+void
 reduction (float **a, int n)
 {
   int m, j, i;
@@ -811,7 +825,7 @@ reduction (float **a, int n)
   }
 }
 
-void 
+void
 hessenberg (float **a, int n, float wr[], float wi[])
 
 {

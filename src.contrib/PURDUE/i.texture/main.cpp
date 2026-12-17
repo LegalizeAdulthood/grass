@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*-i.texture- calculate textural features on a GRASS raster map
 **
 ** Author: James Darrell McCauley (mccauley@ecn.purdue.edu)
@@ -7,7 +8,7 @@
 **         West Lafayette, Indiana 47907-1146 USA
 **
 ** Permission to use, copy, modify, and distribute this software and its
-** documentation for any purpose and without fee is hereby granted. This 
+** documentation for any purpose and without fee is hereby granted. This
 ** software is provided "as is" without express or implied warranty.
 **
 ** Modification History:
@@ -66,14 +67,13 @@ int main (int argc, char *argv[])
   int inputfd;			/* the input file descriptors */
   char *inmapset;		/* the input mapset name */
   CELL *cell_row;
-  char Cellmap_orig[50];
+  char *Cellmap_orig;
   int i, j;			/* Loop control variables */
   int rows, cols;		/* Original dimensions of image */
   int **data;			/* Data structure containing image */
   struct Option *op1;
   struct GModule *module;
   char *me;
-  void texture ();
 
   G_gisinit (argv[0]);
   me = G_program_name ();
@@ -95,7 +95,7 @@ int main (int argc, char *argv[])
   if (G_parser (argc, argv))
     exit (-1);
 
-  strcpy (Cellmap_orig, op1->answer);
+  Cellmap_orig = op1->answer;
 
   /* open input cell map */
   if ((inmapset = G_find_cell (Cellmap_orig, "")) == NULL)
@@ -112,12 +112,15 @@ int main (int argc, char *argv[])
   rows = G_window_rows ();
   cols = G_window_cols ();
 
+  if (rows < 2 || cols < 2)
+    G_fatal_error("Texture requires at least two raster rows and columns");
+
   /* allocate the space for one row of cell map data */
   cell_row = G_allocate_cell_buf ();
 
   /* Allocate appropriate memory for the structure containing the image */
   data = (int **) G_malloc (rows * sizeof (int *));
-  for (i = 0; i <= rows; i++)
+  for (i = 0; i < rows; i++)
   {
     data[i] = (int *) G_malloc (cols * sizeof (int));
     if (data[i] == NULL)
@@ -137,13 +140,9 @@ int main (int argc, char *argv[])
   fprintf (stderr, "done\n");
   texture (data, rows, cols);
 
-  for (i = 0; i < rows; i++)
-  {
-    for (j = 0; j < cols; j++)
-      fprintf (stdout, "%d ", data[i][j]);
-    fprintf (stdout, "\n");
-  }
-  /* Release memory resources */
+  /* Release memory resources. */
+  for (i = 0; i < rows; ++i)
+    G_free(data[i]);
   G_free (data);
   fprintf (stderr, "Calculations complete\n");
 
