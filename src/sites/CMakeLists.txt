@@ -1,3 +1,6 @@
+if(GRASS_BUILD_VECTOR_SHAPE)
+    find_package(shapelib CONFIG REQUIRED)
+endif()
 add_subdirectory(private)
 add_subdirectory(s.out.ascii)
 add_subdirectory(s.in.ascii)

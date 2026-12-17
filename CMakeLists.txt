@@ -34,7 +34,7 @@ if(GRASS_BUILD_RASTER_SHAPE)
     list(APPEND VCPKG_MANIFEST_FEATURES raster-shape)
 endif()
 
-option(GRASS_BUILD_VECTOR_SHAPE "Build Shapefile vector commands" ON)
+option(GRASS_BUILD_VECTOR_SHAPE "Build Shapelib interchange commands" ON)
 if(GRASS_BUILD_VECTOR_SHAPE)
     list(APPEND VCPKG_MANIFEST_FEATURES vector-shape)
 endif()
