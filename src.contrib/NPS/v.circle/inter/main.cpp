@@ -5,17 +5,22 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <filesystem>
+#include <string>
+#include <vector>
+#include "run_command.h"
 #include "gis.h"
 #include "Vect.h"
 
-static int double_prompt(double *, char *, char *, char *, char *);
-static int ch_prompt(char *, char *, char *, char *, char *);
+static int double_prompt(double *answer, char *default_value, char *option,
+                         char *question, char *warning);
+static int ch_prompt(char *answer, char *default_value, char *option,
+                     char *question, char *warning);
 
 int main( int argc, char *argv[])
  {
   char sitefile[1024];
   char output[1024];
-  char command[2048];
   char default_ch[16];
   char question[1024];
   char variable[16];
@@ -39,7 +44,7 @@ int main( int argc, char *argv[])
 /* Unreferenced XY projection.                       */
   if ((G_projection() != 0)&&(G_projection() != 1))
    {
-    char msg[256];      
+    char msg[256];
     sprintf(msg,"%s:  Projection must be either Unreferenced XY (value 0) or \
 UTM (value 1).  Change the value \"proj\" in file \"WIND\" to either \
 0 or 1 and then re-executed \"%s\".",
@@ -70,38 +75,41 @@ UTM (value 1).  Change the value \"proj\" in file \"WIND\" to either \
 used for calculating the circles.  Enter (\"r\" or \"a\"): ");
   sprintf(warn_msg,"You have failed to enter an \"r\" or \"a\", \
 \"r\" selected by default.");
-  ch_prompt(r_or_a,default_ch,variable,question,warn_msg);
+  if (ch_prompt(r_or_a,default_ch,variable,question,warn_msg) != 0)
+    return 1;
   if ((strcmp(r_or_a,"r")!=0)&&(strcmp(r_or_a,"a")!=0))
-   { 
+   {
     strcpy(r_or_a,"r");
     fprintf(stderr,"WARNING:\n%s: \"%s\" selected by default.\n",
             G_program_name(), r_or_a );
    }
 
-  if ( strcmp(r_or_a,"r")==0 ) 
+  if ( strcmp(r_or_a,"r")==0 )
    {
     /* Prompt for "radius" value. */
     strcpy(default_ch,"0.0");
     sprintf(variable,"radius");
-    sprintf(question,"Enter radius value for circle(s):  [%s] ",default_ch); 
+    sprintf(question,"Enter radius value for circle(s):  [%s] ",default_ch);
     sprintf(warn_msg,"is an incorrect value for radius value.");
-    double_prompt(&radius,default_ch,variable,question,warn_msg);
+    if (double_prompt(&radius,default_ch,variable,question,warn_msg) != 0)
+      return 1;
     /* Make sure that radius is not less than or equal to 0.0 . */
     if (radius <= 0.0)
-     {  
+     {
       char msg[256];
       sprintf(msg,"%s: \"%f\" is an incorrect value for radius.\n",
               G_program_name(), radius );
       G_fatal_error (msg);
       exit(1);
-     }  
+     }
     /* Prompt for "radius_uom". */
     strcpy(default_ch,"m");
     sprintf(variable,"radius_uom");
     sprintf(question,"Enter radius unit of measure, ie. m(meters), ft(feet), \
 mi(miles):  [%s] ",default_ch);
     sprintf(warn_msg,"is an incorrect value for a radius unit of measure.");
-    ch_prompt(radius_uom,default_ch,variable,question,warn_msg);
+    if (ch_prompt(radius_uom,default_ch,variable,question,warn_msg) != 0)
+      return 1;
     if ( (strcmp(radius_uom,"m")!=0)&&(strcmp(radius_uom,"ft")!=0)
           &&(strcmp(radius_uom,"mi")!=0) )
      {
@@ -119,29 +127,31 @@ Please use one these units of measure:  \"m\" (for meters), or \"ft\" \
     /* Prompt for "area" value. */
     strcpy(default_ch,"0.0");
     sprintf(variable,"area");
-    sprintf(question,"Enter area value for circle(s):  [%s] ",default_ch); 
+    sprintf(question,"Enter area value for circle(s):  [%s] ",default_ch);
     sprintf(warn_msg,"is an incorrect value for area value.");
-    double_prompt(&area,default_ch,variable,question,warn_msg);
+    if (double_prompt(&area,default_ch,variable,question,warn_msg) != 0)
+      return 1;
     /* Make sure that area is not less than or equal to 0.0 . */
     if (area <= 0.0)
-     {  
+     {
       char msg[256];
       sprintf(msg,"%s: \"%f\" is an incorrect value for area.\n",
               G_program_name(), area);
       G_fatal_error (msg);
       exit(1);
-     }  
+     }
     /* Prompt for "area_uom". */
     strcpy(default_ch,"sqm");
     sprintf(variable,"area_uom");
     sprintf(question,"Enter area unit of measure, ie. sqm(square meters), \
 ac(acres), sqmi(square miles), hec(hectares): [%s] ",default_ch);
     sprintf(warn_msg,"is an incorrect value for a area unit of measure.");
-    ch_prompt(area_uom,default_ch,variable,question,warn_msg);
+    if (ch_prompt(area_uom,default_ch,variable,question,warn_msg) != 0)
+      return 1;
      if ( (strcmp(area_uom,"sqm")!=0)&&(strcmp(area_uom,"sqmi")!=0)&&
            (strcmp(area_uom,"ac") !=0)&&(strcmp(area_uom,"hec") !=0)   )
        {
-        char msg[256];     
+        char msg[256];
         sprintf(msg,"%s: \"%s\" is an incorrect unit of measure for area.  \
 Please use one  these units of measure:  \"sqm\" (for square meters), or \
 \"sqmi\" (for square miles),  or \"ac\" (for acres), or \"hec\" (for hectares)",
@@ -156,12 +166,14 @@ Please use one  these units of measure:  \"sqm\" (for square meters), or \
   site_mapset = G_ask_sites_old(prompt,sitefile);
   if (site_mapset == NULL)
    {
-    char msg[256];      
-    sprintf(msg,"%s: Unable to obtain site_lists file: <%s>.", 
+    char msg[256];
+    sprintf(msg,"%s: Unable to obtain site_lists file: <%s>.",
             G_program_name(), sitefile );
     G_fatal_error (msg);
     exit(1);
    }
+
+  const std::string input_mapset = site_mapset;
 
   /* Prompt for output file name (vector file). */
   strcpy(prompt,
@@ -169,26 +181,31 @@ Please use one  these units of measure:  \"sqm\" (for square meters), or \
   vect_mapset = G_ask_vector_new(prompt,output);
   if (vect_mapset == NULL)
    {
-    char msg[256];      
-    sprintf(msg,"%s: Unable to obtain vector file: <%s>.", 
+    char msg[256];
+    sprintf(msg,"%s: Unable to obtain vector file: <%s>.",
             G_program_name(), output );
     G_fatal_error (msg);
     exit(1);
    }
 
-  /* Create "command" line. */
-  if ( strcmp(r_or_a,"r")==0 ) 
-   {
-  sprintf(command,"%s/bin/%s %s radius=%f radius_uom=%s sitefile=%s output=%s",
-  G_gisbase(), G_program_name(), flag, radius, radius_uom, sitefile, output);
-   }
-  else
-   {
-    sprintf(command,"%s/bin/%s %s area=%f area_uom=%s sitefile=%s output=%s",
-    G_gisbase(), G_program_name(), flag, area, area_uom, sitefile, output);
-   }
-  system(command);
-  exit(0);
+  /* Run the command variant to create the vector file. */
+  const std::string program = (std::filesystem::path(G_gisbase()) /
+      GRASS_CIRCLE_COMMAND_DIRECTORY / ("v.circle" GRASS_EXECUTABLE_SUFFIX)).string();
+  std::vector<std::string> arguments{program,
+      std::string("sitefile=") + sitefile + '@' + input_mapset,
+      std::string("output=") + output};
+  if (*flag)
+    arguments.push_back(flag);
+  if (strcmp(r_or_a, "r") == 0) {
+    arguments.push_back("radius=" + std::to_string(radius));
+    arguments.push_back(std::string("radius_uom=") + radius_uom);
+  }
+  else {
+    arguments.push_back("area=" + std::to_string(area));
+    arguments.push_back(std::string("area_uom=") + area_uom);
+  }
+  const int status = run_command(program, arguments);
+  return status < 0 ? EXIT_FAILURE : status;
  }
 
 
@@ -197,16 +214,16 @@ static int double_prompt (double *answer_double, char *default_ch,
  {
   int loop;
   int scan_int;
-  char verify[16];
+  char verify[512];
   char answer[512];
 
   loop = 1;
-  do 
+  do
    {
     fprintf(stderr,"\n");
-    fprintf(stderr,"%s",question); 
-    fgets(answer,510,stdin);
-    *strchr(answer,'\n')=0;
+    fprintf(stderr,"%s",question);
+    if (!G_getl(answer, sizeof(answer), stdin))
+      return 1;
     if (strcmp(answer,"")==0)
       strcpy(answer,default_ch);
     /* "scan_int" will not be equal to 1 only if "default_ch" has been */
@@ -223,8 +240,8 @@ static int double_prompt (double *answer_double, char *default_ch,
       fprintf(stderr,"\n");
       fprintf(stderr,"You have chosen:\n  %s=%f\nIs this correct? (y/n)\
  [y] ",variable,*answer_double);
-      fgets(answer,510,stdin);
-      *strchr(answer,'\n')=0;
+      if (!G_getl(answer, sizeof(answer), stdin))
+        return 1;
       if (strcmp(answer,"")==0)
         strcpy(answer,"y");
       strcpy(verify,answer);
@@ -236,7 +253,7 @@ static int double_prompt (double *answer_double, char *default_ch,
        {
         loop = 0;  /* Exit from "do while" loop.  */
        }
-      else 
+      else
        {
         loop = 1;  /* Continue looping in "do while" loop. */
        }
@@ -251,20 +268,20 @@ static int ch_prompt (char *answer_ch, char *default_ch,
   char *variable, char *question, char *warn_msg)
  {
   int loop;
-  char verify[16];
+  char verify[512];
   char answer[512];
 
   loop = 1;
-  do 
+  do
    {
     fprintf(stderr,"\n");
-    fprintf(stderr,"%s",question); 
-    fgets(answer,510,stdin);
-    *strchr(answer,'\n')=0;
+    fprintf(stderr,"%s",question);
+    if (!G_getl(answer, sizeof(answer), stdin))
+      return 1;
     if (strcmp(answer,"")==0)
       strcpy(answer,default_ch);
     /* "strcmp" will be equal to 0 only if a NULL value has been */
-    /* initialized in variable "default_ch".                     */ 
+    /* initialized in variable "default_ch".                     */
     if (strcmp(answer,"")==0)
      {
       fprintf(stderr,"WARNING:\n%s:\n%s\n",
@@ -274,12 +291,16 @@ static int ch_prompt (char *answer_ch, char *default_ch,
      }
     else
      {
+      if (strlen(answer) > 15) {
+        fprintf(stderr, "Answer is too long\n");
+        continue;
+      }
       strcpy(answer_ch,answer);
       fprintf(stderr,"\n");
       fprintf(stderr,"You have chosen:\n  %s=%s\nIs this correct? (y/n)\
  [y] ",variable,answer_ch);
-      fgets(answer,510,stdin);
-      *strchr(answer,'\n')=0;
+      if (!G_getl(answer, sizeof(answer), stdin))
+        return 1;
       if (strcmp(answer,"")==0)
         strcpy(answer,"y");
       strcpy(verify,answer);
@@ -291,7 +312,7 @@ static int ch_prompt (char *answer_ch, char *default_ch,
        {
         loop = 0;  /* Exit from "do while" loop.  */
        }
-      else 
+      else
        {
         loop = 1;  /* Continue looping in "do while" loop. */
        }
