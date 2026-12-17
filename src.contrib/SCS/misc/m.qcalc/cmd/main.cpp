@@ -1,4 +1,4 @@
-/* 
+/*
 * $Id$
 *
 *   qcalc    1.1   12/10/87
@@ -19,43 +19,148 @@
 *             m.qcalc [-sah] init=initial value
 *                            [end=limiting value]
 *                            [incr=increment value]
-*                        
+*
 *                     [-c]   init=value  units=ft/mt/mi/km
-*                     [-m] 
+*                     [-m]
 *  flags:
 *       -s : size
-*          creates a table : 
+*          creates a table :
 *          Cell Size       Sq.Ft.      Acres       Hectares
-* 
+*
 *       -a : acres
-*          creates a table : 
+*          creates a table :
 *          Acres           Sq.Ft.      Hectares    Cell Size
-* 
+*
 *       -h : hectares
-*          creates a table : 
+*          creates a table :
 *          Hectares        Sq.Ft.      Acres       Cell Size
-* 
+*
 *       -c <ft> <value>
 *       -c <mt> <value>
 *       -c <mi> <value>
 *       -c <km> <value>
 *
-*       -m 
+*       -m
 *
 */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
-#include <math.h>
+#include <cmath>
+#include <cstring>
+#include <iomanip>
+#include <iostream>
+#include <string>
 #include "gis.h"
 
-int 
+// The desk calculator supports the arithmetic operations listed in its prompt.
+class Calculator
+{
+public:
+    explicit Calculator(const char *expression) : next(expression) {}
+
+    bool evaluate(double &value)
+    {
+        value = sum();
+        skip_space();
+        return valid && *next == '\0' && std::isfinite(value);
+    }
+
+private:
+    const char *next;
+    bool valid = true;
+
+    void skip_space()
+    {
+        while (std::isspace(static_cast<unsigned char>(*next)))
+            ++next;
+    }
+
+    double sum()
+    {
+        double value = product();
+        skip_space();
+        while (valid && (*next == '+' || *next == '-')) {
+            const char operation = *next++;
+            const double term = product();
+            value += operation == '+' ? term : -term;
+            skip_space();
+        }
+        return value;
+    }
+
+    double product()
+    {
+        double value = factor();
+        skip_space();
+        while (valid && (*next == '*' || *next == '/' || *next == '%')) {
+            const char operation = *next++;
+            const double term = factor();
+            if (operation == '*')
+                value *= term;
+            else if (term == 0)
+                valid = false;
+            else if (operation == '/')
+                value /= term;
+            else
+                value = std::fmod(value, term);
+            skip_space();
+        }
+        return value;
+    }
+
+    double factor()
+    {
+        skip_space();
+        double sign = 1;
+        while (*next == '+' || *next == '-') {
+            if (*next++ == '-')
+                sign = -sign;
+            skip_space();
+        }
+        if (*next == '(') {
+            ++next;
+            const double value = sum();
+            if (*next == ')')
+                ++next;
+            else
+                valid = false;
+            return sign * value;
+        }
+
+        char *end;
+        const double value = std::strtod(next, &end);
+        if (end == next)
+            valid = false;
+        next = end;
+        return sign * value;
+    }
+};
+
+static void calculate()
+{
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        if (line == "quit")
+            break;
+        if (line.find_first_not_of(" \t\r") == std::string::npos)
+            continue;
+        double value;
+        Calculator calculator(line.c_str());
+        if (calculator.evaluate(value))
+            std::cout << std::setprecision(12) << value << '\n';
+        else
+            std::cerr << "Invalid arithmetic expression\n";
+    }
+}
+
+int
 main (int argc, char *argv[])
 
 {
 	int ier;
-	int size, incr, range;
+	double range;
 	char units[10], buffr[100];
 	double tmp_value, rincr, range_ft, sq_ft, acres, hectares;
         double size_rng, acre_rng, hect_rng;
@@ -65,7 +170,7 @@ main (int argc, char *argv[])
 	struct GModule *module;
 
 	G_gisinit (argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
@@ -93,7 +198,7 @@ main (int argc, char *argv[])
        m_flag = G_define_flag();
        m_flag->key              = 'm';
        m_flag->description      = "Do a calculation";
-				    
+
        initopt = G_define_option();
        initopt->key              = "init";
        initopt->type             =  TYPE_DOUBLE;
@@ -127,12 +232,12 @@ main (int argc, char *argv[])
         if (s_flag->answer)         /* check size table flag */
 	   {
 	   if (initopt->answer == NULL)
-              {		
+              {
 	      fprintf (stderr,"\n An init value is required for this option\n");
 	      exit(1);
 	      }
 	   sprintf(buffr,"%s",initopt->answer);
-	   sscanf(buffr,"%d",&range);
+	   sscanf(buffr,"%lf",&range);
 	   size_rng = range+1.005; rincr=1;   /* relieve roundoff pressure */
 	   if (endopt->answer != NULL)
 	      {
@@ -145,6 +250,8 @@ main (int argc, char *argv[])
 	      sscanf(buffr,"%lf",&rincr);
 	      }
 	   fprintf (stdout,"\n\t    Cell_Size           Sq.Ft.           Acres         Hectares\n\n");
+	   if (!(rincr > 0) || !std::isfinite(rincr))
+             G_fatal_error("Cell size increment must be positive");
 	   while (range <= size_rng)
 	      {
 	      range_ft = range * 3.280843;
@@ -159,7 +266,7 @@ main (int argc, char *argv[])
         if (a_flag->answer)         /* check acre table flag */
 	   {
 	   if (initopt->answer == NULL)
-              {		
+              {
 	      fprintf (stderr,"\n An init value is required for this option\n");
 	      exit(1);
 	      }
@@ -171,19 +278,21 @@ main (int argc, char *argv[])
 	      sprintf(buffr,"%s",endopt->answer);
 	      sscanf(buffr,"%lf",&acre_rng);
 	      }
-	   if (incropt->answer != NULL) 
+	   if (incropt->answer != NULL)
 	      {
 	      sprintf(buffr,"%s",incropt->answer);
 	      sscanf(buffr,"%lf",&rincr);
 	      }
 
 	   fprintf (stdout,"\n\t      Acres             Sq.Ft.        Hectares         Cell Size\n\n");
+           if (!(rincr > 0) || !std::isfinite(rincr))
+             G_fatal_error("Acre increment must be positive");
            while ( acres <= acre_rng )
 	      {
 	      hectares = acres / 2.471044;
               sq_ft = 43560.0 * acres;
               range = sqrt (hectares * 10000.);
-	      fprintf (stdout,"\t %10.2f    %15.2f      %10.2f      %5d x %5d\n",acres,sq_ft,hectares,range,range);
+	      fprintf (stdout,"\t %10.2f    %15.2f      %10.2f      %5d x %5d\n",acres,sq_ft,hectares,(int)range,(int)range);
               acres+=rincr;
 	      }
 	   }
@@ -191,7 +300,7 @@ main (int argc, char *argv[])
         if (h_flag->answer)          /* check hectare table flag */
 	   {
 	   if (initopt->answer == NULL)
-              {		
+              {
 	      fprintf (stderr,"\n An init value is required for this option\n");
 	      exit(1);
 	      }
@@ -210,12 +319,14 @@ main (int argc, char *argv[])
 	      }
 
 	   fprintf (stdout,"\n\t    Hectares            Sq.Ft.           Acres         Cell Size\n\n");
+           if (!(rincr > 0) || !std::isfinite(rincr))
+             G_fatal_error("Hectare increment must be positive");
            while (hectares <= hect_rng)
 	      {
 	      acres = hectares * 2.471044;
 	      sq_ft = 43560.0 * acres;
 	      range = sqrt (hectares * 10000.);
-	      fprintf (stdout,"\t %10.2f    %15.2f      %10.2f      %5d x %5d\n",hectares,sq_ft,acres,range,range);
+	      fprintf (stdout,"\t %10.2f    %15.2f      %10.2f      %5d x %5d\n",hectares,sq_ft,acres,(int)range,(int)range);
 	      hectares+=rincr;
 	      }
            }
@@ -224,9 +335,9 @@ main (int argc, char *argv[])
 /* conversions ? */
 
         if (c_flag->answer)
-	   {  
+	   {
 	   if (initopt->answer == NULL || unitopt->answer == NULL)
-              {		
+              {
 	      fprintf (stderr,"\n An init value and a unit value are required for this option\n");
 	      exit(1);
 	      }
@@ -240,21 +351,21 @@ main (int argc, char *argv[])
 	      kilom = meters / 1000.;
 	      }
            if ((strcmp(units,"mt") == 0) || (strcmp(units,"MT") == 0))
-              {				    
+              {
 	      sscanf(buffr,"%lf",&meters);
 	      feet = 3.280833 * meters;
 	      miles = feet / 5280.;
 	      kilom = meters / 1000.;
               }
            if ((strcmp(units,"mi") == 0) || (strcmp(units,"MI") == 0))
-              {		
+              {
 	      sscanf(buffr,"%lf",&miles);
               feet = miles * 5280.;
 	      meters = .3048006 * feet;
 	      kilom = meters / 1000.;
               }
            if ((strcmp(units,"km") == 0) || (strcmp(units,"KM") == 0))
-              {	
+              {
 	      sscanf(buffr,"%lf",&kilom);
 	      meters = kilom * 1000.;
 	      miles = .62137 * kilom;
@@ -268,11 +379,11 @@ main (int argc, char *argv[])
 	    !h_flag->answer && !c_flag->answer)
 	    {
             if (m_flag->answer)
-	       {			
+	       {
 	       fprintf (stderr,"\n\tEnter a numeric values for calculation,");
 	       fprintf (stderr,"   use  <cntl-d>  to quit.\n");
 	       fprintf (stderr,"\t    simple math only (+,-,*,/,%%)\n");
-	       system("bc");
+	       calculate();
 	       exit(0);
                }
            }
