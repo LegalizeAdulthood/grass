@@ -1,3 +1,5 @@
+#pragma once
+
 #define TEXTLINES 4
 struct config
 {
@@ -38,16 +40,16 @@ struct config
 #define OPAQUE (BORDER+1)
 
 /* gather.c */
-int gather(FILE *);
+int gather(FILE *input);
 /* modify.c */
 int modify(void);
 /* output.c */
-int output(FILE *, char *, char *);
+int output(FILE *out, const char *label, const char *value);
 /* proc_new.c */
-int process_new(FILE *, char *);
+int process_new(FILE *out, char *file);
 /* proc_old.c */
-int process_old(FILE *, FILE *, char *);
+int process_old(FILE *in, FILE *out, char *file);
 /* setup.c */
-int setup(char *, int);
+int setup(char *file, int new_file);
 /* update.c */
-int update(FILE *);
+int update(FILE *out);

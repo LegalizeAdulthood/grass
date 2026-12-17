@@ -2,12 +2,12 @@
 #include "vask.h"
 #include "config.h"
 
-int setup (char *file, int new)
+int setup (char *file, int new_file)
 {
     static char title[80];
 
     V_clear();
-    sprintf(title, "PAINT LABELS: %-25s %s labels", file, new?"new":"existing");
+    snprintf(title, sizeof(title), "PAINT LABELS: %-25.25s %s labels", file, new_file?"new":"existing");
     V_line (1, title);
 
     V_line (TEXT,      "TEXT:                                                       SKIP:");

@@ -5,9 +5,9 @@
 int modify (void)
 {
     int i;
-    char num[10];
+    char num[24];
 
-    sprintf (num,"[%d]", config.count+1);
+    snprintf(num, sizeof(num), "[%d]", config.count+1);
 
     V_const (num, 's', 1, 70, 7);
     for (i = 0; i < TEXTLINES; i++)
