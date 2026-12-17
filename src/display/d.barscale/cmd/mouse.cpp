@@ -50,4 +50,3 @@ int mouse_query(int toptext)
 		}
 	}
 }
-

@@ -10,7 +10,7 @@
 
 
 /* declare variables */
-static struct 
+static struct
 	{
 	char *name ;
 	double size ;
@@ -30,7 +30,7 @@ static struct
 		  {"10000 km"  ,10000000.,70000000.}
 		} ;
 
-int 
+int
 draw_scale (int use_mouse)
 {
 	double meters;
@@ -92,7 +92,7 @@ draw_scale (int use_mouse)
 			R_panel_save(tmp_fname,y_pos+5,y_pos+35,x_pos+5,r);
 		for(i=y_pos + 5; i < y_pos + 35; i++)
 			R_move_abs(x_pos+5, i), R_cont_abs(r, i) ;
-			
+
 	/* Draw legend */
 		R_standard_color(color2) ;
 		R_move_abs (x_pos + 10, y_pos + 25) ;

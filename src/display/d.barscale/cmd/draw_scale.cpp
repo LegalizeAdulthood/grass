@@ -125,7 +125,7 @@ int draw_scale(char *save, int toptext)
 
 	    R_box_abs(pl, pt, pr, pb);
 	}
-	
+
 	/* Draw legend */
 	if(color2 > MAXCOLORS)	/* ie custom RGB color */
 	    R_color(color2);
@@ -178,8 +178,8 @@ int draw_scale(char *save, int toptext)
 	{
 		R_move_abs (x_pos + 35 + (int) line_len, y_pos + 20) ;
 		R_text(scales[incr].name) ;
-	}	
-	
+	}
+
 	R_stabilize();
 
 	return(0) ;

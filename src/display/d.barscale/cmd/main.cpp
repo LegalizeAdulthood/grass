@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
 
 #include "gis.h"
@@ -162,9 +161,9 @@ int main (int argc, char **argv)
 	{
 		char cmdbuf[255];
 		char buffer[255];
-		
+
 		sprintf(cmdbuf, "%s at=%f,%f", argv[0],east, north);
-		
+
 		if(opt1->answer)
 		{
 			sprintf(buffer, " bcolor=%s",opt1->answer);
