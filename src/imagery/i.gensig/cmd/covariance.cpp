@@ -4,7 +4,7 @@
 #include "local_proto.h"
 
 /* must be called after compute_means() */
-int compute_covariances (struct files *files, struct Signature *S)
+int compute_covariances (TrainingFiles *files, struct Signature *S)
 {
     int n;
     int b1,b2;

@@ -1,3 +1,4 @@
+add_subdirectory(private)
 add_subdirectory(i.group)
 add_subdirectory(i.find)
 add_subdirectory(i.cluster)

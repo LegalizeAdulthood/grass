@@ -1,8 +1,9 @@
+#include "imagery_training.h"
 #include "gis.h"
 /* build index of cell values from list */
 /* -1 means not found in list */
 
-int lookup_class (
+int lookup_training_classes (
     CELL *cats,   /* input: category numbers to lookup */
     int ncats,   /* input: number of categories to translate */
     CELL *list,   /* input: list of known categories (sorted) */

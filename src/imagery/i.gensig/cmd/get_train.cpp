@@ -6,7 +6,7 @@
 #include "signature.h"
 #include "files.h"
 
-int get_training_classes (struct files *files, struct Signature *S)
+int get_training_classes (TrainingFiles *files, struct Signature *S)
 {
     CELL *cell;
     CELL cat;

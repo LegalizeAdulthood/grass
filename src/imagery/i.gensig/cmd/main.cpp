@@ -9,7 +9,7 @@
 int main (int argc, char *argv[])
 {
     struct parms parms{}; /* command line parms */
-    struct files files{}; /* file descriptors, io, buffers */
+    TrainingFiles files{}; /* file descriptors, io, buffers */
     struct Signature S{};
         struct GModule *module;
 
@@ -21,8 +21,8 @@ int main (int argc, char *argv[])
                 "from raster map layer.";
 
     parse (argc,argv, &parms);
-    openfiles (&parms, &files);
-    read_training_labels (&parms, &files);
+    open_training_files(parms.group, parms.subgroup, parms.training_map, &files);
+    read_training_labels(parms.training_map, &files);
 
     get_training_classes (&files, &S);
     compute_means (&files, &S);
@@ -35,6 +35,6 @@ int main (int argc, char *argv[])
         G_fatal_error("No valid training signatures");
     write_sigfile (&parms, &S);
     I_free_signatures(&S);
-    closefiles(&files);
+    close_training_files(&files);
     return EXIT_SUCCESS;
 }

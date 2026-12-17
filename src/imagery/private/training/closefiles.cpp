@@ -1,7 +1,7 @@
 #include "imagery.h"
-#include "files.h"
+#include "imagery_training.h"
 
-int closefiles (struct files *files)
+int close_training_files (TrainingFiles *files)
 {
     int n;
 

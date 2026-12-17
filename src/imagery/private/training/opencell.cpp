@@ -1,9 +1,10 @@
+#include "imagery_training.h"
 #include <cstdlib>
 
 #include "gis.h"
 
 CELL *
-open_cell (char *name, char *mapset, int *fd)
+open_training_cell (char *name, char *mapset, int *fd)
 {
     if (mapset == NULL) mapset = G_find_cell (name, "");
     *fd = G_open_cell_old (name, mapset);

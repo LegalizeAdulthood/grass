@@ -1,13 +1,12 @@
 #include "imagery.h"
-#include "parms.h"
-#include "files.h"
+#include "imagery_training.h"
 
-int read_training_labels (struct parms *parms, struct files *files)
+int read_training_labels (char *training_map, TrainingFiles *files)
 {
     char *mapset;
     char *map;
 
-    map = parms->training_map;
+    map = training_map;
     mapset = G_find_cell (map, "");
     if (G_read_cats(map, mapset, &files->training_labels) < 0)
     {

@@ -3,7 +3,7 @@
 #include "files.h"
 #include "local_proto.h"
 
-int compute_means (struct files *files, struct Signature *S)
+int compute_means (TrainingFiles *files, struct Signature *S)
 {
     int n;
     int b;

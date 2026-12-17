@@ -1,9 +1,8 @@
 #include "imagery.h"
-#include "files.h"
-#include "local_proto.h"
+#include "imagery_training.h"
 
 /* A multiband signature needs complete training pixels. */
-void read_complete_training_row(int row, files *input)
+void read_complete_training_row(int row, TrainingFiles *input)
 {
     if (G_get_c_raster_row(input->train_fd, input->train_cell, row) < 0)
         G_fatal_error("Cannot read the training raster");
@@ -19,9 +18,9 @@ void read_complete_training_row(int row, files *input)
     }
 }
 
-int read_training_map(CELL *classes, int row, int columns, files *input)
+int read_training_map(CELL *classes, int row, int columns, TrainingFiles *input)
 {
     read_complete_training_row(row, input);
-    return lookup_class(input->train_cell, columns, input->training_cats,
+    return lookup_training_classes(input->train_cell, columns, input->training_cats,
                         input->ncats, classes);
 }

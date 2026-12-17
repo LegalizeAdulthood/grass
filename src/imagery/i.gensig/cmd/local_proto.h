@@ -11,7 +11,3 @@ int copy_covariances(double **destination, double **source, int bands);
 int eigen(double **values, double *eigenvalues, int size);
 int tqli(double values[], double off_diagonal[], int size, double **vectors);
 int tred2(double **values, int size, double diagonal[], double off_diagonal[]);
-/* lookup_class.cpp */
-int lookup_class(CELL *categories, int count, CELL *known, int known_count, CELL *classes);
-/* opencell.cpp */
-CELL *open_cell(char *name, char *mapset, int *descriptor);

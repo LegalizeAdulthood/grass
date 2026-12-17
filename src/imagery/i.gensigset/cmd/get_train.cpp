@@ -1,11 +1,14 @@
+#include <limits>
+
+#include <cstdlib>
+
 #include "imagery.h"
 #include "files.h"
 #include "parms.h"
 
 int get_training_classes (struct parms *parms,
-    struct files *files, struct SigSet *S)
+    TrainingFiles *files, struct SigSet *S)
 {
-    int fd;
     CELL *cell;
     CELL cat;
     struct Cell_stats cell_stats;
@@ -15,7 +18,6 @@ int get_training_classes (struct parms *parms,
     long count;
     struct ClassSig *Sig;
 
-    fd = files->train_fd;
     cell = files->train_cell;
 
     nrows = G_window_rows();
@@ -30,9 +32,9 @@ int get_training_classes (struct parms *parms,
     fprintf (stderr, "Finding training classes ...");
     for (row = 0; row < nrows; row++)
     {
-	G_percent (row, nrows, 2);
-	if (G_get_c_raster_row(fd, cell, row) < 0) exit(1);
-	G_update_cell_stats (cell, ncols, &cell_stats);
+        G_percent (row, nrows, 2);
+        read_complete_training_row(row, files);
+        G_update_cell_stats (cell, ncols, &cell_stats);
     }
     G_percent (row, nrows, 2);
 
@@ -41,34 +43,36 @@ int get_training_classes (struct parms *parms,
     n = 0;
     while (G_next_cell_stat (&cat, &count, &cell_stats))
     {
-	    if( count > 1)
-	    {
-		Sig = I_NewClassSig(S);
-		I_SetClassTitle (Sig, G_get_cat (cat, &files->training_labels));
-		Sig->classnum = cat;
-	    /* initialize this class with maxsubclasses (by allocating them) */
-		for (i = 0; i < parms->maxsubclasses; i++)
-		    I_NewSubSig(S, Sig);
-		I_AllocClassData (S, Sig, count);
-		n++;
-	    }
-	    else
-		fprintf (stderr,
-		    "WARNING: Training class [%d] only has one cell - this class will be ignored\n", cat);
+            if( count > 1)
+            {
+                if (count > std::numeric_limits<int>::max())
+                    G_fatal_error("Too many cells in a mixture training class");
+                Sig = I_NewClassSig(S);
+                I_SetClassTitle (Sig, G_get_cat (cat, &files->training_labels));
+                Sig->classnum = cat;
+            /* initialize this class with maxsubclasses (by allocating them) */
+                for (i = 0; i < parms->maxsubclasses; i++)
+                    I_NewSubSig(S, Sig);
+                I_AllocClassData(S, Sig, static_cast<int>(count));
+                n++;
+            }
+            else
+                fprintf (stderr,
+                    "WARNING: Training class [%d] only has one cell - this class will be ignored\n", cat);
     }
 
     if (n==0)
     {
-	fprintf (stderr, "ERROR: training map has no classes\n");
-	exit(1);
+        fprintf (stderr, "ERROR: training map has no classes\n");
+        exit(1);
     }
 
     list = (CELL *) G_calloc (n, sizeof(CELL));
     n = 0;
     G_rewind_cell_stats (&cell_stats);
     while (G_next_cell_stat (&cat, &count, &cell_stats))
-	if (count > 1)
-	    list[n++] = cat;
+        if (count > 1)
+            list[n++] = cat;
 
     G_free_cell_stats (&cell_stats);
 

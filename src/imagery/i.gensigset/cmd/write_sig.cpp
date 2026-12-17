@@ -1,3 +1,5 @@
+#include <cstdlib>
+
 #include "imagery.h"
 #include "parms.h"
 
@@ -8,15 +10,17 @@ int write_sigfile (struct parms *parms, struct SigSet *S)
     fd = I_fopen_sigset_file_new (parms->group, parms->subgroup, parms->sigfile);
     if (fd == NULL)
     {
-	fprintf (stderr, "ERROR: unable to create signature file [%s] ", parms->sigfile);
-	fprintf (stderr, "for subgroup [%s] in group [%s]\n",
-		parms->subgroup, parms->group);
-	exit(1);
+        fprintf (stderr, "ERROR: unable to create signature file [%s] ", parms->sigfile);
+        fprintf (stderr, "for subgroup [%s] in group [%s]\n",
+                parms->subgroup, parms->group);
+        exit(1);
     }
     fprintf (stderr, "Writing signature file [%s] ...", parms->sigfile);
     fflush (stderr);
     I_WriteSigSet (fd, S);
-    fclose (fd);
+    const bool error = ferror(fd) != 0;
+    if (fclose(fd) != 0 || error)
+        G_fatal_error("Cannot finish writing mixture training signatures");
     fprintf (stderr, "\n");
 
     return 0;

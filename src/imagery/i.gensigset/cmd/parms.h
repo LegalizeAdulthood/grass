@@ -8,14 +8,6 @@ struct parms
 };
 
 /* parse.c */
-int parse(int, char *[], struct parms *);
+int parse(int argc, char *argv[], struct parms *options);
 /* write_sig.c */
-int write_sigfile(struct parms *, struct SigSet *);
-#ifdef _I_FILES_H
-/* get_train.c */
-int get_training_classes(struct parms *, struct files *, struct SigSet *);
-/* labels.c */
-int read_training_labels(struct parms *, struct files *);
-/* openfiles.c */
-int openfiles(struct parms *, struct files *);
-#endif
+int write_sigfile(struct parms *options, struct SigSet *signatures);
