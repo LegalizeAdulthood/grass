@@ -1,3 +1,4 @@
+add_subdirectory(private)
 add_subdirectory(s.out.ascii)
 add_subdirectory(s.in.ascii)
 add_subdirectory(s.to.rast)

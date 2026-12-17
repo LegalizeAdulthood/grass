@@ -11,6 +11,7 @@
 **
 */
 
+#include "site_file.h"
 #include "vector_site_samples.h"
 
 #include <algorithm>
@@ -24,7 +25,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 #include "site.h"
 
@@ -33,49 +33,6 @@ namespace
 namespace fs = std::filesystem;
 
 enum class LabelMode { category, number, text };
-
-class SiteFile
-{
-public:
-    explicit SiteFile(const std::string &name)
-        : destination_(fs::path(G_location_path()) / G_mapset() / "site_lists" / name),
-          file_(nullptr, fclose)
-    {
-        char element[] = "site_lists";
-        G_make_mapset_element(element);
-        const std::unique_ptr<char, decltype(&G_free)> temporary(G_tempfile(), G_free);
-        temporary_ = temporary.get();
-        file_.reset(std::fopen(temporary.get(), "w"));
-        if (!file_)
-            throw std::runtime_error("Unable to open the temporary site list");
-    }
-
-    ~SiteFile()
-    {
-        file_.reset();
-        std::error_code ignored;
-        if (!temporary_.empty())
-            fs::remove(temporary_, ignored);
-    }
-
-    FILE *stream() const { return file_.get(); }
-
-    void publish()
-    {
-        if (fclose(file_.release()) != 0)
-            throw std::runtime_error("Unable to finish writing the site list");
-        std::error_code error;
-        fs::rename(temporary_, destination_, error);
-        if (error)
-            throw std::runtime_error("Unable to publish the site list: " + error.message());
-        temporary_.clear();
-    }
-
-private:
-    fs::path destination_;
-    fs::path temporary_;
-    std::unique_ptr<FILE, decltype(&fclose)> file_;
-};
 
 void write_site(FILE *output, const VectorSiteSample &sample, bool tagged,
                 LabelMode mode, bool as_double, Categories *categories)
@@ -119,7 +76,7 @@ void write_site(FILE *output, const VectorSiteSample &sample, bool tagged,
 }
 
 std::size_t area_label_sites(FILE *output, const std::string &input,
-                             const char *mapset, std::string &name)
+                             const char *mapset, std::string name)
 {
     const fs::path path = fs::path(G_location_path()) / mapset / "dig_att" / input;
     std::ifstream labels(path);
@@ -239,18 +196,6 @@ int main(int argc, char *argv[])
             throw std::runtime_error("Unable to find the input vector map");
         input_name.resize(std::char_traits<char>::length(input_name.c_str()));
 
-        std::string output_name(output->answer);
-        const std::string::size_type separator = output_name.find('@');
-        if (separator != std::string::npos)
-        {
-            if (output_name.substr(separator + 1) != G_mapset())
-                throw std::runtime_error("The site list must be in the current mapset");
-            output_name.resize(separator);
-        }
-        if (output_name.find_first_of("/\\:") != std::string::npos ||
-            G_legal_filename(output_name.data()) != 1)
-            throw std::invalid_argument("Illegal site list name");
-
         std::optional<double> spacing;
         if (!labels->answer && vertices->answer && interpolate->answer)
         {
@@ -263,9 +208,9 @@ int main(int argc, char *argv[])
 
         const LabelMode mode = numeric->answer ? LabelMode::number :
                                text->answer ? LabelMode::text : LabelMode::category;
-        SiteFile result(output_name);
+        SiteFile result(output->answer);
         const std::size_t count = labels->answer ?
-            area_label_sites(result.stream(), input_name, mapset, output_name) :
+            area_label_sites(result.stream(), input_name, mapset, result.name()) :
             geometry_sites(result.stream(), input_name, mapset, vertices->answer,
                            spacing, mode, as_double->answer);
         result.publish();
