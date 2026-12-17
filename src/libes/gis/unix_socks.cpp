@@ -241,12 +241,19 @@ G_sock_bind (char *name)
     addr.sun_family = AF_LOCAL;
 
     sockfd = socket (PF_LOCAL, SOCK_STREAM, 0);
+    if (sockfd < 0)
+        return -1;
 
     size = (offsetof (struct sockaddr_un, sun_path)
             + strlen (addr.sun_path) + 1);
 
     if (bind (sockfd, (struct sockaddr *) &addr, size) != 0)
+    {
+        const int failure = errno;
+        close(sockfd);
+        errno = failure;
         return -1;
+    }
 
     return sockfd;
 }
@@ -373,11 +380,17 @@ G_sock_connect (char *name)
     addr.sun_family = AF_LOCAL;
 
     sockfd = socket (PF_LOCAL, SOCK_STREAM, 0);
+    if (sockfd < 0)
+        return -1;
 
     if (connect (sockfd, (struct sockaddr *) &addr, sizeof (addr)) != 0)
+    {
+        const int failure = errno;
+        close(sockfd);
+        errno = failure;
         return -1;
-    else
-        return sockfd;
+    }
+    return sockfd;
 }
 
 /* vim: set softtabstop=4 shiftwidth=4 expandtab : */
