@@ -872,13 +872,21 @@ int Get_location_with_pointer(int *x, int *y, int *button)
 
     Respond();
     Gqloc location = {};
-    if (greqloc(workstation, 1, &location) != GERROR_NONE || location.status != GOK)
+    Gpointerbutton trigger = GPOINTER_NONE;
+    if (greqlocbutton(workstation, 1, &location, &trigger) != GERROR_NONE ||
+        location.status != GOK)
         return 0;
 
     const Gpoint pixel = coordinates.screen(location.loc);
     *x = std::clamp(static_cast<int>(std::lround(pixel.x)), screen_left, screen_right - 1);
     *y = std::clamp(static_cast<int>(std::lround(pixel.y)), screen_top, screen_bottom - 1);
-    *button = 1;
+    switch (trigger)
+    {
+    case GPOINTER_NONE: // A keyboard trigger selects a point.
+    case GPOINTER_PRIMARY: *button = 1; break;
+    case GPOINTER_MIDDLE: *button = 2; break;
+    case GPOINTER_SECONDARY: *button = 3; break;
+    }
     return 0;
 }
 int Panel_save(char *name, int top, int bottom, int left, int right) { return 0; }
