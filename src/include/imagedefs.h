@@ -2,6 +2,12 @@
 double I_add_covariances(int n1, int n2, double m1a, double m1b, double m2a, double m2b, double cov1, double cov2);
 /* advance.cpp */
 int I_tape_advance(int fd, int records);
+int I_tape_open(const char *path);
+int I_tape_close(int fd);
+int I_tape_is_regular(int fd);
+int I_tape_read_record(int fd, void *buffer, int bytes);
+int I_tape_read_framed_record(int fd, unsigned char *record, int capacity);
+int I_tape_skip_records(int fd, int records, int record_bytes);
 /* alloc.cpp */
 void *I_malloc(int size);
 void *I_realloc(void *buffer, int size);

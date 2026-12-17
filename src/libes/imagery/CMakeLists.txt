@@ -56,6 +56,7 @@ add_library(grass-imagery STATIC
     vask_group.cpp)
 target_include_directories(grass-imagery
     PRIVATE "${PROJECT_BINARY_DIR}/include"
+            "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_link_libraries(grass-imagery PRIVATE grass-gmath grass-vask grass-gis)
 
