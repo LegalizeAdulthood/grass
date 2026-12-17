@@ -19,7 +19,7 @@
 <H3>Flag:</H3>
 <DL>
 <DT><B>-l</B>
-<DD>List fields of coverage
+<DD>List the field declarations and exit
 </DL>
 
 <H3>Parameters:</H3>
@@ -28,12 +28,19 @@
 <DD>Name of .MIF/.MID file to be imported
 
 <DT><B>logfile</B>
-<DD>Name of file where log operations
+<DD>Log file with source metadata and imported site values
 <DD>Default: mif.log
       
 <DT><B>out</B>
-<DD>Name of sites-list file
+<DD>Output sites list name. The default is the input file basename.
 </DL>
+
+<H2>DESCRIPTION</H2>
+<P>The input can be the MIF file, its MID companion, or their common
+basename. The MIF must contain point features. Sites use the point
+coordinates in the current location and zero-based record numbers as
+categories. If the MID companion is present, numeric and text fields
+are imported according to the MIF declarations.</P>
 
 <H2>AUTHOR</H2>
 David D. Gray
