@@ -5,7 +5,7 @@
 *
 * MODULE:       d.display
 *
-* AUTHOR(S):    
+* AUTHOR(S):
 *
 * PURPOSE:      d.display setup
 *
@@ -28,7 +28,6 @@
 
 int setup()
 {
-	FILE *popen() ;
 	FILE *fptr ;
 	int T, B, L, R;
 	char name[128];
@@ -42,16 +41,16 @@ int setup()
 /* Make sure screen is clear */
 	Dclearscreen() ;
 	D_clear_window();
-	
+
 	T=R_screen_top();
 	B=R_screen_bot();
 	L=R_screen_left();
 	R=R_screen_rite();
 	strcpy(name,"full_screen");
 	D_new_window(name, T, B, L, R);
-	if (D_set_cur_wind(name)) 
+	if (D_set_cur_wind(name))
 		G_fatal_error("Current graphics frame not available");
-		
+
 	Derase("black");
 
 /* Establish windows on screen */
@@ -77,11 +76,11 @@ int setup()
 	Dchoose(LOC.name) ;
 	R_close_driver();
 
-	if (NULL != (fptr = popen("d.text", "w")))
+	if (NULL != (fptr = G_popen("d.text", "w")))
 	{
 		fprintf(fptr, ".S 60\n.C white\n.B\n") ;
 		fprintf(fptr, "%s\n", G_myname()) ;
-		pclose(fptr) ;
+		G_pclose(fptr) ;
 	}
 
 	show_region() ;

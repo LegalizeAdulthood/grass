@@ -9,3 +9,12 @@ add_library(grass-d-display-navigation STATIC cell3d.cpp cell_map.cpp show_cell.
 target_link_libraries(grass-d-display-navigation PRIVATE
     grass-d-display-menu grass-d grass-display grass-raster grass-gis grass-vask)
 target_folder(grass-d-display-navigation "Display")
+
+add_executable(grass-d-display menu_main.cpp setup.cpp)
+target_link_libraries(grass-d-display PRIVATE
+    grass-d-display-menu grass-d-display-navigation grass-d-display-menu
+    grass-d grass-display grass-raster grass-gis grass-vask)
+set_target_properties(grass-d-display PROPERTIES
+    OUTPUT_NAME d.display
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
+target_folder(grass-d-display "Display")

@@ -1,3 +1,5 @@
+#include <chrono>
+#include <thread>
 /*
 * $Id$
 *
@@ -5,7 +7,7 @@
 *
 * MODULE:       d.display
 *
-* AUTHOR(S):    
+* AUTHOR(S):
 *
 * PURPOSE:      d.display
 *
@@ -19,7 +21,6 @@
 
 #define MAIN
 #include "windows.h"
-#include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include "lproto.h"
@@ -81,7 +82,7 @@ int main(int argc, char **argv)
 			) ;
 		G_clear_screen() ;
 		R_close_driver();
-		
+
 		switch(answer)
 		{
 		case 1:
@@ -101,7 +102,7 @@ int main(int argc, char **argv)
 			break ;
 		*/
 		case 3:
-			sleep(10) ;
+			std::this_thread::sleep_for(std::chrono::seconds(10)) ;
 			break ;
 		case 4:
 			do_exit() ;
