@@ -1,6 +1,6 @@
-#include <stdio.h> 
+#include <stdio.h>
 #include <string.h>
-#include <stdlib.h> 
+#include <stdlib.h>
 #include <math.h>
 #include <gis.h>
 
@@ -17,13 +17,13 @@
 
 int  format[] = {0,1,0,2,0,0};
 
-char *prompt[MAX_OVERLAYS] = {"LAND USE/LAND COVER","POLITICAL","CENSUS",
+const char *const prompt[MAX_OVERLAYS] = {"LAND USE/LAND COVER","POLITICAL","CENSUS",
 	"HYDROLOGIC","FEDERAL LAND OWNERSHIP","STATE LAND OWNERSHIP"};
 char buffer[255];
 
 int Create_Grid_Cell(FILE *, int, char *, struct Cell_head *);
 int set_status(int, int);
-int get_overlay_name(char *, char *);
+int get_overlay_name(const char *prompt, char *name);
 
 int main (int argc, char *argv[])
 {
@@ -36,13 +36,14 @@ int main (int argc, char *argv[])
 
 	G_gisinit(argv[0]);
 
+	if (argc != 2)
+	    G_fatal_error("Usage: %s input-file", argv[0]);
 	if ((f1 = fopen(argv[1],"rb")) == NULL) {
 		fprintf(stderr,"Cannot open USGS CTG file\n");
 		exit(1);
 	}
 
-	fread((char *) header,sizeof(char),16,f1);
-	if (strncmp(header,CTG_HEADER,strlen(CTG_HEADER)) != 0) {
+	if (fread(header,1,16,f1) != 16 || strncmp(header,CTG_HEADER,strlen(CTG_HEADER)) != 0) {
 		fprintf(stderr,"\n<%s> is not a valid LULC Binary File\n",argv[1]);
 		fprintf(stderr,"Use Mlulc.extract to convert a USGS LULC file\n");
 		fprintf(stderr,"to a LULC Binary File\n\n");
@@ -50,10 +51,13 @@ int main (int argc, char *argv[])
 		exit(0);
 	}
 
-	fread((char *) &num,sizeof(int),1,f1);	
-	fread((char *) &map_code,sizeof(int),1,f1);
-	fread((char *) map_name,sizeof(char),80,f1);
-	fread((char *) &window,sizeof(struct Cell_head),1,f1);
+    if (fread(&num, sizeof(num), 1, f1) != 1 ||
+        fread(&map_code, sizeof(map_code), 1, f1) != 1 ||
+        fread(map_name, 1, sizeof(map_name), f1) != sizeof(map_name) ||
+        fread(&window, sizeof(window), 1, f1) != 1 ||
+        window.rows <= 0 || window.cols <= 0 || window.ew_res <= 0 || window.ns_res <= 0)
+        G_fatal_error("Invalid LULC Binary File header");
+    map_name[sizeof(map_name) - 1] = 0;
 
 	window.compressed = COMPRESSION;
 
@@ -76,7 +80,7 @@ int main (int argc, char *argv[])
 		G_write_colors(name,G_mapset(),&colors);
 		G_free_colors(&colors);
 	}
-	
+
 	puts("\n\nConversion is Complete");
 	fclose(f1);
 
@@ -99,71 +103,59 @@ int Create_Grid_Cell (FILE *f1, int n, char *name, struct Cell_head *window)
 
 	north = window->north - window->ns_res/2.0;
 	fseek(f1,(long)HEADER_SIZE,0);
-	fread((char *)utm,sizeof(int),2,f1);
-	fread((char *)value,sizeof(int),MAX_OVERLAYS,f1);
+	bool have_record = fread(utm,sizeof(int),2,f1) == 2 &&
+	                   fread(value,sizeof(int),MAX_OVERLAYS,f1) == MAX_OVERLAYS;
 	for (j = 0; j < window->rows; j++) {
 		G_percent(j,window->rows,5);
 		G_zero_cell_buf(cells);
-		while (north == utm[1] && !feof(f1))  {
+		while (have_record && north == utm[1])  {
 			if (n == HYDROLOGIC) value[n] %= 100;
-			k = (utm[0] - window->west)/window->ew_res;	
-			cells[k] = (CELL) value[n];
+			k = (utm[0] - window->west)/window->ew_res;
+			if (k >= 0 && k < window->cols)
+			    cells[k] = value[n];
 			if (value[n] > max) max = value[n];
-			fread((char *)utm,sizeof(int),2,f1);
-			fread((char *)value,sizeof(int),MAX_OVERLAYS,f1);
-		}	
+			have_record = fread(utm,sizeof(int),2,f1) == 2 &&
+			              fread(value,sizeof(int),MAX_OVERLAYS,f1) == MAX_OVERLAYS;
+		}
 		G_put_raster_row(fd, cells, CELL_TYPE);
 		north -= window->ns_res;
 	}
-	G_close_cell(fd); 
+	G_close_cell(fd);
+	G_free(cells);
 	return(max);
 }
 
 
-int 
+int
 set_status (int value, int map_code)
 {
-	int i, flag = 0;
+    const int lower = map_code % 10;
+    const int upper = map_code / 10;
 
-	switch (value) {
-		case LULC:
-			/* Map Code Type = 1 */	
-			if (map_code%2) flag = -1;
-			break;
-		case POLITICAL:
-			/* Map Code Type = 2 */	
-			i = map_code % 10;
-			if (i == 2 || i == 7 || !(i%3)) flag = -1; 
-			break;
-		case CENSUS:
-			/* Map Code Type = 4 */
-			i = map_code % 10;
-			/*if (i >= 4) flag = -1;*/
-			break;
-		case HYDROLOGIC:
-			/* Map Code Type = 10 */	
-			i = map_code / 10;
-			if (map_code%2) flag = -1; 
-			break;
-		case FEDERAL:
-			/* Map Code Type = 20 */	
-			i = map_code / 10;
-			if (i == 2 || i == 7 || !(i%3)) flag = -1;
-			break;
-		case STATE:
-			/* Map Code Type = 40 */	
-			if (map_code >=	 40) flag = 0;
-			break;
-	}
-	return(flag);
+    switch (value)
+    {
+        case LULC:       /* Map Code Type = 1 */
+            return (lower & 1) != 0;
+        case POLITICAL:  /* Map Code Type = 2 */
+            return (lower & 2) != 0;
+        case CENSUS:     /* Map Code Type = 4 */
+            return (lower & 4) != 0;
+        case HYDROLOGIC: /* Map Code Type = 10 */
+            return (upper & 1) != 0;
+        case FEDERAL:    /* Map Code Type = 20 */
+            return (upper & 2) != 0;
+        case STATE:      /* Map Code Type = 40 */
+            return (upper & 4) != 0;
+    }
+    return 0;
 }
 
 
-int 
-get_overlay_name (char *prompt, char *name)
+int
+get_overlay_name (const char *prompt, char *name)
 {
 	char *mapset;
-	
+
 	sprintf(buffer,"Enter File Name for %s Overlay",prompt);
 	mapset = G_ask_new(buffer,name, "cats","grid cell");
 
