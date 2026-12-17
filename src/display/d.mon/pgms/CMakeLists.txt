@@ -27,3 +27,7 @@ foreach(target IN LISTS monitor_helper_targets)
     set_target_properties("${target}" PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc$<0:>")
 endforeach()
+
+if(USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES)
+    install(TARGETS ${monitor_helper_targets} RUNTIME DESTINATION etc COMPONENT gks-monitor)
+endif()

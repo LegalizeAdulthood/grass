@@ -11,3 +11,7 @@ if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
         add_subdirectory(XDRIVER)
     endif()
 endif()
+
+if(USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES)
+    add_subdirectory(gks)
+endif()
