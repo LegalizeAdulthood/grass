@@ -8,3 +8,5 @@ target_link_libraries(test-process PRIVATE grass-gis)
 target_folder(test-process "Tests")
 add_test(NAME gis-process-exit
     COMMAND test-process "$<TARGET_FILE:test-process-helper>")
+add_test(NAME gis-process-signal-restore
+    COMMAND test-process "$<TARGET_FILE:test-process-helper>" signal)

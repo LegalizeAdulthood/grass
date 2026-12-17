@@ -1,7 +1,7 @@
 #include "config.h"
 #include "gis.h"
 
-#include <signal.h>
+#include <gis/gis_signal.h>
 #include <string.h>
 
 FILE *G_popen(const char *command, const char *mode)
@@ -26,26 +26,18 @@ FILE *G_popen(const char *command, const char *mode)
 
 int G_pclose(FILE *stream)
 {
-    void (*sigint)(int) = signal(SIGINT, SIG_IGN);
+    const GisIgnoredSignal interrupt(SIGINT);
 #ifdef SIGHUP
-    void (*sighup)(int) = signal(SIGHUP, SIG_IGN);
+    const GisIgnoredSignal hangup(SIGHUP);
 #endif
 #ifdef SIGQUIT
-    void (*sigquit)(int) = signal(SIGQUIT, SIG_IGN);
+    const GisIgnoredSignal quit(SIGQUIT);
 #endif
 
 #ifdef HAVE_CRT_POPEN
     const int status = _pclose(stream);
 #elif defined(HAVE_POSIX_POPEN)
     const int status = pclose(stream);
-#endif
-
-    signal(SIGINT, sigint);
-#ifdef SIGHUP
-    signal(SIGHUP, sighup);
-#endif
-#ifdef SIGQUIT
-    signal(SIGQUIT, sigquit);
 #endif
 
     return status;

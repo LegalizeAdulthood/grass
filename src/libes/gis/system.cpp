@@ -25,7 +25,7 @@
  * the UNIX system() call instead.
  ****************************************************************/
 
-#include <signal.h>
+#include <gis/gis_signal.h>
 #include <stdio.h>
 
 
@@ -50,9 +50,9 @@ int G_system(char *command)
         return system(nullptr);
 
 #ifdef HAVE_FORK_EXECL_WAIT
-    void (*previous_interrupt)(int signum) = signal(SIGINT, SIG_IGN);
+    const GisIgnoredSignal interrupt(SIGINT);
 #ifdef SIGQUIT
-    void (*previous_quit)(int signum) = signal(SIGQUIT, SIG_IGN);
+    const GisIgnoredSignal quit(SIGQUIT);
 #endif
 
     fflush(stdout);
@@ -80,10 +80,6 @@ int G_system(char *command)
             status = -1;
     }
 
-    signal(SIGINT, previous_interrupt);
-#ifdef SIGQUIT
-    signal(SIGQUIT, previous_quit);
-#endif
     return status;
 #else
     return system(command);

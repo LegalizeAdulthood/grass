@@ -37,6 +37,7 @@ endif()
 
 
 check_cxx_symbol_exists(tcgetattr termios.h HAVE_TCGETATTR)
+check_cxx_symbol_exists(sigaction signal.h HAVE_SIGACTION)
 check_cxx_symbol_exists(
     GetConsoleScreenBufferInfo windows.h HAVE_CONSOLE_SCREEN_BUFFER)
 check_cxx_symbol_exists(fork unistd.h HAVE_FORK)
