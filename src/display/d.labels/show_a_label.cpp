@@ -14,7 +14,7 @@
 #include "config.h"
 #include "local_proto.h"
 
-int 
+int
 show_a_label (char *tmp_fname)
 {
 	int flag=1;
@@ -38,7 +38,7 @@ show_a_label (char *tmp_fname)
 	if (D_check_map_window(&window))
 		G_fatal_error("Setting map window") ;
 
-	if (G_set_window(&window) == -1) 
+	if (G_set_window(&window) == -1)
 		G_fatal_error("Current window not settable") ;
 
 /* Determine conversion factors */
@@ -50,9 +50,12 @@ show_a_label (char *tmp_fname)
 
 /* Go draw the label */
         infile = fopen(tmp_fname,"r");
-	flag = do_label(infile);
+        if (!infile)
+            G_fatal_error("Cannot open label file <%s>", tmp_fname);
+        flag = do_label(infile);
+        fclose(infile);
 
 	R_close_driver();
-	
+
         return(flag);
 }

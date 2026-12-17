@@ -1,5 +1,7 @@
+#include <chrono>
+#include <thread>
 #include <stdio.h>
-#include <unistd.h>
+
 #include "raster.h"
 #include "display.h"
 #include "config.h"
@@ -48,32 +50,32 @@ int in_window (char *easting, char *northing)
 	if (r > R) R = r ;
 
 	/* If the window is outside of current map window, ignore */;
-  	if (R < (int)D_get_d_west())
+        if (R < (int)D_get_d_west())
 	      {
 	      fprintf(stderr,"Label point NOT in current active window\n");
               fprintf(stderr," Label point %d is less than west %d\n",R,(int)D_get_d_west());
-	      sleep(2);
+	      std::this_thread::sleep_for(std::chrono::seconds(2));
 	      return(0) ;
 	      }
 	if (L > (int)D_get_d_east())
 	      {
 	      fprintf(stderr,"Label point NOT in current active window\n");
               fprintf(stderr," Label point %d is greater than east %d\n",L,(int)D_get_d_east());
-	      sleep(2);
+	      std::this_thread::sleep_for(std::chrono::seconds(2));
 	      return(0) ;
 	      }
 	if (B < (int)D_get_d_north())
 	      {
 	      fprintf(stderr,"Label point NOT in current active window\n");
               fprintf(stderr," Label point %d is less than north %d\n",B,(int)D_get_d_north());
-	      sleep(2);
+	      std::this_thread::sleep_for(std::chrono::seconds(2));
 	      return(0) ;
 	      }
 	if (T > (int)D_get_d_south())
 	      {
 	      fprintf(stderr,"Label point NOT in current active window\n");
               fprintf(stderr," Label point %d is greater than south %d\n",T,(int)D_get_d_south());
-	      sleep(2);
+	      std::this_thread::sleep_for(std::chrono::seconds(2));
 	      return(0) ;
 	      }
 	return(1);

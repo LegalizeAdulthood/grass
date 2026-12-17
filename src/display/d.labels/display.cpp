@@ -1,5 +1,6 @@
+#include <cstring>
 #include <stdio.h>
-#include <unistd.h>
+
 #include "gis.h"
 #include "config.h"
 #include "local_proto.h"
@@ -21,6 +22,8 @@ int display_all (FILE *in)
     while (gather(in))
     {
            tmp = fopen (tmp_fname, "w");
+           if (!tmp)
+               G_fatal_error("Cannot create a temporary label file");
            update(tmp);
            fclose(tmp);
            config.count++;
@@ -28,12 +31,12 @@ int display_all (FILE *in)
            /* get ready to plot label */
            if ((strcmp(config.skip,"YES")==0  ||
                 strcmp(config.skip,"yes")==0) &&
-                !first) 
-                continue; 
-           else 
+                !first)
+                continue;
+           else
 	      show_a_label(tmp_fname);   /* show it  */
     }
-    unlink (tmp_fname); 
+    remove(tmp_fname);
     fprintf(stderr,"\n");
     if (config.count > 0)
       {

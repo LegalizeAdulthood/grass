@@ -31,7 +31,7 @@ int get_location (int option, char *east, char *north)
     if (D_check_map_window(&window))
 	G_fatal_error("Setting graphics window") ;
 
-    if (G_set_window(&window) == -1) 
+    if (G_set_window(&window) == -1)
 	G_fatal_error("Can't set current graphics window") ;
 
 /* Determine conversion factors */
@@ -54,6 +54,6 @@ int get_location (int option, char *east, char *north)
     else flag = in_window(east,north);
 
     R_close_driver();
- 
+
     return(flag);
 }

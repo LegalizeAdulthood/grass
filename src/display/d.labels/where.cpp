@@ -29,10 +29,10 @@ int where (char *easting, char *northing)
            {
            sprintf(easting,"%.2f",east);
            sprintf(northing,"%.2f",north);
-           return(0);                      /* return with coordinates */ 
+           return(0);                      /* return with coordinates */
            }
 	if (button == 2)
-           return(1);                      /* user wants to quit */ 
+           return(1);                      /* user wants to quit */
         if (button == 3)
            show_utm(north,east);           /* show coordinates */
     }

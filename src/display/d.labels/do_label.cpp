@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
+
 #include "raster.h"
 #include "display.h"
 #include "config.h"
@@ -36,7 +36,7 @@ static char dfont[20] ;
 static int xmatch (char *);
 static int ymatch (char *);
 
-int 
+int
 initialize_options (void)
 {
 	east = 0.0 ;
@@ -55,7 +55,7 @@ initialize_options (void)
 	return 0;
 }
 
-int 
+int
 do_label (FILE *infile)
 {
 	char buff[128];
@@ -110,15 +110,15 @@ do_label (FILE *infile)
 		   yref = CENT ;
 		   }
 		}
-       		else if (! strncmp(text, "fon", 3))
-       			sscanf(text,"%*s %s", dfont) ;
+                else if (! strncmp(text, "fon", 3))
+                        sscanf(text,"%*s %s", dfont) ;
 
 		else if (! strncmp(text, "tex", 3))
-                        return(show_it()); 
+                        return(show_it());
 	}
 }
 
-int 
+int
 show_it (void)
 {
 	extern char *panel_save;
@@ -183,7 +183,7 @@ show_it (void)
 
 		if ( (*tptr == '\0') || (*tptr == NL) )
 			break ;
-		tptr++ ; 
+		tptr++ ;
 		tptr++ ;
 	}
 
@@ -212,7 +212,7 @@ show_it (void)
 	scrB = B + Yoffset ;
 
 	/* If the window is outside of current map window, ignore */;
-  	if (scrR < (int)D_get_d_west())
+        if (scrR < (int)D_get_d_west())
 	      {
 	      fprintf(stderr,"Label point NOT in current active window\n");
 	      return(0) ;
@@ -241,13 +241,16 @@ show_it (void)
 
 	if (panel_save == NULL)
 	{
-        	panel_save = G_tempfile();
+                panel_save = G_tempfile();
 	}
 	else
 	{
-		truncate (panel_save, 0);
+		FILE *panel = fopen(panel_save, "wb");
+		if (!panel)
+		    G_fatal_error("Cannot reset the saved label panel");
+		fclose(panel);
 	}
-		
+
 	R_panel_save(panel_save,scrT,scrB,scrL,scrR);
 	if(background)
 	{
@@ -299,7 +302,7 @@ show_it (void)
 
 		if ( (*tptr == '\0') || (*tptr == NL) )
 			break ;
-		tptr++ ; 
+		tptr++ ;
 		tptr++ ;
 	}
 
@@ -311,13 +314,13 @@ show_it (void)
 	      R_panel_restore(panel_save);
 	      flag = 0;
 	      }
-	   else 
+	   else
 	      {
 	      R_panel_delete(panel_save);
 	      flag = 1;
 	      }
 	   }
-        else 
+        else
 	   {
 	   flag = 1;
 	   }
@@ -327,7 +330,7 @@ show_it (void)
 
 static int xok, yok;
 
-int 
+int
 scan_ref (char *buf)
 {
 	char word1[50], word2[50];

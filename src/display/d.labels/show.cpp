@@ -1,17 +1,18 @@
+#include "gis_terminal.h"
 #include <stdio.h>
-#include <unistd.h>
 
-int 
+
+int
 show_utm (double north, double east)
 {
-if (!isatty(fileno(stdout)))
+if (!gis_isatty(1))
    fprintf (stdout, "\n%.2f(N) %.2f(E)\n", north, east);
 fprintf (stderr, "\n%.2f(N) %.2f(E)\n", north, east);
 
 return 0;
 }
 
-int 
+int
 show_mouse (void)
 {
 fprintf (stderr, "\n");
@@ -23,7 +24,7 @@ fprintf (stderr, " Right:   Where Am I ?\n");
 return 0;
 }
 
-int 
+int
 show_menu1 (void)
 {
 fprintf (stderr, "\n");
@@ -35,7 +36,7 @@ fprintf (stderr, " Right:   Add more Labels\n");
 return 0;
 }
 
-int 
+int
 show_menu2 (void)
 {
 fprintf (stderr, "\n");
@@ -47,7 +48,7 @@ fprintf (stderr, " Right:   Reject this label\n");
 return 0;
 }
 
-int 
+int
 show_loc (void)
 {
 fprintf (stderr, "\n");
