@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "imagery.h"
 
 
@@ -17,7 +18,6 @@
 #define ANNOTATION	0333
 #define IMAGE		0355
 #define TRAILER		0366
-#define REC_SIZE	4096
 
 #ifndef GLOBAL
 #define GLOBAL extern
@@ -38,28 +38,25 @@ GLOBAL struct Tape_Info tape_info;
 GLOBAL int firstcol, lastcol, firstrow, lastrow;
 GLOBAL CELL *cellbuf;
 /* annotation.c */
-int annotation(unsigned char []);
+int annotation(unsigned char record[]);
 /* ask_info.c */
 int ask_info(void);
 /* ask_window.c */
-int ask_window(int, int);
+int ask_window(int tape_columns, int tape_rows);
 /* extract.c */
-int extract(int, unsigned char [], int, int, int, int, int, int);
+int extract(int tape, unsigned char record[], int tape_startrow, int tape_endrow,
+            int startrow, int endrow, int startcol, int endcol);
 /* header.c */
-int header(unsigned char []);
-/* image_fmt.c */
-int image_fmt(unsigned char [], int *, int *, int *);
-/* main.c */
-int main(int, char *[]);
+int header(unsigned char record[]);
 /* mount_tape.c */
-int mount_tape(char *);
+int mount_tape(char *path);
 /* put_row.c */
-int put_row(int, unsigned char *, int);
+int put_row(int fd, unsigned char *record, int row);
 /* read_tape.c */
-int read_tape(int, unsigned char [], int);
+int read_tape(int tape, unsigned char record[], int full);
 /* tape_dir.c */
-int tape_dir(unsigned char []);
+int tape_dir(unsigned char record[]);
 /* tape_vol.c */
-int tape_vol(int);
+int tape_vol(int volume);
 /* tapename.c */
-int get_tapename(char *);
+int get_tapename(char *name);

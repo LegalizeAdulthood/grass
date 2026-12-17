@@ -1,5 +1,5 @@
 #include "tape.h"
-int 
+int
 ask_info (void)
 {
     sprintf (tape_info.id[0],"%s %s %s", mission,date, scene_id);

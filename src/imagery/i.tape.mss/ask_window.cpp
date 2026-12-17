@@ -1,6 +1,6 @@
 #include "tape.h"
 #include "vask.h"
-int 
+int
 ask_window (int tape_cols, int tape_rows)
 {
     int repeat;

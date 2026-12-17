@@ -21,14 +21,14 @@ int annotation (unsigned char buf[])
 
 /************** landsat date **************/
 
-    sprintf(date,"%c%c%c%c%c%c%c%c", 
+    sprintf(date,"%c%c%c%c%c%c%c%c",
 	  buf[6], buf[7], buf[8], buf[9], buf[10], buf[11], buf[12], buf[13]) ;
 
 /************** sun angle at center of scene **************/
 
     for (i = 68; i <= 81; i++)
 	    sun_angle[i-68] = buf[i-1];
-    sun_angle[i] = 0;
+    sun_angle[i - 68] = 0;
 
 
 /* image scale */

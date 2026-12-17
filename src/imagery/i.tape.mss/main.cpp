@@ -2,7 +2,7 @@
 
 NAME:		i.tape.mss
 
-FUNCTION:	allows a user to extract a window off of a 
+FUNCTION:	allows a user to extract a window off of a
 		set of LANDSAT BIL formatted tapes.
 
 INPUT FILE:	generally /dev/rmt0  (user selected)
@@ -15,21 +15,22 @@ NOTE:	program can only handle MSS corrected tapes.
 ********************************************************************/
 
 #define GLOBAL
-#include <unistd.h>
+#include <cstdlib>
+#include <vector>
 #include "tape.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
     unsigned char buffer[4 * REC_SIZE] ;
     int tape_1_rows = 0 ;
     int tape_2_rows = 0 ;
     int tape_total;
-    char tapename[20];
+    char tapename[1024];
     int tapefd;
     int do_tape_1;
     int do_tape_2;
-    int i;
+    int i = NO_HEADER;
     int image_size;
     int image_offset;
 
@@ -58,8 +59,11 @@ main (int argc, char *argv[])
 
     /* read tape to get volume number */
 
-	i = read_tape(tapefd, buffer, 1);
-	close(tapefd) ;
+        i = read_tape(tapefd, buffer, 1);
+        const bool regular = I_tape_is_regular(tapefd);
+        I_tape_close(tapefd);
+        if (i != HAVE_IMAGE || (regular && vol != 1))
+            G_fatal_error("Expected MSS volume 1");
 	tapefd = -1;
     }
 
@@ -73,9 +77,9 @@ main (int argc, char *argv[])
 
     switch(tape_type)
     {
-    char *format;
+    const char *format;
 
-    case BIL: 
+    case BIL:
 	    break ;
     default:
 	    format = tape_type == BSQ ? "bsq" : "**unknown**";
@@ -89,7 +93,7 @@ main (int argc, char *argv[])
     case CORRECTED:
     case UNCORRECTED:      break;
 
-    default:       
+    default:
 	    fprintf (stdout,"CORRECTION: ** unknown **\n");
 	    if (G_yes("Is this a corrected tape? ", -1))
 		correction = CORRECTED;
@@ -117,6 +121,10 @@ main (int argc, char *argv[])
     }
     tape_total = tape_1_rows + tape_2_rows;
 
+    if (nbands < 1 || nbands > 36)
+        G_fatal_error("Unsupported MSS band count");
+    std::vector<int> outputs(nbands, -1);
+    bandfd = outputs.data();
     ask_info ();
     ask_window (image_size,tape_total);
     cellbuf = G_allocate_cell_buf();
@@ -130,46 +138,70 @@ main (int argc, char *argv[])
 
     for (i = 0; i < nbands; i++)
     {
-	if (want_band[i])
-	    bandfd[i] = I_open_band_new(i);
-	else
-	    bandfd[i] = -1;
+        if (want_band[i] && (bandfd[i] = I_open_band_new(i)) < 0)
+            G_fatal_error("Cannot open output raster for band %d", i + 1);
     }
 
 
     if (do_tape_1)
     {
+        constexpr int wanted_volume = 1;
 	vol = 0 ;
 	while (vol != 1)
 	{
-	    close(tapefd) ;
-	    tapefd = -1;
 	    I_ask("Please mount, load, and put on-line TAPE 1. Then hit RETURN-->", 0, 1) ;
 
 	    tapefd = mount_tape (tapename);
-	    read_tape(tapefd, buffer, 0) ;
+            if (read_tape(tapefd, buffer, 0) != HAVE_IMAGE)
+                G_fatal_error("Cannot read MSS volume");
+            if (vol != wanted_volume)
+            {
+                const bool regular = I_tape_is_regular(tapefd);
+                I_tape_close(tapefd);
+                if (regular)
+                    G_fatal_error("Expected MSS volume %d", wanted_volume);
+            }
 	}
 
-	extract (tapefd, buffer, 1, tape_1_rows, firstrow, lastrow, firstcol+image_offset, lastcol+image_offset);
-	close(tapefd) ;
+        if (!extract(tapefd, buffer, 1, tape_1_rows, firstrow, lastrow,
+                     firstcol + image_offset, lastcol + image_offset))
+            G_fatal_error("Cannot extract the MSS raster from volume 1");
+	I_tape_close(tapefd) ;
 	tapefd = -1;
     }
 
     if (do_tape_2)
     {
+        constexpr int wanted_volume = 2;
+        const int probe = I_tape_open(tapename);
+        if (probe >= 0)
+        {
+            const bool regular = I_tape_is_regular(probe);
+            I_tape_close(probe);
+            if (regular)
+                get_tapename(tapename);
+        }
 	vol = 0 ;
 	while (vol != 2)
 	{
-	    close(tapefd) ;
-	    tapefd = -1;
 	    I_ask("Please mount, load, and put on-line TAPE 2. Then hit RETURN-->", 0, 1) ;
 
 	    tapefd = mount_tape (tapename);
-	    read_tape(tapefd, buffer, 0) ;
+            if (read_tape(tapefd, buffer, 0) != HAVE_IMAGE)
+                G_fatal_error("Cannot read MSS volume");
+            if (vol != wanted_volume)
+            {
+                const bool regular = I_tape_is_regular(tapefd);
+                I_tape_close(tapefd);
+                if (regular)
+                    G_fatal_error("Expected MSS volume %d", wanted_volume);
+            }
 	}
 
-	extract (tapefd, buffer, tape_1_rows+1, tape_total, firstrow, lastrow, firstcol+image_offset, lastcol+image_offset);
-	close(tapefd) ;
+        if (!extract(tapefd, buffer, tape_1_rows + 1, tape_total, firstrow, lastrow,
+                     firstcol + image_offset, lastcol + image_offset))
+            G_fatal_error("Cannot extract the MSS raster from volume 2");
+	I_tape_close(tapefd) ;
 	tapefd = -1;
     }
 
@@ -181,5 +213,7 @@ main (int argc, char *argv[])
 	    I_close_band (bandfd[i], &tape_info, i);
     }
 
+    G_free(cellbuf);
+    G_free(want_band);
     return 0;
 }
