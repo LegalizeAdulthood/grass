@@ -6,7 +6,6 @@
 */
 
 #include <stdio.h>
-#include <unistd.h>
 #include "ps_info.h"
 #include "vector.h"
 #include "group.h"
@@ -38,8 +37,8 @@ int ps_map (void)
     /* rotate map? */
     if (rotate_plot)
     {
-    	fprintf(PS.fp, "%.2f 0.0 TR\n", 72.0 * PS.page_height);
-    	fprintf(PS.fp, "90 rotate\n");
+        fprintf(PS.fp, "%.2f 0.0 TR\n", 72.0 * PS.page_height);
+        fprintf(PS.fp, "90 rotate\n");
     }
 
     /* do the map header */
@@ -62,7 +61,7 @@ int ps_map (void)
 
     /* do masking, if required */
     PS_make_mask();
-    if (PS.mask_needed) 
+    if (PS.mask_needed)
         do_masking();
 
     /* do the unmasked vector plots, if any */
@@ -97,13 +96,13 @@ int ps_map (void)
 
     /* put border around map */
     fprintf(PS.fp, "BW\n");
-    box_draw(PS.map_top  - 0.5, PS.map_bot   + 0.5, 
+    box_draw(PS.map_top  - 0.5, PS.map_bot   + 0.5,
 	     PS.map_left + 0.5, PS.map_right - 0.5);
 
     /* do the colortable, if requested */
     if (PS.do_colortable) {
 	if ( G_raster_map_is_fp(PS.cell_name, PS.cell_mapset) )
-       	    ps_fcolortable();
+            ps_fcolortable();
 	else
             ps_colortable();
     }
@@ -130,4 +129,3 @@ int ps_map (void)
 
     return 0;
 }
-

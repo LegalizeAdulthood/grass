@@ -33,3 +33,15 @@ target_folder(grass-ps-map-overlays "Print")
 add_library(grass-ps-map-vectors OBJECT do_vectors.cpp ps_area.cpp ps_vector.cpp vect.cpp vlegend.cpp)
 target_link_libraries(grass-ps-map-vectors PRIVATE grass-vect32 grass-dig-atts grass-gis)
 target_folder(grass-ps-map-vectors "Print")
+
+add_executable(grass-ps-map main.cpp ps_map.cpp)
+target_link_libraries(grass-ps-map PRIVATE
+    grass-ps-map-printer grass-ps-map-parser grass-ps-map-raster
+    grass-ps-map-page grass-ps-map-overlays grass-ps-map-vectors
+    grass-vect32 grass-imagery grass-dig-atts grass-gis grass-gmath)
+target_include_directories(grass-ps-map PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
+set_target_properties(grass-ps-map PROPERTIES
+    OUTPUT_NAME ps.map
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_folder(grass-ps-map "Print")

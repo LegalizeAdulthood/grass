@@ -7,7 +7,7 @@
 
 #define MAIN
 #include <string.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include <stdlib.h>
 #include "map_info.h"
 #include "vector.h"
@@ -28,7 +28,7 @@ char *ps_mask_file;
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[]=
 {
     "rast       rasterfile            setcolor   val_range(s) color",
     "sites      sitefile              header",
@@ -63,7 +63,7 @@ int main(int argc,char *argv[])
     struct Option *copies;
     struct Flag *rflag;
     struct GModule *module;
-    static char *def_font = "Helvetica";
+    constexpr char def_font[] = "Helvetica";
 
     /**************** begin ******************************/
     verbose = 2;
@@ -74,7 +74,7 @@ int main(int argc,char *argv[])
     setbuf (stderr, NULL);
 
     G_gisinit(argv[0]) ;
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -108,7 +108,7 @@ int main(int argc,char *argv[])
     output_file->description = "PostScript output file";
     output_file->required = YES;
 
-    if (!isatty(0)) G_disable_interactive();
+    if (!gis_isatty(0)) G_disable_interactive();
     if (G_parser(argc, argv)) usage(0);
 
     rotate_plot = rflag->answer;
@@ -118,7 +118,7 @@ int main(int argc,char *argv[])
     BLACK = get_color_number(buf);
     strcpy(buf, "white");
     WHITE = get_color_number(buf);
-    strcpy(buf, "grey"); 
+    strcpy(buf, "grey");
     GREY  = get_color_number(buf);
 
     /* initialize */
@@ -180,7 +180,7 @@ int main(int argc,char *argv[])
     }
     if (map_scale->answer)
     {
-	can_reset_scale = isatty(0);
+	can_reset_scale = gis_isatty(0);
 	if (check_scale(map_scale->answer))
 	    strcpy(PS.scaletext, map_scale->answer);
 	else error(map_scale->answer, "", "illegal scale request");
@@ -241,7 +241,7 @@ int main(int argc,char *argv[])
 	{
 	    if (inputfd != stdin) fclose(inputfd);
 
-	    if (sscanf(data, "%s", name) != 1)
+	    if (sscanf(data, "%99s", name) != 1)
 	    {
 		error(key, data, "no file specified");
 		inputfd = stdin;
@@ -271,8 +271,8 @@ int main(int argc,char *argv[])
 	    {
 		if (y < PS.top_marg)  y = PS.top_marg;
 		if (x < PS.left_marg) x = PS.left_marg;
-    		PS.map_x_orig = x;
-    		PS.map_y_orig = PS.page_height - y;
+                PS.map_x_orig = x;
+                PS.map_y_orig = PS.page_height - y;
 		PS.set_y = 72.0 * PS.map_y_orig;
 		if (n == 4)
 		{
@@ -280,8 +280,8 @@ int main(int argc,char *argv[])
 		        h = PS.page_height - PS.bot_marg   - y;
 		    if (w > PS.page_width  - PS.right_marg - x)
 		        w = PS.page_width  - PS.right_marg - x;
-    		    PS.map_width = w;
-    		    PS.map_height = h;
+                    PS.map_width = w;
+                    PS.map_height = h;
 		}
 		else
 		{
@@ -315,7 +315,7 @@ int main(int argc,char *argv[])
 /*
 	if (KEY("defpat"))
 	{
-	    if (sscanf(data, "%s %1s", name, mapset) == 1)
+	    if (sscanf(data, "%99s %1s", name, mapset) == 1)
 		input_pattern(name);
 	    else
 	    {
@@ -333,15 +333,15 @@ int main(int argc,char *argv[])
 
 	    if (parms.cellfd < 0)
 		error(key, data, "no raster file selected yet");
-	    else if (sscanf(data, "%s", name) == 1 && 
+	    else if (sscanf(data, "%99s", name) == 1 &&
 		strcmp(name, "builtin") == 0) builtin_patterns();
-	    else if (sscanf(data, "%s", name) == 1 && 
+	    else if (sscanf(data, "%99s", name) == 1 &&
 		strcmp(name, "all") == 0)
 	    {
 		if (!any_patterns()) error(key, data, "no patterns defined");
 		else set_all_patterns();
 	    }
-	    else if (sscanf(data, "%d %s", &cat, name) != 2)
+	    else if (sscanf(data, "%d %99s", &cat, name) != 2)
 		error(key, data, "illegal setpat request");
 	    else if (!set_pattern (cat, name))
 		error("pattern", name, "not found");
@@ -369,7 +369,7 @@ int main(int argc,char *argv[])
 	        color = get_color_number(colorbuf);
 	        if (color < 0)
 	        {
-	    	    error(key, data, "illegal color");
+                    error(key, data, "illegal color");
 	            continue;
                 }
 		get_color_rgb(color, &R, &G, &B);
@@ -500,7 +500,7 @@ int main(int argc,char *argv[])
 
 	if (KEY("comments"))
 	{
-	    switch (sscanf(data, "%s %s", name, mapset))
+	    switch (sscanf(data, "%99s %49s", name, mapset))
 	    {
 	        case 1: commentfile(name); break;
 	        case 2: error(key, data, "illegal comments request"); break;
@@ -609,11 +609,11 @@ int main(int argc,char *argv[])
 	if (KEY("group"))
 	{
 	    G_strip(data);
-	    if (I_find_group(data)) 
+	    if (I_find_group(data))
 	    {
 		grp.group_name = G_store(data);
 		grp.do_group = 1;
-	 	groupfile();
+                groupfile();
 	    }
 	    else error(key, data, "group not found");
 	    continue;
@@ -633,7 +633,7 @@ int main(int argc,char *argv[])
 		vectfile(name, mapset);
 	    continue;
 	}
- 
+
 	if (KEY ("window") || KEY("region"))
 	{
 	    if (scan_gis("windows", "region definition", key, data, name,
@@ -658,7 +658,7 @@ int main(int argc,char *argv[])
 
 	if (KEY("psfile"))
 	{
-    	    if (PS.num_psfiles >= MAX_PSFILES) continue;
+            if (PS.num_psfiles >= MAX_PSFILES) continue;
 	    G_strip(data);
 	    PS.psfiles[PS.num_psfiles] = G_store(data);
 	    PS.num_psfiles++;
@@ -677,15 +677,15 @@ int main(int argc,char *argv[])
     if (verbose > 1)
     {
         fprintf (stdout,"PS-PAINT: PostScript file \"%s\" successfully written.\n",
-    		output_file->answer);
+                output_file->answer);
         fflush(stdout);
     }
-    unlink (ps_mask_file);
+    remove(ps_mask_file);
     exit(0);
 }
 
 
-int 
+int
 usage (int full)
 {
     if (full) G_usage();
