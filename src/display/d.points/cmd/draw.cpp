@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis_terminal.h"
 #include "globals.h"
 #include "raster.h"
 #include "local_proto.h"
@@ -75,7 +75,7 @@ int next_point (int *x, int *y)
     while(1)
     {
 	*label = 0;
-	if (isatty(fileno(infile)))
+	if (gis_isatty(fileno(infile)))
 	    fprintf (stderr, "east north [label] >  ");
 	if(!fgets(buf, sizeof buf, infile)) return 0;
 

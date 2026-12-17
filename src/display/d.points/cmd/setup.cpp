@@ -1,7 +1,7 @@
 #include "globals.h"
 #include "display.h"
 
-int 
+int
 setup (void)
 {
     D_setup(0);

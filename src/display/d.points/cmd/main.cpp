@@ -1,10 +1,12 @@
+#include <cstring>
+#include <cstdlib>
 #define GLOBAL
 #include "globals.h"
 #include "raster.h"
 #include "display.h"
 #include "local_proto.h"
 
-int 
+int
 main (int argc, char **argv)
 {
     char *D_color_list();
