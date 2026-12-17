@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*
 *
 * m.sdts.read - utility to read SDTS data in ISO 8211 format
@@ -43,13 +44,13 @@
                  date:            June 14, 1994
                  language:        C
 
-         This program dumps SDTS records interactively one at a time.  
+         This program dumps SDTS records interactively one at a time.
          Output goes to both the computer screen/window
-         and an optional report file on disk.  
+         and an optional report file on disk.
 
-         This program is an example which uses the FIPS 123 Function Library.  
-         This is a public domain software library which supports the SDTS, 
-         FIPS 173, an exchange standard for digital spatial data which uses 
+         This program is an example which uses the FIPS 123 Function Library.
+         This is a public domain software library which supports the SDTS,
+         FIPS 173, an exchange standard for digital spatial data which uses
          ANSI/ISO 8211 (FIPS 123) for its physical file implementation.
 
          The FIPS 123 Function Library has been developed on the MS/DOS
@@ -97,21 +98,20 @@
 #define FALSE 0
 
 
-unsigned char temp[100]; /* temporary buffer used for hex dumps of binary */
 long str_len;            /* byte length of subfield returned by rd123sfld */
-long int_level;          /* interchange level returned by beg123file */              
+long int_level;          /* interchange level returned by beg123file */
 long li;      /* long integer used for binary dumps */
 int i;                   /* loop counter */
 int status;              /* status returned by FIPS library routines */
 int interactive;         /* TRUE if "interactive" mode:  output to screen */
-char junk[101],junk1[2]; /* user input after subfield displaced */
+char junk[101]; /* user input after subfield displaced */
 char ice;                /* inline code extension from beg123file */
 char leadid;             /* leader ID returned by rd123sfld */
 char ccs[4];             /* character set string returned by beg123file */
 char tag[10];            /* field tag returned by rd123sfld and chk123sfld */
-char file_name[200];     /* input ISO 8211 file name */
-char out_file[200];      /* output report file name */
-char string[5000];       /* subfield data returned by rd123sfld */
+char *file_name;     /* input ISO 8211 file name */
+char *out_file;      /* output report file name */
+char string[MAXSIZ];       /* subfield data returned by rd123sfld */
 char descr[100];        /* subfield description (mnemonic) returned by chk123sfld */
 char frmts[100];         /* subfield format returned by chk123sfld */
 FILE *fpin;              /* input ISO 8211 file pointer */
@@ -120,17 +120,16 @@ int order;         /* byte order returned by g123order */
 int have_outfile;  /*TRUE if user specifies output file*/
 
 int
-main(argc,argv)
-  int argc;
-  char *argv[];
+main(int argc, char *argv[])
 {
 
 	 struct Option *in, *out;
 	 struct Flag *s_flag;
 	 struct GModule *module;
-     
+     int read_failed = 0;
+
      G_gisinit (argv[0]);
-     
+
      /* Set description */
      module              = G_define_module();
      module->description = ""\
@@ -187,12 +186,12 @@ g123order (&order);
 strcpy (file_name,argv[1]);
 */
 
-strcpy (file_name,in->answer);
+file_name = in->answer;
 
 if (! beg123file (file_name,'R',&int_level,&ice,ccs,&fpin))
          {
          printf ("\nERROR OPENING FILE %s",file_name);
-         exit(0);
+         return EXIT_FAILURE;
          }
 
 /*     Display parameters returned by beg123file       */
@@ -207,7 +206,7 @@ if (argc >= 3)
 */
 {
   have_outfile = TRUE;
-  strcpy (out_file,out->answer);
+  out_file = out->answer;
   /*
   strcpy (out_file,argv[2]);
   */
@@ -235,13 +234,15 @@ if (interactive)
 
 /*      Read data descriptive record (DDR)      */
 
-if (! rd123ddrec 
+if (! rd123ddrec
         (fpin,          /* file pointer */
         string,         /* DDR record returned */
         &status))       /* status returned */
          {
          printf ("\n*** ERROR READING DDR ***");
-         fprintf (fpout,"\n*** ERROR READING DDR ***");
+         if (fpout)
+            fprintf (fpout,"\n*** ERROR READING DDR ***");
+         read_failed = 1;
          goto done;
          }
 
@@ -256,7 +257,7 @@ do {
 
 /*      Read data record subfield    */
 
- if (! rd123sfld 
+ if (! rd123sfld
         (fpin,          /* file pointer */
         tag,            /* field tag returned */
         &leadid,        /* leader identifier returned */
@@ -268,13 +269,14 @@ do {
          printf ("\nERROR READING DATA RECORD SUBFIELD");
          if (have_outfile)
 		fprintf (fpout,"\nERROR READING DATA RECORD SUBFIELD");
+         read_failed = 1;
          goto done;
          }
 
 /*      Retrieve description of current subfield        */
 
 
- if (! chk123sfld 
+ if (! chk123sfld
         (fpin,          /* file pointer */
         tag,            /* tag output */
         descr,          /* subfield descriptions output */
@@ -284,6 +286,7 @@ do {
          printf ("\nERROR CHECKING DATA RECORD SUBFIELD");
          if (have_outfile)
             fprintf (fpout,"\nERROR CHECKING DATA RECORD SUBFIELD");
+         read_failed = 1;
          goto done;
          }
 
@@ -292,11 +295,10 @@ do {
 
   if (strstr (frmts, "B") != NULL)
        {
-       memcpy (temp, string, str_len);
 
 /*      If binary print out value in hexadecimal        */
 
-        if (interactive) printf 
+        if (interactive) printf
               ("\n%-5s %-8s %-6s %6ld Binary: ",
               tag,descr,frmts,str_len);
         if (have_outfile)
@@ -304,8 +306,8 @@ do {
               tag,descr,frmts,str_len);
         for (i=0; i<str_len; i++)
                 {
-                if (interactive) printf ("%2.2x",temp[i]);
-                if (have_outfile) fprintf (fpout,"%2.2x",temp[i]);
+                if (interactive) printf ("%2.2x",static_cast<unsigned char>(string[i]));
+                if (have_outfile) fprintf (fpout,"%2.2x",static_cast<unsigned char>(string[i]));
                 }
        if (interactive) printf (" (hex)");
        if (have_outfile) fprintf (fpout," (hex)");
@@ -318,11 +320,11 @@ do {
        of the binary format:  the binary format is restricted by the
        profile to this one option, the binary format can also be
        determined by the Internal Spatial Reference module.)        */
-       
+
        if (str_len == 4)
                {
 
-/*     If little endian, switch byte order within long word        
+/*     If little endian, switch byte order within long word
        (SDTS requires "big endian" representation           */
 
 if (!order)
@@ -340,13 +342,13 @@ else
        }
   else
        {
-         
+
 /*      Write out subfield data and description to screen
          if in interactive mode   */
 
        if (interactive) printf ("\n%-5s %-8s %-6s %6ld %s",
               tag,descr,frmts,str_len,string);
-  
+
 /*      Write out subfield data and description to report file      */
 
        if (have_outfile)
@@ -357,7 +359,7 @@ else
 
  if (status == 3)   /* subfield is at end of record */
         {
-        if (interactive) printf 
+        if (interactive) printf
                  ("\n##### End of Record ##################################");
         if (have_outfile) fprintf (fpout,
                 "\n##### End of Record ##################################");
@@ -372,7 +374,7 @@ else
          printf ("\n$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\n");
          }
 	if (have_outfile)
-  	 {
+         {
          fprintf (fpout,"\n$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$");
          fprintf (fpout,"\n$$$$$ END OF FILE $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$");
          fprintf (fpout,"\n$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\n");
@@ -388,14 +390,12 @@ else
               printf ("\n               <enter> - display next record");
               printf ("\nEnter command: ");
 
-            fgets (junk,100,stdin);
-            strncpy (junk1,junk,1);
-            if (!strcmp (junk1,"q")) goto done;
+            if (!fgets(junk, sizeof(junk), stdin) || junk[0] == 'q') goto done;
 
 /*          If user types in 'b', switch to non-interactive mode and
             send remainder of file to disk file only.       */
 
-            if (!strcmp (junk1,"b")) interactive = FALSE;
+            if (junk[0] == 'b') interactive = FALSE;
             }
 
  } while (status != 4);   /* Break out of loop at end of file */
@@ -404,11 +404,13 @@ done:
 
 /*       Close files and end      */
 
-if (have_outfile) fclose (fpout);
+if (have_outfile && fclose(fpout) != 0)
+    read_failed = 1;
 
 done2:
 
 /*       Close input ISO 8211 file        */
 
-status = end123file (&fpin);
+status = end123file(&fpin);
+return read_failed || !status ? EXIT_FAILURE : EXIT_SUCCESS;
 }
