@@ -1,5 +1,6 @@
+#include <cstring>
 #include <stdio.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include "gis.h"
 #include "icon.h"
 #include "local_proto.h"
@@ -31,10 +32,10 @@ int plot_points (ICON *icon, int reversed)
 	*buf1 = *buf2 = 0;
 	sscanf (buf, "%s %s", buf1, buf2);
 	if (*buf1 == 0 || *buf1 == '#') continue;
-	if (!G_scan_northing (nbuf, &north, projection) 
+	if (!G_scan_northing (nbuf, &north, projection)
 	||  !G_scan_easting (ebuf, &east, projection) )
 	{
-	    if (!isatty(0))
+	    if (!gis_isatty(0))
 		fprintf (stderr, "line %d invalid: %s\n", line, buf);
 	    else
 		fprintf (stderr, "** illegal input, ignored **\n");
@@ -50,7 +51,7 @@ int plot_points (ICON *icon, int reversed)
 int input (char *buf, int reversed)
 {
     static int first = 1;
-    if (isatty(0))
+    if (gis_isatty(0))
     {
 	if (first)
 	{

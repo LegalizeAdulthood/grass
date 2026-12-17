@@ -1,10 +1,10 @@
 #include "icon.h"
 #include "display.h"
 
-int draw_icon (ICON *icon, register int x, register int y)
+int draw_icon (ICON *icon, int x, int y)
 {
-    register int row, col;
-    register int cur, prev;
+    int row, col;
+    int cur, prev;
 
     y -= icon->yref;
     x -= icon->xref;

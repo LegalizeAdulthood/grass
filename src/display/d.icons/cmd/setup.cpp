@@ -1,7 +1,7 @@
 #include "gis.h"
 #include "display.h"
 
-int 
+int
 setup_plot (void)
 {
     D_setup(0);

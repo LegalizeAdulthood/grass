@@ -1,5 +1,6 @@
+#include <cstdlib>
 /*
- *   Draws icons at points listed in stdin.   
+ *   Draws icons at points listed in stdin.
  */
 
 #include "gis.h"
@@ -8,7 +9,7 @@
 #include "icon.h"
 
 /* draw_icon.c */
-int draw_icon(ICON *, register int, register int);
+int draw_icon(ICON *, int, int);
 /* plot_points.c */
 int plot_points(ICON *, int);
 int input(char *, int);
