@@ -1,0 +1,5 @@
+include("${PROJECT_SOURCE_DIR}/src/imagery/private/ImageryFrontend.cmake")
+add_executable(grass-i-tape-tm-fast-inter main.cpp)
+target_link_libraries(grass-i-tape-tm-fast-inter PRIVATE grass-tm-fast-header grass-vask)
+set_target_properties(grass-i-tape-tm-fast-inter PROPERTIES OUTPUT_NAME i.tape.tm.fast)
+target_imagery_frontend(grass-i-tape-tm-fast-inter grass-i-tape-tm-fast)
