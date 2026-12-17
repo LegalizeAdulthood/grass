@@ -6,7 +6,7 @@
  * MODULE:       d.colorlist
  * AUTHOR(S):    Andreas Lange - andreas.lange@rhein-main.de
  * PURPOSE:      Output a list of all available colors with a configurable
- *               separator (default is comma). 
+ *               separator (default is comma).
  *               Used for scripting and tcl/tk-scripts to
  *               build a list of available options.
  * COPYRIGHT:    (C) 2000 by the GRASS Development Team
@@ -33,9 +33,9 @@ int main(int argc, char **argv)
   G_gisinit(argv[0]);
 
   module = G_define_module();
-  module->description = 
+  module->description =
     "Output a list of all available display colors with a configurable "
-    "separator (default is comma)."; 
+    "separator (default is comma).";
 
   /* set up option */
   sep = G_define_option();
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
 
   /* if separator is different from ",", escape this character */
   if (strcmp(sep->answer, ",") != 0 && strlen(sep->answer) > 0) {
-    for (i=0; colorlist[i] != '\0'; i++) 
+    for (i=0; colorlist[i] != '\0'; i++)
       if (colorlist[i] == ',')
 	colorlist[i] = (char) sep->answer[0];
   }
@@ -62,4 +62,3 @@ int main(int argc, char **argv)
   fprintf(stdout, "%s\n",colorlist);
   return(0);
 }
-
