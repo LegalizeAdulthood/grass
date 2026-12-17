@@ -83,6 +83,7 @@ misc_target(FILES
     "CMakePresets.json"
     "README")
 misc_group_sources("CMake Scripts" FILES
+    "cmake/GrassPlatformFeatures.cmake"
     "cmake/HostParsers.cmake"
     "cmake/misc_target.cmake"
     "cmake/set_cxx_standard.cmake"

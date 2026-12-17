@@ -1,0 +1,57 @@
+include(CheckIncludeFile)
+include(CheckSymbolExists)
+include(CheckCXXSourceCompiles)
+include(CheckCXXSymbolExists)
+
+
+check_include_file(io.h HAVE_IO_H)
+check_symbol_exists(_setmode "io.h;fcntl.h" HAVE_SETMODE)
+check_include_file(unistd.h HAVE_UNISTD_H)
+check_symbol_exists(_getpid "process.h" HAVE_GETPID_CRT)
+check_symbol_exists(getpid "unistd.h" HAVE_GETPID)
+check_symbol_exists(gethostname "unistd.h" HAVE_GETHOSTNAME)
+check_symbol_exists(uname "sys/utsname.h" HAVE_UNAME)
+
+if(HAVE_UNISTD_H)
+    check_cxx_source_compiles([=[
+        #include <sys/stat.h>
+        #include <unistd.h>
+
+        int main()
+        {
+            struct stat info = {};
+            return info.st_uid == getuid() && info.st_uid == geteuid();
+        }
+    ]=] HAVE_STAT_UID)
+
+    check_cxx_source_compiles([=[
+        #include <signal.h>
+        #include <unistd.h>
+
+        int main()
+        {
+            return kill(getpid(), SIGTSTP);
+        }
+    ]=] HAVE_TERMINAL_JOB_CONTROL)
+endif()
+
+
+# Exercise the POSIX endpoint and the declarations the monitor uses.
+check_cxx_source_compiles([=[
+    #include <sys/socket.h>
+    #include <sys/un.h>
+    #include <unistd.h>
+
+    int main()
+    {
+        sockaddr_un address{};
+        address.sun_family = AF_UNIX;
+        const int endpoint = socket(AF_UNIX, SOCK_STREAM, 0);
+        const int result = connect(endpoint, reinterpret_cast<sockaddr *>(&address),
+                                   sizeof(address));
+        close(endpoint);
+        return result;
+    }
+]=] HAVE_POSIX_LOCAL_SOCKET_API)
+set(HAVE_UNIX_DOMAIN_SOCKETS ${HAVE_POSIX_LOCAL_SOCKET_API})
+check_cxx_symbol_exists(mkfifo "sys/stat.h" HAVE_MKFIFO)
