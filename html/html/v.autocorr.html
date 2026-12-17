@@ -49,7 +49,7 @@ The output may either be printed to the screen or saved to a file
 
 <DT><B>-w</B> 
 
-<DD>Print the weight matrix (a re-expression of the connectivity matrix).
+<DD>Print the row-standardized weight matrix.
 
 <DT><B>-n</B> 
 
@@ -116,20 +116,14 @@ Association of American Geographers.
 <BR>
 
 <EM>RANLIB.C</EM><BR>
-a library of C routines for random number generation compiled and
-written by Barry W. Brown and James Lovato of the M.D. Anderson
-Cancer Center at the University of Texas, was adapted for use by this
-program.
+a library of C routines by Barry W. Brown and James Lovato of the
+M.D. Anderson Cancer Center, supplied random numbers in the original
+implementation.
 
-<H2>BUGS</H2>
+<H2>NOTES</H2>
 
-The <B>-w</B> flag does not work yet.
-
-<BR>
-
-This program only works for fully labeled vector files (with sequential 
-categories beginning with 1). I don't know what it will do in any other 
-situation.
+The command uses labeled areas with numeric labels. Areas without a label
+are excluded from the analysis. Category numbers may be nonconsecutive.
 
 <BR>
 
