@@ -21,3 +21,9 @@ add_custom_command(
     VERBATIM)
 add_custom_target(grass-stroke-fonts ALL DEPENDS ${font_files})
 target_folder(grass-stroke-fonts "Fonts")
+
+if(USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES)
+    foreach(font IN ITEMS cyrilc greekc greekcs greekp greeks)
+        install(FILES "${font_destination}/${font}" DESTINATION fonts COMPONENT gks-monitor)
+    endforeach()
+endif()

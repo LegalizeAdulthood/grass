@@ -3,6 +3,7 @@
 #include "raster.h"
 #include "display.h"
 #include <stdio.h>
+#include <filesystem>
 #include <stdlib.h>
 #include "gis.h"
 #include "monitors.h"
@@ -33,6 +34,7 @@ main (int argc, char *argv[])
 		exit(1);
 	}
 
+	const bool gks = std::filesystem::path(monitor->path).filename() == "GKS";
 	G_free(monitor->name);
 
 	/* change the environment variable */
@@ -46,7 +48,8 @@ main (int argc, char *argv[])
 	if (R_open_driver() != 0)
 	    exit(EXIT_FAILURE);
 	char font[] = "romans";
-	R_font(font);
+	if (!gks)
+	    R_font(font);
 
     if (D_get_cur_wind(name) != 0)
     {

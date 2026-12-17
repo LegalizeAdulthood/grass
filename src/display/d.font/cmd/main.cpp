@@ -8,6 +8,7 @@
 #include "D.h"
 #include <string.h>
 #include "raster.h"
+#include "font_faces.h"
 
 int main( int argc , char **argv )
 {
@@ -24,15 +25,24 @@ int main( int argc , char **argv )
         const std::filesystem::path directory = std::filesystem::path(G_gisbase()) / "fonts";
         std::error_code error;
         std::vector<std::string> names;
+        const char *override_name = getenv("MONITOR_OVERRIDE");
+        char *selected = override_name ? G_store(override_name) : G_getenv_optional("MONITOR");
+        MON_CAP *profile = selected ? R_parse_monitorcap(MON_NAME, selected) : nullptr;
+        if (profile && std::filesystem::path(profile->path).filename() == "GKS")
+            for (const GrassGksFont &face : gks_font_faces)
+                names.emplace_back(face.name);
+        if (profile)
+            G_free(profile->name);
         for (const std::filesystem::directory_entry &entry :
              std::filesystem::directory_iterator(directory, error)) {
             if (entry.is_regular_file())
                 names.push_back(entry.path().filename().string());
         }
-        if (error || names.empty())
+        if (names.empty())
             G_fatal_error("No fonts available under <%s>", directory.string().c_str());
 
         std::sort(names.begin(), names.end());
+        names.erase(std::unique(names.begin(), names.end()), names.end());
         std::string fonts;
         for (const std::string &name : names) {
             if (!fonts.empty())

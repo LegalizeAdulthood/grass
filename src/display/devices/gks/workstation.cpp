@@ -11,7 +11,7 @@
 #include <vector>
 #include <gks/gks.h>
 #include <gks/gkserror.h>
-#include <gks/hershey_fonts.h>
+#include "font_faces.h"
 #include "colors.h"
 #include "driver.h"
 #include "driverlib.h"
@@ -218,6 +218,8 @@ int device_color(const Rgb &rgb)
     return closest;
 }
 
+bool use_legacy_strokes = false;
+
 bool init_frame()
 {
     if (!create_pad("") || !create_pad("full_screen"))
@@ -328,14 +330,25 @@ int window_clip(double *x, double *y, double *previous_x, double *previous_y)
 int Font_get(char *filename)
 {
     const std::string name = std::filesystem::path(filename).filename().string();
-    if (name != "romans")
-        return 1;
+    const GrassGksFont *face = std::find_if(std::begin(gks_font_faces),
+        std::end(gks_font_faces), [&name](const GrassGksFont &font) {
+            return font.name == name;
+        });
+    if (face == std::end(gks_font_faces))
+    {
+        if (name != "cyrilc" && name != "greekc" && name != "greekcs" &&
+            name != "greekp" && name != "greeks")
+            return 1;
+        use_legacy_strokes = init_font(filename) == 0;
+        return use_legacy_strokes ? 0 : 1;
+    }
+    use_legacy_strokes = false;
     Gasfs aspects = {};
     if (ginqasf(&aspects) != GERROR_NONE)
         return 1;
     aspects.tx_fp = GINDIVIDUAL;
     aspects.tx_exp = GINDIVIDUAL;
-    Gtxfp font = {GTXF_HERSHEY_FUTURAL, GP_STROKE};
+    Gtxfp font = {face->font, GP_STROKE};
     Gtxalign alignment = {GAH_LEFT, GAV_BASE};
     return gsetasf(&aspects) || gsettextfontprec(&font) ||
         gsettextalign(&alignment) ? 1 : 0;
@@ -364,6 +377,8 @@ int Text(char *text)
 {
     if (!*text || !coordinates.drawable || text_size_x <= 0 || text_size_y <= 0)
         return 0;
+    if (use_legacy_strokes)
+        return soft_text(cur_x, cur_y, text_size_x / 25, text_size_y / 25, text_rotation, text);
     Gpoint position = coordinates.world(cur_x, cur_y);
     return gtext(&position, text);
 }
@@ -375,6 +390,11 @@ int Get_text_box(char *text, int *top, int *bottom, int *left, int *right)
     if (!*text || text_size_x <= 0 || text_size_y <= 0)
         return 0;
     Gpoint position = coordinates.world(cur_x, cur_y);
+    if (use_legacy_strokes)
+    {
+        soft_text_ext(cur_x, cur_y, text_size_x / 25, text_size_y / 25, text_rotation, text);
+        return get_text_ext(top, bottom, left, right);
+    }
     Gextent extent = {};
     const int status = ginqtextextent(workstation, &position, text, &extent);
     if (status != GERROR_NONE)
