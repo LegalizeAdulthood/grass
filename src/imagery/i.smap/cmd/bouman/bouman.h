@@ -67,7 +67,8 @@ int read_signatures(struct parms *options, struct SigSet *signatures);
 /* labels.c */
 int create_output_labels(struct SigSet *signatures, struct files *input);
 /* write_img.c */
-int write_img(unsigned char **image, int width, int height, struct SigSet *signatures,
+int write_img(unsigned char **image, const unsigned char *present,
+              int width, int height, struct SigSet *signatures,
               struct parms *options, struct files *input);
 #endif
 

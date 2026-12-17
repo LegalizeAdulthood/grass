@@ -31,11 +31,12 @@ int levels_reg(Region *region);
 void dec_reg(Region *region);
 void copy_reg(Region *source, Region *destination);
 void reg_to_wdht(Region *region, int *width, int *height);
-/* read_block.c */
-int read_block(CELL ***samples, Region *region, struct files *input);
-/* segment.c */
+/* read_block.cpp */
+int read_block(CELL ***samples, Region *region, struct files *input,
+               unsigned char *present, int width);
+/* segment.cpp */
 #ifdef GRASS_IMAGERY_H
-/* model.c */
+/* model.cpp */
 void extract_init(struct SigSet *signatures);
 void extract(CELL ***samples, Region *region, LIKELIHOOD ***likelihood, struct SigSet *signatures);
 #endif

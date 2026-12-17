@@ -1,3 +1,6 @@
+#include <cmath>
+#include <vector>
+
 #include "imagery.h"
 #include "bouman.h"
 #include "region.h"
@@ -6,17 +9,16 @@
 
 void extract_init (struct SigSet *S)
 {
-   int m; 
+   int m;
    int i;
    int b1,b2;
    int nbands;
-   double *lambda;
    struct ClassSig *C;
    struct SubSig *SubS;
 
    nbands = S->nbands;
    /* allocate scratch memory */
-   lambda = (double *)G_malloc(nbands*sizeof(double));
+   std::vector<double> lambda(nbands);
 
    /* invert matrix and compute constant for each subclass */
 
@@ -39,11 +41,12 @@ void extract_init (struct SigSet *S)
         }
 
         /* Test for positive definite matrix */
-        eigen(SubS->Rinv,lambda,nbands);
+        if (!eigen(SubS->Rinv, lambda.data(), nbands))
+            G_fatal_error("Cannot determine subclass covariance eigenvalues");
         for(b1=0; b1<nbands; b1++) {
-          if(lambda[b1]<=0.0) {
-            fprintf(stderr,"Warning: nonpositive eigenvalues for class %d",m+1);
-            fprintf(stderr,"Subclass %d\n",i+1);
+          if (!(lambda[b1] > 0.0) || !std::isfinite(lambda[b1])) {
+            G_fatal_error("Nonpositive covariance eigenvalue for class %d, subclass %d",
+                          m + 1, i + 1);
           }
         }
 
@@ -54,14 +57,14 @@ void extract_init (struct SigSet *S)
         }
 
         /* Precomputes the inverse of tex->R */
-        invert(SubS->Rinv,nbands);
+        if (!invert(SubS->Rinv,nbands))
+            G_fatal_error("Covariance is singular for class %d, subclass %d", m + 1, i + 1);
       }
     }
-    G_free((char *)lambda);
 }
 
 
-void 
+void
 extract (
     CELL ***img,             /* multispectral image, img[band][i][j] */
     struct Region *region,    /* region to extract */
@@ -76,8 +79,6 @@ extract (
     int  no_data;          /* no data flag */
     int  max_nsubclasses; /* maximum number of subclasses */
     int  nbands;          /* number of spectral bands */
-    double *subll;        /* log likelihood of subclasses */
-    double *diff; 
     double maxlike = 0.0L;
     double subsum;
     struct ClassSig *C;
@@ -92,14 +93,14 @@ extract (
         max_nsubclasses = S->ClassSig[m].nsubclasses;
 
     /* allocate memory */
-    diff = (double *)G_malloc(nbands*sizeof(double));
-    subll = (double *)G_malloc(max_nsubclasses*sizeof(double));
+    std::vector<double> diff(nbands);
+    std::vector<double> subll(max_nsubclasses); /* log likelihood of subclasses */
 
     /* Compute log likelihood at each pixel and for every class. */
 
     /* for each pixel */
-    for(i=region->ymin; i<region->ymax; i++)
-    for(j=region->xmin; j<region->xmax; j++) {
+    for(i=0; i<region->ymax - region->ymin; i++)
+    for(j=0; j<region->xmax - region->xmin; j++) {
 
       /* Check for no data condition */
       no_data = 1;
@@ -120,10 +121,11 @@ extract (
             SubS = &(C->SubSig[k]);
             subll[k] = SubS->cnst;
             for(b1=0; b1<nbands; b1++) {
-              diff[b1] = img[b1][i][j] - SubS->means[b1];
+              const CELL *sample = &img[b1][i][j];
+              diff[b1] = G_is_c_null_value(sample) ? 0.0 : *sample - SubS->means[b1];
               subll[k] -= 0.5*diff[b1]*diff[b1]*SubS->Rinv[b1][b1];
             }
-            for(b1=0; b1<nbands; b1++) 
+            for(b1=0; b1<nbands; b1++)
             for(b2=b1+1; b2<nbands; b2++)
               subll[k] -= diff[b1]*diff[b2]*SubS->Rinv[b1][b2];
           }
@@ -151,6 +153,4 @@ extract (
         }
       }
     }
-    G_free((char *)diff);
-    G_free((char *)subll);
 }
