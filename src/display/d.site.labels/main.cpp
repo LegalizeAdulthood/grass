@@ -1,5 +1,5 @@
 /* Hacked for new sites API by Eric G. Miller <egm2@jps.net> 2000-10-01 */
-/* 
+/*
  * $Id$ */
 
 #include <stdio.h>
@@ -29,7 +29,7 @@ int main (int argc, char **argv)
     struct Option *site_opt, *xref_opt, *yref_opt, *color_opt, *size_opt, *backgr_opt;
     struct Option *border_opt, *font_opt, *col_opt, *index_opt, *precision_opt;
     struct Flag *mouse;
-	
+
 
 /* Initialize the GIS calls */
     G_gisinit(argv[0]) ;
@@ -65,7 +65,7 @@ int main (int argc, char **argv)
     index_opt->required = NO;
     index_opt->description = "Index of attribute. Ignored when attr=cat or attr=coords.";
     index_opt->answer = DEFAULT_INDEX;
-    
+
     xref_opt = G_define_option() ;
     xref_opt->key        = "xref" ;
     xref_opt->type       = TYPE_STRING ;
@@ -118,11 +118,11 @@ int main (int argc, char **argv)
     font_opt->type       = TYPE_STRING ;
     font_opt->required   = NO ;
     font_opt->options    = "cyrilc,gothgbt,gothgrt,gothitt,greekc,greekcs,greekp,"
-    	"greeks,italicc,italiccs,italict,romanc,romancs,romand,"
+        "greeks,italicc,italiccs,italict,romanc,romancs,romand,"
 	"romans,romant,scriptc,scripts";
     font_opt->answer     = "romans" ;
     font_opt->description= "Fontname" ;
-	
+
     precision_opt = G_define_option();
     precision_opt->key        = "precision";
     precision_opt->type       = TYPE_INTEGER;
@@ -202,7 +202,7 @@ int main (int argc, char **argv)
     if (D_check_map_window(&window))
         G_fatal_error("Setting map window") ;
 
-    if (G_set_window(&window) == -1) 
+    if (G_set_window(&window) == -1)
         G_fatal_error("Current window not settable") ;
 
 /* Determine conversion factors */
@@ -212,10 +212,10 @@ int main (int argc, char **argv)
     if (D_do_conversions(&window, t, b, l, r))
         G_fatal_error("Error in calculating conversions") ;
 
-	
+
 /* Go draw the cell file */
-    do_labels(infile,window, position, color_opt->answer, size_opt->answer, 
-            backgr_opt->answer, border_opt->answer, 
+    do_labels(infile,window, position, color_opt->answer, size_opt->answer,
+            backgr_opt->answer, border_opt->answer,
             font_opt->answer, column, index, mouse->answer, precision);
 
     D_add_to_list(G_recreate_command()) ;

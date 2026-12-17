@@ -1,5 +1,5 @@
 /* Hacked for new sites API by Eric G. Miller <egm2@jps.net> 2000-10-01 */
-/* 
+/*
  * $Id$ */
 
 #include <stdio.h>
@@ -75,7 +75,7 @@ void my_attr_copy(char *theText, Site *theSite, int attr, int index, int precisi
                 G_fatal_error("No string attributes!\n");
             if (theSite->str_alloc <= index)
                 G_fatal_error("String index out of range!\n");
-            G_strncpy(theText, theSite->str_att[index], 
+            G_strncpy(theText, theSite->str_att[index],
                             MAX_SITE_STRING);
             break;
         case SITE_ATTR_DBL:
@@ -114,7 +114,7 @@ void my_attr_copy(char *theText, Site *theSite, int attr, int index, int precisi
 
 
 int do_labels (FILE *infile, struct Cell_head window,
-	char *position, char *text_color, char *text_size, 
+	char *position, char *text_color, char *text_size,
 	char *bg_color, char *border_color,  char *font_name,
 	int column, int index, int mouse, int precision)
 {
@@ -158,7 +158,7 @@ int do_labels (FILE *infile, struct Cell_head window,
             dist = 999999.0 * 999999.0;
             teast = 0.0; tnorth = 0.0;
             rewind(infile);
-            while (G_site_get(infile, theSite) == 0) 
+            while (G_site_get(infile, theSite) == 0)
             {
                 teast = theSite->east;
                 tnorth = theSite->north;
@@ -172,22 +172,22 @@ int do_labels (FILE *infile, struct Cell_head window,
                     my_attr_copy(text, theSite, column, index, precision);
                 }
             }
-            show_it(mouse); 
+            show_it(mouse);
         }
     }
-                                    
+
     else
     {
-        while (G_site_get(infile, theSite) == 0) 
-        {	
+        while (G_site_get(infile, theSite) == 0)
+        {
             east = theSite->east;
             north = theSite->north;
-            if (east >= window.west && 
-                    east <= window.east && 
-                    north >= window.south && 
+            if (east >= window.west &&
+                    east <= window.east &&
+                    north >= window.south &&
                     north <= window.north)
             {
-                my_attr_copy(text, theSite, column, index, precision); 
+                my_attr_copy(text, theSite, column, index, precision);
                 show_it(mouse);
                 /* This is probably useless...
                 G_format_easting(east, prn_east, G_projection());
@@ -202,7 +202,7 @@ int do_labels (FILE *infile, struct Cell_head window,
     G_site_free_struct(theSite);
     return 0;
 }
-	
+
 int show_it (int mouse)
 {
     int n_lines ;
