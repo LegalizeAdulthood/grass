@@ -36,6 +36,15 @@ if(HAVE_UNISTD_H)
 endif()
 
 
+check_cxx_symbol_exists(tcgetattr termios.h HAVE_TCGETATTR)
+check_cxx_symbol_exists(
+    GetConsoleScreenBufferInfo windows.h HAVE_CONSOLE_SCREEN_BUFFER)
+check_cxx_symbol_exists(fork unistd.h HAVE_FORK)
+check_cxx_symbol_exists(setpgid unistd.h HAVE_SETPGID)
+if(HAVE_FORK AND HAVE_SETPGID)
+    set(HAVE_FORK_AND_SETPGID ON)
+endif()
+
 # Exercise the POSIX endpoint and the declarations the monitor uses.
 check_cxx_source_compiles([=[
     #include <sys/socket.h>

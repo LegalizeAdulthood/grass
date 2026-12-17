@@ -6,6 +6,7 @@
  *
  **********************************************************************/
 #include <cstdlib>
+#include "config.h"
 #include "gis.h"
 #include <gis/gis_terminal.h>
 

@@ -1,3 +1,4 @@
+#include "config.h"
 #include "gis.h"
 
 #ifdef HAVE_TCGETATTR

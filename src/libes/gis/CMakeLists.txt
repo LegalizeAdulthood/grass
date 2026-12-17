@@ -1,22 +1,5 @@
 find_package(ZLIB REQUIRED)
 
-include(CheckCXXSymbolExists)
-check_cxx_symbol_exists(tcgetattr termios.h HAVE_TCGETATTR)
-if(HAVE_TCGETATTR)
-    set_source_files_properties(intr_char.cpp PROPERTIES COMPILE_DEFINITIONS HAVE_TCGETATTR)
-endif()
-
-check_cxx_symbol_exists(GetConsoleScreenBufferInfo windows.h HAVE_CONSOLE_SCREEN_BUFFER)
-if(HAVE_CONSOLE_SCREEN_BUFFER)
-    set_source_files_properties(clear_scrn.cpp PROPERTIES COMPILE_DEFINITIONS HAVE_CONSOLE_SCREEN_BUFFER)
-endif()
-
-check_cxx_symbol_exists(fork unistd.h HAVE_FORK)
-check_cxx_symbol_exists(setpgid unistd.h HAVE_SETPGID)
-if(HAVE_FORK AND HAVE_SETPGID)
-    set_source_files_properties(fork.cpp PROPERTIES COMPILE_DEFINITIONS HAVE_FORK_AND_SETPGID)
-endif()
-
 add_library(grass-gis STATIC
     alloc.cpp
     env.cpp
