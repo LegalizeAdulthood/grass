@@ -3,11 +3,11 @@
 
 int toggle_number = 0 ;
 
-int 
+int
 table_toggle (char *name, char *mapset, struct Colors *colors)
 {
     CELL min, max;
-    char *msg = '\0';
+    char *msg = nullptr;
     char info[100];
 
     G_get_color_range (&min, &max, colors);

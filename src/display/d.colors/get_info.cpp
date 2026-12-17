@@ -5,14 +5,14 @@
 #include "raster.h"
 #include "colors.h"
 
-int 
+int
 get_map_info (char *name, char *mapset)
 {
     struct Colors colors ;
     struct Categories categories ;
     char buff[128] ;
 
-    if(!name) 
+    if(!name)
 	exit(0);
     if (*name == '\0')
 	exit(0) ;
@@ -39,7 +39,7 @@ get_map_info (char *name, char *mapset)
 	if (!G_yes("Continue? ", 1)) return 0;
     };
 
-    interact(&categories, &colors, name, mapset) ; 
+    interact(&categories, &colors, name, mapset) ;
 
 /* Wrapup graphics */
     R_flush() ;

@@ -2,7 +2,7 @@
 #include "externs.h"
 #include <signal.h>
 
-void sigint();
+void sigint(int signal_number);
 
 int set_signals (void)
 {

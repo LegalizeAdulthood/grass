@@ -11,7 +11,7 @@
  *
  */
 
-int 
+int
 main (int argc, char **argv)
 {
     char name[128] = "";

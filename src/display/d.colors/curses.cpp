@@ -18,19 +18,18 @@
 #define LINE12	 "  Q    quit"
 #define LINE13	 "  *  Replot screen"
 
-WINDOW *newwin() ;
 WINDOW *CAT_WIN ;
 WINDOW *COLR_WIN ;
 WINDOW *MENU_WIN ;
 WINDOW *MESG_WIN ;
 
 
-int 
+int
 Initialize_curses (void)
 {
     initscr () ;
     raw() ;
-    crmode() ;
+    cbreak() ;
     noecho() ;
     nonl()   ;
 
@@ -48,7 +47,7 @@ Initialize_curses (void)
     return 0;
 }
 
-int 
+int
 Close_curses (void)
 {
     clear() ;
@@ -59,7 +58,7 @@ Close_curses (void)
     return 0;
 }
 
-int 
+int
 Write_cats (struct Categories *pcats, int current_cat)
 {
     char buffer[128] ;
@@ -78,7 +77,7 @@ Write_cats (struct Categories *pcats, int current_cat)
 
     werase(CAT_WIN) ;
     wmove(CAT_WIN, 1, 20) ;
-    sprintf(buffer,"CATEGORIES:   %3d to %3d of %3d", 
+    sprintf(buffer,"CATEGORIES:   %3d to %3d of %3d",
 	    start_cat, end_cat, pcats->num) ;
     waddstr(CAT_WIN,buffer) ;
 
@@ -88,20 +87,20 @@ Write_cats (struct Categories *pcats, int current_cat)
     {
 	if (at_cat == current_cat)
 	{
-	    if(!at_cat)   
-	       sprintf(buffer,"-> %3s %s", "N", 
+	    if(!at_cat)
+	       sprintf(buffer,"-> %3s %s", "N",
 			 G_get_c_raster_cat(&tmp, pcats)) ;
 	    else
-	       sprintf(buffer,"-> %3d %s", at_cat-1, 
+	       sprintf(buffer,"-> %3d %s", at_cat-1,
 			 G_get_cat(at_cat-1, pcats)) ;
         }
 	else
 	{
-	    if(!at_cat)   
-	       sprintf(buffer,"   %3s %s", "N", 
+	    if(!at_cat)
+	       sprintf(buffer,"   %3s %s", "N",
 			 G_get_c_raster_cat(&tmp, pcats)) ;
 	    else
-	       sprintf(buffer,"   %3d %s", at_cat-1, 
+	       sprintf(buffer,"   %3d %s", at_cat-1,
 			 G_get_cat(at_cat-1, pcats)) ;
         }
 	wmove(CAT_WIN, at_line++, 1) ;
@@ -113,7 +112,7 @@ Write_cats (struct Categories *pcats, int current_cat)
     return(0) ;
 }
 
-int 
+int
 Write_menu (void)
 {
     werase (MENU_WIN) ;
@@ -137,7 +136,7 @@ Write_menu (void)
     return 0;
 }
 
-int 
+int
 Write_status (int red, int grn, int blu, int shift_incr, int at_cat, int hi_mode)
 {
     char buffer[40] ;
@@ -181,20 +180,20 @@ Write_status (int red, int grn, int blu, int shift_incr, int at_cat, int hi_mode
     return 0;
 }
 
-int 
+int
 Write_message (int line, char *message)
 {
-    wmove(MESG_WIN,line,1); 
+    wmove(MESG_WIN,line,1);
     waddstr(MESG_WIN, "                            ") ;
-    wmove(MESG_WIN,line,1); 
+    wmove(MESG_WIN,line,1);
     waddstr(MESG_WIN, message) ;
-    wmove(MESG_WIN,0,0); 
+    wmove(MESG_WIN,0,0);
     wrefresh(MESG_WIN) ;
 
     return 0;
 }
 
-int 
+int
 Clear_message (void)
 {
     werase (MESG_WIN) ;
@@ -203,7 +202,7 @@ Clear_message (void)
     return 0;
 }
 
-int 
+int
 Clear_menu (void)
 {
     werase (MENU_WIN) ;
@@ -212,27 +211,27 @@ Clear_menu (void)
     return 0;
 }
 
-int 
+int
 Write_menu_line (int line, char *message)
 {
-    wmove(MENU_WIN,line,1); 
+    wmove(MENU_WIN,line,1);
     wclrtoeol(MENU_WIN) ;
-    wmove(MENU_WIN,line,1); 
+    wmove(MENU_WIN,line,1);
     waddstr(MENU_WIN, message) ;
     wrefresh(MENU_WIN) ;
 
     return 0;
 }
 
-int 
-Replot_screen (void) 
+int
+Replot_screen (void)
 {
     wrefresh(curscr) ;
 
     return 0;
 }
 
-int 
+int
 Get_curses_text (char answer[])
 {
     char newchar ;

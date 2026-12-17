@@ -1,4 +1,5 @@
-#include <unistd.h>
+#include <chrono>
+#include <thread>
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
@@ -14,9 +15,9 @@ static int yes ( char *,char *);
 #define WRITE_STATUS \
     Write_status(cur_red, cur_grn, cur_blu, shift_incr, at_cat, hi_mode)
 
-#define WRITE_CATS      Write_cats(categories, at_cat) 
+#define WRITE_CATS      Write_cats(categories, at_cat)
 
-int 
+int
 interact (struct Categories *categories, struct Colors *colors, char *name, char *mapset)
 {
     char buffer[128] ;
@@ -56,10 +57,11 @@ interact (struct Categories *categories, struct Colors *colors, char *name, char
 
 /*  mark_category(at_cat, 1) ;*/
 
-    while(1) 
+    while(1)
     {
         R_flush() ;
-        cur_char = getchar() & 0177 ;
+        const int input = getchar();
+        cur_char = input == EOF ? 'Q' : input & 0177;
         sprintf(buffer,"  %c",cur_char) ;
         Write_message(2, buffer) ;
         switch(cur_char)
@@ -80,7 +82,7 @@ interact (struct Categories *categories, struct Colors *colors, char *name, char
 		{
 		     Clear_message();
 		     Write_message(2, "Bye   ") ;
-		     sleep(2) ;
+		     std::this_thread::sleep_for(std::chrono::seconds(2)) ;
 
 		     Close_curses() ;
 		     return(0) ;
@@ -111,7 +113,7 @@ interact (struct Categories *categories, struct Colors *colors, char *name, char
                     case 'U':
 			if (categories->num > 10)
 			    tmp += categories->num - 9;
-			else 
+			else
 			    tmp += categories->num - (categories->num - 1);
                         break ;
                 }
@@ -272,7 +274,7 @@ interact (struct Categories *categories, struct Colors *colors, char *name, char
     }
 }
 
-int 
+int
 shift_color (int colr, int shift)
 {
     colr = colr + shift ;
@@ -315,9 +317,9 @@ static int save_colors( char *name,char *mapset, struct Colors *colors)
 
     if (G_write_colors(name, mapset, colors) == -1)
     {
-	sleep(1);
+	std::this_thread::sleep_for(std::chrono::seconds(1));
 	Write_message(2, "Can't write color table  ") ;
-	sleep(2) ;
+	std::this_thread::sleep_for(std::chrono::seconds(2)) ;
 	return 0;
     }
     else
