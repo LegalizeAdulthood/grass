@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*
 **  Written by David Stigberg 1994, derived from  Dave Gerdes v.out.dlg code
 **  US Army Construction Engineering Research Lab
@@ -10,7 +11,7 @@
 #include "globals2.h"
 
 
-char * get_err_mess();
+
 
 #define SDTS_ICE   " "
 #define SDTS_LEVEL 2
@@ -24,14 +25,14 @@ char * get_err_mess();
 /*   SDTS Planar Node Module Schema
 **   ------------------------------
 **
-**    PNTS  MODN       4    A   module name: NO01      
-**    PNTS  RCID       6    I   record id 
+**    PNTS  MODN       4    A   module name: NO01
+**    PNTS  RCID       6    I   record id
 **    PNTS  OBRP       2    A   obj representation code: NO
 **
 **    SADR  X         10    I   longitude
 **    SADR  y         10    I   latitude
 **
-**    ATID  MODN       4    A   attribute module name 
+**    ATID  MODN       4    A   attribute module name
 **    ATID  RCID       6    I   attrib primary id
 **
 */
@@ -45,17 +46,13 @@ char * get_err_mess();
 #define LEAD_ID_R 'R'
 
 
-write_SDTS_nodes (map, full_fname, fname, ll_input, zone)
-    struct Map_info *map;
-	char *full_fname;
-	char *fname;
-	int ll_input, zone;
+int write_SDTS_nodes(struct Map_info *map, char *full_fname, char *fname, int ll_input, int zone)
 {
     FILE *fpout;
     P_NODE *Node;
     int n_atts;
     int n_lines;
-    register int node, i, cnt;
+    int node, i, cnt;
 	char rcid_str[40];
 	char rcid_str2[40];
 	char att_str [20];
@@ -72,20 +69,20 @@ write_SDTS_nodes (map, full_fname, fname, ll_input, zone)
 		 return (0);
 
 /*BEGIN OUTPUT: WRITE DDR RECORD*/
-    
+
 	if (!begin_sdts_ddr (fname, fpout))
 	{
-		end_dd_rec (fpout);
+		end_dd_rec (fname, fpout);
 		end123file (&fpout);
 		return (0);
     }
 
     write_dd_fld (fname, fpout,"PNTS","1600;&POINT-NODE","MODN!RCID!OBRP","(A(4),I(6),A(2))",6);
-	
-	write_dd_fld (fname, fpout, "SADR", "1600;&SPATIAL ADDRESS", "X!Y", "(2B(32))", 6);	 
+
+	write_dd_fld (fname, fpout, "SADR", "1600;&SPATIAL ADDRESS", "X!Y", "(2B(32))", 6);
 
 /*INCLUDE: ATTR POINTER FOR PLANAR NODES CONVERTED FROM ENTITY POINTS*/
-	write_dd_fld (fname, fpout, "ATID", "1600;&ATTRIBUTE ID", "MODN!RCID", "(A(4),I(6))", 3); 	 
+	write_dd_fld (fname, fpout, "ATID", "1600;&ATTRIBUTE ID", "MODN!RCID", "(A(4),I(6))", 3);
 
 
 	if ((get_err_stat()) != 1)
@@ -120,7 +117,7 @@ write_SDTS_nodes (map, full_fname, fname, ll_input, zone)
 
 
 		/*If the node is a non-DOT node: write it out*/
-		/*Plus, if it is both a non-DOT and a DOT node: 
+		/*Plus, if it is both a non-DOT and a DOT node:
 		get the DOT attribute and write it out with the node*/
 
 		for (i = 0 ; i < Node->n_lines ; i++)
@@ -129,12 +126,12 @@ write_SDTS_nodes (map, full_fname, fname, ll_input, zone)
 
 			if ((ltype == AREA)  || (ltype == LINE && !Aline_only))
 				got_real_node = 1;
-			else 
-			  if (ltype == DOT) 
+			else
+			  if (ltype == DOT)
 			  {
-			  	got_entity_point = 1;  /*DOT node*/
-			  	/*this will actually get the same node_att twice*/
-			  	node_att = map->Line[abs (Node->lines[i])].att;
+                                got_entity_point = 1;  /*DOT node*/
+                                /*this will actually get the same node_att twice*/
+                                node_att = map->Line[abs (Node->lines[i])].att;
 				/*DEBUG*//* num_dots_on_node++;*/
 			  }
 		}
@@ -142,11 +139,11 @@ write_SDTS_nodes (map, full_fname, fname, ll_input, zone)
 		if (!got_real_node) /*if it's only a DOT node, skip it*/
 		{
 		   /*make sure this isn't the final record. If so, we have to backup
-		   and re-write the last subfield of the last legit record with 
+		   and re-write the last subfield of the last legit record with
 		   EOF option, then break*/
 		   /*plus, if we do backup, do we re-write coords or atts?*/
 
-		    if (node == map->n_nodes && cnt > 0) 
+		    if (node == map->n_nodes && cnt > 0)
 			{
 			   if (latest_rec_has_atid)
 			   {
@@ -194,7 +191,7 @@ write_SDTS_nodes (map, full_fname, fname, ll_input, zone)
 			if (map->Line[abs (Node->lines[i])].type == DOT)
 			{
 			/* only get the positive lines.  remember that both
-			** ends of the DOT line will come into this node 
+			** ends of the DOT line will come into this node
 			*/
 				if (Node->lines[i] > 0 && map->Line[Node->lines[i]].att)
 					n_atts++;
@@ -272,16 +269,13 @@ write_SDTS_nodes (map, full_fname, fname, ll_input, zone)
 	  return (1);
 }
 
-backup_and_write_atid (fpout, lead_id, att_str)
-    FILE *fpout;
-	int lead_id;
-	char *att_str;
+int backup_and_write_atid(FILE *fpout, int lead_id, char *att_str)
 {
 	 int bkstat;
 
 /*backup final field of final record and rewrite with EOF option*/
 
-     if (!bak123fld (fpout, &bkstat)) 
+     if (!bak123fld (fpout, &bkstat))
 	 {
 	    put_err_mess ("Failure backing up and writing ATID.", 0);
         return (0);
@@ -292,6 +286,6 @@ backup_and_write_atid (fpout, lead_id, att_str)
 		put_err_mess ("Failed to write 123 Data Field after backing up ATID field.", 0);
 		return (0);
 	}
-    
+
 	return (1);
 }

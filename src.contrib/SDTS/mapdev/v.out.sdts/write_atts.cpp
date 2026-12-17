@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include "gis.h"
 #include "Vect.h"
 #include "defines.h"
@@ -16,22 +17,17 @@ AP01: General Attribute Module
     ATPR   Module Name4    A     module name: AP01
     ATPR   Record ID  6    I     record id (1 to map->n_atts)
 
-    ATTP   ATTRIB     6    I     dig_att value (map->Att[att].cat)    
-    ATTP   LABEL      --   I     dig_cats value (returned by 
-                                    G_get_cat (map->Att[att].cat,...)   
+    ATTP   ATTRIB     6    I     dig_att value (map->Att[att].cat)
+    ATTP   LABEL      --   I     dig_cats value (returned by
+                                    G_get_cat (map->Att[att].cat,...)
 
 ***/
 
-write_SDTS_atts (map, full_fname, fname, ll_input, 
-				 zone, vector_name, mapset)
-    struct Map_info *map;
-    char *full_fname, *fname;
-    int ll_input, zone;
-	char *vector_name, *mapset;
+int write_SDTS_atts(struct Map_info *map, char *full_fname, char *fname, int ll_input, int zone, char *vector_name, char *mapset)
 {
     FILE *fpout;
     P_ATT *Att;
-	register int att;
+	int att;
     char tmp_str[5000];
 	struct Categories cats;
 	int cat_stat;
@@ -40,7 +36,7 @@ write_SDTS_atts (map, full_fname, fname, ll_input,
 
    fprintf (stderr, "Writing AP01 Module\n");
    /*read cat labels, if they exist*/
-	cat_stat = get_cats_struct (vector_name, mapset, &cats); 
+	cat_stat = get_cats_struct (vector_name, mapset, &cats);
 
     if (!open_sdtsfile (full_fname, &fpout, 'W'))
          return (0);
@@ -75,13 +71,13 @@ write_SDTS_atts (map, full_fname, fname, ll_input,
 
        if (Aline_only && Att->type == LINE && map->Line[Att->index].type == LINE)
 		  {
-		     /*if this is the last record, must backup and re-write 
+		     /*if this is the last record, must backup and re-write
 			 prev rec with EOF option*/
               if (att == map->n_atts && Mod[AP01].rec_cnt > 0)
 			  {
 				 int bkstat;
 
-                 if (!bak123fld (fpout, &bkstat)) 
+                 if (!bak123fld (fpout, &bkstat))
 				 {
 				     put_err_mess ("Failure backing up and writing last record.", 0);
 		             Mod[AP01].rec_cnt = 0;
@@ -178,9 +174,7 @@ write_SDTS_atts (map, full_fname, fname, ll_input,
 /*calls G_read_vector_cats to fill cats structure, which will later be
   read by G_get_cat
 */
-get_cats_struct (vector_name, vector_mapset, cats)
-   char *vector_name, *vector_mapset; 
-   struct Categories *cats;
+int get_cats_struct(char *vector_name, char *vector_mapset, struct Categories *cats)
 {
 	int stat;
 

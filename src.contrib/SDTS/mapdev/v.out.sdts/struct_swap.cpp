@@ -1,6 +1,7 @@
+#include "sdts-prototypes.h"
 #include "Vect.h"
 
-static line_fixup ();
+static void line_fixup(struct Map_info *map, int from, int to);
 
 /* swap two P_LINEs and all references to them:
 **   Area->lines
@@ -10,9 +11,7 @@ static line_fixup ();
 **
 **  This is destined to become a library routine along w/ area,node,etc_swap
 */
-line_swap (map, a, b)
-    struct Map_info *map;
-    int a, b;
+void line_swap(struct Map_info *map, int a, int b)
 {
 
     P_LINE *Line, tmp;
@@ -26,18 +25,15 @@ line_swap (map, a, b)
 }
 
 
-/* 
+/*
 **  fixes all references to a P_LINE struct that has moved
 **
 **  note that the 'from' structure is never directly referenced
 */
-static
-line_fixup (map, from, to)
-    struct Map_info *map;
-    int from, to;
+static void line_fixup(struct Map_info *map, int from, int to)
 {
-    register int line, i;
-    register int node1 ,node2;
+    int line, i;
+    int node1 ,node2;
     int area, isle;
     P_NODE *Node;
     P_LINE *Line;

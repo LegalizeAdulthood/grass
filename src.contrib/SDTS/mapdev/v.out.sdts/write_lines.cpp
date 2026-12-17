@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*
 **  Adapted by David Stigberg from v.in.dlg code
 **  US Army Construction Engineering Research Lab
@@ -22,7 +23,7 @@ int *SDTS_poly_index;
 **
 **      ATID    MODN   4  A  module name: AP01  ATTRIBUTE ID
 **      ATID    RCID   6  I  foreign rec id
-** 
+**
 **      PIDL    MODN   4  A  module name: PC01  POLYGON LEFT
 **      PIDL    RCID   6  I  foreign rec id
 **
@@ -64,13 +65,7 @@ int *SDTS_poly_index;
 #define OBRP_NE    "NE"
 #define LEAD_ID 'D'
 
-write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
-    struct Map_info *map;
-	char *le_name;
-	char *le_title;
-	char *ne_name;
-	char *ne_title;
-    int ll_input, zone;
+int write_SDTS_le_and_ne(struct Map_info *map, char *le_name, char *le_title, char *ne_name, char *ne_title, int ll_input, int zone)
 {
 	FILE *fpout;
     P_LINE *Line;
@@ -149,7 +144,7 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 				{
 					end123file (&fpout);
 					return (0);
-				   
+
 				}
                 if (!end_data_rec (le_title, fpout))
                 {
@@ -171,14 +166,14 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 		if (Line->type == DOT)
 		{
 			dot_index = line;
-			if (cnt) /*backup and rewrite coords for final Line of type LINE 
+			if (cnt) /*backup and rewrite coords for final Line of type LINE
 			         **or AREA, end rec before breaking*/
 		    {
 				if (!backup_and_write_coords (fpout, LEAD_ID))
 				{
 					end123file (&fpout);
 					return (0);
-				   
+
 				}
                 if (!end_data_rec (le_title, fpout))
                 {
@@ -207,7 +202,7 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 		write_data_fld (le_title, fpout, DDF_ID, LEAD_ID, tmp_str, RCID_LEN, 2);
 
 /*#1 write Line ID*/
-		sprintf (tmp_str, "%4s%6d%2s", 
+		sprintf (tmp_str, "%4s%6d%2s",
 		   "LE01",  line, OBRP_LE );
 		write_data_fld (le_title, fpout, "LINE", LEAD_ID, tmp_str, MRO_LEN, 6);
 
@@ -215,7 +210,7 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 /*#2 - process ATID - attributes **/
 		if (Line->att)
 			 sprintf (tmp_str, "%s%6d", "AP01", Line->att);
-		else 
+		else
 			 sprintf (tmp_str, "%4s%6s", "AP01", "      ");
 
 
@@ -253,7 +248,7 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 
    /* Since there is no universe polygon in GRASS, we use polygon# 0 to
       represent it.  However in SDTS, polygon num# starts from 1, so
-      here the polygon num# should be plus 1. All these things now 
+      here the polygon num# should be plus 1. All these things now
       are done by build_all_polygons via SDTS_poly_index array */
 
 		 sprintf (tmp_str, "%4s%6d", "PC01",  SDTS_poly_index[left]);
@@ -285,7 +280,7 @@ write_SDTS_le_and_ne (map, le_name, le_title, ne_name, ne_title, ll_input, zone)
 
 /*#5 process spatial addresses**/
 
-	/* Note ++   
+	/* Note ++
 	**   This should more correctly be done by creating an Xarray/Yarray
 	**   and then calling Vect_copy_xy_to_points ()  As dig_alloc_points
 	**   is not currently a documented function.
@@ -445,7 +440,7 @@ if (Mod[LE01].rec_cnt%20 == 0)
 		   continue; /*skip it. write it out later as node in node processing*/
 		}
 		else
-			cnt++; 
+			cnt++;
 
         if (!begin_data_rec (ne_title, fpout))
         {
@@ -460,7 +455,7 @@ if (Mod[LE01].rec_cnt%20 == 0)
 		write_data_fld (ne_title, fpout, DDF_ID, LEAD_ID, tmp_str, RCID_LEN, 2);
 
 /*#1 write Line ID*/
-		sprintf (tmp_str, "%4s%6d%2s", 
+		sprintf (tmp_str, "%4s%6d%2s",
 		   "NE01",  line,  OBRP_NE );
 		write_data_fld (ne_title, fpout, "PNTS", LEAD_ID, tmp_str, MRO_LEN, 6);
 
@@ -479,7 +474,7 @@ if (Mod[LE01].rec_cnt%20 == 0)
 /*write att index, if present*/
 		if (Line->att)
 		{
-			 sprintf (tmp_str, "%4s%6d", 
+			 sprintf (tmp_str, "%4s%6d",
 			   "AP01", Line->att);
 		     write_data_fld (ne_title, fpout, "ATID", LEAD_ID, tmp_str, ATID_LEN, 6);
 		}
@@ -493,7 +488,7 @@ if (Mod[LE01].rec_cnt%20 == 0)
 treated the same!, unfortunately!*/
 
 		sprintf (tmp_str, "%4s%6d", "PC01", SDTS_poly_index [area] );
-		
+
 		if (line == map->n_lines) /*write out attr index and finish*/
 			write_data_fld (ne_title, fpout, "ARID", LEAD_ID, tmp_str, ARID_LEN, 4);
 		else
@@ -528,9 +523,7 @@ treated the same!, unfortunately!*/
 	return (1);
 }
 
-is_lonely_node (map, node)
-	struct Map_info *map;
-    plus_t node;
+int is_lonely_node(struct Map_info *map, plus_t node)
 {
     return (map->Node[node].n_lines <= 2);
 

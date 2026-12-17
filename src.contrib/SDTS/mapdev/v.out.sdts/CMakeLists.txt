@@ -5,3 +5,11 @@ add_library(grass-sdts-out-metadata STATIC
 target_link_libraries(grass-sdts-out-metadata PRIVATE grass-fips123 grass-vect32 grass-dig-atts grass-gis grass-coorcnv)
 target_include_directories(grass-sdts-out-metadata PRIVATE "${PROJECT_SOURCE_DIR}/src/include/vect" "${PROJECT_BINARY_DIR}/include")
 target_folder(grass-sdts-out-metadata "Contributed/SDTS")
+
+add_library(grass-sdts-out-geometry STATIC
+    shuffle_dots.cpp struct_swap.cpp write_areas.cpp write_lines.cpp
+    write_nodes.cpp write_atts.cpp write_coords.cpp polygon.cpp
+    chk_inside.cpp debug.cpp)
+target_link_libraries(grass-sdts-out-geometry PRIVATE grass-fips123 grass-vect32 grass-dig-atts grass-gis grass-coorcnv)
+target_include_directories(grass-sdts-out-geometry PRIVATE "${PROJECT_SOURCE_DIR}/src/include/vect" "${PROJECT_BINARY_DIR}/include")
+target_folder(grass-sdts-out-geometry "Contributed/SDTS")

@@ -1,19 +1,19 @@
+#include "sdts-prototypes.h"
 #include "Vect.h"
 
 /*code in this file borrowed from v.out.dlg--David Stigberg*/
 
 /*
-** reorganize Lines array, move DOTS, i.e., Lines of Type DOT (Sites) to 
+** reorganize Lines array, move DOTS, i.e., Lines of Type DOT (Sites) to
 ** end of  array.
 */
 
-static int next_dot();
-static int next_undot();
+static int next_dot(struct Map_info *map, int lo);
+static int next_undot(struct Map_info *map, int hi);
 
-shuffle_dots (map)
-    struct Map_info *map;
+void shuffle_dots(struct Map_info *map)
 {
-    register int hi, lo;
+    int hi, lo;
 
     lo = 0;
     hi = map->n_lines + 1;
@@ -31,9 +31,7 @@ shuffle_dots (map)
     }
 }
 
-static
-next_dot (map, lo)
-    struct Map_info *map;
+static int next_dot(struct Map_info *map, int lo)
 {
     while (++lo)
     {
@@ -43,9 +41,7 @@ next_dot (map, lo)
     return (lo);
 }
 
-static
-next_undot (map, hi)
-    struct Map_info *map;
+static int next_undot(struct Map_info *map, int hi)
 {
     while (--hi)
     {

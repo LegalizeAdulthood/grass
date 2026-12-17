@@ -1,9 +1,10 @@
+#include "sdts-prototypes.h"
 #include "Vect.h"
 #include "globals2.h"
 
 #define AREA_THRES 1.0e-5
 
-/*much of this code is copied over from core vector routines (v.build), 
+/*much of this code is copied over from core vector routines (v.build),
 **and in some cases modified only slightly. modifications for SDTS purposes
 **are by Tin Qian, Fall 1993-Summer 1994.
 */
@@ -13,7 +14,7 @@
 ** this is the real guts of build area stuff
 **
 **  take a given line and start off to the RIGHT/LEFT and try to complete
-**  an area.   
+**  an area.
 **  Possible Scenarios:
 **	path runs into a previous line, polygon'area is positive : area
 **      path runs into a previous line, polygon'area is negative : isle
@@ -37,12 +38,9 @@ static poly_attr *poly_edge;	/* DEBUG only */
 static plus_t new_polygon;
 int *SDTS_poly_index;
 
-dig_build_polygon_with_line (map, first_line, Area)
-    struct Map_info *map;
-    int first_line;
-    P_AREA *Area;
+int sdts_build_polygon_with_line(struct Map_info *map, int first_line, P_AREA *Area)
 {
-    register int i;
+    int i;
     int prev_line, next_line;
     /*
     double cent_x, cent_y;
@@ -75,8 +73,8 @@ dig_build_polygon_with_line (map, first_line, Area)
       else
 	poly_edge [-prev_line].left = new_polygon;
 
-	next_line = dig_angle_next_poly_line (map, prev_line, RIGHT);
-      
+	next_line = sdts_angle_next_poly_line (map, prev_line, RIGHT);
+
 	if (next_line == 0)
 	    return (-1);
 
@@ -117,14 +115,14 @@ dig_build_polygon_with_line (map, first_line, Area)
 	    return (1);
 	}
 
-	/* area_lines is used to count the number of lines which actually 
-	   encompass some areaes. */	
+	/* area_lines is used to count the number of lines which actually
+	   encompass some areaes. */
 	if ((next_line < 0 ? poly_edge[-next_line].left :
 	     poly_edge[next_line].right) == new_polygon)
 	   area_lines --;
 	else
- 	   area_lines ++;
-							
+           area_lines ++;
+
         if ((next_line > 0 ? poly_edge[next_line].left
 	   : poly_edge[-next_line].right) == new_polygon)	/* DEBUG only */
 	   fprintf(stderr,"traverse into a previous line but not first_line\n");
@@ -132,7 +130,7 @@ dig_build_polygon_with_line (map, first_line, Area)
 	/* otherwise keep going */
 	if (n_lines >= array_size)
 	{
-	    p = dig_internal_frealloc(array,array_size+100,sizeof(plus_t),array_size);
+	    p = static_cast<char *>(dig_internal_frealloc(array,array_size+100,sizeof(plus_t),array_size));
 	    if (p == NULL)
 		return (dig_out_of_memory ());
 	    array = (plus_t *) p;
@@ -143,7 +141,7 @@ dig_build_polygon_with_line (map, first_line, Area)
     }
 }
 
-/* 
+/*
 ** angle_next_line ()
 **   current_line will be negative if we are looking at Node 2
 **    return line number of next angle to follow an area boundary
@@ -152,13 +150,11 @@ dig_build_polygon_with_line (map, first_line, Area)
 */
 
 
-dig_angle_next_poly_line (map, current_line, direction)
-    struct Map_info *map;
-    int current_line;		/* current line number */
-    int direction;
+/* current line number */
+int sdts_angle_next_poly_line(struct Map_info *map, int current_line, int direction)
 {
-    register int next;
-    register int current;
+    int next;
+    int current;
     plus_t node;
     P_NODE *Node;
 
@@ -199,10 +195,7 @@ start:
 }
 
 
-double
-dig_isle_in_area (map, pi)
-     struct Map_info *map;
-     P_ISLE *pi;
+double sdts_isle_in_area(struct Map_info *map, P_ISLE *pi)
 {
   P_AREA *pa = &(map->Area[1]);
   P_NODE *pn;
@@ -225,10 +218,10 @@ dig_isle_in_area (map, pi)
 	      }
 	  if (thesame)
 	    continue;
-	  
+
 	  pn = &(map->Node[map->Line[abs(*(pi->lines))].N1]);
 
-	  if ((new_dist = dig_point_in_area (map, pn->x, pn->y, pa))!=0.0)
+	  if ((new_dist = sdts_point_in_area (map, pn->x, pn->y, pa))!=0.0)
 	    {
 	      if (first)
 		{
@@ -246,16 +239,13 @@ dig_isle_in_area (map, pi)
   return choice;
 }
 
-/*  There is something hacking here: 
+/*  There is something hacking here:
 	* When an area is deleted, its attribute will not be deleted.
 	  Because those new polygons generated inside this area need
 	  that attribute.  Also the old area's att num must be preserved
 	  so that those new polygons know which attribute they share.
 */
-void 
-delete_poly ( map, poly_num )
-     struct Map_info *map;
-     int poly_num;
+void delete_poly(struct Map_info *map, int poly_num)
 {
   if (poly_num > 0)
     {
@@ -274,7 +264,7 @@ delete_poly ( map, poly_num )
       /* The original code also call dig_del_isle to delete islands inside
 	 the area.  I left them out since I didn't see any reason to delete
 	 these islands. */
-      
+
       if (Area->alloc_isles)
 	free (Area->isles);             /* release memory */
       Area->alloc_isles = 0;
@@ -303,7 +293,7 @@ delete_poly ( map, poly_num )
 
     }
 }
-	       
+
 /* add new isle
 **  allocate space for new isle and copy info from Area to main array
 **  Area has previously been filled with correct isle info
@@ -311,16 +301,13 @@ delete_poly ( map, poly_num )
 **  then for each line in isle, update line (right,left) info
 */
 /* need to clean up error handling stuff */
-dig_new_isle2 (map, Area, area)
-    struct Map_info *map;
-    P_AREA *Area;
-    plus_t area;
+int sdts_new_isle2(struct Map_info *map, P_AREA *Area, plus_t area)
 {
-    register int i;
+    int i;
     /*
-    register int j;
+    int j;
     */
-    register int isle, line;
+    int isle, line;
     P_ISLE *TO;
 
     if (0 > dig_alloc_isle (map, 1))
@@ -344,8 +331,8 @@ dig_new_isle2 (map, Area, area)
     {
 	/* Chris Emmerich of Autometric found this bug  12/20/89
 	**  I was reversing the order of the lines found that created
-	**  the island, thinking they should be the same as areas 
-	**  i.e. clockwise around the island (and doing it incorrectly.  I 
+	**  the island, thinking they should be the same as areas
+	**  i.e. clockwise around the island (and doing it incorrectly.  I
 	**  should have negated line lines after reversal).  The correct
 	**  soln is to leave them as found going counter clockwise around
 	**  island.
@@ -377,7 +364,7 @@ dig_new_isle2 (map, Area, area)
 #if 0
 /*DEBUG*/ if (map->Line[line].right)
 /*DEBUG*/ debugf ("Line %d already had isle %d to right.\n", line, map->Line[line].right);
-#endif 
+#endif
 	  int a_right = map->Line[abs(line)].right;
 
 	  if (a_right<0 && map->Isle[abs(a_right)].alive)
@@ -402,12 +389,10 @@ dig_new_isle2 (map, Area, area)
 **  then for each line in area, update line (right,left) info
 */
 /* need to clean up error handling stuff */
-dig_new_area2 (map, Area, att)
-    struct Map_info *map;
-    P_AREA *Area;
+int sdts_new_area2(struct Map_info *map, P_AREA *Area, int att)
 {
-    register int i;
-    register int area, line;
+    int i;
+    int area, line;
     P_AREA *TO;
 
     if (0 > dig_alloc_area (map, 1))
@@ -443,7 +428,7 @@ dig_new_area2 (map, Area, att)
 
 	  int a_left;
 
-          if ((a_left = map->Line[abs(line)].left)>0)	
+          if ((a_left = map->Line[abs(line)].left)>0)
 	    {
 	      /* Using negative att num to share label (attribute) with
 		 the old area which those new polygons are inside . */
@@ -468,7 +453,7 @@ dig_new_area2 (map, Area, att)
 	      TO->att = - map->Area[abs(a_right)].att;
 	      if (map->Area[abs(a_right)].alive)
 	        delete_poly (map, a_right);
- 	    }
+            }
 	  map->Line[line].right = area;
 	}
     }
@@ -476,11 +461,9 @@ dig_new_area2 (map, Area, att)
     return (area);
 }
 
-int
-build_all_polygons ( map )
-     struct Map_info *map;
+int build_all_polygons(struct Map_info *map)
 {
-  register int cnt = 0 , i, recnum;
+  int cnt = 0 , i, recnum;
 
   if (!Aline_only)
   {
@@ -490,7 +473,7 @@ build_all_polygons ( map )
     return (dig_out_of_memory());
 
   new_polygon = map->n_areas;
-  
+
   for (i = 1 ; i<=map->n_lines ; i++)
     {
       P_LINE *pl = &(map->Line[i]);
@@ -507,18 +490,18 @@ build_all_polygons ( map )
     {
       P_ISLE *pi = &(map->Isle[i]);
       plus_t area, line;
-      
+
       if (ISLE_ALIVE (pi))
         {
           if (pi->area)
 	    area = pi->area;
           else
-	    area = dig_isle_in_area (map, pi);
+	    area = sdts_isle_in_area (map, pi);
 
           for (line = 0; line < pi->n_lines; line++ )
 	    {
 	       P_LINE *pl = &(map->Line[abs(pi->lines[line])]);
-	  
+
 
 	       if (pl->left < 0)
 	         pl->left = area;
@@ -530,9 +513,9 @@ build_all_polygons ( map )
   }
   if ((SDTS_poly_index = (int *)dig_internal_falloc(map->n_areas + 1, sizeof (int))) == NULL)
     return (dig_out_of_memory());
- 
+
   /* here dealing with the mapping of polygon number between SDTS and GRASS:
-     GRASS: 0 ==> SDTS: 1, ..... */ 
+     GRASS: 0 ==> SDTS: 1, ..... */
   recnum = 1;
   SDTS_poly_index [0] = recnum ++;
   for (i = 1; i <= map->n_areas; i ++)
@@ -545,10 +528,7 @@ build_all_polygons ( map )
 }
 
 
-int
-build_polygon (map, line)
-     struct Map_info *map;
-     int line;
+int build_polygon(struct Map_info *map, int line)
 {
   int poly = 0;
   P_AREA Area;
@@ -556,11 +536,11 @@ build_polygon (map, line)
   Area.n_lines = Area.alloc_lines = 0;
 
   new_polygon ++;
-  
-  switch (dig_build_polygon_with_line (map, line, &Area))
+
+  switch (sdts_build_polygon_with_line (map, line, &Area))
     {
     case 1:
-      poly = dig_new_area2 (map, &Area, 0);
+      poly = sdts_new_area2 (map, &Area, 0);
 /*
       free (Area.lines);
 */
@@ -568,7 +548,7 @@ build_polygon (map, line)
 
     case -1:
     case -2:
-      dig_new_isle2 (map, &Area, 0);
+      sdts_new_isle2 (map, &Area, 0);
 /*
       free (Area.lines);
 */
@@ -577,7 +557,3 @@ build_polygon (map, line)
 
   return ( poly?1:0 );
 }
-
-
-
-

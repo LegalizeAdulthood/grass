@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*
 **
 **  chk_inside.c
@@ -20,20 +21,16 @@
 #endif
 
 
-double
-dig_point_in_area(map, X, Y, Area)
-    struct Map_info *map;
-    double X, Y;
-    P_AREA *Area;
+double sdts_point_in_area(struct Map_info *map, double X, double Y, P_AREA *Area)
 {
     static int first_time;
     static struct line_pnts Points;
     double *x, *y;
     double cur_min;
     double cur_x, cur_y;
-    double dig_x_intersect();
+
     double x_inter;
-    double fabs();
+
     double x_dist;
     int at_line;
     int n_intersects;
@@ -61,7 +58,7 @@ dig_point_in_area(map, X, Y, Area)
 
 	Line = &(map->Line[at_line]);
 
-	/* dont check lines that obviously do not 
+	/* dont check lines that obviously do not
 	** intersect with test ray    -dpg 3.1
 	*/
 	if ((Line->N < Y) || (Line->S > Y) || (Line->E < X))
@@ -69,7 +66,7 @@ dig_point_in_area(map, X, Y, Area)
 
 	if (0 > V2_read_line (map, &Points, at_line))
 	    return (-1.0);
-    
+
     /* adjust yarray coordinates */
 	y = Points.y;
 	for(n=0; n<Points.n_points; n++)
@@ -88,7 +85,7 @@ dig_point_in_area(map, X, Y, Area)
 	cur_x = *x ; x++;
 	cur_y = *y ; y++;
 	n_segs = Points.n_points - 1;
-    
+
 	for(n=0; n<n_segs; n++)
 	{
 	    if((cur_y < Y && *y < Y)
@@ -100,7 +97,7 @@ dig_point_in_area(map, X, Y, Area)
 		continue;
 	    }
 
-	    x_inter = dig_x_intersect (cur_x, *x, cur_y, *y, Y);
+	    x_inter = sdts_x_intersect (cur_x, *x, cur_y, *y, Y);
 	    if (x_inter > X)
 	    {
 		n_intersects++;
@@ -121,13 +118,7 @@ dig_point_in_area(map, X, Y, Area)
 	return(0.0);
 }
 
-double
-dig_x_intersect (beg_x, end_x, beg_y, end_y, Y) 
-    double beg_x;
-    double end_x;
-    double beg_y;
-    double end_y;
-    double Y;
+double sdts_x_intersect(double beg_x, double end_x, double beg_y, double end_y, double Y)
 {
     double b, a;
 
@@ -136,9 +127,7 @@ dig_x_intersect (beg_x, end_x, beg_y, end_y, Y)
     return(a + b * Y);
 }
 
-dig_in_area_bbox (Area, x, y)
-    P_AREA *Area;
-    double x, y;
+int sdts_in_area_bbox(P_AREA *Area, double x, double y)
 {
 #ifdef FOO
 /*DEBUG*/ fprintf (stderr, "BBOX: (x,y) (%lf, %lf)\n", x, y);
@@ -152,12 +141,12 @@ dig_in_area_bbox (Area, x, y)
 	return(0);
     if (y > Area->N)
 	return(0);
-    
+
     return(1);
 }
 
 /*
-** same as dig_point_in_area ()  above, execpt that it works for 
+** same as dig_point_in_area ()  above, execpt that it works for
 ** a generic polygon, build with 'Points'
 **   dpg 12/89  (for Vcontour or whatever it may be called by the time
 **               this is read)
@@ -165,17 +154,14 @@ dig_in_area_bbox (Area, x, y)
 **   WARNING:  if poly is an area,  this will NOT tell you if it inside
 **     an Island w/in the area.
 */
-double
-dig_point_in_poly (X, Y, Points)
-    double X, Y;
-    struct line_pnts *Points;
+double sdts_point_in_poly(double X, double Y, struct line_pnts *Points)
 {
     double *x, *y;
     double cur_min;
     double cur_x, cur_y;
-    double dig_x_intersect();
+
     double x_inter;
-    double fabs();
+
     double x_dist;
     int n_intersects;
     int n_segs;
@@ -185,7 +171,7 @@ dig_point_in_poly (X, Y, Points)
     cur_x = 0.0;
     cur_y = 0.0;
     n_intersects = 0;
-    
+
 /* adjust yarray coordinates */
     y = Points->y;
     for(n=0; n<Points->n_points; n++)
@@ -213,7 +199,7 @@ dig_point_in_poly (X, Y, Points)
 	    continue;
 	}
 
-	x_inter = dig_x_intersect (cur_x, *x, cur_y, *y, Y);
+	x_inter = sdts_x_intersect (cur_x, *x, cur_y, *y, Y);
 	if (x_inter > X)
 	{
 	    n_intersects++;

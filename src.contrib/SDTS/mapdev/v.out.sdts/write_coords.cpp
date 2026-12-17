@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*
 **
 **  Written by David Stigberg Fall 92-Spring 93
@@ -17,14 +18,9 @@ static int coors_printed = 0;
 static unsigned char bit_y[4], bit_x[4];
 
 
-write_LE_coords (fpout, num, Xptr, Yptr, zone, final)
-    FILE *fpout;
-    register int num;
-    double *Xptr, *Yptr;
-	int zone;
-	int final;
+int write_LE_coords(FILE *fpout, int num, double *Xptr, double *Yptr, int zone, int final)
 {
-    register int i;
+    int i;
 	int option1 = 6;
 	int option2 = 1;
 
@@ -39,7 +35,7 @@ write_LE_coords (fpout, num, Xptr, Yptr, zone, final)
 				option2 = 3;
 		}
 
-		if (!write_coords (fpout, Xptr[i], Yptr[i], zone, LEAD_ID, 
+		if (!write_coords (fpout, Xptr[i], Yptr[i], zone, LEAD_ID,
 					  option1, option2, "SADR"))
 					  return (0);
 		option1 = 1;
@@ -48,19 +44,17 @@ write_LE_coords (fpout, num, Xptr, Yptr, zone, final)
 	return (1);
 }
 
-backup_and_write_coords (fpout, lead_id)
-    FILE *fpout;
-	int lead_id;
+int backup_and_write_coords(FILE *fpout, int lead_id)
 {
 	 int bkstat;
 
 /*backup final field of final record and rewrite with EOF option*/
 
-     if (!bak123sfld (fpout, &bkstat)) 
+     if (!bak123sfld (fpout, &bkstat))
      {
 		put_err_mess ("Failed to backup 123 SADR subfield.", 0);
         return (0);
-     } 
+     }
 
 	 if (!wr123sfld (fpout, "SADR", lead_id, (char *) bit_y, 4, 4))
 	 {
@@ -73,10 +67,7 @@ backup_and_write_coords (fpout, lead_id)
 
 
 
-write_NA_coords (fpout, x, y, zone)
-    FILE *fpout;
-    double x, y;
-	int zone;
+int write_NA_coords(FILE *fpout, double x, double y, int zone)
 {
 	int option1 = 6; /*start of field*/
 	int option2 = 5; /*end of field*/
@@ -85,11 +76,7 @@ write_NA_coords (fpout, x, y, zone)
 
 }
 
-write_NO_coords (fpout, x, y, zone, option2)
-    FILE *fpout;
-    double x, y;
-	int zone;
-	int option2;
+int write_NO_coords(FILE *fpout, double x, double y, int zone, int option2)
 {
 	int option1 = 6; /*start of field*/
 
@@ -97,35 +84,26 @@ write_NO_coords (fpout, x, y, zone, option2)
 
 }
 
-write_EP_coords (fpout, num, Xptr, Yptr, zone )
-    FILE *fpout;
-    register int num;
-    double *Xptr, *Yptr;
-	int zone;
+int write_EP_coords(FILE *fpout, int num, double *Xptr, double *Yptr, int zone)
 {
 	int option1 = 6; /*start of field*/
 	int option2 = 5; /*end of field*/
 
 	if (num != 2) {
-		fprintf (stderr, "WARNING: DOT with %d sets of coords; should have 2\n", num); 
+		fprintf (stderr, "WARNING: DOT with %d sets of coords; should have 2\n", num);
 	}
 
 	if (Xptr[0] != Xptr[1] || Yptr[0] != Yptr[1]) {
 		 fprintf (stderr, "WARNING: DOT with non-identical XY pairs\n");
 	}
 
-	return (write_coords (fpout, Xptr[0], Yptr[0], zone, LEAD_ID_R, 
+	return (write_coords (fpout, Xptr[0], Yptr[0], zone, LEAD_ID_R,
 				  option1, option2, "SADR"));
 
 
 }
 
-write_coords (fpout, x, y, zone, lead_id, option1, option2, tag)
-    FILE *fpout;
-	double x, y;
-	int zone;
-	int option1, option2;
-	char *tag;
+int write_coords(FILE *fpout, double x, double y, int zone, int lead_id, int option1, int option2, char *tag)
 {
 
 #ifndef NO_CONVERSION
@@ -146,8 +124,8 @@ write_coords (fpout, x, y, zone, lead_id, option1, option2, tag)
 	conv_bitfld ((int) int_y, bit_y);
 #else
 	/*apply export scaling factors*/
-    x = ( x * Sfax_out); 
-    y = ( y * Sfay_out); 
+    x = ( x * Sfax_out);
+    y = ( y * Sfay_out);
 
 	conv_bitfld ((int) x, bit_x);
 	conv_bitfld ((int) y, bit_y);
@@ -176,13 +154,10 @@ write_coords (fpout, x, y, zone, lead_id, option1, option2, tag)
 
 }
 
-conv_bitfld (i, b)
-   int i;
-   unsigned char *b;
+void conv_bitfld(int i, unsigned char *b)
 {
-    b[0] = (i >> 24) & 255; 
-    b[1] = (i >> 16) & 255; 
-    b[2] = (i >> 8) & 255; 
-    b[3] = i & 255; 
+    b[0] = (i >> 24) & 255;
+    b[1] = (i >> 16) & 255;
+    b[2] = (i >> 8) & 255;
+    b[3] = i & 255;
 }
-
