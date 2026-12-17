@@ -1,12 +1,13 @@
+#include <cstdlib>
 
 /*
- *   main.c 
+ *   main.c
  *
  *   cell-file profiling.
  *
  */
 
-#define DEBUG 
+#define DEBUG
 #define MAIN
 #define USE_OLD_CODE  /* Frame set-up still needs old code ATM. */
 #include <stdio.h>
@@ -47,7 +48,7 @@ int main (int argc, char **argv)
     module              = G_define_module();
     module->description = ""\
         "Interactive profile plotting utility with optional output.";
-    
+
     /* set up command line */
     map              = G_define_option();
     map->key         = "rast";
@@ -62,7 +63,7 @@ int main (int argc, char **argv)
     dmap->required    = NO;
     dmap->gisprompt   = "old,cell,raster" ;
     dmap->description = "Optional display raster";
-    
+
     plotfile              = G_define_option();
     plotfile->key         = "plotfile";
     plotfile->type        = TYPE_STRING;
@@ -79,14 +80,14 @@ int main (int argc, char **argv)
     {
         char buf[256];
         sprintf(buf,"Raster map [%s] not available", old_mapname);
-        G_fatal_error(buf) ;
+        G_fatal_error("%s", buf) ;
     }
 
     if (plotfile->answer != NULL)
         doplot = 1;
     else
         doplot = 0;
-    
+
     /* If the user wants to display a different raster */
     if (dmap->answer != NULL)
     {
@@ -105,9 +106,10 @@ int main (int argc, char **argv)
         d_mapname = old_mapname;
         d_mapset  = old_mapset;
     }
-    
+
     /* get cell-file range */
-    WindowRange(old_mapname,old_mapset,&min,&max);
+    if (WindowRange(old_mapname, old_mapset, &min, &max) != 0)
+        G_fatal_error("Unable to read the visible range of raster <%s>", old_mapname);
 
 	/* the following code should not be used to get fp range correctly.
 if (!quick_range(old_mapname,old_mapset,&min,&max))
@@ -148,11 +150,11 @@ if (max < 0) max = 0;
         D_new_window(profiles[i].name, profiles[i].top,
                 profiles[i].bot, profiles[i].left, profiles[i].right);
 #endif
-    
+
     /* Plot cell-file in map window */
     D_set_cur_wind (MAP.name);
     myDcell(d_mapname, d_mapset, 1);
-	
+
 
     /* loop until user wants to quit */
     for(;;)
@@ -193,6 +195,7 @@ if (max < 0) max = 0;
             if(button == RIGHTB)
             {
                 D_set_cur_wind (ORIG.name);
+                R_close_driver();
                 fprintf (stdout,"Use 'd.frame -e' to remove left over frames\n");
                 return(0) ;
             }
@@ -422,7 +425,7 @@ void myDcell (char *name, char *mapset, int overlay)
     int fd, i, t, b, l, r, code;
     CELL *cell;
     struct Colors clr;
-    
+
     D_setup (!overlay);
 
     D_get_screen_window (&t, &b, &l, &r);
@@ -453,7 +456,7 @@ void myDcell (char *name, char *mapset, int overlay)
         }
         i = D_draw_cell(i, cell, &clr);
     }
-    
+
     /* Only one cell, always set the name */
     D_set_cell_name (G_fully_qualified_name(name, mapset));
 

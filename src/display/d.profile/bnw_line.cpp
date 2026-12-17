@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "raster.h"
 #include "display.h"
 
@@ -18,7 +19,7 @@ int black_and_white_line (int screen_x, int screen_y,
 		R_move_abs(cur_screen_x+1, cur_screen_y) ;
 		R_cont_abs(screen_x+1, screen_y) ;
 	}
-	
+
 	R_stabilize() ;
 
 	return 0;

@@ -4,16 +4,16 @@
  *
  * PlotProfile(profile,letter,min,max)
  *
- * struct Profile profile;	- profile structure 
+ * struct Profile profile;	- profile structure
  * int min,			- min cell-file value
  *     max;			- max cell-file calue
- * 
+ *
  * PURPOSE: To plot a profile in the currently chosen on-screen window.
  * The profile's length is scaled to fit along the x-axis.  The profile
  * is scaled to fit the maximum and minimum cell-file values (instead of
- * the maximum and minimum profile values) on the y-axis. 
+ * the maximum and minimum profile values) on the y-axis.
  *
- * NOTES: 
+ * NOTES:
  *
  * 1) assumes that R_open_driver has already been called.
  *
@@ -81,7 +81,7 @@ R_standard_color(D_translate_color(DEFAULT_FG_COLOR));
 
 /* figure scaling factors and offsets for profile line */
 xscale = ((double)(x_line[2]-x_line[1])/((double)profile.count));
-yscale = ((double)(y_line[1]-y_line[0]))/((double)(max-min));
+yscale = max == min ? 0.0 : (y_line[1] - y_line[0]) / (double(max) - double(min));
 yoffset = (double)(y_line[1]);
 xoffset = (double)x_line[1];
 
@@ -103,7 +103,7 @@ for (i=0; i<=profile.count; i++)
       R_cont_abs((int)(xoffset+xscale*i),
                  (int)(yoffset-yscale* _get_cat(&ptr->cat, min)));
    ptr = ptr->next;
-   } 
+   }
 R_standard_color(D_translate_color("red"));
 R_polyline_abs(x_line,y_line,3);
 
@@ -112,7 +112,7 @@ text_height = TEXT_HEIGHT*(b-t);
 text_width  = text_height*0.8;
 R_standard_color(D_translate_color(DEFAULT_FG_COLOR));
 sprintf(txt_buf,"%s: From (%10.2f,%10.2f) to (%10.2f,%10.2f)",
-        letter,profile.e1,profile.n1,profile.e2,profile.n2); 
+        letter,profile.e1,profile.n1,profile.e2,profile.n2);
 done=0;
 do {
    R_get_text_box(txt_buf,&tt,&tb,&tl,&tr);

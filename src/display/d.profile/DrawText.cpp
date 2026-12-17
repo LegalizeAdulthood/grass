@@ -1,14 +1,14 @@
 #include "raster.h"
 #include "display.h"
- 
-/* DrawText.c 
+
+/* DrawText.c
  *
  * function defined:
  *
  * DrawText(size,row,col,text)
  *
- * int size,		- size of text (percent of window height) 
- *     row,             - text row  
+ * int size,		- size of text (percent of window height)
+ *     row,             - text row
  *     col;             - text col
  * char *text;          - text string
  *

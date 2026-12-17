@@ -19,7 +19,7 @@ int    NoCatStrings = 0,
        fd;
 CELL   *buf;
 char   txt_buf[1024];
- 
+
 row = (window.north - north)/window.ns_res;
 col = (east - window.west)/window.ew_res;
 
