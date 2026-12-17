@@ -1,6 +1,6 @@
 #include "globals.h"
 #include "raster.h"
-int 
+int
 dot (int x, int y)
 {
     int vx[5], vy[5];
@@ -29,7 +29,7 @@ dot (int x, int y)
     return 0;
 }
 
-int 
+int
 save_under_dot (int x, int y)
 {
     R_panel_save (tempfile1, y-dotsize, y+dotsize, x-dotsize, x+dotsize);
@@ -37,7 +37,7 @@ save_under_dot (int x, int y)
     return 0;
 }
 
-int 
+int
 restore_under_dot (void)
 {
     R_panel_restore (tempfile1);
@@ -45,7 +45,7 @@ restore_under_dot (void)
     return 0;
 }
 
-int 
+int
 release_under_dot (void)
 {
     R_panel_delete (tempfile1);

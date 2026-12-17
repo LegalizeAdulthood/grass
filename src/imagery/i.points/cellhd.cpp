@@ -1,6 +1,6 @@
 #include "globals.h"
 #include "local_proto.h"
-int 
+int
 Outline_cellhd (View *view, struct Cell_head *cellhd)
 {
     int row,col;

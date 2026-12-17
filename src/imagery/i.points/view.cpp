@@ -33,13 +33,13 @@ int Configure_view (
     return 0;
 }
 
-int 
+int
 In_view (View *view, int x, int y)
 {
     return (x >= view->left && x <= view->right && y >= view->top && y <= view->bottom);
 }
 
-int 
+int
 Erase_view (View *view)
 {
     R_standard_color (BLACK);
@@ -48,7 +48,7 @@ Erase_view (View *view)
     return 0;
 }
 
-double 
+double
 magnification (View *view)
 {
     if (!view->cell.configured)

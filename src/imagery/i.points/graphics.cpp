@@ -42,7 +42,7 @@ makeview (double bottom, double top, double left, double right)
     return view;
 }
 
-int 
+int
 Init_graphics (void)
 {
     /*
@@ -88,7 +88,7 @@ Init_graphics (void)
     return 0;
 }
 
-int 
+int
 Outline_box (int top, int bottom, int left, int right)
 {
     R_move_abs (left,  top);
@@ -101,12 +101,12 @@ Outline_box (int top, int bottom, int left, int right)
 }
 
 
-int 
-Text_width (char *text)
+int
+Text_width (const char *text)
 {
     int top, bottom, left, right;
 
-    R_get_text_box (text, &top, &bottom, &left, &right);
+    R_get_text_box (const_cast<char *>(text), &top, &bottom, &left, &right);
 
     if (right > left)
 	return right-left+1;
@@ -114,18 +114,18 @@ Text_width (char *text)
 	return left-right+1;
 }
 
-int 
-Text (char *text, int top, int bottom, int left, int right, int edge)
+int
+Text (const char *text, int top, int bottom, int left, int right, int edge)
 {
     R_set_window (top, bottom, left, right);
     R_move_abs (left+edge, bottom-edge);
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;
 }
 
-int 
+int
 Uparrow (int top, int bottom, int left, int right)
 {
     R_move_abs ((left+right)/2, bottom);
@@ -137,7 +137,7 @@ Uparrow (int top, int bottom, int left, int right)
     return 0;
 }
 
-int 
+int
 Downarrow (int top, int bottom, int left, int right)
 {
     R_move_abs ((left+right)/2, top);

@@ -2,13 +2,12 @@
 #include "local_proto.h"
 #include "raster.h"
 
-int 
+int
 display_title (View *view)
 {
     View *title;
     char left[100], center[100];
     int size;
-    double magnification();
 
     *left = 0;
     *center = 0;
