@@ -1,6 +1,13 @@
 /* 10/99 commented line 256 */
 /*  @(#)read_write.c	2.1  6/26/87  */
 #include <stdio.h>
+#include "local_proto.h"
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+
+static int scan_doubles(int todo, char *coor_str, double *tmp);
+void _put_dtype(char *buff, double *value, int width, int deci);
 #include "dlghead.h"
 
 #define FGET 		fgets(buff,128,file)
@@ -8,10 +15,7 @@
 
 #define CHAR_NULL 		'\0'
 
-read_int(file, num, buf)
-	FILE *file ;
-	int num ;
-	int buf[] ;
+int read_int(FILE *file, int num, int *buf)
 {
 	char buff[128] ;
 	int tmp[12] ;
@@ -26,11 +30,12 @@ read_int(file, num, buf)
 
 	while (nassign < num)
 	{
-		FGET ;
+		if (!FGET)
+			return num - nassign;
 		todo = num - nassign ;
 		todo = (todo < 12) ? todo : 12 ;
 		n_read = sscanf(buff,"%6d%6d%6d%6d%6d%6d%6d%6d%6d%6d%6d%6d",
-			tmp+0, tmp+1, tmp+2, tmp+3, tmp+4, tmp+5, 
+			tmp+0, tmp+1, tmp+2, tmp+3, tmp+4, tmp+5,
 			tmp+6, tmp+7, tmp+8, tmp+9, tmp+10, tmp+11) ;
 		for(i=0; i<n_read; i++)
 			buf[nassign++] = *(tmp+i) ;
@@ -40,10 +45,7 @@ read_int(file, num, buf)
 	return(error) ;
 }
 
-write_int (file, num, buf)
-	FILE *file ;
-	int num ;
-	int *buf ;
+void write_int(FILE *file, int num, int *buf)
 {
 	int num_printed ;
 	int at_num ;
@@ -60,10 +62,7 @@ write_int (file, num, buf)
 	fprintf(file,"\n") ;
 }
 
-read_doubles(file, num, buf)
-	FILE *file ;
-	int num ;
-	double buf[] ;
+int read_doubles(FILE *file, int num, double *buf)
 {
 	char buff[128] ;
 	double tmp[6] ;
@@ -79,7 +78,8 @@ read_doubles(file, num, buf)
 
 	while (nassign < num)
 	{
-		FGET ;
+		if (!FGET)
+			return num - nassign;
 		todo = num - nassign ;
 		todo = (todo < 6) ? todo : 6 ;
 
@@ -87,7 +87,7 @@ read_doubles(file, num, buf)
 
 
 /**  notice that the case statements have no 'break;' and are designed to
-*	fall thru.   take care of internal coordinates  
+*	fall thru.   take care of internal coordinates
 **/
 		switch(n_read)
 		{
@@ -135,17 +135,13 @@ read_doubles(file, num, buf)
 }
 
 
-static scan_doubles( todo, coor_str, tmp )
-	int  todo ;
-	char *coor_str ;
-	double  tmp[] ;
+static int scan_doubles(int todo, char *coor_str, double *tmp)
 {
 
 	int i ;
 	int n_read ;
 	char coors[6][13] ;
 
-	double  atof() ;
 
 /**************
   This sscanf fails on coordinates with no white space between them.
@@ -184,11 +180,7 @@ fprintf (stdout,"    coor: %lf\n", tmp[i]) ;
 }
 
 
-write_doubles (file, num, x_coors, y_coors)
-	FILE *file ;
-	int num ;
-	double *x_coors ;
-	double *y_coors ;
+void write_doubles(FILE *file, int num, double *x_coors, double *y_coors)
 {
 	int num_printed ;
 	int at_num ;
@@ -205,10 +197,7 @@ write_doubles (file, num, x_coors, y_coors)
 	fprintf(file,"\n") ;
 }
 
-write_double(file, num, buf)
-	FILE *file ;
-	int num ;
-	double buf[] ;
+int write_double(FILE *file, int num, double *buf)
 {
 	for(;;)
 	{
@@ -246,11 +235,7 @@ write_double(file, num, buf)
 	}
 }
 
-_put_dtype(buff, value, width, deci)
-	char *buff ;
-	double *value ;
-	int width ;
-	int deci ;
+void _put_dtype(char *buff, double *value, int width, int deci)
 {
 	char form[64] ;
 	/* char *strchr() ; */ /* commented MN 10/99 */
@@ -264,8 +249,8 @@ _put_dtype(buff, value, width, deci)
 		sprintf(form,"%%%d.%dle",width, deci) ;
 		sprintf(buff,form,*value) ;
 	/*	*(strchr(buff,'e')) = 'D' ; */ /* changed 10/99 MN */
-		strchr(buff,'e') = 'D' ;
+		if (char *exponent = strchr(buff, 'e'))
+			*exponent = 'D';
 		return ;
 	}
 }
-

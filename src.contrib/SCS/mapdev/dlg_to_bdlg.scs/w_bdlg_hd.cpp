@@ -7,11 +7,12 @@
  */
 
 #include <stdio.h>
+#include "local_proto.h"
+#include <cmath>
+#include <cstring>
 #include "dlghead.h"
- 
-write_bdlg_head(bin, cnum)
-	FILE *bin ;
-	int cnum ;
+
+int write_bdlg_head(FILE *bin, int cnum)
 {
 	char corner[3] ;
 	int i ;
@@ -27,7 +28,7 @@ write_bdlg_head(bin, cnum)
 	fwrite(source_date, sizeof(*source_date), 10, bin) ;
 	fwrite(orig_scale,  sizeof(*orig_scale),   8, bin) ;
 
-/* Write third line 
+/* Write third line
  *   Used, but meaning undefined
  */
 	fwrite(line_3, sizeof(*line_3), 72, bin) ;
@@ -79,17 +80,12 @@ write_bdlg_head(bin, cnum)
 	fwrite (&cats[cnum].act_lines, sizeof(cats[cnum].act_lines), 1, bin) ;
 	fwrite (&cats[cnum].line_list, sizeof(cats[cnum].line_list), 1, bin) ;
 
-	return(0) ;
+	return ferror(bin) ? -1 : 0;
 }
 
-static
-_get_dtype(buf, doub)
-	char *buf ;
-	double *doub ;
+static void _get_dtype(char *buf, double *doub)
 {
-	char *strchr() ;
 	double raise ;
-	double pow() ;
 	int pwr ;
 
 	raise = 10.0 ;

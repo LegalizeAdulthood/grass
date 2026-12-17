@@ -3,6 +3,12 @@
 static char rcsid[]="$Header$";
 
 #include <stdio.h>
+#include "local_proto.h"
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include "gis.h"
 #define MAIN
 #include "dlghead.h"
 #include "format.h"
@@ -12,21 +18,12 @@ static char rcsid[]="$Header$";
 *	new version is for 2.0 release and beyond
 */
 
-main(argc, argv)
-	int argc ;
-	char *argv[] ;
+int main(int argc, char *argv[])
 {
-	int i ;
-	char  *ascii ;
-	char  *binary ;
 	FILE *dlg, *f_cats ;
 	FILE *bin ;
-	FILE *fopen() ;
-	char filename[128],dlgname[128],binname[128],catsname[128] ;
-	char  *rindex() ;
-	char command[256];
+	const char *dlgname = argv[1];
 
-	extern	int	new_format ;
 
 	setbuf(stdout, 0) ;
 
@@ -42,7 +39,7 @@ main(argc, argv)
 
 	if ( argc == 4)
 	 {
-		if ( strcmp ( argv[3], "-o")) 
+		if ( strcmp ( argv[3], "-o"))
 		 {
 			fprintf (stdout,"\nUsage: %s old-dlg-ascii-file new-dlg-binary-file\n",
 				argv[0]) ;
@@ -56,30 +53,26 @@ main(argc, argv)
 	else
 		new_format = 1 ;
 
-sprintf(dlgname,"%s",argv[1]);
-sprintf(binname,"%s/%s/bdlg/%s",G_location_path(),G_mapset(),argv[2]);
-sprintf(catsname,"%s/%s/dig_cats/%s",G_location_path(),G_mapset(),argv[2]);
+	G_gisinit(argv[0]);
+	if (G_legal_filename(argv[2]) < 0)
+		return EXIT_FAILURE;
+	G_make_mapset_element("bdlg");
+	G_make_mapset_element("dig_cats");
+	const std::filesystem::path mapset = std::filesystem::path(G_location_path()) /
+		G_mapset();
+	const std::string binname = (mapset / "bdlg" / argv[2]).string();
+	const std::string catsname = (mapset / "dig_cats" / argv[2]).string();
 /* Print warning */
 	if ( (dlg = fopen(dlgname, "r")) == NULL)
 	{
 		fprintf (stdout,"Can't find %s\n", dlgname) ;
 		exit(-1) ;
 	}
-	if ( (f_cats = fopen(catsname, "w")) == NULL)
+	if ( (f_cats = fopen(catsname.c_str(), "w")) == NULL)
 		{
-		fprintf (stdout,"Can't open %s\n", catsname) ;
+		fprintf (stdout,"Can't open %s\n", catsname.c_str()) ;
 		exit(-1) ;
 		}
-
-	if ( ! (ascii= rindex(dlgname, '/')))
-		ascii = dlgname ;
-	else
-		++ascii ;
-
-	if ( ! (binary= rindex(binname, '/')))
-		binary = binname ;
-	else
-		++binary ;
 
     /*
 	fprintf (stdout,"\n\n Ascii DLG to binary DLG conversion routine\n") ;
@@ -89,7 +82,7 @@ sprintf(catsname,"%s/%s/dig_cats/%s",G_location_path(),G_mapset(),argv[2]);
     */
 
 /* Read the header section */
-	if (read_dlg_head(dlg) == -1)
+	if (read_dlg_head(dlg) != 0)
 	{
 		fprintf (stdout,"Error in reading header\n") ;
 		exit (-1) ;
@@ -102,9 +95,9 @@ sprintf(catsname,"%s/%s/dig_cats/%s",G_location_path(),G_mapset(),argv[2]);
 
 	{
 	/* Open file for writing */
-		if ( (bin = fopen(binname, "w")) == NULL)
+		if ( (bin = fopen(binname.c_str(), "wb")) == NULL)
 		{
-			fprintf (stdout,"Can't open %s\n", binname) ;
+			fprintf (stdout,"Can't open %s\n", binname.c_str()) ;
 			exit(-1) ;
 		}
 
@@ -114,15 +107,15 @@ sprintf(catsname,"%s/%s/dig_cats/%s",G_location_path(),G_mapset(),argv[2]);
 			fprintf (stdout,"Error in writing binary dlg header\n") ;
 			exit (-1) ;
 		}
-		
-	/* Read and write the main body */
-		sprintf(command,"cat %s >> %s",a_b_dlg(dlg, bin,f_cats),catsname);
-		fclose (dlg) ;
-		fclose (bin) ;
-		fclose (f_cats);
-		system(command);
-		fprintf(stderr,"%s\n",command);
 
+	/* Read and write the main body */
+		const int status = a_b_dlg(dlg, bin, f_cats);
+		const int close_input = fclose(dlg);
+		const int close_binary = fclose(bin);
+		const int close_categories = fclose(f_cats);
+		if (status != 0 || close_input != 0 || close_binary != 0 ||
+		    close_categories != 0)
+			return EXIT_FAILURE;
 	}
 
 	exit(0);

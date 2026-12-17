@@ -1,19 +1,21 @@
 /*  @(#)r_dlg_head.c	2.2  8/26/87  */
 /*
- * This routine reads the dlg header in "optional" format 
+ * This routine reads the dlg header in "optional" format
  *
  * returns:  -1 on error
  *            0 on completion
  */
 
 #include <stdio.h>
+#include "local_proto.h"
 #include <string.h>
 #include "dlghead.h"
 
-char *index ();
- 
-read_dlg_head(dlg)
-	FILE *dlg ;
+#include <cmath>
+
+static void _get_dtype(char *buf, double *doub);
+
+int read_dlg_head(FILE *dlg)
 {
 	int i ;
 	int j ;
@@ -25,13 +27,13 @@ read_dlg_head(dlg)
 	if (! fgets(buffer, 90, dlg)) return(-1) ;
 
 	pad(buffer, 72) ;
-	strncpy(banner, buffer, 80) ;
+	strncpy(banner, buffer, 72) ;
 	/* Remove any trailing newline */
 	bufptr = banner ;
 	for (; *bufptr && *bufptr != '\n'; bufptr++) ;
 	*bufptr = 0;
 
-/* Read second line 
+/* Read second line
  *   Contains: cart_unit, source_date, orig_scale
  */
 	if (! fgets(buffer, 90, dlg)) return(-1) ;
@@ -41,7 +43,7 @@ read_dlg_head(dlg)
 	strncpy(source_date, buffer + 41, 10) ;
 	strncpy(orig_scale,  buffer + 52,  8) ;
 
-/* Read third line 
+/* Read third line
  *   Used, but meaning undefined
  */
 	if (! fgets(buffer, 90,dlg)) return(-1) ;
@@ -151,6 +153,8 @@ read_dlg_head(dlg)
 	nlines = 14 ;
 
 /* Read one more line for each category */
+	if (num_cats < 1 || num_cats > 32)
+		return -1;
 
 	for (i=0; i<num_cats; i++)
 	{
@@ -158,7 +162,7 @@ read_dlg_head(dlg)
 		nlines++ ;
 		pad(buffer,80) ;
 		strncpy(cats[i].name,buffer,20) ;
-		cats[i].name[20] = NULL ;
+		cats[i].name[20] = 0 ;
 		sscanf(buffer+20, "%4d", &cats[i].form_code) ;
 		sscanf(buffer+24, "%6d", &cats[i].num_nodes) ;
 		sscanf(buffer+30, "%6d", &cats[i].act_nodes) ;
@@ -181,14 +185,9 @@ read_dlg_head(dlg)
 	return(0) ;
 }
 
-static
-_get_dtype(buf, doub)
-	char *buf ;
-	double *doub ;
+static void _get_dtype(char *buf, double *doub)
 {
-	char *strchr() ;
 	double raise ;
-	double pow() ;
 	int pwr ;
 
 	*doub = 0.0 ;
@@ -199,7 +198,7 @@ _get_dtype(buf, doub)
 	{
 	    /* sscanf(strchr(buf,'D')+1,"%d", &pwr) ; */
 	    char *p;
-	    if ((p = index (buf, 'D')) != NULL)
+	    if ((p = strchr(buf, 'D')) != NULL)
 		sscanf(p+1, "%d", &pwr);
 	    /*
 	    else
@@ -208,7 +207,7 @@ _get_dtype(buf, doub)
 		else
 		    fprintf (stderr, "Double Format Error buf = '%s'\n", buf);
 	    */
-		    
+
 	}
 	if (pwr)
 	{

@@ -1,5 +1,8 @@
 /*  @(#)a_b_dlg.c	2.1  6/26/87  */
 #include <stdio.h>
+#include "local_proto.h"
+#include <cstdlib>
+#include "gis.h"
 #include <string.h>
 #define COOR_MAX		5000
 #define MAXLINE		90
@@ -20,10 +23,13 @@
 #include "dlghead.h"
 #include "format.h"
 
-char *a_b_dlg(dlg, bin, f_cats)
-	FILE *dlg ;
-	FILE *bin ;
-	FILE *f_cats ;
+static void scan_node_record(char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_atts);
+static void scan_area_record(char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_area_lines,
+                             int *n_atts, int *n_isles);
+
+int a_b_dlg(FILE *dlg, FILE *bin, FILE *f_cats)
 {
 	char buff[128] ;
 	double x ;
@@ -60,17 +66,14 @@ char *a_b_dlg(dlg, bin, f_cats)
 	int rem ;
 	int area_lines ;
 
-	extern	int	new_format ;
-	FILE *fopen(), *tmp;
-	char *tmp_name;
 
 	num_nodes = 0 ;
 	num_areas = 0 ;
 	num_lines = 0 ;
 	num_undef = 0 ;
 
-	tmp_name = (char *)G_tempfile();
-	if ( (tmp = fopen(tmp_name, "w")) == NULL)
+	FILE *tmp = tmpfile();
+	if (!tmp)
 		{
 		G_fatal_error("Unable to open temp file\n");
 		}
@@ -100,7 +103,7 @@ char *a_b_dlg(dlg, bin, f_cats)
 						n_read, num) ;
 					n_atts -= n_read / 2 ;
 				}
-			
+
 			/*  dpg
 			n_atts = 0 ;
 			*/
@@ -264,8 +267,8 @@ char *a_b_dlg(dlg, bin, f_cats)
 			if (n_atts)
 				fwrite (att_buff, sizeof(*att_buff), n_atts * 2, bin) ;
 			break ;
-		
-		case 'E':
+
+		case 'E': {
 			fprintf (stdout,"\n    nodes: %d\n", num_nodes) ;
 			fprintf (stdout,"    areas: %d\n", num_areas) ;
 			fprintf (stdout,"    lines: %d\n", num_lines) ;
@@ -274,8 +277,19 @@ char *a_b_dlg(dlg, bin, f_cats)
 			fflush(bin) ;
 			fprintf(f_cats,"# %d categories\n",num_areas+1);
 			fprintf(f_cats,"From DLG.scs\n\n0.00 0.00 0.00 0.00\n0:no data\n");
+			int status = ferror(dlg) || ferror(bin) || ferror(tmp);
+			if (fseek(tmp, 0, SEEK_SET) != 0)
+				status = 1;
+			else {
+				int value;
+				while ((value = fgetc(tmp)) != EOF)
+					if (fputc(value, f_cats) == EOF)
+						break;
+				status = status || ferror(tmp) || ferror(f_cats);
+			}
 			fclose(tmp);
-			return(tmp_name) ;
+			return status;
+		}
 
 		default:
 			fprintf (stdout," unknown line: '%s'\n", buff) ;
@@ -286,14 +300,8 @@ char *a_b_dlg(dlg, bin, f_cats)
 
 /*  This strips out the Area or Line linkage record from a string  */
 
-static  
-scan_node_record( str, num, x, y, n_lines, n_atts)
-	char *str ;
-	int  *num ;
-	double  *x, *y ;
-	int  *n_lines ;
-	int  *n_atts ;
-
+static void scan_node_record(char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_atts)
 {
 
 	char  char_num[6] ;
@@ -302,8 +310,6 @@ scan_node_record( str, num, x, y, n_lines, n_atts)
 	char  char_lines[7] ;
 	char  char_atts[7] ;
 
-	int  atoi() ;
-	double  atof() ;
 
 
 	sscanf(str, "%*1c%5c%12c%12c%*6c%6c%*6c%6c",
@@ -324,13 +330,9 @@ scan_node_record( str, num, x, y, n_lines, n_atts)
 	*n_atts = atoi(char_atts) ;
 }
 
-static  scan_area_record( str, num, x, y, n_lines, n_area_lines,
-		  n_atts, n_isles)
-	char *str ;
-	int  *num ;
-	double  *x, *y ;
-	int  *n_area_lines, *n_lines, *n_atts, *n_isles ;
-
+static void scan_area_record(char *str, int *num, double *x, double *y,
+                             int *n_lines, int *n_area_lines,
+                             int *n_atts, int *n_isles)
 {
 
 	char  char_a_lines[7] ;
@@ -338,7 +340,6 @@ static  scan_area_record( str, num, x, y, n_lines, n_area_lines,
 	char  char_isles[7] ;
 	int junk;
 
-	int  atoi() ;
 
 /*  the area and node records are the same up to a point */
 	scan_node_record( str, num, x, y, n_lines, n_atts) ;
@@ -356,4 +357,3 @@ static  scan_area_record( str, num, x, y, n_lines, n_area_lines,
 	*n_atts = atoi(char_atts) ;
 	*n_isles = atoi(char_isles) ;
 }
-
