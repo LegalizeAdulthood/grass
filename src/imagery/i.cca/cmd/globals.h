@@ -1,13 +1,9 @@
+#ifndef GRASS_CCA_GLOBALS_H
+#define GRASS_CCA_GLOBALS_H
 
-#define MX 9
-#define MC 50
+#include "gmath.h"
 
+/* Class arrays use the numerical routines' one-based indexing. */
+#define MC 51
 
-#ifdef MAIN
-char outputfile[50];
-char groupname[50], subgroup[50], signame[50];
-#else
-extern char outputfile[50];
-extern char groupname[50], subgroup[50], signame[50];
 #endif
-

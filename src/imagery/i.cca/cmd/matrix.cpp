@@ -1,5 +1,6 @@
 #include "gis.h"
-#include <math.h>
+#include <cmath>
+#include "gmath.h"
 #include "globals.h"
 #include "local_proto.h"
 
@@ -19,7 +20,7 @@ int product (double vector[MX], double factor, double matrix1[MX][MX], int bands
 
 /******************************************************************************/
 
-int 
+int
 setdiag (double eigval[MX], int bands, double l[MX][MX])
 {
   int i,j;
@@ -31,12 +32,17 @@ setdiag (double eigval[MX], int bands, double l[MX][MX])
 
 /****************************************************************************/
 
-int 
+int
 getsqrt (double w[MX][MX], int bands, double l[MX][MX], double eigmat[MX][MX])
 {
   int i;
   double tmp[MX][MX];
-  for (i = 1 ; i <= bands ; i++) l[i][i] = 1.0 / sqrt(l[i][i]);
+  for (i = 1; i <= bands; i++)
+    {
+      if (!(l[i][i] > 0.0) || !std::isfinite(l[i][i]))
+        return -1;
+      l[i][i] = 1.0 / sqrt(l[i][i]);
+    }
   matmul(tmp,eigmat,l,bands);
   transpose(eigmat,bands);
   matmul(w,tmp,eigmat,bands);
@@ -45,7 +51,7 @@ getsqrt (double w[MX][MX], int bands, double l[MX][MX], double eigmat[MX][MX])
 
 /****************************************************************************/
 
-int 
+int
 solveq (double q[MX][MX], int bands, double w[MX][MX], double p[MX][MX])
 {
   double tmp[MX][MX];
@@ -57,7 +63,7 @@ solveq (double q[MX][MX], int bands, double w[MX][MX], double p[MX][MX])
 
 /***************************************************************************/
 
-int 
+int
 matmul (double res[MX][MX], double m1[MX][MX], double m2[MX][MX], int dim)
 {
   int i,j,k;

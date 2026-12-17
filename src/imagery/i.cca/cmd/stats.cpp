@@ -2,8 +2,8 @@
 #include "globals.h"
 #include "local_proto.h"
 
-int 
-within (int samptot, int nclass, double nsamp[MC], double cov[MC][MX][MX], double w[MX][MX], int bands)
+int
+within (double samptot, int nclass, double nsamp[MC], double cov[MC][MX][MX], double w[MX][MX], int bands)
 {
   int i,j,k;
 
@@ -19,15 +19,15 @@ within (int samptot, int nclass, double nsamp[MC], double cov[MC][MX][MX], doubl
 
   for (i = 1 ; i <= bands ; i++)
     for (j = 1 ; j <= bands ; j++)
-      w[i][j] = (1.0 / ((double) (samptot - nclass))) * w[i][j];
+      w[i][j] = (1.0 / (samptot - nclass)) * w[i][j];
 
   return 0;
 }
 
 /****************************************************************************/
 
-int 
-between (int samptot, int nclass, double nsamp[MC], double mu[MC][MX], double p[MX][MX], int bands)
+int
+between (double samptot, int nclass, double nsamp[MC], double mu[MC][MX], double p[MX][MX], int bands)
 {
   int i,j,k;
   double tmp0[MX][MX],tmp1[MX][MX],tmp2[MX][MX];

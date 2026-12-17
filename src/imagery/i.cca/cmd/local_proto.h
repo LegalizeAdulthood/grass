@@ -1,13 +1,20 @@
-/* main.c */
-int main(int, char *[]);
-/* matrix.c */
-int product(double [MX], double, double [MX][MX], int);
-int setdiag(double [MX], int, double [MX][MX]);
-int getsqrt(double [MX][MX], int, double [MX][MX], double [MX][MX]);
-int solveq(double [MX][MX], int, double [MX][MX], double [MX][MX]);
-int matmul(double [MX][MX], double [MX][MX], double [MX][MX], int);
-/* stats.c */
-int within(int, int, double [MC], double [MC][MX][MX], double [MX][MX], int);
-int between(int, int, double [MC], double [MC][MX], double [MX][MX], int);
-/* transform.c */
-int transform(int [MX], int [MX], int, int, double [MX][MX], int, CELL [MX], CELL [MX]);
+#ifndef GRASS_CCA_PROTO_H
+#define GRASS_CCA_PROTO_H
+
+/* matrix.cpp */
+int product(double values[MX], double weight, double matrix[MX][MX], int bands);
+int setdiag(double eigenvalues[MX], int bands, double diagonal[MX][MX]);
+int getsqrt(double covariance[MX][MX], int bands, double diagonal[MX][MX],
+            double eigenvectors[MX][MX]);
+int solveq(double result[MX][MX], int bands, double within[MX][MX], double between[MX][MX]);
+int matmul(double result[MX][MX], double left[MX][MX], double right[MX][MX], int bands);
+/* stats.cpp */
+int within(double sample_count, int classes, double samples[MC],
+           double covariance[MC][MX][MX], double result[MX][MX], int bands);
+int between(double sample_count, int classes, double samples[MC],
+            double means[MC][MX], double result[MX][MX], int bands);
+/* transform.cpp */
+int transform(int inputs[MX], int outputs[MX], int rows, int columns,
+              double eigenvectors[MX][MX], int bands, CELL minimum[MX], CELL maximum[MX]);
+
+#endif
