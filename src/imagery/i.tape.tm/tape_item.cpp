@@ -5,9 +5,11 @@ char *
 tape_item (int start, int end)
 {
     static char buf[100];
-    register char *b;
+    char *b;
 
     b = buf;
+    if (start < 1 || end > tape.n || end < start || end - start >= 99)
+        G_fatal_error("Invalid Thematic Mapper header field offset");
     while (start <= end)
 	*b++ = tape.buf[start++];
     *b = 0;

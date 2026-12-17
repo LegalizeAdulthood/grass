@@ -38,6 +38,8 @@ fprintf(stderr, "%scorrected image\n", tape.corrected?"":"un-");
     b = 0;
     while (read_tape(0))
     {
+        if (tape.record_type == IMAGE_DATA)
+            break;
 	if (tape.record_type == TEXT)
 	    text_record();
 	if (tape.record_type != FILE_POINTER)
@@ -55,13 +57,11 @@ if(b==0) fprintf (stderr, "interleaving %s\n", tape_item(33,35));
 	}
 	else if (strcmp(tape_item(65,68),"IMGY") == 0)
 	{
+            if (b >= THEMATIC_MAPPER_NBANDS)
+                G_fatal_error("Too many Thematic Mapper bands");
 	    tape.band[b].nrows = atoi (tape_item(101,108));
-	    /* there is a problem with nrows on tape 
-	     * bug may be in the code, but i think there
-	     * are less rows of data than stated, so I
-	     * am artificially reducing the number of rows
-	    tape.band[b].nrows -= 2;
-	     */
+            /* The image file's record count includes header and trailer. */
+            tape.band[b].nrows -= 2;
 
 	    if (tape.corrected)
 		tape.band[b].ncols = CORRECTED_NCOLS;
@@ -76,13 +76,14 @@ fprintf(stderr, "band %d: %d rows, %d cols (vol %d)\n",
 	}
     }
 
-    tape.nrows = tape.band[0].nrows ;
+    tape.nbands = b;
+    tape.nrows = tape.band[0].nrows;
     tape.ncols = tape.band[0].ncols ;
 
     if (tape.interleaving == BIL)
 	tape.nrows /= THEMATIC_MAPPER_NBANDS;
     else
-	for (b = 1; b < THEMATIC_MAPPER_NBANDS; b++)
+	for (b = 1; b < tape.nbands; b++)
 	{
 	    if (tape.band[b].nrows > 0 && tape.band[b].nrows < tape.nrows)
 		tape.nrows = tape.band[b].nrows;

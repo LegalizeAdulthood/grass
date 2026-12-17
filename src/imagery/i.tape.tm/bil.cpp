@@ -4,5 +4,5 @@ int bil (void)
 {
     fprintf(stderr, "bil interleaving: not implemented\n");
 
-    return 0;
+    return -1;
 }
