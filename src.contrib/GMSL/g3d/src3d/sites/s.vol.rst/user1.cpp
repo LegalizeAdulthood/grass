@@ -13,7 +13,7 @@
 *
 * PURPOSE:      s.vol.rst interpolates the values to 3-dimensional grid from
 *               point data (climatic stations, drill holes etc.) given in a
-*               sites file named input. Output grid3 file is elev. 
+*               sites file named input. Output grid3 file is elev.
 *               Regularized spline with tension is used for the
 *               interpolation.
 *
@@ -55,10 +55,10 @@
 
 /*
   INPUT now reads site files using the new, multi-attribute format
-     (mca 2/12/96)    
+     (mca 2/12/96)
  */
 
-INPUT (int field)
+int INPUT (int field)
 {
   struct quadruple   *point;
   double          x, y, z, w, nz = 0.;
@@ -72,18 +72,14 @@ INPUT (int field)
   char            buf[500];
   char            *desc;
   Site            *site_mgt;
-  Site_head       site_info;
     int dims, cat, strs, dbls;
-  
+
   OUTRANGE=0;
   NPOINT=0;
   dmin = dmin * dmin;
 
   /* Figure out how this site file is formatted */
-   
-    /* Read site header */
-    G_site_get_head(fdinp,&site_info);
- 
+
     if (G_site_describe(fdinp, &dims, &cat, &strs, &dbls) != 0) {
       sprintf(buf, "failed to guess format");
       clean_fatal_error(buf);
@@ -94,7 +90,7 @@ INPUT (int field)
                fprintf (stderr, "Requested attribute field no. %d not found\n", field);
                return(0);
             }
-                                
+
     /* Fix for case where no category given */
     if (cat == -1)
       cat=FCELL_TYPE;
@@ -111,15 +107,15 @@ INPUT (int field)
     w=w*wmult;
     z=z*zmult;
     c1 = x - ((struct octdata *) (root->data))->x_orig;
-    c2 = ((struct octdata *) (root->data))->x_orig + 
+    c2 = ((struct octdata *) (root->data))->x_orig +
       ((struct octdata *) (root->data))->n_cols * ew_res - x;
     c3 = y - ((struct octdata *) (root->data))->y_orig;
-    c4 = ((struct octdata *) (root->data))->y_orig + 
+    c4 = ((struct octdata *) (root->data))->y_orig +
       ((struct octdata *) (root->data))->n_rows * ns_res - y;
     c5 = z - ((struct octdata *) (root->data))->z_orig;
-    c6 = ((struct octdata *) (root->data))->z_orig + 
+    c6 = ((struct octdata *) (root->data))->z_orig +
       ((struct octdata *) (root->data))->n_levs * tb_res - z;
-    
+
     if (!((c1 >= 0)&&(c2 >= 0)&&(c3 >= 0)&&(c4 >= 0)&&(c5 >=0)&&(c6 >=0))) {
       if (!OUTRANGE) {
 	fprintf (stderr, "Warning: some points outside of region -- will ignore...\n");
@@ -129,17 +125,17 @@ INPUT (int field)
       if (!(point = point_new (x, y, z, w))) {
 	clean_fatal_error("cannot allocate memory for point");
       }
-	  
+
       a=OT_insert_oct (point, root);
       if(a==0) {
 	NPOINT++;
       }
-	  
+
       if(a<0) {
 	fprintf (stderr,"can't insert %lf,%lf,%lf,%lf a=%d\n",x,y,z,w,a);
 	return -1;
       }
-	  
+
       if (first_time) {
 	first_time = 0;
 	xmin = x;
@@ -151,7 +147,7 @@ INPUT (int field)
 	zmax = z;
 	wmax = w;
       }
-	  
+
       xmin = amin1 (xmin, x);
       ymin = amin1 (ymin, y);
       zmin = amin1 (zmin, z);
@@ -163,17 +159,17 @@ INPUT (int field)
 	}
   } /* while */
 
-  
+
   c1 = xmin - ((struct octdata *) (root->data))->x_orig;
-  c2 = ((struct octdata *) (root->data))->x_orig + 
+  c2 = ((struct octdata *) (root->data))->x_orig +
     ((struct octdata *) (root->data))->n_cols * ew_res - xmax;
   c3 = ymin - ((struct octdata *) (root->data))->y_orig;
-  c4 = ((struct octdata *) (root->data))->y_orig + 
+  c4 = ((struct octdata *) (root->data))->y_orig +
     ((struct octdata *) (root->data))->n_rows * ns_res - ymax;
   c5 = zmin - ((struct octdata *) (root->data))->z_orig;
-  c6 = ((struct octdata *) (root->data))->z_orig + 
+  c6 = ((struct octdata *) (root->data))->z_orig +
     ((struct octdata *) (root->data))->n_levs * tb_res - zmax;
-  
+
   if ((c1 > 5 * ew_res) || (c2 > 5 * ew_res) ||
       (c3 > 5 * ns_res) || (c4 > 5 * ns_res) ||
       (c5 > 5 * tb_res) || (c6 > 5 * tb_res)) {
@@ -184,18 +180,18 @@ INPUT (int field)
       fprintf (stderr, "Warning: strip exists with insufficient data\n");
     }
   }
-  
+
   nz = wmin;
   totsegm=translate_oct (root,((struct octdata *) (root->data))->x_orig,
 			 ((struct octdata *) (root->data))->y_orig,
 			 ((struct octdata *) (root->data))->z_orig,nz);
-  if(!totsegm) 
+  if(!totsegm)
     clean_fatal_error("Zero segments!");
-  
+
   ((struct octdata *) (root->data))->x_orig=0;
   ((struct octdata *) (root->data))->y_orig=0;
  ((struct octdata *) (root->data))->z_orig=0;/* was commented out */
-  
+
   if (outz != NULL) ddisk+=disk;
   if (gradient != NULL) ddisk+=disk;
   if (aspect1 != NULL) ddisk+=disk;
@@ -206,7 +202,7 @@ INPUT (int field)
   fprintf (stderr, "\n");
   fprintf(stderr,"Processing all selected output files \n");
   fprintf(stderr,"will require %d bytes of disk space for temp files \n",ddisk);
-  
+
 /*
 fprintf(stderr,"xmin=%lf,xmax=%lf,ymin=%lf,ymax=%lf,zmin=%lf,zmax=%lf,wmin=%lf,wmax=%lf\n",xmin,xmax,ymin,ymax,zmin,zmax,wmin,wmax);
 */
@@ -225,16 +221,16 @@ fprintf(stderr,"xmin=%lf,xmax=%lf,ymin=%lf,ymax=%lf,zmin=%lf,zmax=%lf,wmin=%lf,w
       fprintf (stderr, "ERROR: zero points in the given region!\n");
       return -1;
     }
-  } 
+  }
   if (NPOINT > MAXPOINTS && KMIN <= KMAX) {
     fprintf(stderr, "ERROR: segmentation parameters set to invalid values: npmin = %d, segmax = %d \n", KMIN,KMAX);
-    fprintf(stderr, "for smooth connection of segments, npmin > segmax (see manual) \n"); 
+    fprintf(stderr, "for smooth connection of segments, npmin > segmax (see manual) \n");
       return -1;
   }
-  
+
   if (NPOINT < MAXPOINTS && KMAX != MAXPOINTS)
     fprintf (stderr, "Warning : there is less than %d points for interpolation, no segmentation is necessary, to run the program faster, set segmax=%d (see manual)\n",MAXPOINTS,MAXPOINTS);
-  
+
   deltx = xmax - xmin;
   delty = ymax - ymin;
   deltz = zmax - zmin;
@@ -253,7 +249,7 @@ fprintf(stderr,"xmin=%lf,xmax=%lf,ymin=%lf,ymax=%lf,zmin=%lf,zmax=%lf,wmin=%lf,w
   x0utm = 0.;
   y0utm = 0.;
   z0utm = 0.;
-  
+
   /** create a bitmap mask from given raster file **/
   if (maskmap != NULL) {
     mapsetm = G_find_cell2(maskmap, "");
@@ -290,7 +286,7 @@ fprintf(stderr,"xmin=%lf,xmax=%lf,ymin=%lf,ymax=%lf,zmin=%lf,zmax=%lf,wmin=%lf,w
 int
 OUTGR ()
 {
-  void           *cf1, *cf2, *cf3, *cf4, *cf5, *cf6, *cf7;
+  G3D_Map        *cf1, *cf2, *cf3, *cf4, *cf5, *cf6, *cf7;
   int             read_val;
   FCELL            *cell;
   float           *data;
@@ -299,20 +295,20 @@ OUTGR ()
   int             bmask = 1;
   int             x,y;
   float           value;
-  
+
   if ((cellinp!=NULL) &&
       (cellout!=NULL)) {
     cell = G_allocate_f_raster_buf();
-    
+
     for (i = 0; i < nsizr; i++) {
       /* seek to the right row */
-      if(fseek(Tmp_fd_cell,(long)((nsizr-1-i)*nsizc*sizeof(FCELL)),0)==-1)
+      if(fseek(Tmp_fd_cell,(long)((nsizr-1-i)*nsizc*sizeof(FCELL)),0) != 0)
 	G_fatal_error("cannot fseek to the right spot");
       fread(cell, sizeof(FCELL), nsizc, Tmp_fd_cell);
       G_put_f_raster_row (fdcout, cell);
     }
   }
-  
+
   /*** Initialize output g3d region ***/
   current_region.bottom=z_orig_in;
   current_region.top=nsizl*tb_res_in + z_orig_in;
@@ -324,16 +320,16 @@ OUTGR ()
   /*** Write elevation results ***/
   if (outz != NULL) {
 
-    cf1 = G3d_openCellNew(outz, G3D_FLOAT,
+    cf1 = static_cast<G3D_Map *>(G3d_openCellNew(outz, G3D_FLOAT,
 			  G3D_USE_CACHE_DEFAULT,
-			  &current_region);
+			  &current_region));
     if (cf1 == NULL) {
       sprintf(buff, "Can't open %s for writing ",outz);
       clean_fatal_error(buff);
     }
-    
+
     /* seek to the beginning */
-    fseek(Tmp_fd_z,0L,0);  
+    fseek(Tmp_fd_z,0L,0);
 
      /* Read data in from temp file */
       read_val = fread(data, sizeof(float), nsizr*nsizc*nsizl, Tmp_fd_z);
@@ -349,7 +345,7 @@ OUTGR ()
 	    bmask = BM_get(bitmask, x, y);
 	  else
 	    bmask = 1;
-         value = data[cnt];	
+         value = data[cnt];
 	  if (!bmask)
 	    G3d_setNullValue(&value, 1, G3D_FLOAT);
 	  if (G3d_putFloat(cf1, x, y, iarc, value)==0) {
@@ -370,13 +366,13 @@ OUTGR ()
       clean_fatal_error(buff);
     }
   }
-  
+
   /*** Write out the gradient results ***/
   if (gradient != NULL) {
 
-   cf2 = G3d_openCellNew(gradient, G3D_FLOAT,
+   cf2 = static_cast<G3D_Map *>(G3d_openCellNew(gradient, G3D_FLOAT,
                           G3D_USE_CACHE_DEFAULT,
-                          &current_region);
+                          &current_region));
     if (cf2 == NULL) {
       sprintf(buff, "Can't open %s for writing ",gradient);
       clean_fatal_error(buff);
@@ -424,9 +420,9 @@ OUTGR ()
   /*** Write out aspect1 results ***/
   if (aspect1 != NULL) {
 
-   cf3 = G3d_openCellNew(aspect1, G3D_FLOAT,
+   cf3 = static_cast<G3D_Map *>(G3d_openCellNew(aspect1, G3D_FLOAT,
                           G3D_USE_CACHE_DEFAULT,
-                          &current_region);
+                          &current_region));
     if (cf3 == NULL) {
       sprintf(buff, "Can't open %s for writing ",aspect1);
       clean_fatal_error(buff);
@@ -474,9 +470,9 @@ OUTGR ()
   /*** Write out aspect2 results ***/
   if (aspect2 != NULL) {
 
-   cf4 = G3d_openCellNew(aspect2, G3D_FLOAT,
+   cf4 = static_cast<G3D_Map *>(G3d_openCellNew(aspect2, G3D_FLOAT,
                           G3D_USE_CACHE_DEFAULT,
-                          &current_region);
+                          &current_region));
     if (cf4 == NULL) {
       sprintf(buff, "Can't open %s for writing ",aspect2);
       clean_fatal_error(buff);
@@ -524,9 +520,9 @@ OUTGR ()
   /*** Write out ncurv results ***/
   if (ncurv != NULL) {
 
-   cf5 = G3d_openCellNew(ncurv, G3D_FLOAT,
+   cf5 = static_cast<G3D_Map *>(G3d_openCellNew(ncurv, G3D_FLOAT,
                           G3D_USE_CACHE_DEFAULT,
-                          &current_region);
+                          &current_region));
     if (cf5 == NULL) {
       sprintf(buff, "Can't open %s for writing ",ncurv);
       clean_fatal_error(buff);
@@ -574,9 +570,9 @@ OUTGR ()
   /*** Write out gcurv results ***/
   if (gcurv != NULL) {
 
-   cf6 = G3d_openCellNew(gcurv, G3D_FLOAT,
+   cf6 = static_cast<G3D_Map *>(G3d_openCellNew(gcurv, G3D_FLOAT,
                           G3D_USE_CACHE_DEFAULT,
-                          &current_region);
+                          &current_region));
     if (cf6 == NULL) {
       sprintf(buff, "Can't open %s for writing ",gcurv);
       clean_fatal_error(buff);
@@ -624,9 +620,9 @@ OUTGR ()
   /*** Write mcurv results ***/
   if (mcurv != NULL) {
 
-   cf7 = G3d_openCellNew(mcurv, G3D_FLOAT,
+   cf7 = static_cast<G3D_Map *>(G3d_openCellNew(mcurv, G3D_FLOAT,
                           G3D_USE_CACHE_DEFAULT,
-                          &current_region);
+                          &current_region));
     if (cf7 == NULL) {
       sprintf(buff, "Can't open %s for writing ",mcurv);
       clean_fatal_error(buff);
@@ -672,14 +668,6 @@ OUTGR ()
   }
 
   free(data);
-  
+
   return 1;
 }
-
-
-
-
-
-
-
-

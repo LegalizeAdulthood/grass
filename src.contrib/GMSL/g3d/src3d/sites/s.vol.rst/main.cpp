@@ -13,7 +13,7 @@
 *
 * PURPOSE:      s.vol.rst interpolates the values to 3-dimensional grid from
 *               point data (climatic stations, drill holes etc.) given in a
-*               sites file named input. Output grid3 file is elev. 
+*               sites file named input. Output grid3 file is elev.
 *               Regularized spline with tension is used for the
 *               interpolation.
 *
@@ -28,9 +28,9 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
+#include <cmath>
 #include <string.h>
-#include <unistd.h>
+#include <string>
 
 #define USERMAIN
 
@@ -49,7 +49,7 @@
 
 /* pargr */
 double ns_res, ew_res, tb_res;
-double dmin, ertre;
+double dmin;
 int    nsizr, nsizc, nsizl, KMAX2, KMIN, KMAX;
 
 /* datgr */
@@ -84,7 +84,7 @@ int    fdcell,fdcout;
   nsizr,nsizc,nsizl - number of rows,columns and levels for output grid
   xmin ... - coordinates of corners of output grid
   scx,scy,scz - scale factors
-  
+
   subroutines
   INPUT - input of data x,y,z,w (test function or measured data)
   interp_call - divides region on segments
@@ -117,7 +117,7 @@ char *aspect1 = NULL;
 char *aspect2 = NULL;
 char *ncurv = NULL;
 char *gcurv = NULL;
-char *mcurv = NULL; 
+char *mcurv = NULL;
 
 char *maskmap = NULL;
 char *redinp = NULL;
@@ -148,49 +148,36 @@ G3D_Region out_region;
 
 int main (int argc, char *argv[])
 {
-    int             INPUT ();
-    int             SEGMEN ();
-    int             interp_call ();
-    int             COGRR1 ();
-    int             SECPAR ();
-    int             OUTGR ();
-    int             LINEQS ();
-    int             CRSTG ();
-    double          CRST ();
-    double          amax1 ();
-    double          amin1 ();
-    int             max1 ();
-    int             min1 ();
     int             field, scan_int;
     int             per,npmin;
     int             ii,i, n_rows, n_cols, n_levs;
     double          x_orig, y_orig, z_orig;
-    char            dminchar[10];
+    char            dminchar[64];
     struct octdata *data;
     struct octfunc *functions;
     struct octtree *tree;
     int dims, strs, dbls = 0;
     RASTER_MAP_TYPE map_type;
 /*DEBUG  int testout = 1; */
-  Site_head inhead, devihead;
+  Site_head inhead{}, devihead{};
 
     struct
     {
        struct Option  *input, *field, *rescalex, *fi, *segmax, *dmin1, *npmin, *wmult,
- 	     *outz, *rsm, *maskmap,*zmult,
- 	     *gradient,*aspect1,*aspect2,*ncurv,*gcurv,*mcurv,*cellinp,*cellout,*devi;
+             *outz, *rsm, *maskmap,*zmult,
+             *gradient,*aspect1,*aspect2,*ncurv,*gcurv,*mcurv,*cellinp,*cellout,*devi;
     }  parm;
     struct GModule *module;
 
     G_gisinit (argv[0]);
-    
+
     module = G_define_module();
     module->description =
       "Interpolates point data to a G3D grid volume using "
       "regularized spline with tension (RST) algorithm";
 
     if (G_get_set_window (&cellhd) == -1)
-      G_fatal_error("G_get_set_window() failed"); 
+      G_fatal_error("G_get_set_window() failed");
 
     G3d_getWindow (&current_region);
     G3d_readWindow(&current_region,NULL);
@@ -207,7 +194,7 @@ int main (int argc, char *argv[])
 
     dmin = amin1 (ew_res, ns_res) / 2;
     disk = n_rows*n_cols*sizeof(float);
-    sprintf (dminchar, "%lf", dmin);
+    snprintf(dminchar, sizeof(dminchar), "%lf", dmin);
 
     nsizr = n_rows;
     nsizc = n_cols;
@@ -218,7 +205,7 @@ int main (int argc, char *argv[])
     parm.input = G_define_option ();
     parm.input->key = "input";
     parm.input->type = TYPE_STRING;
-    parm.input->required = YES; 
+    parm.input->required = YES;
     parm.input->gisprompt = "old,site_lists,sites";
     parm.input->description = "Name of the site file with input x,y,z,w";
 
@@ -234,19 +221,19 @@ int main (int argc, char *argv[])
     parm.field ->type       = TYPE_INTEGER ;
     parm.field ->required   = NO ;
     parm.field ->description="Field number of w attribute to use for calculation";
-    parm.field ->answer = "1";
-                        
+    parm.field ->answer = G_store("1");
+
     parm.fi = G_define_option ();
     parm.fi->key = "tension";
     parm.fi->type = TYPE_DOUBLE;
-    parm.fi->answer = TENSION;
+    parm.fi->answer = G_store(TENSION);
     parm.fi->required = NO;
     parm.fi->description = "Tension";
 
     parm.rsm = G_define_option ();
     parm.rsm->key = "smooth";
     parm.rsm->type = TYPE_DOUBLE;
-    parm.rsm->answer = SMOOTH;
+    parm.rsm->answer = G_store(SMOOTH);
     parm.rsm->required = NO;
     parm.rsm->description = "Smoothing parameter";
 
@@ -267,7 +254,7 @@ int main (int argc, char *argv[])
     parm.segmax = G_define_option ();
     parm.segmax->key = "segmax";
     parm.segmax->type = TYPE_INTEGER;
-    parm.segmax->answer = MAXSEGM;
+    parm.segmax->answer = G_store(MAXSEGM);
     parm.segmax->required = NO;
     parm.segmax->description = "Max number of points in segment (<=700)";
 
@@ -281,21 +268,21 @@ int main (int argc, char *argv[])
     parm.npmin = G_define_option ();
     parm.npmin->key = "npmin";
     parm.npmin->type = TYPE_INTEGER;
-    parm.npmin->answer = MINPOINTS;
+    parm.npmin->answer = G_store(MINPOINTS);
     parm.npmin->required = NO;
     parm.npmin->description = "Min number of points for interpolation";
 
     parm.wmult = G_define_option ();
     parm.wmult->key = "wmult";
     parm.wmult->type = TYPE_DOUBLE;
-    parm.wmult->answer = ZMULT;
+    parm.wmult->answer = G_store(ZMULT);
     parm.wmult->required = NO;
     parm.wmult->description = "Conversion factor for w-values";
 
     parm.zmult = G_define_option ();
     parm.zmult->key = "zmult";
     parm.zmult->type = TYPE_DOUBLE;
-    parm.zmult->answer = ZMULT;
+    parm.zmult->answer = G_store(ZMULT);
     parm.zmult->required = NO;
     parm.zmult->description = "Conversion factor for z-values";
 
@@ -364,7 +351,7 @@ int main (int argc, char *argv[])
 
     if (G_parser (argc, argv))
       exit(-1);
-    
+
     per = 1;  /*flag.per->answer; */
     iw2 = 1;
     input = parm.input->answer;
@@ -375,10 +362,12 @@ int main (int argc, char *argv[])
       fprintf (stderr, "%s=%s - illegal field number\n",
                parm.field->key, parm.field->answer);
       G_usage();
-      exit(1);  
+      exit(1);
     }
     cellinp = parm.cellinp->answer;
     cellout = parm.cellout->answer;
+    if (static_cast<bool>(cellinp) != static_cast<bool>(cellout))
+      G_fatal_error("Specify both cellinp and cellout for a raster cross section");
     maskmap = parm.maskmap->answer;
     outz = parm.outz->answer;
     devi = parm.devi->answer;
@@ -406,37 +395,41 @@ int main (int argc, char *argv[])
 /*    fprintf (stderr, "DMIN = %f\n", dmin);*/
 
     /************************************/
+    if (KMAX < 1 || KMAX > KMAX2 || npmin < 1 || npmin > KMAX2 ||
+        !std::isfinite(fi) || fi <= 0 || !std::isfinite(dmin) || dmin < 0 ||
+        !std::isfinite(zmult) || zmult <= 0)
+      G_fatal_error("Invalid spline parameters");
     KMIN = npmin;
     /***************        KMAX2 = GRADPARAM1*npmax;***************/
     az = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! az) 
+    if (! az)
       G_fatal_error("Not enough memory for az");
     adx = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adx) 
+    if (! adx)
       G_fatal_error ("Not enough memory for adx");
     ady = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! ady) 
+    if (! ady)
       G_fatal_error ("Not enough memory for ady");
     adxx = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adxx) 
+    if (! adxx)
       G_fatal_error ("Not enough memory for adxx");
     adyy = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adyy) 
+    if (! adyy)
       G_fatal_error ("Not enough memory for adyy");
     adxy = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adxy) 
+    if (! adxy)
       G_fatal_error ("Not enough memory for adxy");
     adz = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adz) 
+    if (! adz)
       G_fatal_error ("Not enough memory for adz");
     adxz = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adxz) 
+    if (! adxz)
       G_fatal_error ("Not enough memory for adxz");
     adyz = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adyz) 
+    if (! adyz)
       G_fatal_error ("Not enough memory for adyz");
     adzz = (double *) malloc (sizeof (double) * (n_cols + 1));
-    if (! adzz) 
+    if (! adzz)
       G_fatal_error ("Not enough memory for adzz");
 
 
@@ -460,37 +453,39 @@ int main (int argc, char *argv[])
     mapset = G_find_file ("site_lists", input, "");
     if (mapset == NULL)
     {
-        sprintf (msg, "file [%s] not found", input);
-        G_fatal_error (msg);
+        snprintf(msg, sizeof(msg), "file [%s] not found", input);
+        G_fatal_error("%s", msg);
     }
 
     if ((fdinp = G_fopen_sites_old(input, mapset)) == NULL)
     {
-        sprintf (msg, "Cannot open %s", input);
-        G_fatal_error (msg);
+        snprintf(msg, sizeof(msg), "Cannot open %s", input);
+        G_fatal_error("%s", msg);
     }
 
+    /* Read site header */
+    if (G_site_get_head(fdinp, &inhead) < 0)
+      G_fatal_error("Cannot read the sites file header");
     if (G_site_describe(fdinp, &dims, &map_type, &strs, &dbls) < 0)
       G_fatal_error("%s: Unable to guess sites format", G_program_name());
     if (dims < 3)
       G_fatal_error("Only found %i dimensions in sites file %s. Need 3 dimensions.", dims, input);
-    
+
     ii=INPUT(field);
 
   if (devi != NULL)
   {
     if ((fddev = G_fopen_sites_new (devi)) == NULL)
     {
-      sprintf (msg, "Cannot open %s", devi);
-      G_fatal_error (msg);
+      snprintf(msg, sizeof(msg), "Cannot open %s", devi);
+      G_fatal_error("%s", msg);
     }
     else
     {
       devihead.name = devi;
-      devihead.desc = G_strdup ("deviations at sample points");
-      devihead.desc = (char *) G_malloc (128 * sizeof (char));
-      sprintf (devihead.desc, "deviations of %s [raster] at %s [sites]",
-               cellout, input);
+      std::string description = "deviations at sample points in ";
+      description += input;
+      devihead.desc = description.data();
       devihead.time = inhead.time;
       devihead.stime = inhead.stime;
       devihead.labels = NULL;
@@ -507,160 +502,160 @@ int main (int argc, char *argv[])
         mapset = G_find_cell2 (cellinp, "");
         if (mapset == NULL)
         {
-          sprintf(msg,"<%s> cellfile not found\n",cellinp);
-          G_fatal_error (msg);
+          snprintf(msg, sizeof(msg),"<%s> cellfile not found\n",cellinp);
+          G_fatal_error("%s", msg);
         }
         fdcell = G_open_cell_old(cellinp, mapset);
         if(fdcell < 0)
         {
-          sprintf (msg, "Cannot open %s", cellinp);
-          G_fatal_error (msg);
+          snprintf(msg, sizeof(msg), "Cannot open %s", cellinp);
+          G_fatal_error("%s", msg);
         }
         fdcout = G_open_fp_cell_new(cellout);
         if(fdcout < 0)
         {
-          sprintf (msg, "Cannot open %s", cellout);
-          G_fatal_error (msg);
+          snprintf(msg, sizeof(msg), "Cannot open %s", cellout);
+          G_fatal_error("%s", msg);
         }
 	zero_array_cell = (FCELL *) malloc (sizeof (FCELL) * n_cols);
-	if (! zero_array_cell) 
+	if (! zero_array_cell)
           clean_fatal_error("Not enough memory for zero_array_cell\n");
 	  for (i=0;i<n_cols;i++) zero_array_cell[i] = 0;
 	Tmp_file_cell = G_tempfile ();
-	if (NULL == (Tmp_fd_cell = fopen (Tmp_file_cell, "w+"))) {
-  	  sprintf (msg, "Can't open temp file [%s] ", Tmp_file_cell);
+	if (NULL == (Tmp_fd_cell = fopen (Tmp_file_cell, "w+b"))) {
+          snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_cell);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_rows;i++) {
 	  if(!(fwrite(zero_array_cell,sizeof(FCELL),n_cols,Tmp_fd_cell)))
- 	    clean_fatal_error("Not enough disk space--cannot write temp files");
+            clean_fatal_error("Not enough disk space--cannot write temp files");
         }
       }
       ertot = 0.;
       if (per)
-	fprintf (stderr, "Percent complete: "); 
-      
+	fprintf (stderr, "Percent complete: ");
+
       out_cond1 = (outz!= NULL)||(gradient!=NULL)||(aspect1!=NULL)||
         (aspect2!= NULL)||(gcurv!=NULL)||(mcurv!=NULL)||(ncurv!=NULL);
 
       if (outz != NULL) {
         /* allocating temp array for writing to corresponding temp file */
 	zero_array1 = (float *) malloc (sizeof (float) * n_cols);
-	if (! zero_array1) 
+	if (! zero_array1)
           clean_fatal_error("Not enough memory for zero_array1\n");
 	for (i=0;i<n_cols;i++) zero_array1[i] = 0.;
 	Tmp_file_z = G_tempfile ();
-	if (NULL == (Tmp_fd_z = fopen (Tmp_file_z, "w+"))) {
-  	  sprintf (msg, "Can't open temp file [%s] ", Tmp_file_z);
+	if (NULL == (Tmp_fd_z = fopen (Tmp_file_z, "w+b"))) {
+          snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_z);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_levs*n_rows;i++) {
 	  if(!(fwrite(zero_array1,sizeof(float),n_cols,Tmp_fd_z)))
- 	    clean_fatal_error("Not enough disk space -- cannot write temp files");
+            clean_fatal_error("Not enough disk space -- cannot write temp files");
         }
       }
       if (gradient != NULL) {
         /* allocating temp array for writing to corresponding temp file */
 	zero_array2 = (float *) malloc (sizeof (float) * n_cols);
-	if (! zero_array2) 
+	if (! zero_array2)
           clean_fatal_error("Not enough memory for zero_array2\n");
 	for (i=0;i<n_cols;i++) zero_array2[i] = 0.;
         Tmp_file_dx = G_tempfile ();
-        if (NULL == (Tmp_fd_dx = fopen (Tmp_file_dx, "w+"))) {
-   	  sprintf (msg, "Can't open temp file [%s] ", Tmp_file_dx);
+        if (NULL == (Tmp_fd_dx = fopen (Tmp_file_dx, "w+b"))) {
+          snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_dx);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_levs*n_rows;i++) {
 	  if(!(fwrite(zero_array2,sizeof(float),n_cols,Tmp_fd_dx)))
- 	    clean_fatal_error("Not enough disk space -- cannot write temp files");
+            clean_fatal_error("Not enough disk space -- cannot write temp files");
         }
       }
       if (aspect1 != NULL) {
         /* allocating temp array for writing to corresponding temp file */
 	zero_array3 = (float *) malloc (sizeof (float) * n_cols);
-	if (! zero_array3) 
+	if (! zero_array3)
           clean_fatal_error("Not enough memory for zero_array3\n");
 	for (i=0;i<n_cols;i++) zero_array3[i] = 0.;
         Tmp_file_dy = G_tempfile ();
-	if (NULL == (Tmp_fd_dy = fopen (Tmp_file_dy, "w+"))) {
-   	  sprintf (msg, "Can't open temp file [%s] ", Tmp_file_dy);
+	if (NULL == (Tmp_fd_dy = fopen (Tmp_file_dy, "w+b"))) {
+          snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_dy);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_levs*n_rows;i++) {
 	  if(!(fwrite(zero_array3,sizeof(float),n_cols,Tmp_fd_dy)))
- 	    clean_fatal_error("Not enough disk space -- cannot write temp files");
+            clean_fatal_error("Not enough disk space -- cannot write temp files");
         }
       }
       if (aspect2 != NULL) {
         /* allocating temp array for writing to corresponding temp file */
 	zero_array4 = (float *) malloc (sizeof (float) * n_cols);
-	if (! zero_array4) 
+	if (! zero_array4)
           clean_fatal_error("Not enough memory for zero_array4\n");
 	for (i=0;i<n_cols;i++) zero_array4[i] = 0.;
         Tmp_file_dz = G_tempfile ();
-        if (NULL == (Tmp_fd_dz = fopen (Tmp_file_dz, "w+"))) {
-     	  sprintf (msg, "Can't open temp file [%s] ", Tmp_file_dz);
+        if (NULL == (Tmp_fd_dz = fopen (Tmp_file_dz, "w+b"))) {
+          snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_dz);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_levs*n_rows;i++) {
 	  if(!(fwrite(zero_array4,sizeof(float),n_cols,Tmp_fd_dz)))
- 	    clean_fatal_error("Not enough disk space -- cannot write temp files");
+            clean_fatal_error("Not enough disk space -- cannot write temp files");
         }
       }
       if (ncurv != NULL) {
         /* allocating temp array for writing to corresponding temp file */
 	zero_array5 = (float *) malloc (sizeof (float) * n_cols);
-	if (! zero_array5) 
+	if (! zero_array5)
           clean_fatal_error("Not enough memory for zero_array5\n");
 	for (i=0;i<n_cols;i++) zero_array5[i] = 0.;
         Tmp_file_xx = G_tempfile ();
-	if (NULL == (Tmp_fd_xx = fopen (Tmp_file_xx, "w+"))) {
-          sprintf (msg, "Can't open temp file [%s] ", Tmp_file_xx);
+	if (NULL == (Tmp_fd_xx = fopen (Tmp_file_xx, "w+b"))) {
+          snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_xx);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_levs*n_rows;i++) {
 	  if(!(fwrite(zero_array5,sizeof(float),n_cols,Tmp_fd_xx)))
- 	    clean_fatal_error("Not enough disk space -- cannot write temp files");
+            clean_fatal_error("Not enough disk space -- cannot write temp files");
         }
       }
       if (gcurv != NULL) {
         /* allocating temp array for writing to corresponding temp file */
 	zero_array6 = (float *) malloc (sizeof (float) * n_cols);
-	if (! zero_array6) 
+	if (! zero_array6)
           clean_fatal_error("Not enough memory for zero_array6\n");
 	for (i=0;i<n_cols;i++) zero_array6[i] = 0.;
         Tmp_file_yy = G_tempfile ();
-        if (NULL == (Tmp_fd_yy = fopen (Tmp_file_yy, "w+"))) {
-	  sprintf (msg, "Can't open temp file [%s] ", Tmp_file_yy);
+        if (NULL == (Tmp_fd_yy = fopen (Tmp_file_yy, "w+b"))) {
+	  snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_yy);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_levs*n_rows;i++) {
 	  if(!(fwrite(zero_array6,sizeof(float),n_cols,Tmp_fd_yy)))
- 	    clean_fatal_error("Not enough disk space -- cannot write temp files");
+            clean_fatal_error("Not enough disk space -- cannot write temp files");
         }
       }
       if (mcurv != NULL) {
         /* allocating temp array for writing to corresponding temp file */
 	zero_array7 = (float *) malloc (sizeof (float) * n_cols);
-	if (! zero_array7) 
+	if (! zero_array7)
           clean_fatal_error("Not enough memory for zero_array7\n");
 	for (i=0;i<n_cols;i++) zero_array7[i] = 0.;
         Tmp_file_xy = G_tempfile ();
-        if (NULL == (Tmp_fd_xy = fopen (Tmp_file_xy, "w+"))) {
-  	  sprintf (msg, "Can't open temp file [%s] ", Tmp_file_xy);
+        if (NULL == (Tmp_fd_xy = fopen (Tmp_file_xy, "w+b"))) {
+          snprintf(msg, sizeof(msg), "Can't open temp file [%s] ", Tmp_file_xy);
 	  clean_fatal_error (msg);
         }
         /* filling temp file with zeroes */
 	for (i=0;i<n_levs*n_rows;i++) {
 	  if(!(fwrite(zero_array7,sizeof(float),n_cols,Tmp_fd_xy)))
- 	    clean_fatal_error("Not enough disk space -- cannot write temp files");
+            clean_fatal_error("Not enough disk space -- cannot write temp files");
         }
       }
       cursegm = 0;
@@ -677,7 +672,7 @@ int main (int argc, char *argv[])
 fprintf(stderr,"finished interpolating\n");
 
         if (fd4 != NULL)
- 	  fprintf (fd4, "max. error found = %f \n", ertot);
+          fprintf (fd4, "max. error found = %f \n", ertot);
 	free (root);
 	free(az);
 	free(adx);
@@ -691,39 +686,39 @@ fprintf(stderr,"finished interpolating\n");
 	free(adzz);
 
 	OUTGR ();
-        if ((cellinp != NULL)) {
+        if (Tmp_fd_cell) {
           G_close_cell(fdcout);
 	  fclose(Tmp_fd_cell);
-	  unlink(Tmp_file_cell);
+	  remove(Tmp_file_cell);
           G_close_cell(fdcell);
         }
         if (outz != NULL) {
 	  fclose(Tmp_fd_z);
-	  unlink(Tmp_file_z);
+	  remove(Tmp_file_z);
         }
-	if (gradient != NULL)  { 
+	if (gradient != NULL)  {
 	  fclose(Tmp_fd_dx);
-	  unlink(Tmp_file_dx);
+	  remove(Tmp_file_dx);
         }
-	if (aspect1 != NULL) { 
+	if (aspect1 != NULL) {
 	  fclose(Tmp_fd_dy);
-	  unlink(Tmp_file_dy);
+	  remove(Tmp_file_dy);
         }
-	if (aspect2 != NULL) { 
+	if (aspect2 != NULL) {
 	  fclose(Tmp_fd_dz);
-	  unlink(Tmp_file_dz);
+	  remove(Tmp_file_dz);
         }
-	if (ncurv != NULL) { 
+	if (ncurv != NULL) {
 	  fclose(Tmp_fd_xx);
-	  unlink(Tmp_file_xx);
+	  remove(Tmp_file_xx);
         }
-	if (gcurv != NULL) {  
+	if (gcurv != NULL) {
 	  fclose(Tmp_fd_yy);
-	  unlink(Tmp_file_yy);
+	  remove(Tmp_file_yy);
         }
-	if (mcurv != NULL) {  
+	if (mcurv != NULL) {
 	  fclose(Tmp_fd_xy);
-	  unlink(Tmp_file_xy);
+	  remove(Tmp_file_xy);
         }
 
         if (fddev != NULL)

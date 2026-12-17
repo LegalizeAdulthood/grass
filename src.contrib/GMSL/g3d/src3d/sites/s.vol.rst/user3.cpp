@@ -13,7 +13,7 @@
 *
 * PURPOSE:      s.vol.rst interpolates the values to 3-dimensional grid from
 *               point data (climatic stations, drill holes etc.) given in a
-*               sites file named input. Output grid3 file is elev. 
+*               sites file named input. Output grid3 file is elev.
 *               Regularized spline with tension is used for the
 *               interpolation.
 *
@@ -29,8 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include <unistd.h>
-#include <fcntl.h> 
+#include <fcntl.h>
 #include "gis.h"
 
 #include "site.h"
@@ -41,12 +40,10 @@
 #include "userglobs.h"
 #include "user.h"
 #include "G3d.h"
+#include "bitmap.h"
 
 
-int secpar_loop(ngstc,nszc,i)
-	int    ngstc;
-	int    nszc;
-	int    i;
+static int secpar_loop(int ngstc, int nszc, int i)
 {
 double  dnorm1, ro, dx2, dy2, dz2, grad1, grad2, slp, grad, oor1, oor2, disk,
 		curn, curm, curg, arc, temp, dxy2, dxz2, dyz2;
@@ -61,7 +58,7 @@ gradmin = 0.0;
 /*
 for (i = ngstc; i <= nszc; i++)
 {*/
-/*	
+/*
   if(maskmap != NULL)
   {
 	bmask = BM_get(bitmask, i, k);
@@ -77,7 +74,7 @@ for (i = ngstc; i <= nszc; i++)
 /* slope in %        slp = 100. * grad; */
 /* slope in degrees
      slp = ro * atan (grad);*/
-     slp = atan (grad);     
+     slp = atan (grad);
     if ((aspect1!=NULL)||(aspect2!=NULL)) {
      if (grad <= gradmin)
      {
@@ -94,7 +91,7 @@ for (i = ngstc; i <= nszc; i++)
 /*       if (ady[i] > 0) oor1 = M_PI / 2;
        else oor1 = M_PI + M_PI / 2;*/
        if (ady[i] > 0) oor1 = 90.;
-       else oor1 = 270.; 
+       else oor1 = 270.;
      }
      else
      {
@@ -113,7 +110,7 @@ for (i = ngstc; i <= nszc; i++)
 		 else
 		 {
 /*			oor2 = atan2( adz[i], sqrt(grad1) );*/
-                        oor2 = ro * atan2( adz[i], sqrt(grad1) );  
+                        oor2 = ro * atan2( adz[i], sqrt(grad1) );
 		}
 		}
 				dnorm1 =  sqrt (grad2 + 1.);
@@ -208,40 +205,30 @@ for (i = ngstc; i <= nszc; i++)
 /*printf(" parametre grad %lf\n", slp);*/
 	 }
 /*	} secapr loop */
- 
+
 return 1;
 }
 
 
 
 
-int
-COGRR1 (x_or, y_or, z_or, n_rows, n_cols, n_levs, n_points, points)
-	double          x_or;
-	double          y_or;
-	double          z_or;
-	int             n_rows;
-	int             n_cols;
-	int             n_levs;
-	int             n_points;
-	struct quadruple *points;
+int COGRR1(double x_or, double y_or, double z_or, int n_rows, int n_cols,
+           int n_levs, int n_points, struct quadruple *points)
 /*C
 C       INTERPOLATION BY FUNCTIONAL METHOD : TPS + complete regul.
 c
 */
 {
-	int             secpar_loop();
 	static double   *w2 = NULL;
 	static double   *wz2 = NULL;
         static double   *wz1 = NULL;
 	double 	        amaxa;
 	double          stepix, stepiy, stepiz, RO,xx,yy,zz,xg,yg,zg,yy2,xx2,zz2;
 	double          wm, dx, dy, dz, dxx, dyy, dxy, dxz, dyz, dzz, h, bmgd1,
-			bmgd2, etar, zcon, r, ww, wz, r2, hcell, zzcell2, 
+			bmgd2, etar, zcon, r, ww, wz, r2, hcell, zzcell2,
 			etarcell, rcell, wwcell, zzcell;
 	int             n1, k1, k2, k, i1, l, l1, n4, n5, m, i, icont, ncont;
 	int             NGST, LSIZE, ngstc, nszc, ngstr, nszr, ngstl, nszl;
-	int             POINT ();
 	int             j,j1,ind,ind1;
 	static int      first_time_z = 1;
 	int             offset, offset1,offset2;
@@ -276,7 +263,7 @@ c
     {
       if (!(wz1 = (double *) malloc (sizeof (double) * (KMAX2 + 1))))
         clean_fatal_error("Cannot allocate wz1");
-    }      
+    }
 
     if (cell==NULL) cell = G_allocate_f_raster_buf();
 
@@ -319,7 +306,7 @@ C
 	    zz = points[k - 1].z - points[l - 1].z;
 	    r =  sqrt(xx * xx + yy * yy + zz * zz);
             etar = (fi*r)/2.;
-	    if (etar == 0.) 
+	    if (etar == 0.)
 	    {
 		printf ("ident. points in segm.  \n");
 		printf ("x[%d]=%lf,x[%d]=%lf,y[%d]=%lf,y[%d]=%lf\n",
@@ -417,7 +404,7 @@ C
 	    }
             if ((cellinp != NULL) && (cellout != NULL)&&(i==ngstl)) {
               if (G_get_f_raster_row(fdcell,cell,n_rows_in-k) <0) /* fix by JH 04/24/02 */
-                G_fatal_error("Could not get row (eventually WIND3 does not match WIND)"); 
+                G_fatal_error("Could not get row (eventually WIND3 does not match WIND)");
             }
 	    for (l = ngstc; l <= nszc; l++)
 	    {
@@ -437,7 +424,7 @@ C
 	        dyz = 0.;
 		dzz = 0.;
                 if (bmask == 1)
-        	{ /* compute everything for area which is not masked out */
+                { /* compute everything for area which is not masked out */
 		  h = b[n1];
 		  hcell = b[n1];
 		  for (m = 1; m <= n_points; m++)
@@ -472,17 +459,17 @@ C
 		    dxy = dxy + bmgd2 * xx * w[m] + bmgd1 * xx * w[m];
 		    dxz = dxz + bmgd2 * xx * wz1[m] + bmgd1 * xx * wz1[m];
 		    dyz = dyz + bmgd2 * w[m] * wz1[m] + bmgd1 * w[m] * wz1[m];
-  	          }
-	          ww = h + wmin;    
+                  }
+	          ww = h + wmin;
                   if ((cellinp != NULL) && (cellout != NULL)&&(i==ngstl))
-	            wwcell = hcell + wmin;    
+	            wwcell = hcell + wmin;
 		  A[l] = h;
-	 	  az[l] = ww;
+                  az[l] = ww;
 		  if (first_time_z) {
 			first_time_z = 0;
 			zmaxac = zminac = ww;
                         if ((cellinp != NULL) && (cellout != NULL)&&(i==ngstl))
-                          zmaxacell = zminacell = wwcell; 
+                          zmaxacell = zminacell = wwcell;
 		  }
 		  zmaxac = amax1(ww,zmaxac);
 		  zminac = amin1(ww,zminac);
@@ -517,9 +504,9 @@ C
 		adzz[l] = dzz;
                 if ((gradient != NULL)||(aspect1 != NULL)||(aspect2 != NULL)
                     ||(ncurv != NULL)||(gcurv != NULL)||(mcurv != NULL))
-  		  if(!(secpar_loop(ngstc, nszc, l))) clean_fatal_error("Secpar_loop failed");
+                  if(!(secpar_loop(ngstc, nszc, l))) clean_fatal_error("Secpar_loop failed");
 		if ((cellinp != NULL)&&(cellout != NULL)&&(i==ngstl)) {
-	 	  zero_array_cell[l-1] = (FCELL)(wwcell);
+                  zero_array_cell[l-1] = (FCELL)(wwcell);
                 }
 		if (outz != NULL) {
 		  zero_array1[l-1] = (float) (az[l] * sciz);
@@ -527,10 +514,10 @@ C
 		if (gradient != NULL) {
 		  zero_array2[l-1] = (float) (adx[l]);
 		}
-         	if (aspect1 != NULL) {
+                if (aspect1 != NULL) {
 		  zero_array3[l-1] = (float) (ady[l]);
 		}
-        	if (aspect2 != NULL) {
+                if (aspect2 != NULL) {
 		  zero_array4[l-1] = (float) (adz[l]);
 		}
 		if (ncurv != NULL) {
@@ -539,7 +526,7 @@ C
 		if (gcurv != NULL) {
 		  zero_array6[l-1] = (float) (adyy[l]);
 		}
-        	if (mcurv != NULL) {
+                if (mcurv != NULL) {
 		  zero_array7[l-1] = (float) (adxy[l]);
 		}
 	   } /* columns*/
@@ -548,43 +535,43 @@ C
 	   offset2 = offset + ind;    /* rows*cols offset */
 
            if ((cellinp != NULL) && (cellout != NULL)&&(i==ngstl)) {
-            if (fseek(Tmp_fd_cell,(long)(ind*sizeof(FCELL)),0)==-1) return 0;
-	    if(!(fwrite(zero_array_cell+ind1,sizeof(FCELL),nszc-ngstc+1,Tmp_fd_cell))) 
+            if (fseek(Tmp_fd_cell,(long)(ind*sizeof(FCELL)),0) != 0) return 0;
+	    if(!(fwrite(zero_array_cell+ind1,sizeof(FCELL),nszc-ngstc+1,Tmp_fd_cell)))
               clean_fatal_error("Not enough disk space--cannot write files");
 	   }
-	   if (outz != NULL) {    
-            if (fseek(Tmp_fd_z,(long)(offset2*sizeof(float)),0)==-1) return 0;
-	    if(!(fwrite(zero_array1+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_z))) 
+	   if (outz != NULL) {
+            if (fseek(Tmp_fd_z,(long)(offset2*sizeof(float)),0) != 0) return 0;
+	    if(!(fwrite(zero_array1+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_z)))
               clean_fatal_error("Not enough disk space--cannot write files");
 	   }
 	   if (gradient != NULL) {
-	     if (fseek(Tmp_fd_dx,(long)(offset2*sizeof(float)),0)==-1) return 0;
-    	     if(!(fwrite(zero_array2+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_dx))) 
+	     if (fseek(Tmp_fd_dx,(long)(offset2*sizeof(float)),0) != 0) return 0;
+             if(!(fwrite(zero_array2+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_dx)))
 	       clean_fatal_error("Not enough disk space--cannot write files");
 	   }
 	   if (aspect1 != NULL) {
-             if (fseek(Tmp_fd_dy,(long)(offset2*sizeof(float)),0)==-1) return 0;
-	     if(!(fwrite(zero_array3+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_dy))) 
-  	       clean_fatal_error("Not enough disk space--cannot write files");
+             if (fseek(Tmp_fd_dy,(long)(offset2*sizeof(float)),0) != 0) return 0;
+	     if(!(fwrite(zero_array3+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_dy)))
+               clean_fatal_error("Not enough disk space--cannot write files");
 	   }
 	   if (aspect2 != NULL) {
- 	     if (fseek(Tmp_fd_dz,(long)(offset2*sizeof(float)),0)==-1) return 0;
-	     if(!(fwrite(zero_array4+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_dz))) 
+             if (fseek(Tmp_fd_dz,(long)(offset2*sizeof(float)),0) != 0) return 0;
+	     if(!(fwrite(zero_array4+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_dz)))
 	       clean_fatal_error("Not enough disk space--cannot write files");
 	   }
            if (ncurv != NULL) {
-	     if (fseek(Tmp_fd_xx,(long)(offset2*sizeof(float)),0)==-1) return 0;
-	     if(!(fwrite(zero_array5+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_xx))) 
+	     if (fseek(Tmp_fd_xx,(long)(offset2*sizeof(float)),0) != 0) return 0;
+	     if(!(fwrite(zero_array5+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_xx)))
 	       clean_fatal_error("Not enough disk space--cannot write files");
 	   }
            if (gcurv != NULL) {
-	     if (fseek(Tmp_fd_yy,(long)(offset2*sizeof(float)),0)==-1) return 0;
-	     if(!(fwrite(zero_array6+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_yy))) 
+	     if (fseek(Tmp_fd_yy,(long)(offset2*sizeof(float)),0) != 0) return 0;
+	     if(!(fwrite(zero_array6+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_yy)))
 	       clean_fatal_error("Not enough disk space--cannot write files");
 	   }
            if (mcurv != NULL) {
-	     if (fseek(Tmp_fd_xy,(long)(offset2*sizeof(float)),0)==-1) return 0;
-	     if(!(fwrite(zero_array7+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_xy))) 
+	     if (fseek(Tmp_fd_xy,(long)(offset2*sizeof(float)),0) != 0) return 0;
+	     if(!(fwrite(zero_array7+ind1,sizeof(float),nszc-ngstc+1,Tmp_fd_xy)))
 	       clean_fatal_error("Not enough disk space--cannot write files");
 	   }
 
@@ -600,17 +587,11 @@ C
 
 
 
-int 
-POINT (n_points, points)
-
-    int             n_points;
-    struct quadruple *points;
-
+int POINT(int n_points, struct quadruple *points)
 /*
 c  interpolation check of z-values in given points
 c
 */
-
 {
     double          rfsta2, errmax, h, xx, yy, r2, hz, zz, ww, err, xmm, ymm,
                     zmm, wmm, r, etar;
@@ -634,8 +615,8 @@ c
             etar = (fi * r)/2.;
 	    h = h + b[m] * crs(etar);
 	}
-	hz = h + wmin; 
-	ww = points[mm - 1].w + wmin; 
+	hz = h + wmin;
+	ww = points[mm - 1].w + wmin;
 	err = hz - ww;
 
         xmm = (points[mm - 1].x * dnorm) + xmn + current_region.west;
@@ -673,18 +654,16 @@ c
     ertot = amax1 (errmax, ertot);
     if (errmax > ertre)
     {
-	xmm = (points[mmax - 1].x * dnorm) + 
+	xmm = (points[mmax - 1].x * dnorm) +
               ((struct octdata *) (root->data))->x_orig;
 	ymm = (points[mmax - 1].y * dnorm) +
               ((struct octdata *) (root->data))->y_orig;
-	zmm = (points[mmax - 1].z * dnorm) + 
+	zmm = (points[mmax - 1].z * dnorm) +
               ((struct octdata *) (root->data))->z_orig;
-	wmm = points[mmax - 1].w + wmin; 
+	wmm = points[mmax - 1].w + wmin;
 /*	printf (" max. error = %f at point i = %d \n", errmax, mmax);
 	printf (" x(i) = %f  y(i) = %f \n", xmm, ymm);
 	printf (" z(i) = %f  w(i) = %f \n", zmm, wmm);*/
     }
     return 1;
 }
-
-
