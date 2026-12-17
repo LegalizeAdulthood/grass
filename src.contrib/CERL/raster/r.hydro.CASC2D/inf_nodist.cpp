@@ -1,5 +1,5 @@
 #include "all.h"
-	  
+
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 void INF_NODIST(int itime,int vect,double dt,
 		float *vinf,float *frate,int yes_w_inf_rate,

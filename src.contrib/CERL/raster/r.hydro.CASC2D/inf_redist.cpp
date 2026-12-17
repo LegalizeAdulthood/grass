@@ -4,7 +4,7 @@
 
 *  Written by Bahram Saghafian
 *
-*  The two profiles, if exist, are volume averaged to compute the average 
+*  The two profiles, if exist, are volume averaged to compute the average
 *  surface soil moisture.
 *
 */
@@ -73,18 +73,18 @@ tetai=M[vect];
 smd=tetae-tetai;
 delvinf=vinf[vect];
 cap=H[vect];
-if(yes_redist_vary) 
+if(yes_redist_vary)
 {
   ln=LN[vect];
   tetar=RS[vect];
 }
 
-                               /* %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
-			       THE FOLLOWING CONDITION IS TRUE ONLY WHEN 
-			       AT THE VERY BEGINNING OF THE RAINFALL, THE 
-                               INTENSITY IS LESS THAN HYDRAULIC CONDUCTIVITY 
-			       OF THIS CELL.  AS SUCH, NO WATER PROFILE IS 
-			       DISTRIBUTED. ONLY CUMULATIVE DEPTH INCREASES. 
+                               /* %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+			       THE FOLLOWING CONDITION IS TRUE ONLY WHEN
+			       AT THE VERY BEGINNING OF THE RAINFALL, THE
+                               INTENSITY IS LESS THAN HYDRAULIC CONDUCTIVITY
+			       OF THIS CELL.  AS SUCH, NO WATER PROFILE IS
+			       DISTRIBUTED. ONLY CUMULATIVE DEPTH INCREASES.
 			       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  */
 
 if(iter_i_less_k[vect] == (itime-1) && ((*hov)/dt)<=K[vect]) {
@@ -96,21 +96,21 @@ if(iter_i_less_k[vect] == (itime-1) && ((*hov)/dt)<=K[vect]) {
 
    return;
    }
-   
-                               /* %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
-                               THE FOLLOWING CONDITION IS SATISFIED WHEN 
-			       RAINFALL INTENSITY DROPS BELOW HYDRAULIC 
-			       CONDUCTIVITY; THEN THE WATER PROFILE IS 
-			       REDISTRIBUTED. THE VARIABLE no_wat_prof IS 
-			       ZERO BY DEFALUT; ONE IF ONLY ONE PROFILE HAS 
-			       EMERGED WHEN THE DEPTH OF THE SECOND PROFILE 
-			       IN THE POST-HIATUS HAS EXCEEDED THAT OF THE 
-			       FIRST PROFILE; AND TWO IF THERE IS STILL TWO 
-			       PROFILES AFTER THE PREVIOUS POST-HIATUS. IN 
-			       LAST CASE, THE TWO WOULD BE MERGED ACCORDING 
-			       TO THEIR FIRST MOMENT ABOUT TETAI. 
 
-                                 Soil Water Redistribution During Hiatus 
+                               /* %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                               THE FOLLOWING CONDITION IS SATISFIED WHEN
+			       RAINFALL INTENSITY DROPS BELOW HYDRAULIC
+			       CONDUCTIVITY; THEN THE WATER PROFILE IS
+			       REDISTRIBUTED. THE VARIABLE no_wat_prof IS
+			       ZERO BY DEFALUT; ONE IF ONLY ONE PROFILE HAS
+			       EMERGED WHEN THE DEPTH OF THE SECOND PROFILE
+			       IN THE POST-HIATUS HAS EXCEEDED THAT OF THE
+			       FIRST PROFILE; AND TWO IF THERE IS STILL TWO
+			       PROFILES AFTER THE PREVIOUS POST-HIATUS. IN
+			       LAST CASE, THE TWO WOULD BE MERGED ACCORDING
+			       TO THEIR FIRST MOMENT ABOUT TETAI.
+
+                                 Soil Water Redistribution During Hiatus
                                %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% */
 
 if( ((*hov)/dt)<K[vect] ) {
@@ -120,7 +120,7 @@ if( ((*hov)/dt)<K[vect] ) {
       }
 
    if(no_wat_prof[vect] == 2) {
-      teta_n[vect]=tetai + (vinf_n[vect]*(teta_n[vect]-tetai) + 
+      teta_n[vect]=tetai + (vinf_n[vect]*(teta_n[vect]-tetai) +
 		       (vinf[vect]-vinf_n[vect])*
 		       (tetae+teta_n[vect]-2.*tetai))/vinf[vect];
       no_wat_prof[vect] = 0;
@@ -139,21 +139,21 @@ if( ((*hov)/dt)<K[vect] ) {
 
    if(!yes_redist_vary) {
      teta_n[vect]=teta_n[vect] + delteta*( (*hov)/dt - K[vect] -
-		      K[vect]*H[vect]*delteta/vinf_n[vect])*dt/vinf_n[vect];  
+		      K[vect]*H[vect]*delteta/vinf_n[vect])*dt/vinf_n[vect];
    }
    else {
-							  
+
       i_eff_sat=(tetai-tetar)/(tetae-tetar);
       i_hydcon=K[vect]*pow((double)i_eff_sat,(double)(3.+2./ln));
       eff_sat=(teta_n[vect] - tetar)/(tetae-tetar);
       t_hydcon=K[vect]*pow((double)eff_sat,(double)(3.+2./ln));
-      cap_pre=H[vect]*(pow((double)eff_sat,(double)(3.+1./ln)) - 
+      cap_pre=H[vect]*(pow((double)eff_sat,(double)(3.+1./ln)) -
 	      pow((double)i_eff_sat,(double)(3.+1./ln)))/
 	      (1.-pow((double)i_eff_sat,(double)(3.+1./ln)));
 
-      teta_n[vect]=teta_n[vect] + delteta*( (*hov)/dt - 
+      teta_n[vect]=teta_n[vect] + delteta*( (*hov)/dt -
 		       i_hydcon - t_hydcon - beta*p*K[vect]*cap_pre*delteta/
-		       vinf_n[vect])*dt/vinf_n[vect];  
+		       vinf_n[vect])*dt/vinf_n[vect];
       if(teta_n[vect]<tetai) teta_n[vect]=tetai;
    }
 
@@ -164,16 +164,16 @@ if( ((*hov)/dt)<K[vect] ) {
    }
 
                                     /* %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-                                    THE FOLLOWING CONDITION IS SATISFIED WHEN 
+                                    THE FOLLOWING CONDITION IS SATISFIED WHEN
 				    RAINFALL INTENSITY IS GREATER THAN
-                                    HYDRAULIC CONDUCTIVITY IN POSTHIATUS 
-				    PERIOD. THE REDISTRIBUTION OF FIRST 
-				    PROFILE CONTINUES UNTIL AND IF THE TWO 
+                                    HYDRAULIC CONDUCTIVITY IN POSTHIATUS
+				    PERIOD. THE REDISTRIBUTION OF FIRST
+				    PROFILE CONTINUES UNTIL AND IF THE TWO
 				    PROFILES JOIN.
                                     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  */
 
 
-if(iter_n[vect] > 0 && no_wat_prof[vect] != 1) 
+if(iter_n[vect] > 0 && no_wat_prof[vect] != 1)
 {
    dtet=tetae-teta_n[vect];
    if(dtet<1e-20) dtet=1e-20;
@@ -187,17 +187,17 @@ if(iter_n[vect] > 0 && no_wat_prof[vect] != 1)
       if(!yes_redist_vary) {
          teta_n[vect]=teta_n[vect] + delteta*
 		       ( -1.0*K[vect] - K[vect]*H[vect]*delteta/vinf_n[vect])*
-		       dt/vinf_n[vect];  
+		       dt/vinf_n[vect];
       }
       else {
 	 i_eff_sat=(tetai-tetar)/(tetae-tetar);
 	 i_hydcon=K[vect]*pow((double)i_eff_sat,(double)(3.+2./ln));
 	 eff_sat=(teta_n[vect] - tetar)/(tetae-tetar);
 	 t_hydcon=K[vect]*pow((double)eff_sat,(double)(3.+2./ln));
-	 cap_pre=H[vect]*(pow((double)eff_sat,(double)(3.+1./ln)) - 
+	 cap_pre=H[vect]*(pow((double)eff_sat,(double)(3.+1./ln)) -
 		 pow((double)i_eff_sat,(double)(3.+1./ln)))/
 		 (1.-pow((double)i_eff_sat,(double)(3.+1./ln)));
-         teta_n[vect]=teta_n[vect] + delteta*( 
+         teta_n[vect]=teta_n[vect] + delteta*(
 	     -1.0*i_hydcon - t_hydcon - beta*p*K[vect]*cap_pre*delteta/
 	     vinf_n[vect])*dt/vinf_n[vect];
          if(teta_n[vect]<tetai) teta_n[vect]=tetai;
@@ -213,23 +213,23 @@ p2=K[vect]*(delvinf + cap*smd);
 rinf=(p1+sqrt((double)(p1*p1+8.*p2*dt)))/(2.*dt);
 if(yes_w_inf_rate) frate[vect]=rinf;
 
-if(((*hov)/dt)<=rinf) 
+if(((*hov)/dt)<=rinf)
 {
   rinf=(*hov)/dt;
   if(yes_w_inf_rate) frate[vect]=rinf;
 
-			       /* Do the following ONLY before the very first 
+			       /* Do the following ONLY before the very first
 			       ponding, and NOT after any redistribution
-			       has occured. I'm still thinking how to 
+			       has occured. I'm still thinking how to
 			       distribute the second water profile formed
-			       following a hiatus stage and before ponding 
+			       following a hiatus stage and before ponding
 			       , if any.    */
-			       
-  if(iter_pond_1[vect] == 0 && iter_n[vect]==0) 
-  { 
+
+  if(iter_pond_1[vect] == 0 && iter_n[vect]==0)
+  {
      t_pond_1=K[vect]*H[vect]*(tetae-teta_n[vect])/(rinf*(rinf-K[vect]));
      teta_n[vect] = teta_n[vect] + (tetae-teta_n[vect])*dt/t_pond_1;
-     if(teta_n[vect] > tetae) 
+     if(teta_n[vect] > tetae)
      {
 	teta_n[vect]=tetae;
 	iter_pond_1[vect]=itime;
@@ -238,14 +238,14 @@ if(((*hov)/dt)<=rinf)
 
   (*hov)=0.;
 }
-else 
+else
 {
   (*hov)=(*hov)-rinf*dt;
-		                 /* This is true first ponding iteration 
-				  * and doesn't change.           
+		                 /* This is true first ponding iteration
+				  * and doesn't change.
 				  */
 
-  if(iter_pond_1[vect] == 0) 
+  if(iter_pond_1[vect] == 0)
   {
      iter_pond_1[vect]=itime;
      if(iter_n[vect]==0) teta_n[vect]=tetae;
@@ -255,11 +255,11 @@ else
 vinf[vect]=vinf[vect]+rinf*dt;
 
 if(no_wat_prof[vect] == 1) teta_n[vect]=tetae;
-if(yes_w_surf_moist) 
+if(yes_w_surf_moist)
 {
      if(no_wat_prof[vect]==0||no_wat_prof[vect]==1)
         surf_moist[vect]=teta_n[vect];
-     if(no_wat_prof[vect]==2) 
+     if(no_wat_prof[vect]==2)
      {
         surf_moist[vect]=tetai +
 	(vinf_n[vect]*(teta_n[vect]-tetai) +
