@@ -139,7 +139,7 @@ int do_grid_numbers (void)
 	}
     }
 
-    /* vertical grid numbers 
+    /* vertical grid numbers
      * center the numbers on each grid line.
      * suppress number if it falls of the map or would overlay the previous
      *  label
@@ -161,9 +161,9 @@ int do_grid_numbers (void)
 	vy = y - 0.7 * strlen(num_text) * PS.grid_fontsize - 2 * margin;
 	vx = x - (int)(0.5 * (double)PS.grid_fontsize + 0.5) - margin;
 	if (vx < hx && vy < hy) continue;
-    	fprintf(PS.fp, "ZB (%s) PB 90 rotate\n", num_text);
+        fprintf(PS.fp, "ZB (%s) PB 90 rotate\n", num_text);
 	fprintf(PS.fp, "%d br sub bl add mg add\n", y);
-    	fprintf(PS.fp, "%d bt bb sub D2 add mg sub neg TR TB\n", x);
+        fprintf(PS.fp, "%d bt bb sub D2 add mg sub neg TR TB\n", x);
 	set_rgb_color(WHITE);
 	fprintf(PS.fp, "F ");
 	set_rgb_color(PS.grid_numbers_color);

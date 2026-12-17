@@ -3,10 +3,10 @@
 #include "ps_info.h"
 #include "local_proto.h"
 
-/*  test if file is realy EPS file and find bbox 
+/*  test if file is realy EPS file and find bbox
  *  returns  1 if OK
- *           0 on error               
-*/ 
+ *           0 on error
+*/
 int eps_bbox (char *eps, double *llx, double *lly, double *urx, double *ury)
 {
     char buf[201];
@@ -15,7 +15,7 @@ int eps_bbox (char *eps, double *llx, double *lly, double *urx, double *ury)
 
     /* test if file is realy eps and find bbox */
     if ((fp = fopen(eps, "r")) == NULL)
-    { 
+    {
 	fprintf (stderr,"can't open eps file <%s>\n", eps);
 	return (0);
     }
@@ -25,39 +25,40 @@ int eps_bbox (char *eps, double *llx, double *lly, double *urx, double *ury)
     {
 	fprintf (stderr,"file <%s> is not in EPS format\n", eps);
 	fclose (fp);
-	return (0);		
+	return (0);
     }
     /* looking for bbox */
     while ( fgets(buf, 200, fp) != NULL )
-    {	
+    {
 	if (sscanf(buf, "%%%%BoundingBox: %lf %lf %lf %lf", llx, lly, urx, ury) == 4)
 	{
 	    fclose (fp);
 	    return (1);
-	}    	
+	}
     }
-    fprintf (stderr,"Bounding box in eps file <%s> was not found\n", eps);	    
-    fclose (fp);	
+    fprintf (stderr,"Bounding box in eps file <%s> was not found\n", eps);
+    fclose (fp);
     return (0);
 }
 
-/*  calculate translation for EPS file 
+/*  calculate translation for EPS file
  * rotate is in degrees
- */ 
-int eps_trans (double llx, double lly, double urx, double ury, 
-              double x, double y, double scale, double rotate, 
+ */
+int eps_trans (double llx, double lly, double urx, double ury,
+              double x, double y, double scale, double rotate,
 	      double *xt, double *yt)
 {
     double xc, yc, angle;
-    
+
     xc = (llx + urx) / 2;
-    yc = (lly + ury) / 2;    
+    yc = (lly + ury) / 2;
 
-    angle = M_PI * rotate / 180;
+    constexpr double radians_per_degree = 0.01745329251994329577;
+    angle = radians_per_degree * rotate;
     *xt = x + scale * ( yc * sin (angle) - xc * cos (angle));
-    *yt = y - scale * ( yc * cos (angle) + xc * sin (angle));    
+    *yt = y - scale * ( yc * cos (angle) + xc * sin (angle));
 
-    return (1);    
+    return (1);
 }
 
 /* save EPS file into PS file for later use */
@@ -71,7 +72,7 @@ int eps_save (FILE *fp, char *epsf, char *name)
     fprintf(fp, "\n/%s {\n", name);
     while (fgets(buf, 1024, epsfp) != NULL) fprintf(fp, "%s", buf);
     fprintf(fp, "} def\n");
-    fclose(epsfp); 
+    fclose(epsfp);
 
     return (1);
 }
@@ -80,15 +81,15 @@ int eps_save (FILE *fp, char *epsf, char *name)
 int eps_draw_saved (FILE *fp, char *name, double x, double y, double scale, double rotate)
 {
     fprintf(PS.fp, "\nBeginEPSF\n");
-    fprintf(PS.fp, "%.5f %.5f translate\n", x, y);    
-    fprintf(PS.fp, "%.5f rotate\n", rotate);    
+    fprintf(PS.fp, "%.5f %.5f translate\n", x, y);
+    fprintf(PS.fp, "%.5f rotate\n", rotate);
     fprintf(PS.fp, "%.5f %.5f scale\n", scale, scale);
     fprintf(PS.fp, "%%BeginDocument: %s\n", name);
 
     fprintf(PS.fp, "%s\n", name);
 
     fprintf(PS.fp, "%%EndDocument\n");
-    fprintf(PS.fp, "EndEPSF\n"); 
+    fprintf(PS.fp, "EndEPSF\n");
 
     return (1);
 }
@@ -103,16 +104,16 @@ int eps_draw (FILE *fp, char *eps, double x, double y, double scale, double rota
     if ((epsfp = fopen(eps, "r")) == NULL) return (0);
 
     fprintf(PS.fp, "\nBeginEPSF\n");
-    fprintf(PS.fp, "%.5f %.5f translate\n", x, y);    
-    fprintf(PS.fp, "%.5f rotate\n", rotate);    
+    fprintf(PS.fp, "%.5f %.5f translate\n", x, y);
+    fprintf(PS.fp, "%.5f rotate\n", rotate);
     fprintf(PS.fp, "%.5f %.5f scale\n", scale, scale);
     fprintf(PS.fp, "%%BeginDocument: %s\n", eps);
 
     while (fgets(buf, 1024, epsfp) != NULL) fprintf(fp, "%s", buf);
 
     fprintf(PS.fp, "%%EndDocument\n");
-    fprintf(PS.fp, "EndEPSF\n"); 
-    fclose(epsfp); 
+    fprintf(PS.fp, "EndEPSF\n");
+    fclose(epsfp);
 
     return (1);
 }
@@ -130,11 +131,10 @@ int pat_save (FILE *fp, char *epsf, char *name)
     while (fgets(buf, 1024, epsfp) != NULL) {
 	if ( strncmp ( buf, "%!PS-Adobe", 10 ) == 0 ||
 	     strncmp ( buf, "%%BoundingBox", 13 ) == 0 ) continue;
-       	fprintf(fp, "%s", buf);
+        fprintf(fp, "%s", buf);
     }
     fprintf(fp, "} def\n");
-    fclose(epsfp); 
+    fclose(epsfp);
 
     return (1);
 }
-

@@ -4,6 +4,7 @@
 */
 
 #include "ps_info.h"
+#include "local_proto.h"
 
 extern int verbose;
 
@@ -19,7 +20,7 @@ int do_psfiles (void)
 	if (verbose > 1)
 	{
             fprintf (stdout,"PS-PAINT: reading PostScript include file <%s> ...",
-	    	PS.psfiles[i]);
+                PS.psfiles[i]);
             fflush(stdout);
 	}
 	fprintf(PS.fp, "\n");

@@ -10,7 +10,7 @@
 
 #define KEY(x) (strcmp(x,key)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "font       fontname",
     "fontsize   fontsize",
@@ -49,9 +49,9 @@ int getgrid (void)
 	    spacing = -1;
 	    switch (sscanf(data, "%d %[^\n]", &spacing, temp))
 	    {
-	    	case 1: color = BLACK; 
+                case 1: color = BLACK;
 			break;
-	    	case 2: color = get_color_number(temp);
+                case 2: color = get_color_number(temp);
 			if (color < 0) spacing = -1;
 		        break;
 	    }

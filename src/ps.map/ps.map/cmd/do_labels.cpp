@@ -21,7 +21,7 @@
 
 extern int verbose;
 
-int 
+int
 do_labels (int other)
 {
     FILE *fd;
@@ -37,12 +37,12 @@ do_labels (int other)
     {
 	for (i = 0; i < labels.count; i++)
 	{
-	    fd = G_fopen_old("paint/labels", labels.name[i], labels.mapset[i]); 
-	
+	    fd = G_fopen_old("paint/labels", labels.name[i], labels.mapset[i]);
+
 	    if (fd == NULL)
 	    {
 		char msg[100];
-		sprintf(msg, 
+		sprintf(msg,
 		    "Can't open label file %s in %s", labels.name[i], labels.mapset[i]);
 		G_warning (msg);
 	    }
@@ -50,19 +50,19 @@ do_labels (int other)
 	    {
 		if (verbose > 1)
 		{
-	    	    fprintf (stdout,"PS-PAINT: reading labels file <%s in %s> ...",
+                    fprintf (stdout,"PS-PAINT: reading labels file <%s in %s> ...",
 			labels.name[i], labels.mapset[i]);
-	    	    fflush(stdout);
+                    fflush(stdout);
 		}
 		if (labels.font[i] != NULL) set_font_name(labels.font[i]);
-    		set_font_size(10);
+                set_font_size(10);
 		do_label(fd);
 		fclose(fd);
 		if (verbose > 1) fprintf (stdout,"\n");
 	    }
 	}
     }
-	
+
     if ( other && labels.other)
     {
 	fd = fopen(labels.other, "r");
@@ -88,7 +88,7 @@ do_labels (int other)
     return 0;
 }
 
-int 
+int
 do_label (FILE *fd)
 {
     double east, north, dtmp, x, y;
@@ -100,7 +100,6 @@ do_label (FILE *fd)
     char field[1024];
     char value[1024];
     char ch, buf[1024];
-    double atof();
 
     /* initialize */
     north = PS.w.north;
@@ -116,7 +115,7 @@ do_label (FILE *fd)
     hwidth = 0.;
     xref = CENTER;
     yref = CENTER;
-    rotate = 0., 
+    rotate = 0.,
     size = 0;
 
     /* read the labels file */
@@ -149,17 +148,17 @@ do_label (FILE *fd)
 	    if (size == 0) fontsize=10;
 
 	    /*
- 	    if (fontsize < 10) fontsize = 10;
- 	    if (fontsize > 50) fontsize = 50;
+            if (fontsize < 10) fontsize = 10;
+            if (fontsize > 50) fontsize = 50;
 	    */
-    	    set_font_size(fontsize);
+            set_font_size(fontsize);
 
 	    /* set margin to 20% of font size */
 	    if (opaque || border >= 0)
-	    {	
+	    {
 		margin = 0.2 * (double)fontsize + 0.5;
-	     	/*if (margin < 2) margin = 2;*/ /* commented because
-		    too big box was created for little font; RB March 2000 */			    
+                /*if (margin < 2) margin = 2;*/ /* commented because
+		    too big box was created for little font; RB March 2000 */
 		if (hcolor >= 0) margin += hwidth;
 	    }
 	    else margin = 0;
@@ -170,12 +169,12 @@ do_label (FILE *fd)
 	    if (multi_text)
 	    {
 		/* multiple lines - text is in PostScript array "ta" */
-	    	multi_text_box_path(x, y, xref, yref, value, fontsize, rotate);
+                multi_text_box_path(x, y, xref, yref, value, fontsize, rotate);
 	    }
 	    else
 	    {
 		/* single line - text is left on stack */
-	    	text_box_path(x, y, xref, yref, value, fontsize, rotate);
+                text_box_path(x, y, xref, yref, value, fontsize, rotate);
 	    }
 
 	    if (opaque && background >= 0)
@@ -197,7 +196,7 @@ do_label (FILE *fd)
 
 	    /* draw the text */
 	    if (hcolor >= 0)
-	    {   
+	    {
 		set_rgb_color(hcolor);
 		set_line_width(width + 2 * hwidth);
 		if (multi_text) fprintf(PS.fp, "DMH ");
@@ -273,7 +272,7 @@ do_label (FILE *fd)
         if (FIELD("width"))
         {
 	    ch = ' ';
- 	    sscanf(value, "%lf%c", &width, &ch);
+            sscanf(value, "%lf%c", &width, &ch);
 	    if(ch=='i') width = width/72.0;
 	    if (width < 0.) width = 1.;
 	    if (width > 5.) width = 5.;
@@ -283,7 +282,7 @@ do_label (FILE *fd)
         if (FIELD("hwidth"))
         {
 	    ch = ' ';
- 	    sscanf(value, "%lf%c", &hwidth, &ch);
+            sscanf(value, "%lf%c", &hwidth, &ch);
 	    if(ch=='i') hwidth = hwidth/72.0;
 	    if (hwidth < 0.) hwidth = 0.;
 	    if (hwidth  > 5.) hwidth = 5.;
@@ -322,7 +321,7 @@ do_label (FILE *fd)
         }
 
     }
-    /*fclose (fd);*/ /* commented because fd is closed after 
+    /*fclose (fd);*/ /* commented because fd is closed after
 			do_label call; RB March 2000 */
     return 0;
 }

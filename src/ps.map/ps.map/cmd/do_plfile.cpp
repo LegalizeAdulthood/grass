@@ -13,7 +13,7 @@ int do_plfile (int after_masking)
 {
     FILE *fp, *icon_fp;
     char buf[1024];
-    char name[1024], prev_name[50], mapset[50];
+    char name[1024], prev_name[1024], mapset[50];
     double e1, n1, e2, n2, llx, lly, urx, ury;
     int color, fcolor, fill;
     int masked;
@@ -21,7 +21,7 @@ int do_plfile (int after_masking)
     int i, j;
     int x_int, y_int;
     double width, s, x, y, x_off, y_off, xo[50], yo[50];
-    int points=0, use_default;
+    int points = 0, use_default = 1;
 
     prev_name[0] = 0;
 
@@ -56,7 +56,7 @@ int do_plfile (int after_masking)
 	    fprintf(PS.fp, " stroke\n");
 	}
 	break;
-	
+
     case 'R':
 	if(sscanf(buf, "R %d %lf %lf %lf %lf %d %d %d %lf",
 	    &masked, &e1, &n1, &e2, &n2, &color, &fcolor, &fill, &width) == 9)
@@ -70,7 +70,7 @@ int do_plfile (int after_masking)
 	    lly = (double) y_int / 10.;
 	    G_plot_where_xy(e2, n2, &x_int, &y_int);
 	    urx = (double) x_int / 10.;
-	    ury = (double) y_int / 10.;	    
+	    ury = (double) y_int / 10.;
 
 	    fprintf(PS.fp, " %.1f %.1f M %.1f %.1f LN\n", llx, lly, urx, lly);
 	    fprintf(PS.fp, " %.1f %.1f LN %.1f %.1f LN\n", urx, ury, llx, ury);
@@ -78,16 +78,16 @@ int do_plfile (int after_masking)
 	    if (fill)
 	    {
 		set_rgb_color(fcolor);
-		fprintf(PS.fp, " F\n");		
+		fprintf(PS.fp, " F\n");
 	    }
 	    set_rgb_color(color);
 	    set_line_width(width);
 	    fprintf(PS.fp, " D\n");
 	}
-	break;	
+	break;
 
     case 'P':
-	i = sscanf (buf,"P %d %lf %lf %d %lf %s %s",
+	i = sscanf (buf,"P %d %lf %lf %d %lf %1023s %49s",
 	    &masked, &e1, &n1, &color, &size, name, mapset);
 	if (i == 5 || i == 7)
 	{
@@ -96,22 +96,22 @@ int do_plfile (int after_masking)
 	    if (i == 7 && strcmp(name, prev_name))
 	    {
 		strcpy(prev_name, name);
-        	if ((icon_fp = G_fopen_old("ps_icons", name, mapset)) != NULL) 
-        	{
-	    	    fgets(buf, 100, icon_fp);
-	    	    points = 0;
-    	    	    while (fscanf(icon_fp, "%lf %lf", &x_off, &y_off) == 2)
-	    	    {
+                if ((icon_fp = G_fopen_old("ps_icons", name, mapset)) != NULL)
+                {
+                    fgets(buf, 100, icon_fp);
+                    points = 0;
+                    while (points < 50 && fscanf(icon_fp, "%lf %lf", &x_off, &y_off) == 2)
+                    {
 		        xo[points] = x_off;
 		        yo[points] = y_off;
-	    	        points++;
+                        points++;
 	            }
 	            fclose(icon_fp);
 		    use_default = 0;
                 }
                 else use_default = 1;
 	    }
-	    else use_default = 1;
+	    else if (i != 7) use_default = 1;
 	    if (use_default)
             {
 	        points = 4;
@@ -121,7 +121,7 @@ int do_plfile (int after_masking)
 	        xo[3] =  0.5;  yo[3] =  0.0;
 	    }
 	    if (size < 0.0) size = 1.0;
-    	    s = 10.0 * size;
+            s = 10.0 * size;
 
 	    if (n1 > PS.w.north || n1 < PS.w.south) continue;
 	    if (e1 > PS.w.east  || e1 < PS.w.west ) continue;
@@ -134,31 +134,31 @@ int do_plfile (int after_masking)
 	    y = (double) y_int / 10.;
 	    set_rgb_color(color);
 	    fprintf(PS.fp, "%.1f %.1f NM\n", x + s * xo[0], y + s * yo[0]);
-	    for (j = 1; j < points; j++) 
+	    for (j = 1; j < points; j++)
 	       fprintf(PS.fp, "%.1f %.1f LN\n", x + s * xo[j], y + s * yo[j]);
 	    fprintf(PS.fp, "CF\n");
 	}
 	break;
-	
+
 	case 'E':  /* EPS file */
 	if (sscanf (buf,"E %d %lf %lf %lf %lf %s",
 	    &masked, &e1, &n1, &scale, &rotate, name) == 6 );
 	{
 	    if ( masked &&  after_masking) continue;
 	    if (!masked && !after_masking) continue;
-	    
+
 	    /* find eps bbox */
-    	    if ( !eps_bbox(name, &llx, &lly, &urx, &ury) ) continue;
-	    
+            if ( !eps_bbox(name, &llx, &lly, &urx, &ury) ) continue;
+
 	    G_plot_where_xy(e1, n1, &x_int, &y_int);
 	    x = (double) x_int / 10.;
 	    y = (double) y_int / 10.;
-	    
+
 	    /* calculate translation */
 	    eps_trans (llx, lly, urx, ury, x, y, scale, rotate, &x_off, &y_off);
-	    
+
 	    /* write eps to PS */
-	    eps_draw ( PS.fp, name, x_off, y_off, scale, rotate);	    
+	    eps_draw ( PS.fp, name, x_off, y_off, scale, rotate);
 	}
 	break;
     }

@@ -51,19 +51,19 @@ int do_sites (void)
 
 	/* read icon file */
 	ms= G_find_file ("ps_icons", site.icon[i], (char *) 0);
-        if ((icon_fp = G_fopen_old("ps_icons", site.icon[i], ms)) 
-		!= NULL) 
+        if ((icon_fp = G_fopen_old("ps_icons", site.icon[i], ms))
+		!= NULL)
         {
 	    /* read past icon title */
 	    fgets(buf, 100, icon_fp);
 
 	    /* read coordinates */
 	    points = 0;
-    	    while (fscanf(icon_fp, "%lf %lf", &x_off, &y_off) == 2)
+            while (fscanf(icon_fp, "%lf %lf", &x_off, &y_off) == 2)
 	    {
 		xo[points] = x_off;
 		yo[points] = y_off;
-	    	points++;
+                points++;
 	    }
 	    fclose(icon_fp);
         }
@@ -84,7 +84,7 @@ int do_sites (void)
 	{
 	    if ( !eps_bbox( site.epspre[i], &llx, &lly, &urx, &ury) )
 	    {
-		site.epstype[i] == 0; /* eps file can't be read */
+		site.epstype[i] = 0; /* eps file can't be read */
 	    }
 	    else  /* save to PS */
 	    {
@@ -92,17 +92,17 @@ int do_sites (void)
 		eps_save ( PS.fp, site.epspre[i], eps);
 	    }
 	}
-	
+
 	/* set font and icon size */
-    	set_font_name(site.font[i]);
-    	s = 10.0 * site.size[i];
-    	set_font_size((int)(s + 0.5));
-    	margin = (int)(0.2 * s + 0.5);
-    	if (margin < 2) margin = 2;
-    	fprintf(PS.fp, "/mg %d def\n", margin);
+        set_font_name(site.font[i]);
+        s = 10.0 * site.size[i];
+        set_font_size((int)(s + 0.5));
+        margin = (int)(0.2 * s + 0.5);
+        if (margin < 2) margin = 2;
+        fprintf(PS.fp, "/mg %d def\n", margin);
 
 	/* read the sites file */
-        while (G_site_get (sites_fp, mysite) == 0) 
+        while (G_site_get (sites_fp, mysite) == 0)
         {
             nn=mysite->north;
             ee=mysite->east;
@@ -119,32 +119,32 @@ int do_sites (void)
 	        s = 10.0 * site.size[i] * mysite->dbl_att[ site.size_att[i] - 1 ];
 	    }
 
-	    if (site.epstype[i] == 1)  /* draw common eps */ 
+	    if (site.epstype[i] == 1)  /* draw common eps */
 	    {
-        	/* calculate translation */
-        	eps_trans (llx, lly, urx, ury, x, y, s/10, site.rotate[i], &xt, &yt);
+                /* calculate translation */
+                eps_trans (llx, lly, urx, ury, x, y, s/10, site.rotate[i], &xt, &yt);
 		eps_draw_saved ( PS.fp, eps, xt, yt, s/10, site.rotate[i]);
 	    }
-	    else if (site.epstype[i] == 2)  /* draw epses */ 
+	    else if (site.epstype[i] == 2)  /* draw epses */
 	    {
 	        sprintf (epsfile, "%s%d%s", site.epspre[i], mysite->ccat, site.epssuf[i]);
 		if ( (eps_exist = eps_bbox( epsfile, &llx, &lly, &urx, &ury)) )
 		{
 		    eps_trans (llx, lly, urx, ury, x, y, s/10, site.rotate[i], &xt, &yt);
 
-		    eps_draw ( PS.fp, epsfile, xt, yt, s/10, site.rotate[i]); 
+		    eps_draw ( PS.fp, epsfile, xt, yt, s/10, site.rotate[i]);
 		}
 	    }
 
-	     /* draw the icon */	    
-	    if ( (site.epstype[i] == 0) || (site.epstype[i] == 2 && !eps_exist ) )   
+	     /* draw the icon */
+	    if ( (site.epstype[i] == 0) || (site.epstype[i] == 2 && !eps_exist ) )
 	    {
 		set_rgb_color(site.color[i]);
 		fprintf(PS.fp, "%.1f %.1f NM\n", x + s * xo[0], y + s * yo[0]);
-		for (j = 1; j < points; j++) 
+		for (j = 1; j < points; j++)
 	           fprintf(PS.fp, "%.1f %.1f LN\n", x + s * xo[j], y + s * yo[j]);
 		fprintf(PS.fp, "CF\n");
-	    }	
+	    }
 
 	    /* draw the description */
 	    if (site.with_text[i])
@@ -169,15 +169,15 @@ int do_sites (void)
 		    ix = (int)(x + 0.5 * s) + 5;
 		    iy = (int)y;
 		    if (multi_text)
-		        multi_text_box_path(ix, iy, LEFT, CENTER, desc, 
+		        multi_text_box_path(ix, iy, LEFT, CENTER, desc,
 				(int)(s + 0.5), 0);
 		    else
-		        text_box_path(ix, iy, LEFT, CENTER, desc, 
+		        text_box_path(ix, iy, LEFT, CENTER, desc,
 				(int)(s + 0.5), 0);
 		    set_rgb_color(WHITE);
 		    fprintf(PS.fp, "F ");
 		    set_rgb_color(BLACK);
-	    	    if (multi_text) fprintf(PS.fp, "D DMT\n");
+                    if (multi_text) fprintf(PS.fp, "D DMT\n");
 		    else fprintf(PS.fp, "D TIB\n");
 		}
 	    }
