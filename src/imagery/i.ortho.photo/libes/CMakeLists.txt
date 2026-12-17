@@ -17,3 +17,9 @@ add_library(grass-orthophoto-transform STATIC georef.cpp orthoref.cpp)
 target_link_libraries(grass-orthophoto-transform PRIVATE grass-ortho-matrix grass-imagery grass-gis)
 target_include_directories(grass-orthophoto-transform PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_folder(grass-orthophoto-transform "Imagery")
+
+add_library(grass-orthophoto-raster STATIC ortho_raster.cpp)
+target_link_libraries(grass-orthophoto-raster PUBLIC grass-imagery-rectify
+                      PRIVATE grass-orthophoto-transform grass-imagery grass-gis)
+target_include_directories(grass-orthophoto-raster PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_folder(grass-orthophoto-raster "Imagery")

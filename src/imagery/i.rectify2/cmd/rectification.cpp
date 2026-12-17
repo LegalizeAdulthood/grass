@@ -142,7 +142,7 @@ struct CachedRow
 };
 
 void resample(char *name, char *mapset, Cell_head source, const Cell_head &target,
-              RASTER_MAP_TYPE type, Transformation &transform, FILE *scratch)
+              RASTER_MAP_TYPE type, const RasterTransform &transform, FILE *scratch)
 {
     G_set_window(&source);
     const int descriptor = G_open_cell_old(name, mapset);
@@ -163,11 +163,10 @@ void resample(char *name, char *mapset, Cell_head source, const Cell_head &targe
         G_set_null_value(row_buffer.get(), target.cols, type);
         for (int column = 0; column < target.cols; column++)
         {
-            double source_east = 0.0, source_north = 0.0;
-            const double east = target.west + (column + 0.5) * target.ew_res;
-            if (CRS_georef(east, north, &source_east, &source_north,
-                           transform.inverse_east, transform.inverse_north, transform.order) != 1)
-                throw std::runtime_error("Cannot invert the imagery transform");
+            double source_east = target.west + (column + 0.5) * target.ew_res;
+            double source_north = north;
+            if (!transform(row, column, source_east, source_north))
+                continue;
             const double source_row = G_northing_to_row(source_north, &source);
             const double source_col = G_easting_to_col(source_east, &source);
             if (!(source_row >= 0 && source_row < source.rows &&
@@ -256,9 +255,13 @@ void fit_window(const Cell_head &source, Cell_head &target, Transformation &tran
     target.ew_res = (east - west) / target.cols;
 }
 
-void rectify_raster(const Ref &group, int index, std::string output,
-                    TargetLocation &target, Transformation &transform)
+}
+
+void rectify_raster(TargetLocation &target, const Ref &group, const RectificationOutput &request,
+                    const RasterTransform &transform, const char *program, int order)
 {
+    const int index = request.raster;
+    std::string output = request.name;
     char *name = group.file[index].name, *mapset = group.file[index].mapset;
     if (G_legal_filename(output.data()) != 1)
         throw std::runtime_error("Output raster name is illegal: " + output);
@@ -292,13 +295,16 @@ void rectify_raster(const Ref &group, int index, std::string output,
 
     snprintf(history.title, sizeof(history.title), "%s", output.c_str());
     snprintf(history.datsrc_1, sizeof(history.datsrc_1), "%s", name);
-    snprintf(history.edhist[0], sizeof(history.edhist[0]), "Created from: i.rectify");
-    snprintf(history.edhist[1], sizeof(history.edhist[1]), "Transformation order = %d", transform.order);
-    history.edlinecnt = 2;
+    snprintf(history.edhist[0], sizeof(history.edhist[0]), "Created from: %s", program);
+    history.edlinecnt = 1;
+    if (order > 0)
+    {
+        snprintf(history.edhist[1], sizeof(history.edhist[1]), "Transformation order = %d", order);
+        history.edlinecnt = 2;
+    }
     G_write_history(output.data(), &history);
     target.select(false);
     fprintf(stderr, "Rectified %s@%s as %s\n", name, mapset, output.c_str());
-}
 }
 
 void rectify_group(TargetLocation &target, char *group_name, int order, const Ref &group,
@@ -323,7 +329,11 @@ void rectify_group(TargetLocation &target, char *group_name, int order, const Re
         }
     }
 
+    const RasterTransform project = [&](int row, int column, double &east, double &north) {
+        return CRS_georef(east, north, &east, &north, transform.inverse_east,
+                          transform.inverse_north, transform.order) == 1;
+    };
     /* Resample in the source location, then publish in the target location. */
     for (const RectificationOutput &output : outputs)
-        rectify_raster(group, output.raster, output.name, target, transform);
+        rectify_raster(target, group, output, project, "i.rectify", order);
 }
