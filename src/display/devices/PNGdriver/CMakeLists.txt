@@ -17,5 +17,8 @@ add_executable(grass-monitor-png
     Respond.cpp
     write.cpp)
 target_link_libraries(grass-monitor-png PRIVATE grass-monitor-driver PNG::PNG)
-set_target_properties(grass-monitor-png PROPERTIES OUTPUT_NAME PNG)
+set_target_properties(grass-monitor-png PROPERTIES
+    OUTPUT_NAME PNG
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/driver$<0:>")
+install(TARGETS grass-monitor-png RUNTIME DESTINATION driver COMPONENT gks-monitor)
 target_folder(grass-monitor-png "Display/Devices")

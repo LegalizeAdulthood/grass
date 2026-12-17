@@ -291,9 +291,18 @@ bool init_palette()
         return false;
 
     device_colors.assign(std::begin(standard_rgb), std::end(standard_rgb));
+    const char *background = std::getenv("GRASS_BACKGROUNDCOLOR");
+    unsigned int rgb_value = 0;
+    if (workstation_type == GWSTYPE_PNG && background &&
+        std::sscanf(background, "%x", &rgb_value) == 1)
+    {
+        device_colors[0] = {static_cast<int>((rgb_value >> 16) & 255),
+                            static_cast<int>((rgb_value >> 8) & 255),
+                            static_cast<int>(rgb_value & 255)};
+    }
     for (int index = 0; index <= MAX_COLOR_NUM; ++index)
     {
-        const Rgb &rgb = standard_rgb[index];
+        const Rgb &rgb = device_colors[index];
         Gcobundl color_value = {rgb[0] / 255.0f, rgb[1] / 255.0f, rgb[2] / 255.0f};
         if (gsetcolorrep(workstation, index, &color_value) != GERROR_NONE)
             return false;

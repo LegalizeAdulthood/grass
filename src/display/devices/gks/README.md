@@ -2,23 +2,26 @@
 
 ## PNG
 
-Run `d.mon start=gks-png` to select the PNG monitor. Set `GRASS_PNGFILE`
-to choose an output file. The default is `map.png`. Set `GRASS_WIDTH`
-and `GRASS_HEIGHT` to set the picture size.
+Run `d.mon start=PNG` to use the GKS PNG monitor. The
+`gks-png` entry selects the same workstation. Set `GRASS_PNGFILE`
+for the output path (default `map.png`), `GRASS_WIDTH` and
+`GRASS_HEIGHT` for the canvas size, and `GRASS_BACKGROUNDCOLOR`
+for an initial hexadecimal RGB background (default white).
 
-A command flush updates the in-memory picture. A full-screen clear
-writes the previous picture and starts a new one with the selected erase
-color. Stopping the monitor writes the final picture if it contains drawing
-or if no pictures have been written yet. Additional pictures use a
-numbered suffix
-before the extension, starting with `-2`. GRASS publishes each PNG
-after GKS closes the image.
+GKS flushes drawing into memory as clients draw. A full-screen clear
+writes the preceding picture and starts another with the selected
+erase color. Stopping the monitor writes its final picture when it has
+drawing or when no earlier picture was written. GRASS publishes
+complete files and uses a numbered suffix for later pictures, starting
+with `-2`.
 
-The PNG workstation has 256 color indices. Within a picture, GRASS
-keeps each assigned color stable so later drawing cannot recolor
-earlier layers. When the picture uses every index, further RGB values
-use the closest color already assigned to that picture.
+The GKS workstation uses 256 source colors and writes opaque RGB PNG
+images. Each color index stays stable within a picture. After all indices
+are assigned, new RGB values use the closest assigned color.
 
+Select `legacy-png` in a socket build with
+`GRASS_BUILD_PNG_DRIVER` enabled to retain `GRASS_TRUECOLOR`,
+`GRASS_TRANSPARENT`, or `GRASS_PNG_AUTO_WRITE` behavior.
 
 ## Win32 GDI
 
