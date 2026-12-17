@@ -98,30 +98,19 @@ int next_point (
 	    first=0;
 	    rtype = -1;
 	    G_site_describe (infile, &ndim, &rtype, &nstr, &ndec);
-	    s=G_site_new_struct(rtype,ndim,nstr,ndec); 
+	    s=G_site_new_struct(rtype,ndim,nstr,ndec);
 	}
-        
-        do
+
+	do
         {
                 if (G_site_get (infile, s) != 0)
                         return 0;
         }
-        while(!G_site_in_region(s,window) || !site_qualify(s));
+        while(!G_site_in_region(s,window));
 
-	if(outfile)
-	    G_site_put (outfile, s);
 
-        *U_X=s->east;
+        *U_X=G_adjust_easting (s->east, window);;
         *U_Y=s->north;
-/*
-	do
-	{
-		if (G_get_site (infile, U_X, U_Y, &desc) <= 0)
-			return 0;
-	}
-	while(*U_X < window->west || *U_X > window->east ||
-	      *U_Y < window->south || *U_Y > window->north) ;
-*/
 
 	return 1;
 }

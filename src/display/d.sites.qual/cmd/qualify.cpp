@@ -9,14 +9,14 @@
 static int Rulenum=0;
 static Site_rules SR[MAX_SITE_RULES];
 
-/* Syntax of rule string is: 
+/* Syntax of rule string is:
 
-	[DCA]#.RANGE 
+	[DCA]#.RANGE
 	where RANGE is one of #-#, ge#, le#, eq#
 
 	examples:
 
-	      D1.le-88.125    easting less than (or =) -88.125  
+	      D1.le-88.125    easting less than (or =) -88.125
 	      D3.100-200      dimension 3 in range 100 to 200
 	      C.eq7.2         category equal 7.2 (note no number after C)
 	      A2.ge5000       2nd double attribute greater than (or =) 5000
@@ -28,7 +28,7 @@ static Site_rules SR[MAX_SITE_RULES];
 */
 
 
-int 
+int
 parse_set_rules (char *str)
 {
 Site_rules *srules;
@@ -47,7 +47,7 @@ char *r;
     srules->param = srules->range_type = srules->use_this = 0;
     srules->lowval = srules->highval = srules->val = 0.0;
     switch(str[pos]){
-	case 'D': 
+	case 'D':
 	case 'd':
 	    srules->use_this = USE_DIM;
 	    if(++pos > len) return (-1);
@@ -111,7 +111,7 @@ char *r;
 
 }
 
-int 
+int
 site_qualify (Site *s)
 {
 int i, ret;
@@ -124,21 +124,21 @@ Site_rules *srules;
 	if (ret == -1){
 	    G_fatal_error("Bad match - site format inadequate for rule");
 	}
-	else if (ret == 0) 
+	else if (ret == 0)
 	    return (ret);
     }
     return (ret);
 
 }
 
-/* THINK ABOUT mapping compar value to display object & attributes 
-   (separate function) or just returning compar value in a double 
+/* THINK ABOUT mapping compar value to display object & attributes
+   (separate function) or just returning compar value in a double
 
    Returns -1 on error, 1 if qualifies, 0 if it doesn't
-   
+
 */
 
-int 
+int
 site_in_rule (Site *s, Site_rules *srules)
 {
 double compar;
@@ -186,9 +186,9 @@ double compar;
 	case RANGE_EQUAL:
 	    return (compar == srules->val);
 	default:   /* low_high */
-	    return (compar >= srules->lowval && 
+	    return (compar >= srules->lowval &&
 		    compar <= srules->highval);
     }
-    
+
 
 }

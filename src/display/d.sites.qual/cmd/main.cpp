@@ -10,7 +10,7 @@
 #include "local_proto.h"
 
 /*
-	[DCA]#.RANGE 
+	[DCA]#.RANGE
 	where RANGE is one of #-#, ge#, le#, eq#
 */
 
