@@ -47,6 +47,11 @@ add_library(grass-raster STATIC
     perror.cpp)
 if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
     target_sources(grass-raster PRIVATE io.cpp)
+    install(TARGETS grass-raster ARCHIVE DESTINATION lib COMPONENT monitor-client)
+    install(FILES
+        "${PROJECT_SOURCE_DIR}/src/include/raster.h"
+        "${PROJECT_SOURCE_DIR}/src/include/monitors.h"
+        DESTINATION include COMPONENT monitor-client)
 endif()
 target_compile_definitions(grass-raster PRIVATE USE_NLS=0)
 target_include_directories(grass-raster
