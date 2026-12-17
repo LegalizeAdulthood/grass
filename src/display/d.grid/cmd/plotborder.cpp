@@ -32,7 +32,7 @@ int plot_border (double grid_size, double east, double north)
 	/* horizontal : */
 	G_plot_line (window.west,window.south,window.east,window.south);
 	G_plot_line (window.west,window.north,window.east,window.north);
-	
+
 	/* vertical : */
 	G_plot_line (window.west,window.south,window.west,window.north);
 	G_plot_line (window.east,window.south,window.east,window.north);
@@ -50,33 +50,33 @@ int plot_border (double grid_size, double east, double north)
 		{
 		  if ( loop==0 )
 		  {
-			G_plot_line (x+i, 
+			G_plot_line (x+i,
 			   window.south+(window.north-window.south)/longmark,
 			   x+i, window.south);
-			G_plot_line (x+i, 
+			G_plot_line (x+i,
 			   window.north,
 			   x+i, window.north-(window.north-window.south)/longmark);
 		  }
 		  if ( loop==5 )
 		  {
-			G_plot_line (x+i, 
+			G_plot_line (x+i,
 			   window.south+(window.north-window.south)/middlemark,
 			   x+i, window.south);
-			G_plot_line (x+i, 
+			G_plot_line (x+i,
 			   window.north,
 			   x+i, window.north-(window.north-window.south)/middlemark);
 		  }
 		  else
 		  {
-			G_plot_line (x+i, 
+			G_plot_line (x+i,
 			   window.south+(window.north-window.south)/shortmark,
 			   x+i, window.south);
-			G_plot_line (x+i, 
+			G_plot_line (x+i,
 			   window.north,
 			   x+i, window.north-(window.north-window.south)/shortmark);
 		  }
 		  loop++;
-		}	
+		}
 		x += grid_size;
 	}
 

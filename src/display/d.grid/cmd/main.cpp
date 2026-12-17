@@ -16,7 +16,7 @@
 int plot_grid(double, double, double);
 int plot_border(double, double, double);
 
-int 
+int
 main (int argc, char **argv)
 {
 	int colorg = 0;
@@ -149,7 +149,7 @@ main (int argc, char **argv)
 	if(!noborder->answer)
 	{
 	    if (G_projection() == PROJECTION_LL)
-	  	G_warning("border not yet implemented for LatLong locations: border not drawn.");
+                G_warning("border not yet implemented for LatLong locations: border not drawn.");
 	    else
 	    {
 		/* Set border color */
@@ -157,7 +157,7 @@ main (int argc, char **argv)
 		    R_color(colorb);
 		else
 		    R_standard_color(colorb) ;
-	  
+
 		/* Do the border plotting */
 		plot_border(size, east, north) ;
 	    }
