@@ -407,7 +407,7 @@ int _get_lookup_for_color(int red, int green, int blue)
 
 int RGB_color(unsigned char red, unsigned char green, unsigned char blue)
 {
-    return color(_get_lookup_for_color(red, green, blue));
+    return color(device_color({red, green, blue}));
 }
 
 int color(int index)
