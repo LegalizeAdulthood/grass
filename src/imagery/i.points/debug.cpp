@@ -2,7 +2,7 @@
 #include "globals.h"
 #include "local_proto.h"
 #include "raster.h"
-int 
+int
 debug (char *msg)
 {
     R_stabilize();

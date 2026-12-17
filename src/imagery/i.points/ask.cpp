@@ -16,7 +16,7 @@ static int uparrow(struct box *,int);
 static int dobox(struct box *,char *,int,int,int,int,int);
 static int dotext(char *,int ,int ,int ,int ,int );
 static int inbox(struct box *,int ,int );
-static int cancel_which();
+static int cancel_which(void);
 
 static int text_size;
 static int which;
@@ -29,11 +29,10 @@ static struct
     struct box box;
 } list[NLINES*2];
 
-int 
-ask_gis_files (char *type, char *file, char *xname, char *xmapset, int position)
+int
+ask_gis_files (const char *type, char *file, char *xname, char *xmapset, int position)
 {
     static int use = 1;
-    int pick();
     static Objects objects[]=
     {
 	OTHER(pick,&use),
@@ -60,7 +59,7 @@ ask_gis_files (char *type, char *file, char *xname, char *xmapset, int position)
     fd = fopen (file, "r");
     if (fd == NULL)
 	G_fatal_error ("ask_gis_files: can't read tempfile");
-    if (fread (&len1, sizeof(len1), 1, fd) != 1 
+    if (fread (&len1, sizeof(len1), 1, fd) != 1
     ||  fread (&len2, sizeof(len2), 1, fd) != 1
     ||  len1 <= 0 || len2 <= 0)
     {
@@ -77,7 +76,7 @@ ask_gis_files (char *type, char *file, char *xname, char *xmapset, int position)
  * the window is for choosing file names and will be laid out in 2 columns
  *
  *             ------------------------------------------
- *             |     CANCEL           | (MORE) | (LESS) | 
+ *             |     CANCEL           | (MORE) | (LESS) |
  *             ------------------------------------------
  *             |             mapset                     |
  *             ------------------------------------------
@@ -356,7 +355,7 @@ static int pick(int x,int y,int button)
     return 0;
 }
 
-static int 
+static int
 cancel_which (void)
 {
     if (which == -2)
@@ -387,7 +386,7 @@ static int dotext(char *text,int top,int bottom,int left,int right,int centered)
     if (centered)
 	R_move_rel ((right-left-strlen(text)*size)/2,0);
     R_set_window (top, bottom, left, right);	/* for text clipping */
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;

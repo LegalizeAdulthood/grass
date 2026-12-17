@@ -27,7 +27,7 @@ int Input_box (Objects *objects,int ax,int ay)
     return mouse (objects,ax,ay,1);
 }
 
-int Input_other (int (*function)(), char *type)
+int Input_other (int (*function)(void), const char *type)
 {
     int stat;
     char msg[1024];
@@ -51,7 +51,7 @@ static int mouse (Objects *objects,int ax,int ay,int box)
     int stat;
     int x,y,button;
     Objects *obj;
-    Objects *find();
+
 
 
     first = !active;
@@ -105,7 +105,7 @@ static int mouse (Objects *objects,int ax,int ay,int box)
 }
 
 
-static int 
+static int
 use_mouse_msg (void)
 {
     Curses_write_window (PROMPT_WINDOW, 1, 1, "Use mouse now ...\n");
@@ -244,7 +244,7 @@ static int visible( Objects *object)
     return (*object->status > 0);
 }
 
-int Menu_msg(char *msg)
+int Menu_msg(const char *msg)
 {
     int size, edge;
 
@@ -266,7 +266,7 @@ int Menu_msg(char *msg)
     return 0;
 }
 
-int 
+int
 Start_mouse_in_menu (void)
 {
     Set_mouse_xy (

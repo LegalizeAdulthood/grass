@@ -7,11 +7,9 @@ static int choose_cellfile(char *,char *);
 static int plot(int,int);
 static int cancel(void);
 
-int 
+int
 plotcell (int x, int y)
 {
-    int cancel();
-    int plot();
     static Objects objects[] =
     {
 	MENU("CANCEL", cancel, &use),
@@ -30,7 +28,7 @@ plotcell (int x, int y)
     return 0;
 }
 
-static int 
+static int
 cancel (void)
 {
     return 1;

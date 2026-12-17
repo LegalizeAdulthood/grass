@@ -50,7 +50,7 @@ static char buf[300];
 
 #define BACKGROUND GREY
 
-int 
+int
 analyze (void)
 {
     static int use = 1;
@@ -362,7 +362,7 @@ static int dotext (char *text,
     if (centered)
 	R_move_rel ((right-left-strlen(text)*size)/2,0);
     R_set_window (top, bottom, left, right);	/* for text clipping */
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;
@@ -381,7 +381,7 @@ static int compute_transformation (void)
     Compute_equation();
     if (group.equation_stat <= 0) return 1;
 
-/* compute the row,col error plus ground error 
+/* compute the row,col error plus ground error
  * keep track of largest and second largest error
  */
     sum = 0.0;
@@ -396,7 +396,7 @@ static int compute_transformation (void)
 
 	if((d = xres[n] = e1-group.points.e1[n]) < 0)
 	    d = -d;
-	if (d > xval) 
+	if (d > xval)
 	{
 	    xmax = n;
 	    xval = d;

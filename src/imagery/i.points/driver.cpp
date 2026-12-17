@@ -6,7 +6,7 @@ static int stop(void);
 static int dont_stop(void);
 static int really_quit(void);
 
-int 
+int
 driver (void)
 {
     static Objects objects[] =
@@ -29,7 +29,7 @@ driver (void)
     return 0;
 }
 
-static int 
+static int
 really_quit (void)
 {
     static Objects objects[] =
@@ -44,13 +44,13 @@ really_quit (void)
     return 0; /* don't quit */
 }
 
-static int 
+static int
 dont_stop (void)
 {
     return 1;
 }
 
-static int 
+static int
 stop (void)
 {
     return -1;

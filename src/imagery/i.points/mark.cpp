@@ -3,11 +3,11 @@
 #include "raster.h"
 
 static int get_point2 (double *,double *);
-static int keyboard();
-static int _keyboard();
+static int keyboard(void);
+static int _keyboard(void);
 static int screen (int,int,int);
-static int digitizer();
-static int cancel();
+static int digitizer(void);
+static int cancel(void);
 
 int mark(int x,int y,int button)
 {
@@ -77,8 +77,6 @@ static int get_point2 (double *east,double *north)
     int digitizer();
     int keyboard();
     int stat;
-    int screen();
-    int cancel();
     static int use = 1;
     static Objects objects[] =
     {
@@ -110,7 +108,7 @@ static int get_point2 (double *east,double *north)
     return stat ;
 }
 
-static int 
+static int
 keyboard (void)
 {
     int ok;
@@ -120,7 +118,7 @@ keyboard (void)
     return ok;
 }
 
-static int 
+static int
 _keyboard (void)
 {
     char buf[100], buf1[100], buf2[100];
@@ -168,7 +166,7 @@ _keyboard (void)
     return 0;
 }
 
-static int 
+static int
 digitizer (void)
 {
     return digitizer_point (&E, &N);
@@ -204,7 +202,7 @@ static int screen (int x,int y,int button)
     return 0;
 }
 
-static int 
+static int
 cancel (void)
 {
     return -1;

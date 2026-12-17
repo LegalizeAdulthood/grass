@@ -14,11 +14,10 @@ static int inbox(struct box *,int,int);
 static int dotext(char *,int,int,int,int,int);
 static int incr(int,int);
 
-int 
+int
 ask_magnification (int *magnification)
 {
     static int use = 1;
-    int incr();
     int x,y;
     int height;
     int stat;
@@ -119,7 +118,7 @@ ask_magnification (int *magnification)
     return stat > 0;
 }
 
-int 
+int
 draw_mag (void)
 {
     char buf[10];

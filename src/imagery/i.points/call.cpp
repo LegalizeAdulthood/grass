@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -10,7 +11,7 @@
  */
 #include <signal.h>
 
-int call (int (*function)(),char *msg)
+int call (int (*function)(void),const char *msg)
 {
     int pid;
     int w, status;
