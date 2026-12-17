@@ -1,4 +1,6 @@
-# GKS PNG monitor
+# GKS monitors
+
+## PNG
 
 Run `d.mon start=gks-png` to select the PNG monitor. Set `GRASS_PNGFILE`
 to choose an output file. The default is `map.png`. Set `GRASS_WIDTH`
@@ -16,3 +18,14 @@ The PNG workstation has 256 color indices. Within a picture, GRASS
 keeps each assigned color stable so later drawing cannot recolor
 earlier layers. When the picture uses every index, further RGB values
 use the closest color already assigned to that picture.
+
+
+## Win32 GDI
+
+Run `d.mon start=gks-win32` when the GKS package includes the Win32 GDI
+workstation. The monitor keeps its drawing across client connections.
+Resizing the window scales the logical canvas with its aspect ratio.
+Closing the window stops the monitor.
+
+The GKS GDI backend has a black background and a monochrome palette.
+GRASS maps each RGB value to the nearest available color.

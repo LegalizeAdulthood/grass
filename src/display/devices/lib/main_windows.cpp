@@ -39,6 +39,8 @@ void pump_messages()
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
+    if (!stopping)
+        Do_work(0);
 }
 
 class PipeSession
@@ -121,6 +123,11 @@ int write_pipe(void *context, const void *buffer, int count)
 {
     return static_cast<PipeSession *>(context)->write(buffer, count);
 }
+}
+
+void monitor_request_shutdown()
+{
+    stopping = true;
 }
 
 int main(int argc, char *argv[])

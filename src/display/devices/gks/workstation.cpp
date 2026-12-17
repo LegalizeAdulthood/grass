@@ -9,17 +9,82 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+#include "config.h"
+#include <gks/config.h>
 #include <gks/gks.h>
 #include <gks/gkserror.h>
+#include <gks/display_escapes.h>
+#if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <commctrl.h>
+#include <gks/win32.h>
+#endif
 #include "font_faces.h"
 #include "colors.h"
 #include "driver.h"
 #include "driverlib.h"
+#include "monitor_connection.h"
 #include "pad.h"
 
 namespace
 {
 constexpr Gint workstation = 1;
+Gwstype workstation_type = GWSTYPE_PNG;
+
+bool set_logical_extent()
+{
+    Gdisplayextent extent = {
+        static_cast<Gfloat>(screen_right - screen_left),
+        static_cast<Gfloat>(screen_bottom - screen_top)
+    };
+    Gescin in = {};
+    in.workstation = {workstation, &extent, sizeof extent};
+    Gint size = 0;
+    return gescape(GESC_DISPLAY_SET_LOGICAL_EXTENT, &in, 0, nullptr, &size) == GERROR_NONE;
+}
+
+#if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
+HWND native_window = nullptr;
+bool window_resized = false;
+
+LRESULT CALLBACK monitor_window_proc(HWND window, UINT message, WPARAM wparam,
+                                     LPARAM lparam, UINT_PTR id, DWORD_PTR context)
+{
+    if (message == WM_SIZE && wparam != SIZE_MINIMIZED)
+        window_resized = true;
+    if (message == WM_NCDESTROY)
+    {
+        RemoveWindowSubclass(window, monitor_window_proc, id);
+        native_window = nullptr;
+        monitor_request_shutdown();
+    }
+    return DefSubclassProc(window, message, wparam, lparam);
+}
+
+bool attach_win32_window()
+{
+    Gescin in = {};
+    in.workstation = {workstation, nullptr, 0};
+    Gwin32window handle = {};
+    Gescout out = {};
+    out.extension = &handle;
+    Gint size = 0;
+    if (gescape(GESC_WIN32_INQUIRE_WINDOW, &in, sizeof handle, &out, &size) ||
+        !handle.window || !SetWindowSubclass(handle.window, monitor_window_proc, 1, 0))
+        return false;
+
+    native_window = handle.window;
+    SetWindowTextW(native_window, L"GRASS GKS Win32");
+    RECT bounds = {0, 0, screen_right - screen_left, screen_bottom - screen_top};
+    const DWORD style = static_cast<DWORD>(GetWindowLongPtrW(native_window, GWL_STYLE));
+    const DWORD extended = static_cast<DWORD>(GetWindowLongPtrW(native_window, GWL_EXSTYLE));
+    return AdjustWindowRectEx(&bounds, style, FALSE, extended) &&
+        SetWindowPos(native_window, nullptr, 0, 0, bounds.right - bounds.left,
+                     bounds.bottom - bounds.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+#endif
 
 constexpr Gint screen_transform = 1;
 
@@ -150,14 +215,29 @@ constexpr Rgb standard_rgb[MAX_COLOR_NUM + 1] = {
     {255, 0, 128}, {100, 128, 255}
 };
 
+// Keep a device index's RGB value fixed until the current picture is
+// emitted. PNG resolves recorded primitives against the current table.
+std::vector<Rgb> device_colors;
+bool monochrome = false;
+
 bool init_palette()
 {
     Gcofac colors = {};
     Gint available = 0;
-    if (ginqcolorfacil(GWSTYPE_PNG, 0, &available, &colors) != GERROR_NONE ||
-        colors.colors <= MAX_COLOR_NUM)
+    if (ginqcolorfacil(workstation_type, 0, &available, &colors) != GERROR_NONE || colors.colors < 2)
         return false;
-    NCOLORS = colors.colors;
+    monochrome = colors.colors == 2;
+    // Keep GRASS's logical palette available for indexed raster clients.
+    NCOLORS = monochrome ? 256 : colors.colors;
+    if (monochrome)
+    {
+        device_colors = {{0, 0, 0}, {255, 255, 255}};
+        return true;
+    }
+    if (colors.colors <= MAX_COLOR_NUM)
+        return false;
+
+    device_colors.assign(std::begin(standard_rgb), std::end(standard_rgb));
     for (int index = 0; index <= MAX_COLOR_NUM; ++index)
     {
         const Rgb &rgb = standard_rgb[index];
@@ -168,9 +248,6 @@ bool init_palette()
     return true;
 }
 
-// Keep a device index's RGB value fixed until the current picture is
-// emitted. PNG resolves recorded primitives against the current table.
-std::vector<Rgb> device_colors(std::begin(standard_rgb), std::end(standard_rgb));
 std::unordered_map<int, Rgb> fixed_colors;
 std::unordered_map<int, Rgb> floating_colors;
 std::array<Rgb, 256> rgb_ramp = [] {
@@ -198,7 +275,7 @@ int device_color(const Rgb &rgb)
         return static_cast<int>(found - device_colors.cbegin());
 
     const int next = static_cast<int>(device_colors.size());
-    if (next < NCOLORS)
+    if (!monochrome && next < NCOLORS)
     {
         Gcobundl color_value = {rgb[0] / 255.0f, rgb[1] / 255.0f, rgb[2] / 255.0f};
         if (gsetcolorrep(workstation, next, &color_value) != GERROR_NONE)
@@ -280,24 +357,34 @@ bool init_frame()
 
 int Graph_Set(int argc, char *argv[])
 {
-    const char *requested = std::getenv("GRASS_GKS_WORKSTATION");
-    if (requested && *requested && std::string_view(requested) != "png")
+    const char *override = std::getenv("GRASS_GKS_WORKSTATION");
+    const std::string_view requested = override && *override ? override : argv[3];
+    std::string connection;
+    if (requested == "png" || requested.empty())
     {
-        std::fprintf(stderr, "Unsupported GKS workstation <%s>\n", requested);
+        if (!stage_png(std::getenv("GRASS_PNGFILE")))
+            return -1;
+        const std::string path = (png_staging / png_output.filename()).string();
+        connection = "size=" + std::to_string(screen_right - screen_left) +
+            "x" + std::to_string(screen_bottom - screen_top) + ":" + path;
+    }
+#if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
+    else if (requested == "win32")
+        workstation_type = GWSTYPE_WIN32;
+#endif
+    else
+    {
+        std::fprintf(stderr, "Unsupported GKS workstation <%.*s>\n",
+                     static_cast<int>(requested.size()), requested.data());
         return -1;
     }
 
-    if (!stage_png(std::getenv("GRASS_PNGFILE")))
-        return -1;
-    const std::string path = (png_staging / png_output.filename()).string();
-    const std::string connection = "size=" + std::to_string(screen_right - screen_left) +
-        "x" + std::to_string(screen_bottom - screen_top) + ":" + path;
     if (gopengks(stderr, 0) != GERROR_NONE)
     {
         remove_png_staging();
         return -1;
     }
-    if (gopenws(workstation, connection.c_str(), GWSTYPE_PNG) != GERROR_NONE)
+    if (gopenws(workstation, connection.c_str(), workstation_type) != GERROR_NONE)
     {
         gclosegks();
         remove_png_staging();
@@ -310,6 +397,13 @@ int Graph_Set(int argc, char *argv[])
         remove_png_staging();
         return -1;
     }
+#if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
+    if (workstation_type == GWSTYPE_WIN32 && !attach_win32_window())
+    {
+        Graph_Close();
+        return -1;
+    }
+#endif
     char font[] = "romans";
     Gasfs aspects = {};
     if (ginqasf(&aspects) != GERROR_NONE)
@@ -324,21 +418,28 @@ int Graph_Set(int argc, char *argv[])
     aspects.tx_color = GINDIVIDUAL;
     aspects.fl_inter = GINDIVIDUAL;
     if (gsetasf(&aspects) || gsetmarkertype(GMK_DOT) || gsetfillstyle(GSOLID) ||
-        !coordinates.configure() || !init_palette() || color(BLACK) ||
+        (workstation_type != GWSTYPE_PNG && !set_logical_extent()) ||
+        !coordinates.configure() || !init_palette() || Standard_color(BLACK) ||
         !init_frame() || Font_get(font) || Text_size(12, 12))
     {
         Graph_Close();
         return -1;
     }
+    Do_work(0);
     return 0;
 }
 
 int Graph_Close()
 {
+#if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
+    if (native_window)
+        RemoveWindowSubclass(native_window, monitor_window_proc, 1);
+#endif
     const int deactivate = gdeactivatews(workstation);
     const int close_workstation = gclosews(workstation);
     const int close_gks = gclosegks();
-    const bool published = !deactivate && !close_workstation && !close_gks && publish_png();
+    const bool published = !deactivate && !close_workstation && !close_gks &&
+        (workstation_type != GWSTYPE_PNG || publish_png());
     remove_png_staging();
     return published ? 0 : 1;
 }
@@ -350,12 +451,27 @@ void Respond()
     gupdatews(workstation, GPERFORM);
 }
 
+#if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
+void Do_work(int opened)
+{
+    if (native_window && window_resized)
+    {
+        window_resized = false;
+        Respond();
+    }
+}
+#endif
+
 int Erase()
 {
     const Rgb background = static_cast<std::size_t>(active_color) < device_colors.size()
         ? device_colors[active_color] : device_colors[0];
-    if (gclearws(workstation, GCONDITIONALLY) || !publish_png())
+    if (gclearws(workstation, GCONDITIONALLY) ||
+        (workstation_type == GWSTYPE_PNG && !publish_png()))
         return 1;
+
+    if (monochrome)
+        return color(0);
 
     device_colors.resize(MAX_COLOR_NUM + 1);
     device_colors[0] = background;
@@ -522,7 +638,9 @@ int _get_color_index(int number)
         const std::unordered_map<int, Rgb>::const_iterator found = fixed_colors.find(number);
         if (found != fixed_colors.end())
             return device_color(found->second);
-        return number >= 0 && number <= MAX_COLOR_NUM ? number : 0;
+        if (number < 0 || number > MAX_COLOR_NUM)
+            return 0;
+        return monochrome ? device_color(standard_rgb[number]) : number;
     }
     const std::unordered_map<int, Rgb>::const_iterator found =
         floating_colors.find(floating_slot(number));
@@ -546,7 +664,7 @@ int RGB_color(unsigned char red, unsigned char green, unsigned char blue)
 
 int color(int index)
 {
-    if (index < 0 || index >= NCOLORS)
+    if (index < 0 || index >= static_cast<int>(device_colors.size()))
         return 1;
     if (gsetlinecolorind(index) || gsetmarkercolorind(index) ||
         gsetfillcolorind(index) || gsettextcolorind(index))
@@ -557,7 +675,9 @@ int color(int index)
 
 int Standard_color(int number)
 {
-    return number < 0 || number > MAX_COLOR_NUM ? 1 : color(number);
+    if (number < 0 || number > MAX_COLOR_NUM)
+        return 1;
+    return color(monochrome ? device_color(standard_rgb[number]) : number);
 }
 int draw_line(int x1, int y1, int x2, int y2)
 {

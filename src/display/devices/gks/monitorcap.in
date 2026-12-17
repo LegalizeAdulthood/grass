@@ -1,1 +1,2 @@
 gks-png:driver/GKS:GKS PNG workstation:png::none
+@GRASS_GKS_WIN32_ENTRY@
