@@ -3,10 +3,6 @@
 
 #include <vect/digit.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 char *dig_convert_buffer(int n);
 int dig_internal_del_area(struct Map_info *map, int area);
 double *dig_double_convert(double *input, double *output, int count, struct dig_head *head);
@@ -36,9 +32,5 @@ int *dig_long_convert_to_int(long *input, int *output, int count, struct dig_hea
 plus_t *dig_long_convert_to_plus_t(long *input, plus_t *output, int count, struct dig_head *head);
 long *dig_plus_t_convert(plus_t *input, long *output, int count, struct dig_head *head);
 int dig_set_cur_out_head(struct dig_head *h);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
