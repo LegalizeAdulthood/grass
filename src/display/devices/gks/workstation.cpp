@@ -862,15 +862,31 @@ int RGB_raster(int count, int height, unsigned char *red, unsigned char *green,
         });
 }
 
-int Get_location_with_box(int cx, int cy, int *x, int *y, int *button) { return 0; }
-int Get_location_with_line(int cx, int cy, int *x, int *y, int *button) { return 0; }
-int Get_location_with_pointer(int *x, int *y, int *button)
+namespace
+{
+enum class LocatorEcho : Gint { pointer = 1, line = 4 };
+
+int request_location(LocatorEcho echo, int anchor_x, int anchor_y,
+                     int *x, int *y, int *button)
 {
     *button = 3;
     if (workstation_type == GWSTYPE_PNG)
         return 0;
 
     Respond();
+    Gloc initial = {};
+    Gdefloc setup = {};
+    if (ginqlocst(workstation, 1, &initial, &setup) != GERROR_NONE)
+        return 0;
+    initial = {screen_transform, coordinates.world(static_cast<Gfloat>(anchor_x),
+                                                  static_cast<Gfloat>(anchor_y))};
+    setup.promptEchoType = static_cast<Gint>(echo);
+    setup.lineEcho = {GECHO_SPECIFIED, {GLN_SOLID, 1, device_color(standard_rgb[WHITE])},
+                      1, GINDIVIDUAL, GINDIVIDUAL, GINDIVIDUAL};
+    if (ginitloc(workstation, 1, &initial, &setup) != GERROR_NONE ||
+        gsetlocmode(workstation, 1, GREQUEST, GECHO) != GERROR_NONE)
+        return 0;
+
     Gqloc location = {};
     Gpointerbutton trigger = GPOINTER_NONE;
     const Gint result = greqlocbutton(workstation, 1, &location, &trigger);
@@ -901,6 +917,20 @@ int Get_location_with_pointer(int *x, int *y, int *button)
     }
     return 0;
 }
+}
+
+int Get_location_with_box(int cx, int cy, int *x, int *y, int *button) { return 0; }
+
+int Get_location_with_line(int cx, int cy, int *x, int *y, int *button)
+{
+    return request_location(LocatorEcho::line, cx, cy, x, y, button);
+}
+
+int Get_location_with_pointer(int *x, int *y, int *button)
+{
+    return request_location(LocatorEcho::pointer, *x, *y, x, y, button);
+}
+
 int Panel_save(char *name, int top, int bottom, int left, int right) { return 0; }
 int Panel_restore(char *name) { return 0; }
 int Panel_delete(char *name) { return 0; }
