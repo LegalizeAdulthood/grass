@@ -1,3 +1,5 @@
+#pragma once
+
 struct sites {
   double desc;
   int cat;
@@ -31,6 +33,7 @@ typedef struct sites SITE, *SITEPTR;
 
 /* lazy, childish define for array allocating... */
 #define LIMIT 4000
+#define MEDIAN_SITE_LABEL 64
 
 /* would like to add the capability to put out gnuplot
    files for surface plotting (since GRASS is not good

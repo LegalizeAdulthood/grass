@@ -5,7 +5,7 @@ int print_report (double ***ysave, double ***y,
   FILE *stream, int p, int q, int d, int verbose)
 {
   int k,el,tmpd;
-  
+
   if(verbose)
     fprintf(stderr,"Writing ascii report ...             ");
 
@@ -42,9 +42,9 @@ int print_report (double ***ysave, double ***y,
       fprintf(stream, "\n");
     }
   }
-  fclose(stream);
+  const int status = fflush(stream);
   if(verbose)
     fprintf(stderr,"done\n");
 
-  return 0;
+  return status;
 }

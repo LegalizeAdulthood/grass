@@ -3,7 +3,7 @@
 #include "gis.h"
 #include "Vect.h"
 
-int 
+int
 init_header (FILE *fp_digit, struct Cell_head *window, struct dig_head *d_head)
 {
   char *date;
@@ -16,8 +16,8 @@ init_header (FILE *fp_digit, struct Cell_head *window, struct dig_head *d_head)
   name = G_whoami ();
 
   strcpy (d_head->organization, "US Army Const. Eng. Rsch. Lab");
-  strcpy (d_head->date, date);
-  strcpy (d_head->your_name, name);
+  G_strncpy(d_head->date, date, sizeof(d_head->date) - 1);
+  G_strncpy(d_head->your_name, name, sizeof(d_head->your_name) - 1);
   strcpy (d_head->map_name, "");
   strcpy (d_head->source_date, "");
   strcpy (d_head->line_3, "");

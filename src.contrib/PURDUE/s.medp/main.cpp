@@ -30,23 +30,21 @@
 #include "local_proto.h"
 
 struct Cell_head window;
-float *datax;
-float *datay;
+double *datax;
+double *datay;
 int *cats;
 char **desc;
 
-int 
+int
 main (int argc, char **argv)
 {
   int c, n = 0, sid, vid, plen, ntris, tid, all, points, delaunay, label;
   int verbose, doreport;
   char *mapset, *sitefile, ebuf[128], nbuf[128], errmsg[200];
-  static char dig_file[128];
-  static char att_file[128];
-  static char cat_file[128];
-  FILE *fdsite, *fdcats, *fp_plus, *rep;
+    static char att_file[4096];
+  static char cat_file[4096];
+  FILE *fdsite, *fdcats, *rep = nullptr;
   struct Map_info Mapi, Mapo;
-  struct line_pnts *Points;
   struct
   {
     struct Flag *all, *q, *points, *effects;
@@ -57,15 +55,14 @@ main (int argc, char **argv)
   } parm;
   extern struct Cell_head window;
   struct GModule *module;
-  
+
   G_gisinit (argv[0]);
-  
+
   /* Set description */
   module              = G_define_module();
   module->description = ""\
   "Median polish for a GRASS sites list.";
 
-  Points = Vect_new_line_struct ();
 
   parm.site = G_define_option ();
   parm.site->key = "sites";
@@ -99,8 +96,9 @@ main (int argc, char **argv)
   parm.thresh->type = TYPE_DOUBLE;
   parm.thresh->required = NO;
   parm.thresh->description = "threshold index";
-  parm.thresh->options = "0-10000"; 
-  parm.thresh->answer = "1";
+  parm.thresh->options = "0-10000";
+  static char default_threshold[] = "1";
+  parm.thresh->answer = default_threshold;
 
   flag.all = G_define_flag ();
   flag.all->key = 'a';
@@ -145,7 +143,6 @@ main (int argc, char **argv)
   }
   else
     doreport=0;
-  mapset = G_store (G_mapset ());
 
   /* open all input files... sites first, then vector grid */
   sitefile = parm.site->answer;
@@ -166,16 +163,11 @@ main (int argc, char **argv)
     G_fatal_error (errmsg);
   }
 
-  /* get fullpath to vector file names */
-  G_file_name (att_file, ATT_DIR, parm.vect->answer, mapset);
-  G_file_name (cat_file, DIG_CAT_DIR, parm.vect->answer, mapset);
-  Mapi.att_file = att_file;
-
   /* start opening vector files */
   mapset = G_find_file (DIG_DIR, parm.vect->answer, "");
-  if (0 > Vect_open_old (&Mapi, parm.vect->answer, mapset))
+  if (!mapset || Vect_open_old(&Mapi, parm.vect->answer, mapset) < 2)
   {
-    sprintf (errmsg, "Not able to open old vector file [%s]\n",
+    sprintf (errmsg, "Cannot open vector topology for [%s]\n",
 	     parm.vect->answer);
     G_fatal_error (errmsg);
   }
@@ -196,9 +188,8 @@ main (int argc, char **argv)
     G_make_mapset_element (DIG_CAT_DIR);
 
     /* get fullpath to file names */
-    G_file_name (att_file, ATT_DIR, parm.output->answer, mapset);
-    G_file_name (cat_file, DIG_CAT_DIR, parm.output->answer, mapset);
-    Mapo.att_file = att_file;
+    G_file_name (att_file, ATT_DIR, parm.output->answer, G_mapset());
+    G_file_name (cat_file, DIG_CAT_DIR, parm.output->answer, G_mapset());
 
     /* start opening files */
     if (0 > Vect_open_new (&Mapo, parm.output->answer))
@@ -207,7 +198,7 @@ main (int argc, char **argv)
 	       parm.output->answer);
       G_fatal_error (errmsg);
     }
-    if ((Mapo.att_fp = fopen (Mapo.att_file, "w+")) == NULL)
+    if ((Mapo.att_fp = fopen (att_file, "w+")) == NULL)
     {
       sprintf (errmsg, "Can't create attribute file [%s]\n", att_file);
       G_fatal_error (errmsg);
@@ -231,9 +222,10 @@ main (int argc, char **argv)
 
   /* read sites into global variables and close file */
 
-  n = readsites (fdsite, all, verbose);
+  n = readsites(fdsite, all, verbose);
+  if (n <= 0)
+    G_fatal_error("No sites with numeric values in the selected region");
 
-  dig_load_plus (&Mapi, fp_plus, 0);
 
   /* don't know what this does:  clean_atts_file (Map.att_file); */
 
@@ -249,7 +241,18 @@ main (int argc, char **argv)
 
   write_points (&Mapo, n, verbose);
 
-  write_cats_att (Mapo.att_fp, fdcats, n, verbose);
+  write_cats_att(Mapo.att_fp, fdcats, n, verbose);
+  fclose(fdcats);
+  fclose(Mapo.att_fp);
+  Mapo.att_fp = nullptr;
+  if (rep && rep != stdout)
+    fclose(rep);
+  for (int site = 0; site < LIMIT; ++site)
+    G_free(desc[site]);
+  G_free(desc);
+  G_free(cats);
+  G_free(datax);
+  G_free(datay);
 
   /* close the binary vector file */
   Vect_close (&Mapo);

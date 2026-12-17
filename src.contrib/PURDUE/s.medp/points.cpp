@@ -13,13 +13,13 @@
 #include "gis.h"
 #include "Vect.h"
 
-void 
+void
 write_points (struct Map_info *Map, int n, int verbose)
 {
   static struct line_pnts *Points;
   double x[2], y[2];
   int i;
-  extern float *datax, *datay;
+  extern double *datax, *datay;
 
   Points = Vect_new_line_struct ();	/* init line_pnts struct */
 
@@ -30,12 +30,13 @@ write_points (struct Map_info *Map, int n, int verbose)
     x[0] = x[1] = datax[i];
     y[0] = y[1] = datay[i];
 
-    if (Vect_copy_xy_to_pnts (Points, x, y, 2) > 0)
+    if (Vect_copy_xy_to_pnts(Points, x, y, 2) < 0)
       G_fatal_error ("Out of memory");
     Vect_write_line (Map, DOT, Points);
     if (verbose)
       G_percent (i, n, 1);
   }
+  Vect_destroy_line_struct(Points);
   if (verbose)
     G_percent (1, 1, 1);
 }
