@@ -1,0 +1,6 @@
+#ifndef GRASS_G_VERSION_COPYRIGHT_H
+#define GRASS_G_VERSION_COPYRIGHT_H
+
+static constexpr char grass_copyright[] = R"license(@GRASS_COPYING@)license";
+
+#endif

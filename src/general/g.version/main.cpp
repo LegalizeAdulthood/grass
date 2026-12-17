@@ -17,7 +17,8 @@
 #include <stdlib.h>
 #include "gis.h"
 
-#include "version.h"
+#include <version.h>
+#include "copyright.h"
 
 int main(int argc, char *argv[])
 {

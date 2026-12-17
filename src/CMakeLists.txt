@@ -13,6 +13,21 @@ configure_file(
     "${PROJECT_SOURCE_DIR}/src/include/config.h.in"
     "${PROJECT_BINARY_DIR}/include/config.h")
 
+set(version_file "${PROJECT_SOURCE_DIR}/src/CMD/VERSION")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${version_file}")
+file(STRINGS "${version_file}" grass_version_lines LIMIT_COUNT 3)
+list(LENGTH grass_version_lines grass_version_count)
+if(grass_version_count LESS 2)
+    message(FATAL_ERROR "src/CMD/VERSION requires a version and a date")
+endif()
+list(GET grass_version_lines 0 VERSION_NUMBER)
+list(GET grass_version_lines 1 VERSION_DATE)
+set(VERSION_UPDATE_PKG "")
+if(grass_version_count GREATER 2)
+    list(GET grass_version_lines 2 VERSION_UPDATE_PKG)
+endif()
+configure_file("${PROJECT_SOURCE_DIR}/src/include/version.h.in" "${PROJECT_BINARY_DIR}/include/version.h" @ONLY)
+
 add_subdirectory(libes)
 add_subdirectory(display)
 add_subdirectory(general)
