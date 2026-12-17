@@ -1,5 +1,5 @@
 #include <string.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include <stdlib.h>
 #include "gis.h"
 #define MAIN
@@ -20,7 +20,7 @@ FILE *inputfd;
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "rast       rasterfile            setcolor   val_range(s) color",
     "sites      sitefile              defpat     name",
@@ -39,7 +39,7 @@ static char *help[]=
 };
 
 #include <signal.h>
-int 
+int
 main (int argc, char *argv[])
 {
 	struct GModule *module;
@@ -77,7 +77,7 @@ main (int argc, char *argv[])
     map_scale->type = TYPE_STRING;
     map_scale->description = "scale of the output map, e.g. 1:25000 (default: 1panel)";
 
-    if (!isatty(0))
+    if (!gis_isatty(0))
 	G_disable_interactive();
     if (G_parser(argc,argv))
 	usage(0);
@@ -86,6 +86,8 @@ main (int argc, char *argv[])
     Pconnect();
     Popen();
     ncolors = Pncolors();
+    if (ncolors <= 0 || ncolors > 256)
+        G_fatal_error("Invalid color count from the selected painter");
     BLACK = Pcolornum (0.0, 0.0, 0.0);
     WHITE = Pcolornum (1.0, 1.0, 1.0);
     GREY  = Pcolornum (0.75, 0.75, 0.75);
@@ -130,9 +132,9 @@ main (int argc, char *argv[])
     }
     if (map_scale->answer)
     {
-	can_reset_scale = isatty(0);
-	if (check_scale (map_scale->answer))
-	    strcpy (parms.scaletext, map_scale->answer);
+	can_reset_scale = gis_isatty(0);
+	if (check_scale(map_scale->answer))
+            snprintf(parms.scaletext, sizeof(parms.scaletext), "%s", map_scale->answer);
 	else
 	    error (map_scale->answer,"","illegal scale request");
     }
@@ -167,7 +169,7 @@ main (int argc, char *argv[])
 	    if (inputfd != stdin)
 		fclose (inputfd);
 
-	    if (sscanf (data, "%s", name) != 1)
+	    if (sscanf (data, "%99s", name) != 1)
 	    {
 		error (key,data,"no file specified");
 		inputfd = stdin;
@@ -191,7 +193,7 @@ main (int argc, char *argv[])
 
 	if (KEY("defpat"))
 	{
-	    if (sscanf (data, "%s %1s", name, mapset) == 1)
+	    if (sscanf (data, "%99s %1s", name, mapset) == 1)
 		input_pattern (name);
 	    else
 	    {
@@ -207,16 +209,16 @@ main (int argc, char *argv[])
 
 	    if (parms.cellfd < 0)
 		error (key,data,"no raster file selected yet");
-	    else if (sscanf (data,"%s",name) == 1 && strcmp (name, "builtin") == 0)
+	    else if (sscanf (data,"%99s",name) == 1 && strcmp (name, "builtin") == 0)
 		builtin_patterns();
-	    else if (sscanf (data,"%s",name) == 1 && strcmp (name, "all") == 0)
+	    else if (sscanf (data,"%99s",name) == 1 && strcmp (name, "all") == 0)
 	    {
 		if (!any_patterns())
 		    error (key,data,"no patterns defined");
 		else
 		    set_all_patterns();
 	    }
-	    else if (sscanf (data,"%d %s", &cat, name) != 2)
+	    else if (sscanf (data,"%d %99s", &cat, name) != 2)
 		error (key,data,"illegal setpat request");
 	    else  if (!set_pattern (cat, name))
 		error ("pattern",name,"not found");
@@ -274,13 +276,11 @@ main (int argc, char *argv[])
 	if (KEY("colortable"))
 	{
 	    parms.with_colortable = 0;
-	    parms.need_stats = 1;
 	    if (parms.cellfd < 0)
 		error (key,data,"no raster file selected yet");
 	    else
 		parms.with_colortable = yesno (key,data);
-	    if (parms.with_colortable)
-		getcats();
+	    parms.need_stats = parms.with_colortable;
 	    continue;
 	}
 	if (KEY("text"))
@@ -336,7 +336,7 @@ main (int argc, char *argv[])
 
 	if (KEY("comments"))
 	{
-	    switch (sscanf (data, "%s %s", name, mapset))
+	    switch (sscanf (data, "%99s %49s", name, mapset))
 	    {
 	    case 1: commentfile(name); break;
 	    case 2: error (key,data,"illegal comments request"); break;
@@ -368,8 +368,8 @@ main (int argc, char *argv[])
 	if (KEY ("scale"))
 	{
 	    if (!can_reset_scale) continue;
-	    if (check_scale (data))
-		strcpy (parms.scaletext, data);
+	    if (check_scale(data))
+                snprintf(parms.scaletext, sizeof(parms.scaletext), "%s", data);
 	    else
 	    {
 		strcpy (parms.scaletext, "1 panel");
@@ -458,14 +458,13 @@ main (int argc, char *argv[])
 
     unlink_pattern_file();
 
-    map (&window);
-
+    const int status = map(&window);
     Pclose();
     Pdisconnect();
-    exit(0);
+    return status == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
-int 
+int
 usage (int full)
 {
     if (full) G_usage();

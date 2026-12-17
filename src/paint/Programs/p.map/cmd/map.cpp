@@ -147,7 +147,9 @@ int map (
     {
        if (verbose) fprintf (stderr, "Gathering map stats ...");
        getcats();
-       G_set_quant_rules(parms.cellfd, &(parms.pcats.q));
+       /* CELL rasters already contain their categories. */
+       if (map_type != CELL_TYPE && (parms.pcats.q.nofRules > 0 || parms.pcats.q.truncate_only))
+           G_set_quant_rules(parms.cellfd, &parms.pcats.q);
        cell = G_allocate_cell_buf();
        for (row =0 ; row < fullwindow.rows; row++)
        {
