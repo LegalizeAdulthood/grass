@@ -44,4 +44,3 @@ int make_window_center (struct Cell_head *window, double magnify, double east, d
 
     return 0;
 }
-

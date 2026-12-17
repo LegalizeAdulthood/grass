@@ -15,7 +15,7 @@ int print_coor ( struct Cell_head *window, double north, double east )
     int len_n, len_s, len_e, len_w, t;
 
     len_n = len_s = len_e = len_w = 0;
-    
+
     G_limit_north (&north, window->proj);
     G_limit_east (&east, window->proj);
 
@@ -99,32 +99,31 @@ int print_limit ( struct Cell_head *window, struct Cell_head *defwin )
 	    if ( window->north > defwin->north ) {
 	       sprintf( buffer, "North") ;
                limit = 1;
-	    } 
+	    }
 	    if ( window->south < defwin->south ) {
 	       if ( limit )
 	           sprintf(buffer, "%s, south", buffer) ;
-	       else 
+	       else
 	           sprintf(buffer, "South") ;
                limit = 1;
-	    } 
+	    }
 	    if ( window->east > defwin->east ) {
 	       if ( limit )
 	           sprintf(buffer, "%s, east", buffer) ;
-	       else 
+	       else
 	           sprintf(buffer, "East") ;
                limit = 1;
-	    } 
+	    }
 	    if ( window->west < defwin->west ) {
 	       if ( limit )
 	           sprintf(buffer, "%s, west", buffer) ;
-	       else 
+	       else
 	           sprintf(buffer, "West") ;
                limit = 1;
-	    } 
+	    }
 	    if ( limit ) {
 	        fprintf( stderr, "%s limit of default region reached.\n", buffer) ;
 	    }
 
     return (limit);
 }
-

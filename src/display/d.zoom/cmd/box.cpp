@@ -21,7 +21,7 @@ int make_window_box ( struct Cell_head *window, double magnify, int full, int ha
     struct Cell_head defwin;
     int printmenu = 1;
     int limit, t;
-    
+
     G_get_default_window(&defwin);
 
     mode = 1;
@@ -34,7 +34,7 @@ int make_window_box ( struct Cell_head *window, double magnify, int full, int ha
 		fprintf(stderr, "%s Unzoom\n", MBTN) ;
 		if ( full )
 		    fprintf(stderr, "%s Main menu\n\n", RBTN) ;
-		else 
+		else
 		    fprintf(stderr, "%s Quit\n\n", RBTN) ;
 
 		printmenu = 0;
@@ -56,13 +56,13 @@ int make_window_box ( struct Cell_head *window, double magnify, int full, int ha
 	} else	{
 	    R_get_location_with_box(cur_screen_x, cur_screen_y, &screen_x, &screen_y, &button) ;
 	}
-	
+
 	/* For print only */
 	px = D_d_to_u_col((double)screen_x)  ;
 	py = D_d_to_u_row((double)screen_y)  ;
-        if ( !hand ) 
+        if ( !hand )
             print_coor ( window, py, px );
-	
+
 	switch(button) {
 	    case LEFTB:
 		if ( !hand ) {
@@ -72,7 +72,7 @@ int make_window_box ( struct Cell_head *window, double magnify, int full, int ha
 			fprintf(stderr, "%s 2. corner\n", MBTN) ;
 			if ( full )
 			    fprintf(stderr, "%s Main menu\n\n", RBTN) ;
-			else 
+			else
 			    fprintf(stderr, "%s Quit\n\n", RBTN) ;
 		        mode = 2;
 		    }
@@ -105,7 +105,7 @@ int make_window_box ( struct Cell_head *window, double magnify, int full, int ha
 		    else
 		        ew /= magnify;
 
-		    if ( ew <= window->ew_res ) 
+		    if ( ew <= window->ew_res )
 			ew = 2 * window->ew_res;
 		    else
 		        ns /= magnify;
@@ -133,10 +133,8 @@ int make_window_box ( struct Cell_head *window, double magnify, int full, int ha
 	if ( resetwin ) {
 	    set_win ( window, ux1, uy1, ux2, uy2, hand);
 	}
-    } 
+    }
 
     fprintf(stderr, "\n") ;
     return 1; /* not reached */
 }
-
-

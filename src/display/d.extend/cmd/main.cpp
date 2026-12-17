@@ -1,3 +1,5 @@
+#include <string>
+#include "run_command.h"
 /*
  * d.extent: set window region from displayed maps.
  *
@@ -20,7 +22,7 @@
 #include "raster.h"
 #include "display.h"
 
-int 
+int
 main (int argc, char **argv)
 {
 	struct GModule *module;
@@ -63,27 +65,27 @@ main (int argc, char **argv)
     R_close_driver();
 
     if (rast == NULL && vect == NULL && site == NULL)
-    	G_fatal_error("No raster, vector or sites file displayed");
-    	                    
+        G_fatal_error("No raster, vector or sites file displayed");
+
 
     if (rast)
     {
         struct Cell_head window;
 
 	for(i=0; i<nrasts; i++){
-    		mapset = G_find_cell2 (rast[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_cell2 (rast[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Raster file [%s] not available", rast[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
-	 		if(G_get_cellhd(rast[i], mapset, &window) >= 0)
+                        if(G_get_cellhd(rast[i], mapset, &window) >= 0)
 			{
-	 			if(first)
-	 			{
+                                if(first)
+                                {
 					first = 0;
 					east = window.east;
 					west = window.west;
@@ -91,8 +93,8 @@ main (int argc, char **argv)
 					north = window.north;
 					nsres = window.ns_res;
 					ewres = window.ew_res;
-	 			}
-	 			else
+                                }
+                                else
 				{
 					if(window.east > east)
 						east = window.east;
@@ -118,26 +120,26 @@ main (int argc, char **argv)
 
         Vect_set_open_level(1);
 	for(i=0; i<nvects; i++){
-    		mapset = G_find_vector2 (vect[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_vector2 (vect[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Vector file [%s] not available", vect[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
 			if(Vect_open_old(&Map, vect[i], mapset) == 1)
 			{
-	 			if(first)
-	 			{
+                                if(first)
+                                {
 					first = 0;
 					east = Map.head.E;
 					west = Map.head.W;
 					south = Map.head.S;
 					north = Map.head.N;
-	 			}
-	 			else
+                                }
+                                else
 				{
 					if(Map.head.E > east)
 						east = Map.head.E;
@@ -160,12 +162,12 @@ main (int argc, char **argv)
 	int rtype, ndim, nstr, ndec;
 
 	for(i=0; i<nsites; i++){
-    		mapset = G_find_sites2 (site[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_sites2 (site[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Site file [%s] not available", site[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
@@ -249,11 +251,12 @@ main (int argc, char **argv)
 
     sprintf(buf, "g.region n=%lf s=%lf e=%lf w=%lf nsres=%lf ewres=%lf",
 		    north, south, east, west, nsres, ewres);
-    system(buf);
-
     if(v->answer)
 	    fprintf(stderr, "%s\n", buf);
 
-    exit(0);
+    const std::string command = "g.region";
+    return run_command(command, {command, "n=" + std::to_string(north),
+        "s=" + std::to_string(south), "e=" + std::to_string(east),
+        "w=" + std::to_string(west), "nsres=" + std::to_string(nsres),
+        "ewres=" + std::to_string(ewres)});
 }
-

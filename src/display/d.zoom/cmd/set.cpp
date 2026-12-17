@@ -8,10 +8,10 @@
 
 static double round_to(double in, int sd) {
     double mult = 1, out;
-    
+
     while ( rint(in * mult) < pow(10,sd-1)  )
 	mult *= 10.0;
-    
+
     out = rint(in * mult);
     out = out / mult;
     return out;
@@ -27,14 +27,14 @@ int set_win ( struct Cell_head *window, double ux1, double uy1, double ux2, doub
     int screen_x, screen_y, button ;
 
     resetwin =1;
-    
+
     G_get_default_window(&defwin);
 
     north = uy1>uy2?uy1:uy2 ;
     south = uy1<uy2?uy1:uy2 ;
     west  = ux1<ux2?ux1:ux2 ;
     east  = ux1>ux2?ux1:ux2 ;
-    
+
     G_limit_south (&south, window->proj);
     G_limit_north (&north, window->proj);
     G_limit_east  (&east, window->proj);
@@ -50,8 +50,8 @@ int set_win ( struct Cell_head *window, double ux1, double uy1, double ux2, doub
 
     resetres = 1;
     while ( resetres ) {
-	nsr = round_to(window->ns_res, 3); 
-	ewr = round_to(window->ew_res, 3); 
+	nsr = round_to(window->ns_res, 3);
+	ewr = round_to(window->ew_res, 3);
 
 	td = ceil (north / nsr);
 	tnorth = td * nsr;
@@ -78,7 +78,7 @@ int set_win ( struct Cell_head *window, double ux1, double uy1, double ux2, doub
 	    fprintf(stderr, "%s Increase resolution to n-s = %.20f e-w = %.20f\n", LBTN, nsr, ewr);
 	    fprintf(stderr, "%s Cancel (keep previous region)\n", MBTN) ;
 	    fprintf(stderr, "%s Cancel (keep previous region)\n", RBTN) ;
-	    
+
 	    R_get_location_with_pointer(&screen_x, &screen_y, &button);
 
 	    switch(button) {
@@ -91,17 +91,17 @@ int set_win ( struct Cell_head *window, double ux1, double uy1, double ux2, doub
 		    resetres = 0;
 		    resetwin = 0;
 		    break;
-	     }	
+	     }
 	} else {
 	    resetres = 0;
 	}
     }
 
-    nrow = ( tnorth - tsouth ) / window->ns_res; 
-    ncol = ( teast - twest ) / window->ew_res; 
+    nrow = ( tnorth - tsouth ) / window->ns_res;
+    ncol = ( teast - twest ) / window->ew_res;
     if ( ( nrow > 10000000 || ncol > 10000000 ) && !hand ) {
-	nsr = round_to ( window->ns_res * 10, 3); 
-	ewr = round_to ( window->ew_res * 10, 3); 
+	nsr = round_to ( window->ns_res * 10, 3);
+	ewr = round_to ( window->ew_res * 10, 3);
 	fprintf(stderr, "\nResolution is too high for selected region.\n") ;
 	fprintf(stderr, "Buttons:\n") ;
 	fprintf(stderr, "%s Decrease resolution to n-s = %.20f e-w = %.20f\n", LBTN, nsr, ewr);
@@ -126,7 +126,7 @@ int set_win ( struct Cell_head *window, double ux1, double uy1, double ux2, doub
 	    case MIDDLEB:
 	    case RIGHTB:
 		break;
-	 }	
+	 }
     }
 
     if ( window->proj == PROJECTION_LL ) {
@@ -144,7 +144,7 @@ int set_win ( struct Cell_head *window, double ux1, double uy1, double ux2, doub
 	    teast += window->ew_res;
     }
     else {
-	if( (fabs(teast-twest) <= window->ew_res) || 
+	if( (fabs(teast-twest) <= window->ew_res) ||
 	   (fabs(teast-360-twest) <= window->ew_res) ) {
 		teast -= window->ew_res;
 	}
@@ -165,13 +165,11 @@ int set_win ( struct Cell_head *window, double ux1, double uy1, double ux2, doub
 
 	limit = print_limit ( window, &defwin );
 
-	G_adjust_Cell_head (window, 0, 0); 
+	G_adjust_Cell_head (window, 0, 0);
 	G_put_window(window);
 	G_set_window(window);
 	redraw();
     }
-    
-    return 1; 
+
+    return 1;
 }
-
-

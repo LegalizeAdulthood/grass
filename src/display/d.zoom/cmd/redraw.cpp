@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include "display.h"
+#include "raster.h"
 #include <stdlib.h>
 #include "local_proto.h"
 
@@ -10,7 +13,7 @@ int redraw(void)
 
         sprintf(command, "d.erase");
         system(command);
-    
+
 	if (cmd)
 	{
 	  system(cmd);
@@ -22,28 +25,28 @@ int redraw(void)
             {
               for(i=0; i<nrasts; i++)
               {
-              	sprintf(command, "d.rast -o map=%s", rast[i]);
-              	system(command);
+                sprintf(command, "d.rast -o map=%s", rast[i]);
+                system(command);
               }
             }
-        
+
         /* Redraw vector map */
             if (vect)
             {
               for(i=0; i<nvects; i++)
               {
-              	sprintf(command, "d.vect map=%s", vect[i]);
-              	system(command);
+                sprintf(command, "d.vect map=%s", vect[i]);
+                system(command);
               }
             }
-            
+
         /* Redraw site map */
             if (site)
             {
               for(i=0; i<nsites; i++)
               {
-              	sprintf(command, "d.sites sitefile=%s", site[i]);
-              	system(command);
+                sprintf(command, "d.sites sitefile=%s", site[i]);
+                system(command);
               }
             }
 	}

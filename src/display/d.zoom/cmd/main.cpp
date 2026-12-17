@@ -14,7 +14,7 @@
 #define	MAIN
 #include "local_proto.h"
 
-int 
+int
 main (int argc, char **argv)
 {
     int stat;
@@ -31,16 +31,16 @@ main (int argc, char **argv)
     int i, first=1;
     char *mapset;
     struct Cell_head window;
-    
+
     /* Initialize globals */
     rast = vect = site = NULL;
     nrasts = nvects = nsites = 0;
-    
+
 /* Initialize the GIS calls */
     G_gisinit(argv[0]) ;
 
     module = G_define_module();
-    module->description = 
+    module->description =
 	    "Allows the user to change the current geographic "\
              "region settings interactively, with a mouse.";
 
@@ -74,7 +74,7 @@ main (int argc, char **argv)
 
         R_close_driver();
     }
-                    
+
     rmap = G_define_option();
     rmap->key = "rast";
     rmap->type = TYPE_STRING;
@@ -84,7 +84,7 @@ main (int argc, char **argv)
     rmap->required = NO;
     rmap->gisprompt = "old,cell,raster" ;
     rmap->description = "Name of raster map";
-                                                        
+
     vmap = G_define_option();
     vmap->key = "vector";
     vmap->type = TYPE_STRING;
@@ -94,7 +94,7 @@ main (int argc, char **argv)
     vmap->required = NO;
     vmap->gisprompt = "old,dig,vector" ;
     vmap->description = "Name of vector map";
-                                                        
+
     smap = G_define_option();
     smap->key = "site";
     smap->type = TYPE_STRING;
@@ -122,7 +122,7 @@ main (int argc, char **argv)
     just = G_define_flag();
     just->key = 'j';
     just->description = "Just redraw given maps using default colors";
-    
+
     full = G_define_flag();
     full->key = 'f';
     full->description = "Full menu (zoom + pan)";
@@ -130,7 +130,7 @@ main (int argc, char **argv)
     hand = G_define_flag();
     hand->key = 'h';
     hand->description = "Handheld mode";
-    
+
     if(!rast && !vect && !site)
     {
 	  rmap->required = YES;
@@ -144,7 +144,7 @@ main (int argc, char **argv)
 
 #ifdef QUIET
     /* if map was found in monitor: */
-    if (rast || vect || site) 
+    if (rast || vect || site)
        quiet->answer=1;
 #endif
 
@@ -176,21 +176,21 @@ main (int argc, char **argv)
 
     if (just->answer)
     {
-    	if (rmap->answers && rmap->answers[0])
+        if (rmap->answers && rmap->answers[0])
 	    rast = rmap->answers;
 	else
 	{
 	    rast = NULL;
 	    nrasts = 0;
 	}
-    	if (vmap->answers && vmap->answers[0])
+        if (vmap->answers && vmap->answers[0])
 	    vect = vmap->answers;
 	else
 	{
 	    vect = NULL;
 	    nvects = 0;
 	}
-    	if (smap->answers && smap->answers[0])
+        if (smap->answers && smap->answers[0])
 	    site = smap->answers;
 	else
 	{
@@ -211,22 +211,22 @@ main (int argc, char **argv)
 	nrasts = i;
 
 	for(i=0; i<nrasts; i++){
-    		mapset = G_find_cell2 (rast[i], "");
-    		if (mapset == NULL)
-    		    G_fatal_error("Raster file [%s] not available", rast[i]);
+                mapset = G_find_cell2 (rast[i], "");
+                if (mapset == NULL)
+                    G_fatal_error("Raster file [%s] not available", rast[i]);
 		else
 		{
-	 		if(G_get_cellhd(rast[i], mapset, &window) >= 0)
+                        if(G_get_cellhd(rast[i], mapset, &window) >= 0)
 			{
-	 			if(first)
-	 			{
+                                if(first)
+                                {
 					first = 0;
 					U_east = window.east;
 					U_west = window.west;
 					U_south = window.south;
 					U_north = window.north;
-	 			}
-	 			else
+                                }
+                                else
 				{
 					if(window.east > U_east)
 						U_east = window.east;
@@ -254,26 +254,26 @@ main (int argc, char **argv)
 
         Vect_set_open_level(1);
 	for(i=0; i<nvects; i++){
-    		mapset = G_find_vector2 (vect[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_vector2 (vect[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Vector file [%s] not available", vect[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
 			if(Vect_open_old(&Map, vect[i], mapset) == 1)
 			{
-	 			if(first)
-	 			{
+                                if(first)
+                                {
 					first = 0;
 					U_east = Map.head.E;
 					U_west = Map.head.W;
 					U_south = Map.head.S;
 					U_north = Map.head.N;
-	 			}
-	 			else
+                                }
+                                else
 				{
 					if(Map.head.E > U_east)
 						U_east = Map.head.E;
@@ -302,12 +302,12 @@ main (int argc, char **argv)
 	nsites = i;
 
 	for(i=0; i<nsites; i++){
-    		mapset = G_find_sites2 (site[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_sites2 (site[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Site file [%s] not available", site[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
@@ -385,7 +385,7 @@ main (int argc, char **argv)
 
     if (R_open_driver() != 0)
         G_fatal_error ("No graphics device selected");
-    
+
     D_setup(0);
 
     if ( !hand->answer ) {
@@ -401,9 +401,9 @@ main (int argc, char **argv)
 	    stat = zoomwindow(&window, 1, magnify);
     else {
 	if ( hand->answer )
-	    make_window_box (&window, magnify, 0, 1); 
-        else 
-	    make_window_box (&window, magnify, 0, 0); 
+	    make_window_box (&window, magnify, 0, 1);
+        else
+	    make_window_box (&window, magnify, 0, 0);
     }
 
     R_close_driver();
@@ -419,4 +419,3 @@ main (int argc, char **argv)
 
     exit(0);
 }
-
