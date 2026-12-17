@@ -1,6 +1,6 @@
-#include<stdio.h>
-#include<math.h>
-#include"zufall.h"
+#include <stdio.h>
+#include <math.h>
+#include "zufall.h"
 
 /*
  * restores common block klotz0, containing seeds and pointer to position
@@ -8,7 +8,7 @@
  * driver. The entire contents of klotz0 must be restored.
  */
 
-int 
+int
 zufallrs (double *svblk)
 {
   int i;

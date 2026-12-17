@@ -6,11 +6,11 @@
  * Read the file GPL.TXT coming with GRASS for details.
  */
 
-#include<stdio.h>
-#include<math.h>
-#include"zufall.h"
+#include <stdio.h>
+#include <math.h>
+#include "zufall.h"
 
-int 
+int
 normalrs (double *svbox)
 {
   int i, k;
@@ -28,7 +28,7 @@ normalrs (double *svbox)
   if (klotz1_1.first == 0)
     fprintf (stdout, " ERROR in normalsv, restoration of unitialized block\n");
   klotz1_1.xptr = (int) svbox[609];
-  k = 609;
+  k = 610;
   for (i = 0; i < 1024; ++i)
     klotz1_1.xbuff[i] = svbox[i + k];
 

@@ -6,7 +6,7 @@
  * Read the file GPL.TXT coming with GRASS for details.
  */
 
-#include<stdio.h>
+#include <stdio.h>
 #include "zufall.h"
 
 int myrng (double *numbers, int n,

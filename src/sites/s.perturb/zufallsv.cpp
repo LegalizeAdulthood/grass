@@ -1,6 +1,6 @@
-#include<stdio.h>
-#include<math.h>
-#include"zufall.h"
+#include <stdio.h>
+#include <math.h>
+#include "zufall.h"
 
 /*
  * saves common blocks klotz0, containing seeds and pointer to position in
@@ -9,7 +9,7 @@
  * be saved.
  */
 
-int 
+int
 zufallsv (double *svblk)
 {
   int i;

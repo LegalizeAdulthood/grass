@@ -6,13 +6,13 @@
  * Read the file GPL.TXT coming with GRASS for details.
  */
 
-#include<stdio.h>
-#include<math.h>
-#include"zufall.h"
- 
+#include <stdio.h>
+#include <math.h>
+#include "zufall.h"
+
   /* Box-Muller method for Gaussian random numbers */
 
-int 
+int
 normalen (int n, double *x)
 {
   static int buffsz = 1024;
@@ -20,7 +20,6 @@ normalen (int n, double *x)
   int left, i, nn, ptr;
 
   /* Parameter adjustments */
-  --x;
 
   nn = n;
   if (nn <= 0)
@@ -38,14 +37,14 @@ L1:
   if (nn < left)
   {
     for (i = 1; i <= nn; ++i)
-      x[i + ptr] = klotz1_1.xbuff[klotz1_1.xptr + i - 1];
+      x[i + ptr - 1] = klotz1_1.xbuff[klotz1_1.xptr + i - 1];
     klotz1_1.xptr += nn;
     return 0;
   }
   else
   {
     for (i = 1; i <= left; ++i)
-      x[i + ptr] = klotz1_1.xbuff[klotz1_1.xptr + i - 1];
+      x[i + ptr - 1] = klotz1_1.xbuff[klotz1_1.xptr + i - 1];
     klotz1_1.xptr = 0;
     ptr += left;
     nn -= left;

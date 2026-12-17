@@ -19,7 +19,6 @@ int fische (int n, double *mu, int *p)
   int left, indx[1024], i, k, nsegs, p0, ii, jj, nl0;
   double q[1024], u[1024], q0, pmu;
 
-  --p;
 
   if (n <= 0)
     return 0;
@@ -37,7 +36,7 @@ int fische (int n, double *mu, int *p)
     for (i = 1; i <= left; ++i)
     {
       indx[i - 1] = i;
-      p[p0 + i] = 0;
+      p[p0 + i - 1] = 0;
       q[i - 1] = 1.0;
     }
 
@@ -54,7 +53,7 @@ int fische (int n, double *mu, int *p)
 	if (q0 > pmu)
 	{
 	  indx[jj++] = ii;
-	  ++p[p0 + ii];
+	  ++p[p0 + ii - 1];
 	}
       }
       left = jj;		/* any left in this segment? */

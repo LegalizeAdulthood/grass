@@ -1,5 +1,5 @@
 #include "zufall.h"
-int 
+int
 zufalli (int *seed)
 {
     static int kl = 9373;
@@ -9,6 +9,7 @@ zufalli (int *seed)
     static double s, t;
     static int ii, jj;
     extern struct klotz0 klotz0_1;
+    extern struct klotz1 klotz1_1;
 
 /*  generates initial seed buffer by linear congruential */
 /*  method. Taken from Marsaglia, FSU report FSU-SCRI-87-50 */
@@ -17,6 +18,10 @@ zufalli (int *seed)
     if (*seed != 0) {
 	ij = *seed;
     }
+
+    klotz0_1.ptr = 0;
+    klotz1_1.first = 0;
+    klotz1_1.xptr = 0;
 
     i = ij / 177 % 177 + 2;
     j = ij % 177 + 2;

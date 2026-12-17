@@ -1,21 +1,21 @@
-#include<stdio.h>
-#include<math.h>
-#include"zufall.h"
+#include <stdio.h>
+#include <math.h>
+#include "zufall.h"
 
 /*-
  * portable lagged Fibonacci series uniform random number generator with
  * "lags" -273 und -607:
- * 
- *        t    = u(i-273)+buff(i-607)  (floating pt.) 
- *        u(i) = t - float(int(t)) 
  *
- * W.P. Petersen, IPS, ETH Zuerich, 19 Mar. 92 
+ *        t    = u(i-273)+buff(i-607)  (floating pt.)
+ *        u(i) = t - float(int(t))
+ *
+ * W.P. Petersen, IPS, ETH Zuerich, 19 Mar. 92
  */
 
 struct klotz0 klotz0_1;
 struct klotz1 klotz1_1;
 
-int 
+int
 zufall (int n, double *a)
 {
   static int buffsz = 607;
@@ -23,7 +23,6 @@ zufall (int n, double *a)
   double t;
   extern struct klotz0 klotz0_1;
 
-  --a;
   aptr = 0;
   nn = n;
 
@@ -39,14 +38,14 @@ L1:
     if (nn < left)
     {
       for (i = 1; i <= nn; ++i)
-	a[i + aptr] = klotz0_1.buff[klotz0_1.ptr + i - 1];
+	a[i + aptr - 1] = klotz0_1.buff[klotz0_1.ptr + i - 1];
       klotz0_1.ptr += nn;
       return 0;
     }
     else
     {
       for (i = 1; i <= left; ++i)
-	a[i + aptr] = klotz0_1.buff[klotz0_1.ptr + i - 1];
+	a[i + aptr - 1] = klotz0_1.buff[klotz0_1.ptr + i - 1];
       klotz0_1.ptr = 0;
       aptr += left;
       nn -= left;
@@ -79,7 +78,7 @@ L1:
   {
     /* more than 1 full segment */
     for (i = 1; i <= left; ++i)
-      a[i + aptr] = klotz0_1.buff[klotz0_1.ptr + i - 1];
+      a[i + aptr - 1] = klotz0_1.buff[klotz0_1.ptr + i - 1];
     nn -= left;
     klotz0_1.ptr = 0;
     aptr += left;
@@ -97,7 +96,7 @@ L1:
 	for (i = 1; i <= vl; ++i)
 	{
 	  t = klotz0_1.buff[k273 + i - 1] + klotz0_1.buff[k607 + i - 1];
-	  a[aptr + i] = t - (float) ((int) t);
+	  a[aptr + i - 1] = t - (float) ((int) t);
 	}
 	k273 = aptr;
 	k607 += vl;
@@ -111,8 +110,8 @@ L1:
 	/* VOCL LOOP, TEMP(t) */
 	for (i = 1; i <= vl; ++i)
 	{
-	  t = a[k273 + i] + klotz0_1.buff[k607 + i - 1];
-	  a[aptr + i] = t - (float) ((int) t);
+	  t = a[k273 + i - 1] + klotz0_1.buff[k607 + i - 1];
+	  a[aptr + i - 1] = t - (float) ((int) t);
 	}
 	k607 += vl;
 	k273 += vl;
@@ -135,8 +134,8 @@ L1:
       /* VOCL LOOP, TEMP(t), NOVREC(a) */
       for (i = 1; i <= vl; ++i)
       {
-	t = a[k273 + i] + a[aptr0 + i];
-	a[aptr + i] = t - (float) ((int) t);
+	t = a[k273 + i - 1] + a[aptr0 + i - 1];
+	a[aptr + i - 1] = t - (float) ((int) t);
       }
       nn += -607;
       aptr += vl;
@@ -156,7 +155,7 @@ L1:
 	/* VOCL LOOP, TEMP(t) */
 	for (i = 1; i <= vl; ++i)
 	{
-	  t = a[k273 + i] + a[k607 + i];
+	  t = a[k273 + i - 1] + a[k607 + i - 1];
 	  klotz0_1.buff[bptr + i - 1] = t - (double) ((int) t);
 	}
 	k273 = 0;
@@ -171,7 +170,7 @@ L1:
 	/* VOCL LOOP, TEMP(t), NOVREC(buff) */
 	for (i = 1; i <= vl; ++i)
 	{
-	  t = klotz0_1.buff[k273 + i - 1] + a[k607 + i];
+	  t = klotz0_1.buff[k273 + i - 1] + a[k607 + i - 1];
 	  klotz0_1.buff[bptr + i - 1] = t - (float) ((int) t);
 	}
 	k607 += vl;
