@@ -45,3 +45,7 @@ set_target_properties(grass-ps-map PROPERTIES
     OUTPUT_NAME ps.map
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-ps-map "Print")
+
+install(TARGETS grass-ps-map RUNTIME DESTINATION cmd COMPONENT postscript)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/prolog.ps"
+    DESTINATION etc/paint COMPONENT postscript)

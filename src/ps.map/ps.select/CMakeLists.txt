@@ -4,3 +4,4 @@ set_target_properties(grass-ps-select PROPERTIES
     OUTPUT_NAME ps.select
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-ps-select "Print")
+install(TARGETS grass-ps-select RUNTIME DESTINATION cmd COMPONENT postscript)
