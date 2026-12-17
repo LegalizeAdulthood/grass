@@ -220,6 +220,41 @@ int device_color(const Rgb &rgb)
 
 bool use_legacy_strokes = false;
 
+template<typename Visible, typename Lookup>
+int draw_raster_row(int count, int height, Visible visible, Lookup lookup)
+{
+    if (count <= 0 || height <= 0 || !coordinates.drawable)
+        return 0;
+
+    std::array<Gint, 512> indices;
+    int column = 0;
+    while (column < count)
+    {
+        if (!visible(column))
+        {
+            ++column;
+            continue;
+        }
+        const int start = column;
+        Guint size = 0;
+        while (column < count && size < indices.size() && visible(column))
+            indices[size++] = lookup(column++);
+
+        // GKS cell arrays have half-open bounds. Use a half-pixel bias
+        // so conversion through NDC cannot push a row across a sample.
+        const Gfloat left = static_cast<Gfloat>(cur_x) + start - 0.5f;
+        const Gfloat right = static_cast<Gfloat>(cur_x) + column - 0.5f;
+        const Gfloat top = static_cast<Gfloat>(cur_y) - 0.5f;
+        Grect rectangle = {coordinates.world(left, top),
+                           coordinates.world(right, top + height)};
+        Gidim dimensions = {size, 1};
+        const int result = gcellarray(&rectangle, &dimensions, indices.data());
+        if (result != GERROR_NONE)
+            return result;
+    }
+    return 0;
+}
+
 bool init_frame()
 {
     if (!create_pad("") || !create_pad("full_screen"))
@@ -572,6 +607,15 @@ int Polyline_rel(int *x, int *y, int count)
         y[i] = cur_y;
     }
     return Polyline_abs(x, y, count);
+}
+
+int Raster_int(int count, int height, int *values, int with_zeros, int color_type)
+{
+    return draw_raster_row(count, height,
+        [values, with_zeros](int column) { return with_zeros || values[column] != 0; },
+        [values, color_type](int column) {
+            return color_type ? _get_color_index(values[column]) : values[column];
+        });
 }
 
 int Get_location_with_box(int cx, int cy, int *x, int *y, int *button) { return 0; }
