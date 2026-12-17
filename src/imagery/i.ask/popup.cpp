@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 #include "display.h"
@@ -43,17 +42,16 @@ int popup (FILE *fd, int x, int y, char *msg)
     int topx, bottomx, leftx, rightx, widthx;
     char name[30], mapset[30], cur_mapset[30];
     int new_mapset;
-    char tempfile1[40], tempfile2[40];
+    char *tempfile1 = G_tempfile();
+    char *tempfile2 = G_tempfile();
 
-    sprintf (tempfile1, "/tmp/i.ask1.%d", getpid());
-    sprintf (tempfile2, "/tmp/i.ask2.%d", getpid());
 
     WHITE = D_translate_color ("white");
     RED   = D_translate_color ("red");
     BLACK = D_translate_color ("black");
     GREY  = D_translate_color ("grey");
 
-    if (fread (&len1, sizeof(len1), 1, fd) != 1 
+    if (fread (&len1, sizeof(len1), 1, fd) != 1
     ||  fread (&len2, sizeof(len2), 1, fd) != 1
     ||  len1 <= 0 || len2 <= 0)
     {
@@ -186,7 +184,7 @@ int popup (FILE *fd, int x, int y, char *msg)
 	{
 	    offset = ftell (fd);
 	    if (fgets (buf, sizeof buf, fd) == NULL
-	    || sscanf (buf, "%s %s", name, mapset) != 2)
+	    || sscanf (buf, "%29s %29s", name, mapset) != 2)
 		break;
 	    if(new_mapset = (strcmp (cur_mapset,mapset) != 0))
 	    {
@@ -249,6 +247,10 @@ int popup (FILE *fd, int x, int y, char *msg)
 		R_panel_delete (tempfile1);
 		R_panel_delete (tempfile2);
 		R_flush();
+		free(page_offset);
+		fclose(fd);
+		G_free(tempfile1);
+		G_free(tempfile2);
 		return 0;
 	}
 	fseek (fd, page_offset[page], 0);
@@ -312,7 +314,7 @@ static int downarrow (struct box *box, int color)
     return 0;
 }
 
-int 
+int
 pick (int x, int y)
 {
     int n;
@@ -365,7 +367,7 @@ pick (int x, int y)
     return 0;
 }
 
-int 
+int
 draw_which (int color)
 {
     R_standard_color (color);
@@ -394,7 +396,7 @@ int outline_box (int top, int bottom, int left, int right)
     return 0;
 }
 
-int 
+int
 do_text (char *text, int top, int bottom, int left, int right, int centered)
 {
     R_set_window (top, bottom, left, right);	/* for text clipping */
