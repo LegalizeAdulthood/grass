@@ -31,8 +31,8 @@ int main(int argc, char **argv )
 	int textcolor ;
 	int dividercolor ;
 	int size ;
-	int left ;
-	int top ;
+	int left = 0;
+	int top = 100;
 	char buff[128] ;
 	char *cmd_ptr ;
 	char *tmp ;
@@ -138,6 +138,9 @@ int main(int argc, char **argv )
 			case 'C':   /* text color */
 				textcolor = D_translate_color(cmd_ptr) ;
 				break ;
+			case 'D':
+				dividercolor = D_translate_color(cmd_ptr);
+				break;
 			case 'S':   /* size */
 				sscanf(cmd_ptr, "%d", &size) ;
 				break ;
@@ -155,7 +158,9 @@ int main(int argc, char **argv )
 		else
 		{
 			len = strlen(buff) ;
-			tmp = malloc(len+1) ;
+			if (i >= 127)
+                G_fatal_error("Menu has more than 126 choices");
+            tmp = static_cast<char *>(G_malloc(len + 1));
 			strcpy(tmp, buff) ;
 			options[i++] = tmp ;
 		}
@@ -177,6 +182,8 @@ int main(int argc, char **argv )
 	size,     /* The size of the characters in pixles */
 	options) ;/* The text */
 	R_close_driver();
+    for (int index = 0; options[index]; ++index)
+        G_free(options[index]);
 
 	/* Provide the result to standard output */
 	fprintf (stdout,"%d\n", i) ;
