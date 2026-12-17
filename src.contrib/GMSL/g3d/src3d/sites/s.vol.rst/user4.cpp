@@ -13,7 +13,7 @@
 *
 * PURPOSE:      s.vol.rst interpolates the values to 3-dimensional grid from
 *               point data (climatic stations, drill holes etc.) given in a
-*               sites file named input. Output grid3 file is elev. 
+*               sites file named input. Output grid3 file is elev.
 *               Regularized spline with tension is used for the
 *               interpolation.
 *
@@ -36,6 +36,7 @@
 #include "dataoct.h"
 #include "userextern.h"
 #include "userglobs.h"
+#include "user.h"
 
 /*
        fi - tension parameter
@@ -43,46 +44,46 @@
 
 */
 
-void clean_fatal_error(str)
-  char *str;
+void clean_fatal_error(const char *str)
 {
         if (Tmp_fd_z) {
           fclose(Tmp_fd_z);
-          unlink(Tmp_file_z);
+          remove(Tmp_file_z);
         }
         if (Tmp_fd_dx)  {
           fclose(Tmp_fd_dx);
-          unlink(Tmp_file_dx);
+          remove(Tmp_file_dx);
         }
         if (Tmp_fd_dy) {
           fclose(Tmp_fd_dy);
-          unlink(Tmp_file_dy);
+          remove(Tmp_file_dy);
         }
         if (Tmp_fd_dz) {
           fclose(Tmp_fd_dz);
-          unlink(Tmp_file_dz);
+          remove(Tmp_file_dz);
         }
         if (Tmp_fd_xx) {
           fclose(Tmp_fd_xx);
-          unlink(Tmp_file_xx);
+          remove(Tmp_file_xx);
         }
         if (Tmp_fd_yy) {
           fclose(Tmp_fd_yy);
-          unlink(Tmp_file_yy);
+          remove(Tmp_file_yy);
         }
         if (Tmp_fd_xy) {
           fclose(Tmp_fd_xy);
-          unlink(Tmp_file_xy);
+          remove(Tmp_file_xy);
         }
-        G_fatal_error(str);
+        if (Tmp_fd_cell) {
+          fclose(Tmp_fd_cell);
+          remove(Tmp_file_cell);
+        }
+        G_fatal_error("%s", str);
 }
-  
 
 
-int 
-min1 (arg1, arg2)
-    int             arg1;
-    int             arg2;
+
+int min1(int arg1, int arg2)
 {
     int             res;
     if (arg1 <= arg2)
@@ -97,10 +98,7 @@ min1 (arg1, arg2)
 }
 
 
-int 
-max1 (arg1, arg2)
-    int             arg1;
-    int             arg2;
+int max1(int arg1, int arg2)
 {
     int             res;
     if (arg1 >= arg2)
@@ -115,10 +113,7 @@ max1 (arg1, arg2)
 }
 
 
-double 
-amax1 (arg1, arg2)
-    double          arg1;
-    double          arg2;
+double amax1(double arg1, double arg2)
 {
     double          res;
     if (arg1 >= arg2)
@@ -134,10 +129,7 @@ amax1 (arg1, arg2)
 
 
 
-double 
-amin1 (arg1, arg2)
-    double          arg1;
-    double          arg2;
+double amin1(double arg1, double arg2)
 {
     double          res;
     if (arg1 <= arg2)
@@ -153,12 +145,9 @@ amin1 (arg1, arg2)
 
 #define XA  0.8
 
-double 
-erfr (rf2)
-
-    double          rf2;
+double erfr(double rf2)
 /*
-    approximation of erf for x>XA 
+    approximation of erf for x>XA
 */
 {
 
@@ -184,19 +173,16 @@ erfr (rf2)
 
 
 
-double 
-crs (x)
-
-    double          x;
+double crs(double x)
 /*
     generating function - completely regularized spline with tension (d=3)
 */
 {
 
-    static double   a[10]; 
-    double          tp = 1.1283791671/2.; 
+    static double   a[10];
+    double          tp = 1.1283791671/2.;
     double          xx, res;
-    a[0] = 1.; 
+    a[0] = 1.;
     a[1] = -1./3.;
     a[2] = 1./10.;
     a[3] = -1./42.;
@@ -210,10 +196,10 @@ crs (x)
     if (x < XA)
     {
       xx=x*x;
-      res = tp*xx*(a[1]+xx*(a[2]+xx*(a[3]+xx*(a[4]+xx*(a[5]+xx*(a[6]+xx*(a[7]+xx*(a[8]+xx*a[9])))))))); 
+      res = tp*xx*(a[1]+xx*(a[2]+xx*(a[3]+xx*(a[4]+xx*(a[5]+xx*(a[6]+xx*(a[7]+xx*(a[8]+xx*a[9]))))))));
     }
     else {
-      res = erf(x)/x; 
+      res = erf(x)/x;
       res = res/2. - tp;
     }
     return (res);
@@ -222,17 +208,14 @@ crs (x)
 
 
 
-double 
-crsd (x,fi)
-
-    double          x,fi;
+double crsd(double x, double fi)
 /*
-    function for first derivatives 
+    function for first derivatives
 */
 {
 
-    static double   a[10]; 
-    double          tp = 1.1283791671/2.; 
+    static double   a[10];
+    double          tp = 1.1283791671/2.;
     double          xx, r, r2,fi2,fi4,res;
     a[1] = -2./3.;
     a[2] = 4./10.;
@@ -247,23 +230,20 @@ crsd (x,fi)
     r = 2.*x/fi;
     r2 = r*r;
     fi2 = fi/2.;
-    fi4 = fi2*fi2; 
+    fi4 = fi2*fi2;
 
     if (x < XA)
     {
       xx=x*x;
-      res = tp*fi4*(a[1]+xx*(a[2]+xx*(a[3]+xx*(a[4]+xx*(a[5]+xx*(a[6]+xx*(a[7]+xx*(a[8]+xx*a[9])))))))); 
+      res = tp*fi4*(a[1]+xx*(a[2]+xx*(a[3]+xx*(a[4]+xx*(a[5]+xx*(a[6]+xx*(a[7]+xx*(a[8]+xx*a[9]))))))));
     }
     else {
-      res = (2.*tp*exp(-x*x) - (erf(x)/x))/(2.*r2); 
+      res = (2.*tp*exp(-x*x) - (erf(x)/x))/(2.*r2);
     }
     return (res);
 }
 
-double
-crsdr2 (x,fi)
-
-    double          x,fi;
+double crsdr2(double x, double fi)
 /*
     function for first derivatives
 */
@@ -296,19 +276,16 @@ crsdr2 (x,fi)
       res = (2.*tp*exp(-x*x) - (erf(x)/x))/(2.*r2*r2);
     }
     return (res);
-}  
+}
 
-double 
-crsdd (x,fi)
-
-    double          x,fi;
+double crsdd(double x, double fi)
 /*
-    function for second derivatives 
+    function for second derivatives
 */
 {
 
-    static double   a[10]; 
-    double          tp = 1.1283791671/2.; 
+    static double   a[10];
+    double          tp = 1.1283791671/2.;
     double          xx, r, r2,fi8,res;
     a[2] = 8./10.;
     a[3] = -24./42.;
@@ -326,11 +303,11 @@ crsdd (x,fi)
     if (x < XA)
     {
       xx=x*x;
-      res = tp*fi8*(a[2]+xx*(a[3]+xx*(a[4]+xx*(a[5]+xx*(a[6]+xx*(a[7]+xx*(a[8]+xx*a[9]))))))); 
+      res = tp*fi8*(a[2]+xx*(a[3]+xx*(a[4]+xx*(a[5]+xx*(a[6]+xx*(a[7]+xx*(a[8]+xx*a[9])))))));
     }
     else {
 	/* Jarov vzorec */
-      res = (erf(x)/(x*r2)-exp(-x*x)*(2/r2+fi*fi/2)*tp)/(r2*r2);; 
+      res = (erf(x)/(x*r2)-exp(-x*x)*(2/r2+fi*fi/2)*tp)/(r2*r2);;
     }
     return (res);
 }
@@ -343,14 +320,7 @@ crsdd (x,fi)
 
 /*********solution of system of lin. equations*********/
 
-int 
-LINEQS (DIM1, N1, N2, NERROR, DETERM)
-
-    int             DIM1;
-    int             N1;
-    int             N2;
-    int            *NERROR;
-    double         *DETERM;
+int LINEQS(int DIM1, int N1, int N2, int *error, double *determinant)
 /*
      solution of linear equations
      dim1 ... # of lines in matrix
@@ -358,7 +328,6 @@ LINEQS (DIM1, N1, N2, NERROR, DETERM)
      n2   ... # of right hand side vectors to be solved
      a(dim1*(n1+n2)) ... matrix end rhs vector vs matrix and solutions
 */
-
 {
     int             npa1, N0, IROW, LPIV, MAIN1, N, NMIN, NMIN1, I, I1, I2,
                     I3, I4, I5;
@@ -369,11 +338,11 @@ LINEQS (DIM1, N1, N2, NERROR, DETERM)
 
     if (N1 == 1)
     {
-	*NERROR = 0;
-	*DETERM = A[1];
+	*error = 0;
+	*determinant = A[1];
 	if (A[1] == 0.)
 	{
-	    *NERROR = -1;
+	    *error = -1;
 	    return 1;
 	}
 	A[2] = A[2] / A[1];
@@ -410,8 +379,8 @@ LINEQS (DIM1, N1, N2, NERROR, DETERM)
 /*
      ERROR EXIT
 */
-	    *NERROR = -1;
-	    *DETERM = DETER;
+	    *error = -1;
+	    *determinant = DETER;
 	    return 1;
 	}
 /*
@@ -460,8 +429,8 @@ LINEQS (DIM1, N1, N2, NERROR, DETERM)
 	    }
 	}
     }
-    *DETERM = DETER;
-    *NERROR = 0;
+    *determinant = DETER;
+    *error = 0;
 /*
      COMPUTE THE SOLUTIONS
 */
@@ -509,4 +478,3 @@ LINEQS (DIM1, N1, N2, NERROR, DETERM)
     }
     return 1;
 }
-
