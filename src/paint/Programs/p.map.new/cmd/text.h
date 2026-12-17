@@ -16,6 +16,8 @@ BOX
     int left;
     int right;
 };
+extern BOX rbox;
+
 int text_bounds(char *, int, int, BOX *, int);
 /* draw_text.c */
 int draw_text(char *, int, int, int);

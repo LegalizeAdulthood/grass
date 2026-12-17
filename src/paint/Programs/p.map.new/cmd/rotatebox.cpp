@@ -6,7 +6,6 @@
 # define RpD ((2 * 3.1415926535897932384626434) / 360.0) /* radians/degree */
 # define D2R(d) ((double)(d * RpD))         /* degrees->radians */
 
-extern	BOX rbox;
 
 void getbox (double rot, int border, int bg)
 {

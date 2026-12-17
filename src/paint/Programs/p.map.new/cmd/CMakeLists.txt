@@ -45,3 +45,19 @@ if(TARGET grass-paint-applib)
         grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
     target_folder(grass-p-map-new-region "Paint")
 endif()
+
+if(TARGET grass-paint-applib)
+    add_executable(grass-p-map-new main.cpp)
+    target_link_libraries(grass-p-map-new PRIVATE
+        grass-p-map-new-parser grass-p-map-new-renderer grass-p-map-new-legend
+        grass-p-map-new-scalebar grass-p-map-new-region
+        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon
+        grass-gis grass-datetime)
+    target_include_directories(grass-p-map-new PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
+    add_dependencies(grass-p-map-new grass-paint-map-assets grass-stroke-fonts)
+    set_target_properties(grass-p-map-new PROPERTIES
+        OUTPUT_NAME p.map.new
+        RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+    target_folder(grass-p-map-new "Paint")
+endif()

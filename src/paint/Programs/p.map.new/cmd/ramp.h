@@ -1,3 +1,4 @@
+#pragma once
 
 struct ramp 
 {
@@ -5,4 +6,4 @@ struct ramp
     char *other;
 } ;
 
-struct ramp ramp;
+extern struct ramp ramp;

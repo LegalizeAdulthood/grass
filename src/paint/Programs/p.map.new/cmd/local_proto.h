@@ -4,7 +4,7 @@ int record_barscale(char *, char *);
 int lowercase(char *text);
 int uppercase(char *text);
 /* cat_color.c */
-int cat_color_num(register int);
+int cat_color_num(int category);
 /* cellfile.c */
 int cellfile(char *name, char *mapset);
 /* chk_scale.c */
@@ -15,9 +15,9 @@ int build_color_tables(void);
 int build_dither_tables(void);
 int dump_color_tables(void);
 int printer_color_number(int red, int green, int blue);
-int red_carryover(register int);
-int grn_carryover(register int);
-int blu_carryover(register int);
+int red_carryover(int column);
+int grn_carryover(int column);
+int blu_carryover(int column);
 int red_dither(unsigned char *value, int row, int column, int width);
 int grn_dither(unsigned char *value, int row, int column, int width);
 int blu_dither(unsigned char *value, int row, int column, int width);

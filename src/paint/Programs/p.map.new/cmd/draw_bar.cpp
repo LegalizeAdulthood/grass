@@ -30,7 +30,6 @@ int   notick = 0;
 double incr, ew_res_in_meters;
 double e, w;
 double gap = 0.;
-BOX	rbox;
 
 int x1, x2;
 int y1, y2;

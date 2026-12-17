@@ -1,6 +1,5 @@
 #include <stdlib.h>
-#include <unistd.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include <string.h>
 #include "gis.h"
 #define MAIN
@@ -20,16 +19,62 @@
 #include "text.h"
 #include "grid.h"
 #include "regionline.h"
+#include "colorsdiff.h"
+#include "drawsitevect.h"
+#include "legendlabel.h"
+#include "ramp.h"
+#include "sgrid.h"
 #include "vectrailer.h"
+#include "vtext.h"
 #include "local_proto.h"
 
+
+short *red_carry_below;
+short *grn_carry_below;
+short *blu_carry_below;
+struct drawsv drws[100];
+struct drawsv drwv[100];
+struct svrlabel svrtmp[100];
+struct svlbl	vtmp[100];
+struct svlbl	stmp[100];
+struct catlbl	cattmp[100];
+char	reqramp[30];
+char	ramporientation[30];
+int count;
+int  tcats, nocats;
+int  tvects, novects;
+int  tsites, nosites;
+int  isramp;
+struct ramp ramp;
+int set_num;
+int set_grid_num;
+int set_vert;
+int set_hort;
+int pcols_sp;
+int prows_sp;
+int grows;
+int m1panels;
+int mrows;
+int mcols;
+int m_set_grid;
+int set_grid_on;
+int drows;
+int dcols;
+int set_cat;
+int gridtextbg;
+double gridtextsize;
+int with_trailer;
+int with_vectinfo;
+int with_rastertitle;
+double i_e, i_n;
+BOX rbox;
 
 FILE *tracefd;
 FILE *inputfd;
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "rast       rasterfile            setcolor   val_range(s) color",
     "sites      sitefile              defpat     name",
@@ -89,7 +134,7 @@ int main(int argc,char *argv[])
     map_scale->type = TYPE_STRING;
     map_scale->description = "scale of the output map, e.g. 1:25000 (default: 1panel)";
 
-    if (!isatty(0))
+    if (!gis_isatty(0))
 	G_disable_interactive();
     if (G_parser(argc,argv))
 	usage(0);
@@ -98,6 +143,8 @@ int main(int argc,char *argv[])
     Pconnect();
     Popen();
     ncolors = Pncolors();
+    if (ncolors <= 0 || ncolors > 256)
+        G_fatal_error("Invalid color count from the selected painter");
     BLACK = Pcolornum (0.0, 0.0, 0.0);
     WHITE = Pcolornum (1.0, 1.0, 1.0);
     GREY  = Pcolornum (0.75, 0.75, 0.75);
@@ -145,7 +192,7 @@ int main(int argc,char *argv[])
     }
     if (map_scale->answer)
     {
-	can_reset_scale = isatty(0);
+	can_reset_scale = gis_isatty(0);
 	if (check_scale (map_scale->answer))
 	    strcpy (parms.scaletext, map_scale->answer);
 	else
@@ -237,7 +284,7 @@ int main(int argc,char *argv[])
 	    }
 	    else if (sscanf (data,"%s %s", tmp, name) != 2)
 		error (key,data,"illegal setpat request");
-	    else { 
+	    else {
 		int pat;
 		cat1	= 0;
 		cat2	= 0;
@@ -247,10 +294,10 @@ int main(int argc,char *argv[])
 		cat1	= atoi(scat1);
 		if (pat==1)
 		cat2	= atoi(scat2);
-		else 
+		else
 		cat2	= 0;
 		}
-		else { 
+		else {
 			cat1 = atoi(scat1);
 			cat2 = cat1;
 			}
@@ -260,7 +307,7 @@ int main(int argc,char *argv[])
 		error ("pattern",name,"not found");
 		}
 		}
-		
+
 		if (cat2 ==0) {
 		int pat;
 		while (*scat2){
@@ -329,14 +376,14 @@ int main(int argc,char *argv[])
 	    double e,n;
 	    char east[50], north[50];
 	    parms.need_stats = 1;
-	    if  ( (parms.cellfd < 0) && (vector.count <= 0) && 
+	    if  ( (parms.cellfd < 0) && (vector.count <= 0) &&
 			  ( site.count <= 0) )
 	    {
 		error (key,data,"neither a raster file or a vector file or \n a site file has been selected yet");
 		continue;
 	    }
 
-	    if (sscanf (data,"%s %s",east,north) == 2 
+	    if (sscanf (data,"%s %s",east,north) == 2
 	    && (scan_easting (east, &e) && scan_northing(north, &n))) {
 		record_legendtable(east,north);
 		}
@@ -354,7 +401,7 @@ int main(int argc,char *argv[])
 	    double e,n;
 	    char east[50], north[50];
 
-	    if (sscanf (data,"%s %s",east,north) == 2 
+	    if (sscanf (data,"%s %s",east,north) == 2
 	    && (scan_easting (east, &e) && scan_northing(north, &n))) {
 		record_barscale(east,north);
 		}
@@ -375,7 +422,7 @@ int main(int argc,char *argv[])
 	    parms.with_colortable = 0;
 	    if (parms.cellfd < 0)
 		error (key,data,"no raster file selected yet");
-	    else 
+	    else
 		parms.with_colortable = yesno (key,data);
 	    continue;
 	}
@@ -385,7 +432,7 @@ int main(int argc,char *argv[])
 	    with_rastertitle = 0;
 	    if (parms.cellfd < 0)
 		error (key,data,"no raster file selected yet");
-	    else 
+	    else
 		with_rastertitle = yesno (key,data);
 	    continue;
 	}
@@ -510,7 +557,7 @@ int main(int argc,char *argv[])
 		if (strncmp (unit1, "cent", 4) == 0)
 		{
 			u1 = (u1/100) * 39.37 ;
-		
+
 		sprintf (data, "%f inches", u1);
 		}
 		}
@@ -609,14 +656,13 @@ int main(int argc,char *argv[])
 
     unlink_pattern_file();
 
-    map (&window);
-
+    const int status = map(&window);
     Pclose();
     Pdisconnect();
-    exit(0);
+    return status == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
-int 
+int
 usage (int full)
 {
     if (full) G_usage();

@@ -1,19 +1,21 @@
-int set_num;
-int set_grid_num;
-int set_vert;
-int set_hort;
-int pcols_sp;
-int prows_sp;
-int grows;
-int m1panels;
-int mrows;
-int mcols;
-int m_set_grid;
-int set_grid_on;
-int drows;
-int dcols;
-int set_cat;
+#pragma once
+
+extern int set_num;
+extern int set_grid_num;
+extern int set_vert;
+extern int set_hort;
+extern int pcols_sp;
+extern int prows_sp;
+extern int grows;
+extern int m1panels;
+extern int mrows;
+extern int mcols;
+extern int m_set_grid;
+extern int set_grid_on;
+extern int drows;
+extern int dcols;
+extern int set_cat;
 
 
-int gridtextbg;
-double gridtextsize;
+extern int gridtextbg;
+extern double gridtextsize;

@@ -1,3 +1,5 @@
+#pragma once
+
 struct svrlabel
 {
 	char labeltype[60];
@@ -18,17 +20,17 @@ struct svlbl
 	
 
 
-struct svrlabel svrtmp[100];
-struct svlbl	vtmp[100];
-struct svlbl	stmp[100];
-struct catlbl	cattmp[100];
+extern struct svrlabel svrtmp[100];
+extern struct svlbl	vtmp[100];
+extern struct svlbl	stmp[100];
+extern struct catlbl	cattmp[100];
 
-char	reqramp[30];	
-char	ramporientation[30];
+extern char	reqramp[30];
+extern char	ramporientation[30];
 
 
-int count;
-int  tcats, nocats;
-int  tvects, novects;
-int  tsites, nosites;
-int  isramp;
+extern int count;
+extern int  tcats, nocats;
+extern int  tvects, novects;
+extern int  tsites, nosites;
+extern int  isramp;

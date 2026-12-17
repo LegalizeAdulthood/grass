@@ -19,7 +19,6 @@ static int xshift (int);
 static int yshift (int);
 static int process_text (char *,int,int,int);
 
-extern BOX rbox;
 extern float rrot;
 
 int draw_text (char *string, int x, int y, int drawflag)

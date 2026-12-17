@@ -16,7 +16,6 @@
 #include "local_proto.h"
 
 #define FIELD(x) strcmp(x,field)==0
-BOX	rbox;
 BOX 	mbox;
 
 static int which_vect (char *);

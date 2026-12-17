@@ -45,7 +45,6 @@
  ************************************************************/
 
 #define FIELD(x) strcmp(x,field)==0
-BOX	rbox;
 float rrot;
 
 static int which_color (char *);
