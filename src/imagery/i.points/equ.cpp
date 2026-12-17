@@ -1,6 +1,6 @@
 #include "globals.h"
 
-int 
+int
 Compute_equation (void)
 {
     group.equation_stat = I_compute_georef_equations(&group.points,

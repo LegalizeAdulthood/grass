@@ -7,7 +7,6 @@
 #  define INIT(x) = x
 #endif
 
-GLOBAL int G_get_color();
 
 GLOBAL int SCREEN_TOP;
 GLOBAL int SCREEN_BOTTOM;
@@ -64,9 +63,5 @@ GLOBAL int THE_COLORS[10];
 #define WHITE	THE_COLORS[8]
 #define YELLOW	THE_COLORS[9]
 
-double row_to_northing();
-double col_to_easting();
-double northing_to_row();
-double easting_to_col();
 
 #undef INIT
