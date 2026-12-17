@@ -136,6 +136,15 @@ public:
         return {point.x + screen_left, screen_bottom - 1.0f - point.y};
     }
 
+    Gpoint screen(const Gloc &location) const
+    {
+        // GKS returns identity-transform NDC outside the current frame.
+        const Gpoint world_position = location.transform == screen_transform
+            ? location.position
+            : Gpoint{location.position.x * scale, location.position.y * scale};
+        return screen(world_position);
+    }
+
     bool configure()
     {
         width = static_cast<Gfloat>(screen_right - screen_left - 1);
@@ -855,7 +864,23 @@ int RGB_raster(int count, int height, unsigned char *red, unsigned char *green,
 
 int Get_location_with_box(int cx, int cy, int *x, int *y, int *button) { return 0; }
 int Get_location_with_line(int cx, int cy, int *x, int *y, int *button) { return 0; }
-int Get_location_with_pointer(int *x, int *y, int *button) { return 0; }
+int Get_location_with_pointer(int *x, int *y, int *button)
+{
+    *button = 3;
+    if (workstation_type == GWSTYPE_PNG)
+        return 0;
+
+    Respond();
+    Gqloc location = {};
+    if (greqloc(workstation, 1, &location) != GERROR_NONE || location.status != GOK)
+        return 0;
+
+    const Gpoint pixel = coordinates.screen(location.loc);
+    *x = std::clamp(static_cast<int>(std::lround(pixel.x)), screen_left, screen_right - 1);
+    *y = std::clamp(static_cast<int>(std::lround(pixel.y)), screen_top, screen_bottom - 1);
+    *button = 1;
+    return 0;
+}
 int Panel_save(char *name, int top, int bottom, int left, int right) { return 0; }
 int Panel_restore(char *name) { return 0; }
 int Panel_delete(char *name) { return 0; }
