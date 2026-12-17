@@ -39,6 +39,8 @@ add_library(grass-monitor-driver STATIC
     color_supp.cpp
     font.cpp
     main.cpp
+    monitor_connection.cpp
+    monitor_session.cpp
     utils.cpp
     RGB.cpp
     Text2.cpp)
@@ -48,6 +50,7 @@ else()
     target_sources(grass-monitor-driver PRIVATE connect_fifo.cpp)
 endif()
 target_include_directories(grass-monitor-driver
-    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/include")
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/include"
+    PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private")
 target_link_libraries(grass-monitor-driver PUBLIC grass-gis PRIVATE grass-monitor-dispatch)
 target_folder(grass-monitor-driver "Display/Devices")

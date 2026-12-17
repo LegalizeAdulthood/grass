@@ -193,8 +193,7 @@ process_command(int c)
 	SEND(&button, sizeof button);
 	break;
     case GRAPH_CLOSE:
-	Graph_Close();
-	exit(0);
+	return 2;             /* monitor shutdown */
     case LINEMOD:
 	REC(&index, sizeof index);
 	Linemod(&index);
@@ -560,10 +559,8 @@ static int read1(char *c)
     if (atbuf == n_read)
     {
         atbuf = 0;
-        do {
-            n_read = gis_fd_read(_rfd, inbuf, sizeof inbuf);
-        } while (n_read < 0 && errno == EINTR);
-	if (n_read < 0)
+        n_read = gis_fd_read(_rfd, inbuf, sizeof inbuf);
+	if (n_read < 0 && errno != EINTR)
 	    perror("Monitor: read1: Error reading input");
         if (n_read <= 0)
             return 1;           /* EOF */

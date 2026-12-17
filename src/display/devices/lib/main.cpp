@@ -4,7 +4,6 @@
 #include <string.h>
 #include <stdlib.h>
 #include <signal.h>
-#include <setjmp.h>
 #include <unistd.h>
 #include <errno.h>
 
@@ -13,6 +12,7 @@
 #include "driverlib.h"
 #include "driver.h"
 #include "pad.h"
+#include "monitor_connection.h"
 
 int NCOLORS;
 
@@ -28,38 +28,20 @@ double text_size_x;
 double text_size_y;
 double text_rotation;
 
-static jmp_buf save;
+static volatile sig_atomic_t stopping;
 
-static void
-handle_sigpipe(int sig)
+static void handle_sigterm(int signum)
 {
-    longjmp(save, 1);
+    stopping = 1;
 }
 
-static void
-handle_sigterm(int sig)
+static bool stop_requested()
 {
-    Graph_Close();
+    return stopping != 0;
 }
 
-int
-main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
-    const char *p;
-    char *me;
-    char *connpath;
-    int _wfd;
-    int _rfd;
-    int eof;
-
-    char c;
-    pid_t pid;
-    int foreground;
-#ifdef USE_G_SOCKS
-    int listenfd;
-#endif
-    struct sigaction sigact;
-
     /* The calling syntax is as follows:
           monitor_name [-] "input_fifo output_fifo"
 
@@ -69,149 +51,95 @@ main(int argc, char *argv[])
        the monitor is left running in background.  For more information,
        see the comments in Dstart_mon.c.
     */
-
     if (argc != 4)
     {
-        fprintf(stderr,"Usage:  %s <name> [-] \"input_fifo output_fifo\"\n", argv[0]);
+        fprintf(stderr, "Usage:  %s <name> [-] \"input_fifo output_fifo\"\n", argv[0]);
         return 1;
     }
 
     /* whoami */
-    me = argv[1];
-
-    foreground = (argv[2][0] == '-');
+    char *me = argv[1];
+    const bool foreground = argv[2][0] == '-';
+    int ready[2] = {-1, -1};
+    if (!foreground)
+    {
+        if (pipe(ready) < 0)
+            return 1;
+        const int child = G_fork();
+        if (child != 0)
+        {
+            close(ready[1]);
+            /* Only advertise a running monitor once the child has initialized. */
+            char status = 0;
+            const bool started = child > 0 && read(ready[0], &status, 1) == 1 && status;
+            close(ready[0]);
+            if (!started)
+                fprintf(stderr, "Unable to start monitor <%s>\n", me);
+            return started ? 0 : 1;
+        }
+        close(ready[0]);
+    }
 
 #ifdef USE_G_SOCKS
-    connpath = G_sock_get_fname(me);
-    if (connpath == NULL)
-	    G_fatal_error("In %s: Couldn't get socket path.\n", __FILE__);
+    char *connpath = G_sock_get_fname(me);
 #else
-    connpath = argv[3];
+    char *connpath = argv[3];
 #endif
 
     /* Syntax is all right.  Now we must check and see whether or not someone */
     /* (possibly another invocation of ourself) is using our socket/FIFOs.    */
-
-    if (check_connection(me, connpath) != 0)
+    MonitorEndpoint endpoint(me, connpath);
+    if (!endpoint.open())
     {
-	/* Our socket/FIFOs are in use (or other error) */
-	G_fatal_error("Unable to start monitor <%s>", me);
+        /* Our socket/FIFOs are in use (or other error) */
+        fprintf(stderr, "Unable to open connection for monitor <%s>\n", me);
+        return 1;
     }
 
     /* initialize graphics */
-
-    p = getenv ("GRASS_WIDTH");
-    screen_left = 0;
-    screen_right = (p && atoi(p)) ? atoi(p) : DEF_WIDTH;
-
-    p = getenv ("GRASS_HEIGHT");
-    screen_top = 0;
-    screen_bottom = (p && atoi(p)) ? atoi(p) : DEF_HEIGHT;
-
+    const char *width = getenv("GRASS_WIDTH");
+    const char *height = getenv("GRASS_HEIGHT");
+    screen_right = (width && atoi(width)) ? atoi(width) : DEF_WIDTH;
+    screen_bottom = (height && atoi(height)) ? atoi(height) : DEF_HEIGHT;
     if (Graph_Set(argc, argv) < 0)
-        exit(1);
+        return 1;
 
     /* Initialize color stuff */
     Color_table_fixed();
 
-    /* We are free to run now.  No one is using our socket/FIFOs.             */
-    /* If we are to run in background, we will have foreground == 0 from      */
-    /* the syntax check above. */
-
-#ifdef SIGPIPE
-    sigact.sa_handler = handle_sigpipe;
-    sigemptyset(&sigact.sa_mask);
-    sigact.sa_flags = 0;
-    sigaction(SIGPIPE, &sigact, NULL);
-#endif
-    sigact.sa_handler = handle_sigterm;
-    sigemptyset(&sigact.sa_mask);
-    sigact.sa_flags = 0;
-    sigaction(SIGTERM, &sigact, NULL);
-
-#ifdef USE_G_SOCKS
-    listenfd = prepare_connection_sock(me, connpath);
-#endif
+    struct sigaction handler = {};
+    sigemptyset(&handler.sa_mask);
+    handler.sa_handler = SIG_IGN;
+    sigaction(SIGPIPE, &handler, nullptr);
+    handler.sa_handler = handle_sigterm;
+    sigaction(SIGTERM, &handler, nullptr);
 
     /* initialize the pads */
-    create_pad("");    /* scratch pad */
+    if (!find_pad(""))
+        create_pad("");    /* scratch pad */
 
-    fprintf(stderr,"Graphics driver [%s] started\n", me);
-
+    fprintf(stderr, "Graphics driver [%s] started\n", me);
     if (!foreground)
     {
-        if (pid = fork())
-        {
-            if (pid > 0)        /* parent exits */
-            {
-                exit(0);
-            }
-            else    /* weren't able to fork */
-            {
-                fprintf(stderr,"Error - Could not fork to start [%s]\n",me);
-                exit(1);
-            }
-        }
-	else
-	{
-	/* change process groups to be shielded from keyboard signals */
-	/* note: use BSD form of call, which will also work for ATT   */
-#ifdef SETPGRP_VOID
-	    setpgrp();
-#else
-	    setpgid(0, getpid());
-#endif
-	}
-    }               /* monitor runs */
-
-    while (1)   /* re-open upon EOF */
-    {
-	for (;;)
-	{
-#ifdef USE_G_SOCKS
-	    if (get_connection_sock(listenfd, &_rfd, &_wfd, Work_stream()) >= 0)
-		break;
-#else
-	    if (get_connection_fifo(connpath, &_rfd, &_wfd, Has_work()) >= 0)
-		break;
-#endif
-
-	    Do_work(0);
-	}
-
-	command_init(_rfd, _wfd);
-
-	Client_Open();
-
-        eof = 0;
-
-        while (eof <= 0)
-        {
-            Do_work(1);
-
-            if (setjmp(save))
-            {
-                fprintf(stderr, "Monitor <%s>: Caught SIGPIPE\n", me);
-                break;
-            }
-
-            if (get_command(&c) != 0)
-                break;
-
-            if (process_command(c))
-            {
-                fprintf(stderr, "Monitor <%s>: Premature EOF\n", me);
-                break;
-            }
-        }
-
-        /* read encountered EOF. close socket/FIFOs now */
-        close(_wfd);
-        close(_rfd);
-        _rfd = _wfd = -1;  /* Set to invalid file descriptor number */
-
-	Client_Close();
+        const char status = 1;
+        if (write(ready[1], &status, 1) != 1)
+            stopping = 1;
+        close(ready[1]);
     }
 
-    return 0;
+    while (!stop_requested())   /* re-open upon EOF */
+    {
+        int reader = -1;
+        int writer = -1;
+        if (!endpoint.accept(reader, writer))
+        {
+            if (!stop_requested())
+                Do_work(0);
+            continue;
+        }
+        if (dispatch_monitor_client(reader, writer, stop_requested))
+            break;
+    }
+
+    return Graph_Close();
 }

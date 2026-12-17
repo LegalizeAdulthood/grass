@@ -26,8 +26,10 @@ get_connection_sock(int listenfd, int *rfd, int *wfd, int other_fd)
 	FD_ZERO(&waitset);
 	FD_SET(listenfd, &waitset);
 	FD_SET(other_fd, &waitset);
-	if (select(FD_SETSIZE, &waitset, NULL, NULL, NULL) < 0)
+	if (select(1 + (listenfd > other_fd ? listenfd : other_fd), &waitset, NULL, NULL, NULL) < 0)
 	{
+	    if (errno == EINTR)
+		return -1;
 	    perror("get_connection_sock: select");
 	    exit(EXIT_FAILURE);
 	}
@@ -40,8 +42,13 @@ get_connection_sock(int listenfd, int *rfd, int *wfd, int other_fd)
     fd = G_sock_accept(listenfd);
     if (fd >= 0)
     {
-	*rfd = fd;
 	*wfd = dup(fd);
+	if (*wfd < 0)
+	{
+	    close(fd);
+	    return -1;
+	}
+	*rfd = fd;
 	return 0;
     }
 
@@ -82,7 +89,7 @@ check_connection(char *me, char *link)
 
     if (G_sock_exists(link))
     {
-	if (fd = G_sock_connect(link) >= 0)
+	if ((fd = G_sock_connect(link)) >= 0)
 	{
 	    close(fd);
 	    fprintf(stderr,"Graphics driver [%s] is already running\n", me);
