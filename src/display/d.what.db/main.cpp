@@ -1,10 +1,11 @@
+#include <cstdlib>
 /*
  * $Id$
  */
 
-#include "gis.h" 
+#include "gis.h"
 #include "raster.h"
-#include "display.h" 
+#include "display.h"
 #include "dbmi.h"
 #include "proto.h"
 #include <stdio.h>
@@ -13,14 +14,14 @@ int main(int argc ,char **argv )
 {
 	struct Cell_head window ;
 	char temp[128] ;
-	int i, t, b, l, r, more, keyctype, coorctype[2], sqltype, cont; 
-	int once=0, idx, button, d_x, d_y ;
+	int i, t, b, l, r, more, keyctype, coorctype[2], sqltype, cont;
+	int once=0, idx=-1, button, d_x=0, d_y=0;
 	double   coor, dx, dy, dsq, tdsq, maxdsq, u_x, u_y ;
 	char b_x[40], b_y[40];
 		struct GModule *module;
         struct {
             struct Option *table, *key, *x, *y;
-        } par;  
+        } par;
         typedef struct {
 	    int  key;
 	    double  coor[2];
@@ -42,30 +43,30 @@ int main(int argc ,char **argv )
 	module = G_define_module();
 	module->description =
 		"View/edit attributes of selected DB site.";
-						
+
         par.table               = G_define_option();
         par.table->key          = "table";
         par.table->type         = TYPE_STRING;
         par.table->required     = YES;
-        par.table->description  = "table name"; 
+        par.table->description  = "table name";
 
         par.key               = G_define_option();
         par.key->key          = "key";
         par.key->type         = TYPE_STRING;
         par.key->required     = YES;
-        par.key->description  = "key column name"; 					
-	
+        par.key->description  = "key column name";
+
         par.x               = G_define_option();
         par.x->key          = "x";
         par.x->type         = TYPE_STRING;
         par.x->required     = YES;
-        par.x->description  = "x column name"; 
+        par.x->description  = "x column name";
 
         par.y               = G_define_option();
         par.y->key          = "y";
         par.y->type         = TYPE_STRING;
         par.y->required     = YES;
-        par.y->description  = "y column name"; 										
+        par.y->description  = "y column name";
 
 	if (G_parser(argc, argv))
 	    exit(-1);
@@ -93,39 +94,39 @@ int main(int argc ,char **argv )
 		G_fatal_error("Getting graphics window coordinates") ;
 	if (D_do_conversions(&window, t, b, l, r))
 		G_fatal_error("Error in calculating conversions") ;
-	
+
 	/* read sites to list */
         db_init_string (&stmt);
         driver = db_start_driver(NULL);
         if (driver == NULL) exit(-1);
         db_init_handle (&handle);
         db_set_handle (&handle, NULL, NULL);
-        if (db_open_database(driver, &handle) != DB_OK) exit(-1); 
+        if (db_open_database(driver, &handle) != DB_OK) exit(-1);
 
         sprintf (buf, "select %s, %s, %s from %s where %s > %f and %s < %f and %s > %f and %s < %f order by %s", par.key->answer,
 		par.x->answer, par.y->answer, par.table->answer, par.x->answer, window.west, par.x->answer, window.east,
                 par.y->answer, window.south, par.y->answer, window.north, par.key->answer );
 
-        db_set_string (&stmt, buf);  
-        fprintf (stderr, "%s\n", db_get_string(&stmt)); 
+        db_set_string (&stmt, buf);
+        fprintf (stderr, "%s\n", db_get_string(&stmt));
         if (db_open_select_cursor(driver, &stmt, &cursor, DB_SEQUENTIAL) != DB_OK)
             return (-1);
-        table = db_get_cursor_table (&cursor);  	
+        table = db_get_cursor_table (&cursor);
 
 	/* check if key is integer */
 	column = db_get_table_column(table, 0);
         sqltype = db_get_column_sqltype (column);
         keyctype = db_sqltype_to_Ctype(sqltype);
         if ( keyctype != DB_C_TYPE_INT )
-    	    G_fatal_error ("Column %s is not integer.", db_get_column_name ( column ) );
+            G_fatal_error ("Column %s is not integer.", db_get_column_name ( column ) );
 
 	/* check if x,y are numbers */
 	for (i=0; i<2; i++){
-    	    column = db_get_table_column(table, i+1);
-    	    sqltype = db_get_column_sqltype (column);
-    	    coorctype[i] = db_sqltype_to_Ctype(sqltype);
-    	    if ( coorctype[i] != DB_C_TYPE_INT && coorctype[i] != DB_C_TYPE_DOUBLE )
-    		G_fatal_error ("Column %s is not number.\n", db_get_column_name ( column ) );
+            column = db_get_table_column(table, i+1);
+            sqltype = db_get_column_sqltype (column);
+            coorctype[i] = db_sqltype_to_Ctype(sqltype);
+            if ( coorctype[i] != DB_C_TYPE_INT && coorctype[i] != DB_C_TYPE_DOUBLE )
+                G_fatal_error ("Column %s is not number.\n", db_get_column_name ( column ) );
         }
 
 	alloc = 1000;
@@ -141,40 +142,41 @@ int main(int argc ,char **argv )
             column = db_get_table_column(table, 0);
             value  = db_get_column_value(column);
             if ( db_test_value_isnull ( value ) ) continue;
-	    sites[nsites].key = db_get_value_int(value);	    
-	    
+	    sites[nsites].key = db_get_value_int(value);
+
 	    cont = 0;
 	    for (i=0; i<2; i++){
-    		column = db_get_table_column(table, i+1);
-    		value  = db_get_column_value(column);
+                column = db_get_table_column(table, i+1);
+                value  = db_get_column_value(column);
 		if ( db_test_value_isnull ( value ) ) { cont = 1; break; }
 		if ( coorctype[i] == DB_C_TYPE_INT ) {
-            	    sites[nsites].coor[i] = db_get_value_int(value);
-            	} 
+                    sites[nsites].coor[i] = db_get_value_int(value);
+                }
 		else if ( coorctype[i] == DB_C_TYPE_DOUBLE ){
-            	    sites[nsites].coor[i] = db_get_value_double(value);
+                    sites[nsites].coor[i] = db_get_value_double(value);
 		}
 	    }
-	    if ( cont == 1 ) continue;	
+	    if ( cont == 1 ) continue;
 	    nsites++;
-        } 
-        db_close_cursor(&cursor);	 																						    				
-        fprintf ( stderr, "%d sites read from DB\n", nsites); 
+        }
+        db_close_cursor(&cursor);
+        fprintf ( stderr, "%d sites read from DB\n", nsites);
 
 	/* maximum acceptable distance from site */
 	maxdsq = D_d_to_u_col(11) - D_d_to_u_col(1);
 	maxdsq = maxdsq * maxdsq;
-	
+
 	/* read selected point and find site */
 	do {
-    	    show_buttons(once);
+            show_buttons(once);
 	    R_get_location_with_pointer(&d_x, &d_y, &button) ;
-    	    if (!once) {
-    		if (button == 2) continue;
-        	if (button == 3) break;
-    	    }
+            if (!once) {
+                if (button == 2) continue;
+                if (button == 3) break;
+            }
 	    u_x = D_d_to_u_col( (double)d_x );
 	    u_y = D_d_to_u_row( (double)d_y );
+	    idx = -1;
 	    dsq = 2*maxdsq;   /* set initial value to more than maxdsq */
 	    for ( i=0; i < nsites; i++) {
 		dx = u_x - sites[i].coor[0];
@@ -183,21 +185,22 @@ int main(int argc ,char **argv )
 		if ( tdsq < dsq ) {
 		    dsq = tdsq;
 		    idx = i;
-		}	  
+		}
 	    }
 	    G_format_easting( u_x, b_x, G_projection());
             G_format_northing( u_y, b_y, G_projection());
-	    if ( dsq < maxdsq ) {
-                fprintf (stdout,"%s %s %s = %d\n", b_x, b_y, par.key->answer, sites[idx].key); 
+	    if (idx >= 0 && dsq < maxdsq) {
+                fprintf (stdout,"%s %s %s = %d\n", b_x, b_y, par.key->answer, sites[idx].key);
 		disp_attr( driver, par.table->answer, par.key->answer, sites[idx].key );
 	    } else {
-		fprintf (stdout,"%s %s nothing\n", b_x, b_y ); 
+		fprintf (stdout,"%s %s nothing\n", b_x, b_y );
 	    }
-	} while (! once) ; 
+	} while (! once) ;
 
         db_close_database(driver);
         db_shutdown_driver(driver);
-        db_free_string (&stmt);  
+        db_free_string (&stmt);
+        G_free(sites);
 
 	R_close_driver();
 	exit(0);

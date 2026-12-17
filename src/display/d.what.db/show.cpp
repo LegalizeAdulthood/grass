@@ -17,10 +17,10 @@ int show_buttons (int once)
 	fprintf (stderr, " Right: quit\n");
 	nlines = 4;
     }
-    else 
+    else
     {
 	nlines += 1;
-    }	
+    }
 
     return 0;
 }

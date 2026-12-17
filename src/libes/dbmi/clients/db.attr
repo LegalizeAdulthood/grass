@@ -3,23 +3,30 @@
 exec $GRASS_WISH "$0" "$@"
 
 lappend auto_path $env(GISBASE)/bwidget
-package require BWidget 
+package require BWidget
 
-gets stdin table
-wm title . "db.attr: table $table"  
+set source stdin
+if {$argc > 0} {
+    set source [open [lindex $argv 0] r]
+    fconfigure $source -encoding utf-8
+}
+
+gets $source table
+wm title . "db.attr: table $table"
 
 set colen 0
 set i 0
-while { [gets stdin in] > -1 } { 
+while { [gets $source in] > -1 } {
     set col($i) $in
     set len [string length $in]
-    if { $len > $colen } { set colen $len } 
-    gets stdin in
+    if { $len > $colen } { set colen $len }
+    gets $source in
     set type($i) $in
-    gets stdin in
+    gets $source in
     set val($i) $in
     incr i
 }
+if {$source ne "stdin"} { close $source }
 set ncols $i
 
 set sw [ScrolledWindow .sw -relief sunken -borderwidth 2]
@@ -29,7 +36,7 @@ set suf [$sf getframe]
 
 for {set i 0} {$i < $ncols} {incr i} {
     frame $suf.rw$i -width 300
-    label $suf.rw$i.col -width $colen -text "$col($i)" -anchor w   
+    label $suf.rw$i.col -width $colen -text "$col($i)" -anchor w
     Entry $suf.rw$i.val -width 100 -text $val($i) -textvariable val($i)
     if { $i == 0} { $suf.rw$i.val configure -editable 0 }
     pack $suf.rw$i $suf.rw$i.col -side left
@@ -40,22 +47,23 @@ $suf.rw0.val configure -editable 0
 pack $sw $sf -expand yes -fill both
 
 button .update -text "Update" -command {
-	set cmd "update $table set " 
+	set cmd "update $table set "
 	for {set i 1} {$i < $ncols} {incr i} {
 	    if { $i > 1 } { append cmd ", " }
 	    if { [string length $val($i)] > 0 } {
 		if { [string compare $type($i) "s"] == 0 || [string compare $type($i) "t"] == 0 } {
-		    append cmd "$col($i)='$val($i)' "
+		    set escaped [string map {' ''} $val($i)]
+		    append cmd "$col($i)='$escaped' "
 		} else {
 		    append cmd "$col($i)=$val($i) "
 		}
 	    } else {
 		    append cmd "$col($i)=null "
-	    }	
+	    }
 	}
 	append cmd "where $col(0)=$val(0)"
-	puts stdout $cmd 
-	exec echo $cmd | db.execute  
+	puts stdout $cmd
+	exec db.execute << $cmd
 	destroy .
     }
 pack .update -side left -padx 20 -pady 5
