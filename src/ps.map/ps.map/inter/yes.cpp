@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "ps_map.h"
 
-int yes (char *question)
+int yes (const char *question)
 {
     char answer [100];
 

@@ -1,7 +1,7 @@
 #include "gis.h"
 #include "ps_map.h"
 
-static char *explanation[] =
+static const char *const explanation[] =
 {
 "",
 "you may specify the map scale in one of the following ways:",
@@ -15,7 +15,7 @@ static char *explanation[] =
 
 int ask_scale (FILE *fd)
 {
-    char **c;
+    const char *const *c;
     char buf[200];
 
     fprintf (stdout,"\nSCALE\n");

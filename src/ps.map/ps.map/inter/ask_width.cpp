@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "ps_map.h"
 
-int ask_width (char *name, FILE *fd)
+int ask_width (const char *name, FILE *fd)
 {
     char buf[100];
     char dummy[2];

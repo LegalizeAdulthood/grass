@@ -5,7 +5,7 @@ int ask_labels (FILE *fd)
 {
     char name[50], *mapset;
     char fullname[100];
-    char *prompt;
+    const char *prompt;
     int any;
 
     fprintf (stdout,"\nLABELS\n");
@@ -17,7 +17,7 @@ int ask_labels (FILE *fd)
 	{
 	    sprintf (fullname, "%s in %s", name, mapset);
 	    fprintf (fd, "labels %s\n", name);
-    	    fprintf (fd, " end\n");
+            fprintf (fd, " end\n");
 	    add_record (fullname);
 	    prompt = "\ndo you want to paint any more labels files";
 	    any = 1;

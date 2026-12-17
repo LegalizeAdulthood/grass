@@ -5,7 +5,7 @@ int ask_vectors (FILE *fd)
 {
     char name[50], *mapset;
     char fullname[100];
-    char *prompt;
+    const char *prompt;
     int any;
 
     fprintf (stdout,"\nVECTORS\n");
@@ -17,7 +17,7 @@ int ask_vectors (FILE *fd)
 	{
 	    sprintf (fullname, "%s in %s", name, mapset);
 	    fprintf (fd, "vect %s\n", name);
-	    ask_acolor (name, fd);	    	    
+	    ask_acolor (name, fd);
 	    ask_color (name, fd);
 	    ask_width (name, fd);
 	    ask_masked (name, fd);

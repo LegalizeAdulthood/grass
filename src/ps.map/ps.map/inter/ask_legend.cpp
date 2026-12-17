@@ -2,7 +2,7 @@
 #include "gis.h"
 #include "ps_map.h"
 
-int 
+int
 ask_legend (FILE *fd, int cf)
 {
     char buf[1024];
@@ -19,22 +19,22 @@ ask_legend (FILE *fd, int cf)
 
     while (1)
     {
-    	fprintf (stdout,"\nEnter the name of an existing comment file\n");
-    	fprintf (stdout,"Press RETURN to cancel request\n> ");
-    	fgets(buf,1024,stdin);
-    	G_strip(buf);
-    	if (strlen(buf) == 0) return 1;
-    	if (sscanf(buf, "%s", file) != 1) 
+        fprintf (stdout,"\nEnter the name of an existing comment file\n");
+        fprintf (stdout,"Press RETURN to cancel request\n> ");
+        fgets(buf,1024,stdin);
+        G_chop(buf);
+        if (strlen(buf) == 0) return 1;
+        if (sscanf(buf, "%s", file) != 1)
 	{
 	    fprintf (stdout,"** invalid file name **\n");
 	    continue;
 	}
-    	if ((in = fopen(file, "r")) == NULL)
+        if ((in = fopen(file, "r")) == NULL)
 	{
 	    fprintf (stdout,"\nCan't open %s\n", file);
 	    continue;
 	}
-    	fclose(in);
+        fclose(in);
 	break;
     }
     fprintf(fd, "comments %s\n", file);

@@ -1,13 +1,12 @@
-#include <stdio.h>
+#include "gis.h"
 #include "ps_map.h"
 /*
 extern int ncolors;
 */
-int ask_color (char *name, FILE *fd)
+int ask_color (const char *name, FILE *fd)
 {
     int n;
     char color[100];
-    char *G_color_name();
 
     while(1)
     {
@@ -32,21 +31,21 @@ int ask_color (char *name, FILE *fd)
     return 0;
 }
 
-int ask_acolor (char *name, FILE *fd)
+int ask_acolor (const char *name, FILE *fd)
 {
     char color[100];
-    char *prompt;
+    const char *prompt;
 
     prompt = "do you want to paint filled areas";
-    if (yes(prompt))    
+    if (yes(prompt))
     {
 	while(1)
 	{
-    	    fprintf (stdout,"select area color for <<%s>>: ",name);
+            fprintf (stdout,"select area color for <<%s>>: ",name);
 	    input (color);
 	    if (scan_acolor (color))
 		break;
-    	    fprintf (stdout,"\nyou may select the color by entering the\n");
+            fprintf (stdout,"\nyou may select the color by entering the\n");
 	    fprintf (stdout,"  rgb intensities\n(eg: 50 255 0)\n");
 	}
 

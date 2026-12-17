@@ -7,7 +7,7 @@ static int len;
 
 #define LEN 11
 
-int begin_record (char *label)
+int begin_record (const char *label)
 {
     FILE *fd;
 
@@ -20,7 +20,7 @@ int begin_record (char *label)
     return 0;
 }
 
-int add_record (char *name)
+int add_record (const char *name)
 {
     FILE *fd;
     int n;

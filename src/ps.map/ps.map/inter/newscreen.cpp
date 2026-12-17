@@ -22,10 +22,10 @@ int newscreen (int pflag)
     return 0;
 }
 
-char *PSpainter_name (void)
+const char *PSpainter_name (void)
 {
     char *name;
-    static char *none = "none selected, using default configuration";
+    static const char *const none = "none selected, using default configuration";
 
     name = G_getenv_optional("PSPAINTER");
     if (name == NULL) return none;

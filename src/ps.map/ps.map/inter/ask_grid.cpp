@@ -3,7 +3,7 @@
 
 int ask_grid (FILE *fd)
 {
-    char buf[50];
+    char buf[100];
     char junk[3];
     int grid;
     char *units;

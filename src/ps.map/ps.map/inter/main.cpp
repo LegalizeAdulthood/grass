@@ -1,5 +1,6 @@
 #include <stdlib.h>
-#include <unistd.h>
+#include <filesystem>
+#include <string>
 #include <string.h>
 #include "gis.h"
 #include "ps_map.h"
@@ -16,10 +17,9 @@ char *recordfile;
 int main (int argc, char *argv[])
 {
     FILE *scriptfd, *out_fp;
-    char scriptfile[128];
+    const std::string scriptfile = G_tempfile();
     char buf[256];
-    char ps_outfile[128];
-    char dummy[4];
+    std::string ps_outfile;
     int cf;
     int background;
 
@@ -38,10 +38,9 @@ int main (int argc, char *argv[])
 
     masking_on = strcmp(MASK, "none") != 0;
 
-    strcpy(scriptfile, G_tempfile());
-    if ((scriptfd = fopen(scriptfile, "w")) == NULL)
+    if ((scriptfd = fopen(scriptfile.c_str(), "w")) == NULL)
     {
-	perror(scriptfile);
+	perror(scriptfile.c_str());
 	exit(1);
     }
 
@@ -80,58 +79,56 @@ int main (int argc, char *argv[])
     ask_grid(scriptfd);
     newscreen(1);
     ask_legend(scriptfd, cf);
-    fprintf(scriptfd, "end\n");
     newscreen(1);
     background = ask_background(scriptfd);
+    fprintf(scriptfd, "end\n");
     fclose(scriptfd);
-    unlink(recordfile);
+    remove(recordfile);
 
 
     while (1)
     {
 	fprintf (stdout,"\nenter name of PostScript output file: ");
-    	fgets(buf,256,stdin);
-    	G_strip(buf);
-    	if (strlen(buf) == 0)
+        if (!fgets(buf, sizeof(buf), stdin))
+        {
+            remove(scriptfile.c_str());
+            return EXIT_FAILURE;
+        }
+        G_chop(buf);
+        if (strlen(buf) == 0)
 	{
 	    fprintf (stdout,"** no file selected **\n");
 	    continue;
 	}
-    	if (sscanf(buf, "%s%1s", ps_outfile, dummy) != 1) 
+        ps_outfile = buf;
+        if ((out_fp = fopen(ps_outfile.c_str(), "w")) == NULL)
 	{
-	    fprintf (stdout,"** invalid file name **\n");
+	    fprintf (stdout,"\ncan't open %s\n", ps_outfile.c_str());
 	    continue;
 	}
-    	if ((out_fp = fopen(ps_outfile, "w")) == NULL)
-	{
-	    fprintf (stdout,"\ncan't open %s\n", ps_outfile);
-	    continue;
-	}
-    	fclose(out_fp);
+        fclose(out_fp);
 	break;
     }
 
     fprintf (stdout,"\n");
     if (yes("do you want to save the script file"))
     {
-	char save_name[128];
-
-	fprintf (stdout,"\nenter name for script file: ");
-	fgets(save_name,128,stdin);
-        G_squeeze(save_name); /* added to remove \n, RB Jan 2000 */ 
- 	strcpy(buf, "mv ");
-	strcat(buf, scriptfile);
-	strcat(buf, " ");
-	strcat(buf, save_name);
-	system(buf);
-	strcpy(scriptfile, save_name);
+        fprintf(stdout, "\nenter name for script file: ");
+        if (fgets(buf, sizeof(buf), stdin))
+        {
+            G_chop(buf);
+            std::error_code problem;
+            std::filesystem::copy_file(scriptfile, buf,
+                                       std::filesystem::copy_options::overwrite_existing,
+                                       problem);
+            if (problem)
+                G_warning("Cannot save the PostScript script to %s", buf);
+        }
     }
 
     fprintf (stdout,"\n");
     hitreturn();
 
-    PSmap(scriptfile, ps_outfile, background);
-
-    return 0;
+    const int status = PSmap(scriptfile.c_str(), ps_outfile.c_str(), background);
+    return status;
 }
-
