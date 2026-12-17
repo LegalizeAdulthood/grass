@@ -1,30 +1,34 @@
 #include <string.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <math.h>
+#include <filesystem>
+#include <string>
+#include "gis_terminal.h"
+#include "run_command.h"
 #include "gis.h"
 #include "Vect.h"
 #include "dig_atts.h"
 static double pi = 3.1415926;
 
-int compute_segs(double);
-int set_max_min(double *,double *,int,double *,double *,double *,double *);
+int compute_segs(double radius);
+int set_max_min(double *x, double *y, int count,
+                double *west, double *south, double *east, double *north);
 
 int main (int argc, char *argv[])
 {
 int i, nsegs, label, slabel;
 char *p;
-char buff[514], cmd[500], input_name[250];
+char buff[514], cmd[514];
 char es[30],ns[30],desc[250];
-double radius, x0, y0, inc, d, ang, sin(), cos();
+double radius, x0, y0, inc, d, ang;
 double max_x,max_y,min_x,min_y;
 double *x, *y;  /* coordinate arrays */
 
-FILE *fp1, *fp_att, *fp_site;
+FILE *fp_att, *fp_site;
 struct Categories cats;
 struct Map_info new_map;
 struct line_pnts *lpts;
-struct dig_head head;
+struct dig_head head{};
 
 long offset;
 
@@ -36,7 +40,7 @@ struct Option *opt3 ;
 struct GModule *module;
 
     G_gisinit(argv[0]);
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -46,7 +50,8 @@ struct GModule *module;
     opt0->key        = "input";
     opt0->type       = TYPE_STRING;
     opt0->required   = NO;
-    opt0->answer     = "-" ;
+    static char standard_input[] = "-";
+    opt0->answer     = standard_input;
     opt0->description= "Name of input file (omit or use - for coords from stdin)";
 
     opt1 = G_define_option() ;
@@ -66,25 +71,28 @@ struct GModule *module;
     opt3->key        = "segments";
     opt3->type       = TYPE_INTEGER;
     opt3->required   = NO;
-    opt3->answer     = "1";
+    static char automatic_segments[] = "1";
+    opt3->answer     = automatic_segments;
     opt3->description= "Number of straight line segments bounding circle" ;
 
     flag1 = G_define_flag();
     flag1->key       = 't' ;
     flag1->description="Do not automatically build topology";
 
-    if (G_parser(argc, argv) < 0)
+    if (G_parser(argc, argv))
 	exit(-1);
 
-strcpy(input_name, opt0->answer);
+char *input_name = opt0->answer;
 G_strip(input_name);
 
 sscanf(opt2->answer,"%lf",&radius);
 sscanf(opt3->answer,"%d",&nsegs);
+if (!(radius > 0))
+  G_fatal_error("Radius requested must be greater than 0.0");
 if (nsegs < 3)   /* compute default number of segments */
   nsegs = compute_segs(radius);
 fprintf(stderr,"Radius=%f  Number of segments=%d\n",radius,nsegs);
-x = (double *) G_malloc((nsegs+2) * sizeof (double)); 
+x = (double *) G_malloc((nsegs+2) * sizeof (double));
 y = (double *) G_malloc((nsegs+2) * sizeof (double));
 
 fp_site = stdin; /* assume coords from stdin */
@@ -100,7 +108,8 @@ if (1 != Vect_open_new(&new_map,opt1->answer))
 if ((fp_att = G_fopen_new("dig_att",opt1->answer)) == NULL)
 	G_fatal_error("Can't open dig_att file for Master binary map");
 
-G_init_cats((CELL)0,"Polygons around points",&cats);
+char category_title[] = "Polygons around points";
+G_init_cats(0, category_title, &cats);
 
   /* set default max and min coords */
 max_x = max_y = -5.0E+9;
@@ -111,7 +120,7 @@ lpts = Vect_new_line_struct();
 while (1) {
   p = cmd;
   *desc = '\0';
-  if (fp_site == stdin && isatty(fileno(stdin))) /* print prompt */
+  if (fp_site == stdin && gis_isatty(0)) /* print prompt */
       fprintf (stdout,"\nE N [cat#] [description] > ");
   if (fgets(buff,512,fp_site) == NULL) break; /* done */
   G_strip(buff);
@@ -119,7 +128,8 @@ while (1) {
   if (!strncmp(buff,"end",3)) break; /* done */
   if (*buff == '.') {
     if(buff[1]=='R') {
-      sscanf(buff+2,"%lf",&radius);
+      if (sscanf(buff+2,"%lf",&radius) != 1 || !(radius > 0))
+        G_fatal_error("Invalid polygon radius");
       if (nsegs < 3) nsegs = compute_segs(radius);
       fprintf(stderr,"Radius=%f\n",radius);
       continue;
@@ -133,18 +143,20 @@ while (1) {
       continue;
     }
   }
-  if (sscanf(buff,"%s %s %[^\n]",es,ns,p) < 2) continue;
+  *p = 0;
+  if (sscanf(buff,"%29s %29s %513[^\n]",es,ns,p) < 2) continue;
   G_strip(p);
-  G_scan_easting (es,&x0,G_projection() );
-  G_scan_northing(ns,&y0,G_projection() );
+  if (!G_scan_easting(es, &x0, G_projection()) ||
+      !G_scan_northing(ns, &y0, G_projection()))
+    G_fatal_error("Invalid polygon center <%s %s>", es, ns);
 
   if (*p =='#') p++;
  /* extract numeric label and rest of description string */
-  i = sscanf(p,"%d %[^\n]",&slabel,desc);
-  if (i==0 || slabel == 0){
+  i = sscanf(p,"%d %249[^\n]",&slabel,desc);
+  if (i<1 || slabel == 0){
     label++ ;
     sprintf(desc,"%d-sided polygon", nsegs);
-  } 
+  }
   else label = slabel;
 
   if (radius <= 0.0)
@@ -178,13 +190,11 @@ if (x!=NULL) free(x);
 if (y!=NULL) free(y);
 /* fill the dig header */
   /* get the current date */
-fp1 = popen("date +%m/%d/%y", "r");
-fscanf(fp1, "%10s", head.date);
-pclose(fp1);
+G_strncpy(head.date, G_date(), sizeof(head.date) - 1);
 
 strcpy(head.organization,"");
 strcpy(head.your_name,G_whoami());
-strcpy(head.map_name,opt1->answer);
+G_strncpy(head.map_name, opt1->answer, sizeof(head.map_name) - 1);
 strcpy(head.line_3,"Circles from sites");
 head.orig_scale = 100L;
 d = 10.0;
@@ -205,25 +215,29 @@ head.S = min_y - d;
 Vect_destroy_line_struct(lpts);
 Vect_copy_head_data(&head,&(new_map.head));
 Vect_close(&new_map);
+if (fp_site != stdin)
+  fclose(fp_site);
 fclose(fp_att);
 G_write_vector_cats(opt1->answer,&cats);
 G_free_cats(&cats);
 if (flag1->answer != 1){
-  sprintf(cmd,"v.support map=%s option=build",opt1->answer);
-  puts(cmd);puts("\n");
-  G_system(cmd); /* build topology */
+  /* Build topology through the standard vector support command. */
+  const std::string program = (std::filesystem::path(argv[0]).parent_path() /
+      ("v.support" GRASS_EXECUTABLE_SUFFIX)).string();
+  return run_command(program, {program, std::string("map=") + opt1->answer,
+                               "option=build"}) == 0 ? 0 : 1;
 }
 
 return 0;
 } /* end of main() */
 
-int 
+int
 compute_segs ( /* automatically determine number of segments for "circle" */
     double r       /* assume min distance (min_d) between points of 0.2% of */
 )
 {               /*  the current region width. */
 int n;
-double theta,min_d, asin();
+double theta,min_d;
 struct Cell_head window;
 
   G_get_window(&window);
@@ -234,7 +248,7 @@ struct Cell_head window;
   else return  ((int) (2.0*pi/theta + 0.99999) );
 }
 
-int 
+int
 set_max_min (double *ax, double *ay, int n, double *min_x, double *min_y, double *max_x, double *max_y)
 {
 double xt,yt;
@@ -251,4 +265,3 @@ int i;
 
   return 0;
 }
-
