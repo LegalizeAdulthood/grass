@@ -1,0 +1,337 @@
+--- a/gks/include/gks/gks.h
++++ b/gks/include/gks/gks.h
+@@ -950,6 +950,15 @@
+ } Gqloc;
+ 
+ Gint greqloc(Gint wsId, Gint device, Gqloc *value);
++
++// Request a locator with native primary, middle, and secondary mouse buttons.
++// GPOINTER_NONE identifies keyboard triggers and cancelled requests.
++typedef enum Gpointerbutton
++{
++    GPOINTER_NONE, GPOINTER_PRIMARY, GPOINTER_MIDDLE, GPOINTER_SECONDARY
++} Gpointerbutton;
++
++Gint greqlocbutton(Gint wsId, Gint device, Gqloc *value, Gpointerbutton *button);
+ Gint gsampleloc(Gint wsId, Gint device, Gloc *value);
+ 
+ typedef struct Gqstroke
+--- a/gks/private/gks/request_input.h
++++ b/gks/private/gks/request_input.h
+@@ -34,6 +34,7 @@
+     std::optional<Glnbundl> locatorEchoLine;
+     Gint nativeStrokeDistance = 0;
+     bool residentPick = false;
++    bool locatorButtons = false;
+ };
+ 
+ struct ResidentPick
+@@ -54,6 +55,7 @@
+     std::optional<ResidentPick> residentPick;
+     std::optional<Gfloat> pressure;
+     char32_t unicode = 0;
++    Gpointerbutton button = GPOINTER_NONE;
+ };
+ 
+ class StringMeasure
+--- a/gks/gks.cpp
++++ b/gks/gks.cpp
+@@ -9031,7 +9031,8 @@
+ template<typename Setup, typename Reset, typename Accept>
+ static Gint runDeviceRequest(Gint wsId, const Setup &setup, GFunction function,
+     Gistat &status, const Reset &reset, const Accept &accept, std::string_view initialText = {},
+-    std::optional<Gloc> initialPosition = std::nullopt, Gint strokeTransform = 0)
++    std::optional<Gloc> initialPosition = std::nullopt, Gint strokeTransform = 0,
++    bool locatorButtons = false)
+ {
+     if (setup.mode != GREQUEST)
+     {
+@@ -9049,6 +9050,7 @@
+     }
+     gks::InputPrompt prompt{setup.echo, setup.echoArea, initialText, function};
+     prompt.promptEchoType = setup.promptEchoType;
++    prompt.locatorButtons = locatorButtons;
+     if constexpr (std::is_same_v<Setup, Gdefstroke>)
+     {
+         prompt.pointLimit = setup.maxPoints;
+@@ -9416,7 +9418,7 @@
+     return GERROR_NONE;
+ }
+ 
+-Gint greqloc(Gint wsId, Gint device, Gqloc *value)
++static Gint requestLocator(Gint wsId, Gint device, Gqloc *value, Gpointerbutton *button)
+ {
+     constexpr GFunction function = GFN_REQUEST_LOCATOR;
+     if (g_inErrorHandler)
+@@ -9436,21 +9438,45 @@
+ 
+     Gloc measure{};
+     Gistat status = GNONE;
++    Gpointerbutton trigger = GPOINTER_NONE;
+     const Gint error = runDeviceRequest(wsId, setup, function, status,
+         [&] { measure = initial; }, [&](const gks::InputEvent &event) {
+             updateLocatorMeasure(measure, wsId, event);
+             echoLocator(*findWorkstation(wsId), event, setup.echo);
+-            return event.kind == gks::InputEventKind::Trigger;
+-        }, {}, initial);
++            if (event.kind != gks::InputEventKind::Trigger)
++            {
++                return false;
++            }
++            trigger = event.button;
++            return true;
++        }, {}, initial, 0, button != nullptr);
+     if (error == GERROR_NONE)
+     {
+         value->status = status;
++        if (button)
++        {
++            *button = trigger;
++        }
+         if (status == GOK)
+         {
+             value->loc = measure;
+         }
+     }
+     return error;
++}
++
++Gint greqloc(Gint wsId, Gint device, Gqloc *value)
++{
++    return requestLocator(wsId, device, value, nullptr);
++}
++
++Gint greqlocbutton(Gint wsId, Gint device, Gqloc *value, Gpointerbutton *button)
++{
++    if (!button)
++    {
++        return reportError(GERROR_C_NULLPTR, GFN_REQUEST_LOCATOR, g_errFile);
++    }
++    return requestLocator(wsId, device, value, button);
+ }
+ 
+ static bool updateStrokeMeasure(InitialStroke &measure, const Gdefstroke &setup, Gint wsId,
+--- a/gks/private/gks/win32_input.h
++++ b/gks/private/gks/win32_input.h
+@@ -72,7 +72,7 @@
+             interrupted = true;
+             activePen.reset();
+             penEvents.clear();
+-            pendingTrigger = false;
++            pendingTrigger.reset();
+             PostMessageW(handle, WM_NULL, 0, 0);
+         }
+         if (message == WM_SETCURSOR && LOWORD(lParam) == HTCLIENT
+@@ -138,7 +138,7 @@
+         if (!requestingInput)
+         {
+             restoreInputTitle();
+-            pendingTrigger = false;
++            pendingTrigger.reset();
+             activePen.reset();
+             penEvents.clear();
+         }
+@@ -151,6 +151,7 @@
+             return false;
+         }
+         requestingInput = true;
++        locatorButtons = prompt.locatorButtons;
+         requestFunction = prompt.function;
+         SetCapture(window);
+         if (prompt.echo == GECHO)
+@@ -177,8 +178,10 @@
+         }
+         if (pendingTrigger)
+         {
+-            pendingTrigger = false;
+-            return {InputEventKind::Trigger, {}};
++            InputEvent event{InputEventKind::Trigger, {}};
++            event.button = *pendingTrigger;
++            pendingTrigger.reset();
++            return event;
+         }
+         while (window && !interrupted)
+         {
+@@ -226,25 +229,36 @@
+                     }
+                     break;
+                 case WM_LBUTTONDOWN:
++                case WM_MBUTTONDOWN:
++                case WM_RBUTTONDOWN:
+                 case WM_MOUSEMOVE:
+                 {
++                    if (message.message == WM_MBUTTONDOWN && !locatorButtons)
++                    {
++                        break;
++                    }
+                     if (handledPen && isPromotedWin32PenMouse(GetMessageExtraInfo()))
+                     {
+                         continue;
+                     }
+-                    pendingTrigger = message.message == WM_LBUTTONDOWN;
++                    switch (message.message)
++                    {
++                    case WM_LBUTTONDOWN: pendingTrigger = GPOINTER_PRIMARY; break;
++                    case WM_MBUTTONDOWN: pendingTrigger = GPOINTER_MIDDLE; break;
++                    case WM_RBUTTONDOWN:
++                        if (!locatorButtons)
++                        {
++                            return {InputEventKind::Break, {}};
++                        }
++                        pendingTrigger = GPOINTER_SECONDARY;
++                        break;
++                    }
+                     RECT client{};
+                     GetClientRect(window, &client);
+                     const Gpoint position{static_cast<Gfloat>(GET_X_LPARAM(message.lParam)),
+                         static_cast<Gfloat>(client.bottom - 1 - GET_Y_LPARAM(message.lParam))};
+                     return {InputEventKind::Position, gks::scaleDisplayPoint(position, 1 / deviceScale)};
+                 }
+-                case WM_RBUTTONDOWN:
+-                    if (handledPen && isPromotedWin32PenMouse(GetMessageExtraInfo()))
+-                    {
+-                        continue;
+-                    }
+-                    return {InputEventKind::Break, {}};
+                 case WM_KEYDOWN:
+                     switch (message.wParam)
+                     {
+@@ -298,6 +312,7 @@
+     void end() override
+     {
+         requestingInput = false;
++        locatorButtons = false;
+         requestFunction.reset();
+         activePen.reset();
+         penEvents.clear();
+@@ -314,7 +329,7 @@
+         requestCursor = nullptr;
+         previousCursor = nullptr;
+         interrupted = false;
+-        pendingTrigger = false;
++        pendingTrigger.reset();
+     }
+ 
+ private:
+@@ -438,7 +453,8 @@
+     gks::ContinuousInputModes continuousModes;
+     bool requestingInput = false;
+     bool interrupted = false;
+-    bool pendingTrigger = false;
++    std::optional<Gpointerbutton> pendingTrigger;
++    bool locatorButtons = false;
+     const HWND &window;
+     Win32PenHistory penHistory;
+     std::optional<GFunction> requestFunction;
+--- a/gks/x11_workstation.cpp
++++ b/gks/x11_workstation.cpp
+@@ -761,6 +761,7 @@
+     {
+         pollEvents();
+         requestingInput = true;
++        locatorButtons = prompt.locatorButtons;
+         requestEcho = prompt.echo == GECHO;
+         if (!syncInputSubscription())
+         {
+@@ -781,8 +782,10 @@
+         using gks::InputEventKind;
+         if (pendingTrigger)
+         {
+-            pendingTrigger = false;
+-            return {InputEventKind::Trigger, {}};
++            gks::InputEvent event{InputEventKind::Trigger, {}};
++            event.button = *pendingTrigger;
++            pendingTrigger.reset();
++            return event;
+         }
+         while (window != None)
+         {
+@@ -805,11 +808,14 @@
+                 {
+                     break;
+                 }
+-                if (event.xbutton.button != Button1)
++                if (!queuePointerButton(event.xbutton.button))
+                 {
++                    if (locatorButtons)
++                    {
++                        break;
++                    }
+                     return {InputEventKind::Break, {}};
+                 }
+-                pendingTrigger = true;
+                 return displayPositionEvent(event.xbutton.x, event.xbutton.y);
+             case MotionNotify:
+                 if (!pressureAxis || event.xmotion.send_event)
+@@ -876,9 +882,10 @@
+     void end() override
+     {
+         requestingInput = false;
++        locatorButtons = false;
+         requestEcho = false;
+         restoreInputTitle();
+-        pendingTrigger = false;
++        pendingTrigger.reset();
+         syncInputSubscription();
+     }
+ 
+@@ -1616,12 +1623,15 @@
+         {
+             return std::nullopt;
+         }
+-        if (pointer.evtype == XI_ButtonPress && pointer.detail != Button1)
+-        {
++        if (pointer.evtype == XI_ButtonPress && !queuePointerButton(pointer.detail))
++        {
++            if (locatorButtons)
++            {
++                return std::nullopt;
++            }
+             lastPenPressure.reset();
+             return gks::InputEvent{InputEventKind::Break, {}};
+         }
+-        pendingTrigger = pointer.evtype == XI_ButtonPress;
+         gks::InputEvent event = displayPositionEvent(pointer.event_x, pointer.event_y);
+         if (pointer.sourceid == pressureAxis->device)
+         {
+@@ -1632,6 +1642,21 @@
+             event.pressure = lastPenPressure;
+         }
+         return event;
++    }
++
++    bool queuePointerButton(unsigned int button)
++    {
++        if (button == Button1)
++        {
++            pendingTrigger = GPOINTER_PRIMARY;
++            return true;
++        }
++        if (locatorButtons && (button == Button2 || button == Button3))
++        {
++            pendingTrigger = button == Button2 ? GPOINTER_MIDDLE : GPOINTER_SECONDARY;
++            return true;
++        }
++        return false;
+     }
+ 
+     void pollEvents()
+@@ -1694,7 +1719,7 @@
+                 selectPen(false);
+                 XSelectInput(display.get(), window, *requestEventMask);
+                 requestEventMask.reset();
+-                pendingTrigger = false;
++                pendingTrigger.reset();
+             }
+             if (echo && inputCursor == None)
+             {
+@@ -1726,7 +1751,8 @@
+     std::optional<long> requestEventMask;
+     std::optional<std::string> savedTitle;
+     Cursor inputCursor = None;
+-    bool pendingTrigger = false;
++    std::optional<Gpointerbutton> pendingTrigger;
++    bool locatorButtons = false;
+     int xiOpcode = 0;
+     std::optional<int> xiDevice;
+     std::optional<gks::X11PressureAxis> pressureAxis;

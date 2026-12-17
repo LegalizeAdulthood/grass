@@ -1,6 +1,7 @@
 {
   "name": "gks",
   "version": "1.0.0.0",
+  "port-version": 1,
   "description": "Graphical Kernel System library with device and file workstations",
   "homepage": "https://github.com/LegalizeAdulthood/gks",
   "license": null,

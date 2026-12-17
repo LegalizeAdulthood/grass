@@ -5,6 +5,7 @@ vcpkg_from_github(
     REPO LegalizeAdulthood/gks
     REF 6b6416623f871f593eb078bf21e140b4a92d09bc
     SHA512 2fb4cf945cbba905a6fc2719140e9882d7fdc7a2db03847176efde5ceb91edaea9a9be4accc14944f560db11f0590e5cc65c702bb549e287c66ecf74ef7a5d4c
+    PATCHES locator-buttons.patch
 )
 
 vcpkg_cmake_configure(
