@@ -3,7 +3,6 @@
 ** Author: Paul W. Carlson	April 1992
 */
 
-#include <unistd.h>
 #include <string.h>
 #include "header.h"
 #include "ps_info.h"
@@ -11,7 +10,7 @@
 
 static double x, y, dy, fontsize;
 static int append(char,char *);
-static int apply(char *,char *,char *);
+static int apply(const char *value, const char *format, char *text);
 static char *get_format(char *,char *);
 static int output(char *,char *);
 
@@ -31,24 +30,24 @@ int do_map_header (char *date)
     if (hdr.fp == NULL)
     {
 
-    	if (PS.celltitle[0])
-    	{
+        if (PS.celltitle[0])
+        {
 	    fprintf(PS.fp, "/t (TITLE:  %s) def\n", PS.celltitle);
-	    fprintf(PS.fp, "t SW pop %.1f XS D2 t exch %.1f MS\n", 
+	    fprintf(PS.fp, "t SW pop %.1f XS D2 t exch %.1f MS\n",
 		72 * PS.page_width, y);
 	    y -= dy;
 	}
-    	strcpy(temp, G_myname());
-    	G_strip(temp);
-    	if (*temp == 0) strcpy(temp, G_location());
+        strcpy(temp, G_myname());
+        G_strip(temp);
+        if (*temp == 0) strcpy(temp, G_location());
 	fprintf(PS.fp, "/t (LOCATION:  %s) def\n", temp);
-	fprintf(PS.fp, "t SW pop %.1f XS D2 t exch %.1f MS\n", 
+	fprintf(PS.fp, "t SW pop %.1f XS D2 t exch %.1f MS\n",
 	    72 * PS.page_width, y);
 	y -= 0.25 * dy;
-    	if (PS.min_y > y) PS.min_y = y;
+        if (PS.min_y > y) PS.min_y = y;
 	return 0;
     }
-	    
+
     x = 72.0 * PS.left_marg + 1.5;
     read_header_file(date);
     y -= 0.25 * dy;
@@ -57,7 +56,7 @@ int do_map_header (char *date)
     return 0;
 }
 
-    
+
 int read_header_file(char *date)
 {
     char buf[1024];
@@ -93,7 +92,7 @@ static int output(char *line,char *date)
 	    {
 		fprintf(PS.fp, "BW ");
 		draw_line(x, y + 0.2 * fontsize,
-			  72.0 * (PS.page_width - PS.right_marg), 
+			  72.0 * (PS.page_width - PS.right_marg),
 			  y + 0.2 * fontsize);
 		y -= dy;
 		return 0;
@@ -107,7 +106,7 @@ static int output(char *line,char *date)
 		    case 'd': apply(date,          fmt, text); break;
 		    case 'l': apply(G_location(),  fmt, text); break;
 		    case 'L': apply(G_myname(),    fmt, text); break;
-		    case 'c': 
+		    case 'c':
 			    if (PS.cell_fd >= 0)
 			    {
 			        char name[100];
@@ -157,7 +156,7 @@ static int append(char c,char *buf)
     return 0;
 }
 
-static int apply(char *buf,char *fmt,char *text)
+static int apply(const char *buf,const char *fmt,char *text)
 {
     char temp[300];
 

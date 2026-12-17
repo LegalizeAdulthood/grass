@@ -4,6 +4,7 @@
 */
 
 #include "ps_info.h"
+#include "local_proto.h"
 
 #define LEFT 0
 #define RIGHT 1
@@ -11,7 +12,7 @@
 #define UPPER 1
 #define CENTER 2
 
-int 
+int
 text_box_path (double x, double y, int xref, int yref, char *text, int fontsize, float rotate)
 {
     /* get relative box coordinates */
@@ -19,17 +20,17 @@ text_box_path (double x, double y, int xref, int yref, char *text, int fontsize,
 
     /* set box x coordinate */
     fprintf(PS.fp, "%.2f ", x);
-    
+
     /* set box y coordinate */
     fprintf(PS.fp, " %.2f ", y);
-    
-    fprintf(PS.fp, "translate %.2f rotate ", rotate); 
-    
-    fprintf(PS.fp, " 0 ");     
-    
+
+    fprintf(PS.fp, "translate %.2f rotate ", rotate);
+
+    fprintf(PS.fp, " 0 ");
+
     switch (xref)
     {
-   	case LEFT: fprintf(PS.fp, "LTX");  break;
+        case LEFT: fprintf(PS.fp, "LTX");  break;
 	case RIGHT: fprintf(PS.fp, "RTX"); break;
 	case CENTER:
 	default:
@@ -37,7 +38,7 @@ text_box_path (double x, double y, int xref, int yref, char *text, int fontsize,
     }
 
     fprintf(PS.fp, " 0 ");
-    
+
     switch (yref)
     {
 	case UPPER: fprintf(PS.fp, "UTY");  break;
@@ -52,4 +53,3 @@ text_box_path (double x, double y, int xref, int yref, char *text, int fontsize,
 
     return 0;
 }
-

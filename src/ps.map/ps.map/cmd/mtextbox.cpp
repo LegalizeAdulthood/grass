@@ -4,6 +4,7 @@
 */
 
 #include "ps_info.h"
+#include "local_proto.h"
 
 #define LEFT 0
 #define RIGHT 1
@@ -24,12 +25,12 @@ int multi_text_box_path (double x, double y,
 	firsttime = 0;
 
 	/* procs to get box for multiple text lines */
-    	fprintf(PS.fp, "/CMX {l sub r l sub D2 sub} BD\n");
-    	fprintf(PS.fp, "/CMY {t sub t b sub D2 add} BD\n");
-    	fprintf(PS.fp, "/LMX {l sub} BD\n");
-    	fprintf(PS.fp, "/LMY {b sub} BD\n");
-    	fprintf(PS.fp, "/RMX {r sub} BD\n");
-    	fprintf(PS.fp, "/UMY {t sub} BD\n");
+        fprintf(PS.fp, "/CMX {l sub r l sub D2 sub} BD\n");
+        fprintf(PS.fp, "/CMY {t sub t b sub D2 add} BD\n");
+        fprintf(PS.fp, "/LMX {l sub} BD\n");
+        fprintf(PS.fp, "/LMY {b sub} BD\n");
+        fprintf(PS.fp, "/RMX {r sub} BD\n");
+        fprintf(PS.fp, "/UMY {t sub} BD\n");
 	fprintf(PS.fp, "/MTBX {/y dely def\n");
 	fprintf(PS.fp, "0 1 nlm1 { /i exch def\n");
 	fprintf(PS.fp, "newpath /y y dely sub def\n");
@@ -41,7 +42,7 @@ int multi_text_box_path (double x, double y,
 	fprintf(PS.fp, "} for\n");
 	fprintf(PS.fp, "/t t mg add def /r r mg add def \n");
 	fprintf(PS.fp, "/b b mg sub def /l l mg sub def} BD\n");
-    	fprintf(PS.fp, "/TBM {l b r t B} BD\n");
+        fprintf(PS.fp, "/TBM {l b r t B} BD\n");
 
 	/* proc to draw multiple text lines in text color*/
 	fprintf(PS.fp, "/DMT {/y dely def 0 1 nlm1 {\n");
@@ -51,7 +52,7 @@ int multi_text_box_path (double x, double y,
 	/* proc to draw multiple text lines in highlight color*/
 	fprintf(PS.fp, "/DMH {/y dely def 0 1 nlm1 {\n");
 	fprintf(PS.fp, "/i exch def /y y dely sub def\n");
-	fprintf(PS.fp, "newpath 0 y moveto ta i get\n"); 
+	fprintf(PS.fp, "newpath 0 y moveto ta i get\n");
         fprintf(PS.fp, "false charpath stroke} for} BD\n");
     }
 
@@ -61,7 +62,7 @@ int multi_text_box_path (double x, double y,
     fprintf(PS.fp, "/ta [ (");
     while (*ptr)
     {
-	if (*ptr == '\\' && *(ptr+1) == 'n') 
+	if (*ptr == '\\' && *(ptr+1) == 'n')
 	{
 	    fprintf(PS.fp, ")\n(");
 	    ptr++;
@@ -89,18 +90,18 @@ int multi_text_box_path (double x, double y,
 
     fprintf(PS.fp, "gsave TR %.2f rotate ", rotate);
 
-    fprintf(PS.fp, " 0 "); 
+    fprintf(PS.fp, " 0 ");
 
     switch (xref)
     {
-   	case LEFT: fprintf(PS.fp, "LMX");  break;
+        case LEFT: fprintf(PS.fp, "LMX");  break;
 	case RIGHT: fprintf(PS.fp, "RMX"); break;
 	case CENTER:
 	default:
 		fprintf(PS.fp, "CMX"); break;
     }
 
-    fprintf(PS.fp, " 0 "); 
+    fprintf(PS.fp, " 0 ");
 
     switch (yref)
     {
@@ -120,7 +121,7 @@ int multi_lines (char *text)
     char *ptr;
 
     ptr = text;
-    while (*ptr) 
+    while (*ptr)
     {
 	if (*ptr == '\\' && *(ptr+1) == 'n') return 1;
 	ptr++;

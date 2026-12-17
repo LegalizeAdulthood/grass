@@ -21,3 +21,7 @@ add_library(grass-ps-map-raster OBJECT
     ps_outline.cpp rast_plot.cpp map_setup.cpp scale.cpp)
 target_link_libraries(grass-ps-map-raster PRIVATE grass-gis)
 target_folder(grass-ps-map-raster "Print")
+
+add_library(grass-ps-map-page OBJECT box_stuff.cpp distance.cpp do_header.cpp fit_map.cpp get_font.cpp gprims.cpp mtextbox.cpp textbox.cpp)
+target_link_libraries(grass-ps-map-page PRIVATE grass-vect32 grass-dig-atts grass-gis)
+target_folder(grass-ps-map-page "Print")

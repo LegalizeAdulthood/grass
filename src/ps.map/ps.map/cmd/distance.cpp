@@ -1,4 +1,5 @@
 #include "gis.h"
+#include "local_proto.h"
 
 double distance (double east, double west)
 {

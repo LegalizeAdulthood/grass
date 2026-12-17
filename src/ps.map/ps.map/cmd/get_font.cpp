@@ -4,8 +4,9 @@
 */
 
 #include "gis.h"
+#include "local_proto.h"
 
-int 
+int
 get_font (char *data)
 {
     char *dp;
