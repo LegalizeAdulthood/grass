@@ -26,10 +26,7 @@
 #include "string.h"
 #include "math.h"
 #include "limits.h"
-
-/*
-#define MSDOS 1
-*/
+#include <utility>
 
 /*
 #define BDEBUG
@@ -38,20 +35,9 @@
   FILE *fp;
 #endif
 
-#ifdef MSDOS
-
-#include "stdlib.h"
-#include "dummy.h"
-
-typedef double DOUBLE;
-
-#else
-
 #include "imagery.h"
 
-typedef double DOUBLE;
-
-#endif
+using DOUBLE = double;
 
 #include "crs.h"
 
@@ -86,32 +72,17 @@ struct MATRIX
 */
 /***************************************************************************/
 
-#ifdef MSDOS
-
-static int calccoef(struct Control_Points *,double *,double *,int);
-static int calcls(struct Control_Points *,struct MATRIX *,
-                  DOUBLE *,DOUBLE *,double *,double *);
-static int exactdet(struct Control_Points *,struct MATRIX *,
-                    DOUBLE *,DOUBLE *,double *,double *);
-static int solvemat(struct MATRIX *,DOUBLE *,DOUBLE *,double *,double *);
-static DOUBLE term(int,double,double);
-
+static int calccoef(Control_Points *points, double east[], double north[], int order);
+static int calcls(Control_Points *points, MATRIX *matrix, DOUBLE east_rhs[],
+                  DOUBLE north_rhs[], double east[], double north[]);
+static int exactdet(Control_Points *points, MATRIX *matrix, DOUBLE east_rhs[],
+                    DOUBLE north_rhs[], double east[], double north[]);
+static int solvemat(MATRIX *matrix, DOUBLE east_rhs[], DOUBLE north_rhs[],
+                    double east[], double north[]);
+static DOUBLE term(int coefficient, double east, double north);
 #ifdef BDEBUG
-static int checkgeoref(struct Control_Points *,double *,double *,int,int,
-                       FILE *fp);
-#endif
-
-#else
-
-static int calccoef();
-static int calcls();
-static int exactdet();
-static int solvemat();
-static DOUBLE term();
-#ifdef BDEBUG
-static int checkgeoref();
-#endif
-
+static int checkgeoref(Control_Points *points, double east[], double north[],
+                       int order, int forward, FILE *report);
 #endif
 
 /***************************************************************************/
@@ -124,7 +95,7 @@ static int checkgeoref();
 
 extern void CRS_georef(int,DOUBLE *,DOUBLE *,DOUBLE *,DOUBLE *,int);
 
-void 
+void
 CRS_georef2 (
     int order,  /* ORDER OF TRANSFORMATION TO BE PERFORMED, MUST MATCH THE
                ORDER USED TO CALCULATE THE COEFFICIENTS */
@@ -203,7 +174,7 @@ CRS_georef2 (
 */
 /***************************************************************************/
 
-int 
+int
 CRS_georef (
     double e1,  /* EASTINGS TO BE TRANSFORMED */
     double n1,  /* NORTHINGS TO BE TRANSFORMED */
@@ -272,10 +243,9 @@ CRS_georef (
 */
 /***************************************************************************/
 
-int 
+int
 CRS_compute_georef_equations (struct Control_Points *cp, double E12[], double N12[], double E21[], double N21[], int order)
   {
-  double *tempptr;
   int status;
 
   if(order < 1 || order > MAXORDER)
@@ -290,39 +260,28 @@ CRS_compute_georef_equations (struct Control_Points *cp, double E12[], double N1
   /* CALCULATE THE FORWARD TRANSFORMATION COEFFICIENTS */
 
   status = calccoef(cp,E12,N12,order);
-  if(status != MSUCCESS)
-    return(status);
+  if (status != MSUCCESS)
+    {
+#ifdef BDEBUG
+    fclose(fp);
+#endif
+    return status;
+    }
 
 #ifdef BDEBUG
   checkgeoref(cp,E12,N12,order,1,fp);
 #endif
 
-  /* SWITCH THE 1 AND 2 EASTING AND NORTHING ARRAYS */
-
-  tempptr = cp->e1;
-  cp->e1 = cp->e2;
-  cp->e2 = tempptr;
-  tempptr = cp->n1;
-  cp->n1 = cp->n2;
-  cp->n2 = tempptr;
-
-  /* CALCULATE THE BACKWARD TRANSFORMATION COEFFICIENTS */
-
-  status = calccoef(cp,E21,N21,order);
+  /* Switch the control point arrays in a local copy for the inverse fit. */
+  Control_Points reverse = *cp;
+  std::swap(reverse.e1, reverse.e2);
+  std::swap(reverse.n1, reverse.n2);
+  status = calccoef(&reverse, E21, N21, order);
 
 #ifdef BDEBUG
-  checkgeoref(cp,E21,N21,order,0,fp);
+  checkgeoref(&reverse, E21, N21, order, 0, fp);
   fclose(fp);
 #endif
-
-  /* SWITCH THE 1 AND 2 EASTING AND NORTHING ARRAYS BACK */
-
-  tempptr = cp->e1;
-  cp->e1 = cp->e2;
-  cp->e2 = tempptr;
-  tempptr = cp->n1;
-  cp->n1 = cp->n2;
-  cp->n2 = tempptr;
 
   return(status);
   }
@@ -333,7 +292,7 @@ CRS_compute_georef_equations (struct Control_Points *cp, double E12[], double N1
 */
 /***************************************************************************/
 
-static int 
+static int
 calccoef (struct Control_Points *cp, double E[], double N[], int order)
   {
   struct MATRIX m;
@@ -600,7 +559,7 @@ static int solvemat (struct MATRIX *m,
       return(MUNSOLVABLE);
 
     /* if row with highest pivot is not the current row, switch them */
- 
+
     if(imark != i)
       {
       for(j2 = 1 ; j2 <= m->n ; j2++)

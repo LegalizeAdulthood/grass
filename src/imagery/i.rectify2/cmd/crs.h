@@ -18,25 +18,19 @@
 /***************************************************************************/
 /***************************************************************************/
 
+#ifndef GRASS_RECTIFY_CRS_H
+#define GRASS_RECTIFY_CRS_H
+
+struct Control_Points;
+
 #define MAXORDER 3
 
-#ifdef MSDOS
-
-extern int CRS_compute_georef_equations(struct Control_Points *,double *,
-                                        double *,double *,double *,int);
-extern int CRS_georef(double,double,double *,double *,double *,double *,int);
-
-#else
-
-#ifdef NO_PROTO
-extern int CRS_compute_georef_equations();
-extern int CRS_georef();
-#else
-/* crs.c */
-void CRS_georef2(int, double [], double [], double [], double [], int);
-int CRS_georef(double, double, double *, double *, double [], double [], int);
-int CRS_compute_georef_equations(struct Control_Points *,
-    double [], double [], double [], double [], int);
-#endif
+void CRS_georef2(int count, double east[], double north[], double east_coefficients[],
+                 double north_coefficients[], int order);
+int CRS_georef(double east, double north, double *result_east, double *result_north,
+               double east_coefficients[], double north_coefficients[], int order);
+int CRS_compute_georef_equations(Control_Points *points, double forward_east[],
+                                 double forward_north[], double inverse_east[],
+                                 double inverse_north[], int order);
 
 #endif
