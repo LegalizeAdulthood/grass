@@ -32,5 +32,7 @@ target_include_directories(grass-dbmi-odbc PRIVATE ..)
 if(HAVE_WINDOWS_H)
     target_compile_definitions(grass-dbmi-odbc PRIVATE HAVE_WINDOWS_H)
 endif()
-set_target_properties(grass-dbmi-odbc PROPERTIES OUTPUT_NAME odbc)
+set_target_properties(grass-dbmi-odbc PROPERTIES
+    OUTPUT_NAME odbc
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/driver/db$<0:>")
 target_folder(grass-dbmi-odbc "Libraries/DBMI/Drivers")
