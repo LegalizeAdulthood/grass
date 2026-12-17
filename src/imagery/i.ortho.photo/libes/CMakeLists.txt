@@ -3,3 +3,10 @@ add_library(grass-ortho-matrix STATIC
     m_transpose.cpp m_zero.cpp)
 target_include_directories(grass-ortho-matrix PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_folder(grass-ortho-matrix "Imagery")
+
+add_library(grass-orthophoto-files STATIC
+    ask_camera.cpp cam.cpp cam_info.cpp camera.cpp find_camera.cpp
+    fopen_camera.cpp ls_cameras.cpp open_camera.cpp title_camera.cpp)
+target_link_libraries(grass-orthophoto-files PRIVATE grass-imagery grass-gis)
+target_include_directories(grass-orthophoto-files PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_folder(grass-orthophoto-files "Imagery")

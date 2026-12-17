@@ -1,3 +1,5 @@
+#include <string>
+
 #include "gis.h"
 /******************************************************
 * I_fopen_cam_file_new()
@@ -7,57 +9,48 @@
 * fopen new camera files in the current mapset
 * fopen old camera files anywhere
 *******************************************************/
-static int error (char *, char *, char *);
+static void camera_error(const char *camera, const char *action);
 
 FILE *I_fopen_cam_file_new (char *camera)
 {
     FILE *fd;
-    char element[100];
 
 /* get group element name */
-    sprintf (element, "camera");
-    
+    char element[] = "camera";
+
     fd = G_fopen_new (element, camera);
     if (!fd)
-	error (camera, "can't create ", "");
+        camera_error(camera, "Cannot create");
     return fd;
 }
 
 FILE *I_fopen_cam_file_append (char *camera)
 {
     FILE *fd;
-    char element[100];
 
 /* get group element name */
-    sprintf (element, "camera/%s", camera);
+    std::string element = std::string("camera/") + camera;
 
-    fd = G_fopen_append (element, camera);
+    fd = G_fopen_append(element.data(), camera);
     if (!fd)
-	error (camera, "unable to open ", "");
+        camera_error(camera, "Cannot append");
     return fd;
 }
 
 FILE *I_fopen_cam_file_old (char *camera)
 {
     FILE *fd;
-    char element[100];
 
 /* get group element name */
-    sprintf (element, "camera");
+    char element[] = "camera";
 
     fd = G_fopen_old (element,camera, G_mapset());
     if (!fd)
-	error (camera, "can't open ", "");
+        camera_error(camera, "Cannot open");
     return fd;
 }
 
-static int error (char *camera, char *msga, char *msgb)
+static void camera_error(const char *camera, const char *action)
 {
-    char buf[100];
-    sprintf (buf, "%s camera file [%s] in [%s %s] %s" ,
-	msga, camera, G_location(), G_mapset(), msgb);
-    G_warning (buf);
-
-    return 0;
+    G_warning("%s camera file [%s] in [%s %s]", action, camera, G_location(), G_mapset());
 }
-

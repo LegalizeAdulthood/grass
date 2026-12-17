@@ -1,3 +1,6 @@
+#ifndef GRASS_ORTHOPHOTO_H
+#define GRASS_ORTHOPHOTO_H
+
 #include "gis.h"
 #include "imagery.h"
 
@@ -128,12 +131,13 @@ int I_inverse_ortho_ref(double, double, double, double *, double *, double *,
 int I_new_ref_point(struct Ortho_Photo_Points *, double, double, double, double, int);
 int I_get_ref_points(char *, struct Ortho_Photo_Points *);
 int I_put_ref_points(char *, struct Ortho_Photo_Points *);
-/* cam_info.h */
-int I_read_cam_info (FILE *, struct Ortho_Camera_File_Ref *);
-int I_new_fid_point (struct Ortho_Camera_File_Ref *, char *, double, double);
-int I_write_cam_info (FILE *, struct Ortho_Camera_File_Ref *);
-int I_get_cam_info (char *, struct Ortho_Camera_File_Ref *);
-int I_put_cam_info (char *, struct Ortho_Camera_File_Ref *);
+/* cam_info.cpp */
+int I_read_cam_info(FILE *file, struct Ortho_Camera_File_Ref *camera);
+int I_new_fid_point(struct Ortho_Camera_File_Ref *camera, char *id,
+                    double east, double north);
+int I_write_cam_info(FILE *file, struct Ortho_Camera_File_Ref *camera);
+int I_get_cam_info(char *name, struct Ortho_Camera_File_Ref *camera);
+int I_put_cam_info(char *name, struct Ortho_Camera_File_Ref *camera);
 /* init_info.c */
 int I_read_init_info (FILE *, struct Ortho_Camera_Exp_Init *);
 int I_write_init_info (FILE *, struct Ortho_Camera_Exp_Init *);
@@ -142,3 +146,5 @@ int I_put_init_info (char *, struct Ortho_Camera_Exp_Init *);
 
 
 #include "ortholib.h"
+
+#endif

@@ -11,10 +11,12 @@
 
 FILE *I_fopen_group_camera_new (char *group)
 {
-    return I_fopen_group_file_new (group, "CAMERA");
+    char element[] = "CAMERA";
+    return I_fopen_group_file_new(group, element);
 }
 
 FILE *I_fopen_group_camera_old (char *group)
 {
-    return I_fopen_group_file_old (group, "CAMERA");
+    char element[] = "CAMERA";
+    return I_fopen_group_file_old(group, element);
 }
