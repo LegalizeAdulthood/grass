@@ -26,6 +26,8 @@
 static char any_mapset[] = "";
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
+#include <memory>
 
 int IL_input_data_2d (
   struct interp_params *params,
@@ -50,8 +52,6 @@ int IL_input_data_2d (
   int npoint, OUTRANGE;
   int totsegm;
   struct quaddata *data = (struct quaddata *) info->root->data;
-  Site *site;
-  Site_head head;
 
   OUTRANGE = 0;
   npoint = 0;
@@ -61,28 +61,35 @@ int IL_input_data_2d (
   ew_res = (data->xmax - data->x_orig) / data->n_cols;
 
 
-  /* save the timestamp to put in history files */
-  G_site_get_head (params->fdinp, &head);
-  params->ts=head.time;
-
+  /* The caller supplies the source stream and timestamp for raster history. */
+  int dims, cat, strs, dbls;
+  if (G_site_describe(params->fdinp, &dims, &cat, &strs, &dbls) != 0 ||
+      params->elatt < 1 || params->elatt > dbls || params->smatt < 0 || params->smatt > dbls)
   {
-      int dims, cat, strs, dbls;
-  if (G_site_describe (params->fdinp, &dims, &cat, &strs, &dbls) != 0)
-      G_fatal_error ("failed to guess site format");
-
-  if ((site = G_site_new_struct (cat, dims, strs, dbls)) == NULL)
-      G_fatal_error ("Memory error for site struct");
+    G_warning("Cannot read the selected spline sites attributes");
+    return -1;
   }
+  const std::unique_ptr<Site, decltype(&G_site_free_struct)> site(
+      G_site_new_struct(cat, dims, strs, dbls), G_site_free_struct);
+  if (!site)
+    return -1;
 
   /* selectable site attributes for elev & smoothing added June 99 -bb */
 
-  while (G_site_get (params->fdinp, site) >= 0)
+  int status;
+  while ((status = G_site_get(params->fdinp, site.get())) == 0)
   {
     k++;
     x = site->east;
     y = site->north;
     z = site->dbl_att[params->elatt - 1] * params->zmult;
     if (params->smatt) sm=site->dbl_att[params->smatt - 1] * params->zmult;
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
+        !std::isfinite(sm) || sm < 0.0)
+    {
+      G_warning("Spline sites must have finite coordinates and nonnegative smoothing");
+      return -1;
+    }
     c1 = x - data->x_orig;
     c2 = data->xmax - x;
     c3 = y - data->y_orig;
@@ -101,6 +108,7 @@ int IL_input_data_2d (
       if (!(point = quad_point_new (x, y, z, sm))) /*sm added by Mit 96*/
       {
 	fprintf (stderr, "cannot allocate memory for point\n");
+        return -1;
       }
       a = MT_insert (point, info, info->root, 4);
       if (a == 0)
@@ -131,6 +139,11 @@ int IL_input_data_2d (
       *ymax = amax1 (*ymax, y);
       *zmax = amax1 (*zmax, z);
     }
+  }
+  if (status != EOF || ferror(params->fdinp) || first_time)
+  {
+    G_warning("No readable spline points in the current region");
+    return -1;
   }
   c1 = *xmin - data->x_orig;
   c2 = data->xmax - *xmax;
@@ -178,8 +191,6 @@ int IL_input_data_2d (
   }
   if (npoint < params->KMAX2 && params->kmax != params->KMAX2)
     fprintf (stderr, "Warning: there is less than %d points for interpolation, no segmentation is necessary, to run the program faster, set segmax=%d (see manual)\n", params->KMAX2, params->KMAX2);
-
-  fclose (params->fdinp);
 
   fprintf (stdout, "\n");
   fprintf (stdout, "The number of points in sites file is %d\n", k);

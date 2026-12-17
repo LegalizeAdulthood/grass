@@ -52,12 +52,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
+#include <cmath>
+#include <limits>
+#include <memory>
+#include <stdexcept>
+#include <string>
 
 #include "config.h"
-#ifdef HAVE_UNISTD_H
-#include <unistd.h>
-#endif
 #include "gis.h"
 #include "site.h"
 #include "Vect.h"
@@ -67,6 +68,9 @@
 #include "interpf.h"
 #include "surf.h"
 #include "glocale.h"
+#include "raster_scratch.h"
+#include "site_file.h"
+#include "spline_sites.h"
 
 struct Map_info TreeMap, OverMap;
 
@@ -78,7 +82,7 @@ struct interp_params params;
 #define SCIK3 1
 
 double /* pargr */ ns_res, ew_res;
-double dmin, ertre;
+double dmin;
 int KMAX2, KMIN, KMAX, totsegm, deriv, dtens;
 
 DCELL *az = NULL, *adx = NULL, *ady = NULL, *adxx = NULL, *adyy = NULL,
@@ -100,7 +104,6 @@ char filnam[10];
 FILE *fdinp, *fdredinp, *fdzout, *fddxout, *fddyout, *fdxxout, *fdyyout,
 *fd4, *fxyout, *fddevi = NULL;
 
-FCELL *zero_array_cell;
 
 char *input;
 char *treefile = NULL;
@@ -116,19 +119,13 @@ char *mcurv = NULL;
 char *maskmap = NULL;
 char *redinp = NULL;
 char *devi = NULL;
-int sdisk, disk, ddisk, sddisk;
+std::size_t sdisk, disk, ddisk, sddisk;
 FILE *Tmp_fd_z = NULL;
-char *Tmp_file_z = NULL;
 FILE *Tmp_fd_dx = NULL;
-char *Tmp_file_dx = NULL;
 FILE *Tmp_fd_dy = NULL;
-char *Tmp_file_dy = NULL;
 FILE *Tmp_fd_xx = NULL;
-char *Tmp_file_xx = NULL;
 FILE *Tmp_fd_yy = NULL;
-char *Tmp_file_yy = NULL;
 FILE *Tmp_fd_xy = NULL;
-char *Tmp_file_xy = NULL;
 
 double gmin, gmax, c1min, c1max, c2min, c2max, fi, rsm;
 double xmin, xmax, ymin, ymax, zmin, zmax;
@@ -141,22 +138,21 @@ struct GModule *module;
 
 char msg[1024];
 
-static int print_tree (struct multtree *, double , double, struct Map_info *);
+static int print_tree(multtree *tree, double x_origin, double y_origin, Map_info *map);
 
-int main ( int argc, char *argv[]) 
+static int interpolate_sites(int argc, char **argv)
 {
   int per, npmin;
   int ii, i, n_rows, n_cols;
   double x_orig, y_orig, dnorm, deltx, delty, xm, ym;
   char dminchar[200];
-  Site_head inhead, devihead;
   struct quaddata *data;
   struct multfunc *functions;
   struct multtree *tree;
 
   struct
   {
-    struct Option *input, *smatt, *elatt, 
+    struct Option *input, *smatt, *elatt,
     *elev, *slope, *aspect, *pcurv, *tcurv, *mcurv, *maskmap,
     *dmin1, *zmult, *fi, *rsm, *segmax, *npmin, *devi, *treefile, *overfile,
     *theta, *scalex;
@@ -165,16 +161,16 @@ int main ( int argc, char *argv[])
   {
     struct Flag *deriv, *cprght;
   } flag;
-  int dims = 0, cat = 0, strs = 0, dbls = 0;
-  
+
+
   G_gisinit (argv[0]);
 
   module = G_define_module();
-  module->description =        
+  module->description =
                   _("Interpolation and topographic analysis from given site "
                     "data to GRASS floating point raster format using "
                     "regularized spline with tension");
-                  
+
   if (G_get_set_window (&cellhd) == -1)
     exit (0);
   ew_res = cellhd.ew_res;
@@ -189,8 +185,8 @@ int main ( int argc, char *argv[])
     dmin = ew_res / 2;
   else
     dmin = ns_res / 2;
-  disk = n_rows * n_cols * sizeof (int);
-  sdisk = n_rows * n_cols * sizeof (short int);
+  disk = static_cast<std::size_t>(n_rows) * n_cols * sizeof(FCELL);
+  sdisk = static_cast<std::size_t>(n_rows) * n_cols * sizeof(short);
   sprintf (dminchar, "%f", dmin);
 
   parm.input = G_define_option ();
@@ -227,7 +223,7 @@ int main ( int argc, char *argv[])
   parm.elatt->options = "1-100";
   parm.elatt->answer = "1";
   parm.elatt->required = NO;
-  parm.elatt->description = 
+  parm.elatt->description =
 	  _("decimal attribute to use for elevation (1=first)");
 
   parm.smatt = G_define_option ();
@@ -235,7 +231,7 @@ int main ( int argc, char *argv[])
   parm.smatt->type = TYPE_INTEGER;
   parm.smatt->options = "1-100";
   parm.smatt->required = NO;
-  parm.smatt->description = 
+  parm.smatt->description =
   _("Which fp site attribute to use for smoothing (or use smooth= for constant)");
 
   parm.rsm = G_define_option ();
@@ -275,7 +271,7 @@ int main ( int argc, char *argv[])
   parm.overfile->gisprompt = "new,dig,vector";
   parm.overfile->description = _("Output vector file showing overlapping segments");
 
- 
+
   parm.pcurv = G_define_option ();
   parm.pcurv->key = "pcurv";
   parm.pcurv->type = TYPE_STRING;
@@ -388,14 +384,14 @@ int main ( int argc, char *argv[])
   sscanf (parm.zmult->answer, "%lf", &zmult);
   sscanf (parm.elatt->answer, "%d", &elattr);
 
-  if(parm.theta->answer) 
+  if(parm.theta->answer)
   sscanf (parm.theta->answer, "%lf", &theta);
-	
-  if(parm.scalex->answer) {
-  sscanf (parm.scalex->answer, "%lf", &scalex);
-	if (!parm.theta->answer)
-      	G_fatal_error(_("Using anisotropy - both theta and scalex have to be specified"));
-	}
+
+  if (parm.scalex->answer)
+    sscanf(parm.scalex->answer, "%lf", &scalex);
+  if (static_cast<bool>(parm.theta->answer) != static_cast<bool>(parm.scalex->answer) ||
+      (parm.scalex->answer && (!std::isfinite(scalex) || scalex < 0.0)))
+    G_fatal_error(_("Anisotropy needs an angle and a nonnegative x scale"));
 
   if(parm.rsm->answer){
       sscanf (parm.rsm->answer, "%lf", &rsm);
@@ -413,6 +409,12 @@ int main ( int argc, char *argv[])
 	  rsm = -1; /* used in InterpLib to indicate variable smoothing */
       }
   }
+  if (KMAX < 1 || npmin <= KMAX || npmin > std::numeric_limits<int>::max() / 2)
+    G_fatal_error(_("Segmentation requires npmin > segmax > 0"));
+  if (!std::isfinite(dmin) || dmin < 0 || !std::isfinite(zmult) ||
+      !std::isfinite(fi) || !std::isfinite(theta) || elattr < 1 || smattr < 0)
+    G_fatal_error(_("Invalid spline interpolation parameters"));
+
   if (npmin > MAXPOINTS - 50){
     G_warning(_("The computation will last too long - lower npmin is suggested"));
     KMAX2 = 2 * npmin; /* was: KMAX2 = npmin + 50;*/
@@ -469,182 +471,29 @@ int main ( int argc, char *argv[])
   if ((info = MT_tree_info_new (root, functions, dmin, KMAX)) == NULL)
     G_fatal_error (_("cannot create tree info"));
 
-  mapset = G_find_file ("site_lists", input, "");
-  if (mapset == NULL)
-  {
-    sprintf (msg, _("file [%s] not found"), input);
-    G_fatal_error (msg);
-  }
-  if ((fdinp = G_fopen_sites_old (input, mapset)) == NULL)
-  {
-    sprintf (msg, _("Cannot open %s"), input);
-    G_fatal_error (msg);
-  }
-  if (G_site_describe (fdinp, &dims, &cat, &strs, &dbls) != 0)
-    G_fatal_error (_("failed to guess site format"));
-  if (G_site_get_head (fdinp, &inhead) != 0)
-    G_fatal_error (_("failed to read site header"));
+  SplineSites sites = open_spline_sites(input, elattr, smattr);
+  TimeStamp *timestamp = sites.timestamp ? &*sites.timestamp : nullptr;
 
-  if (dbls == 0)
+  std::unique_ptr<SiteFile> deviations;
+  if (devi)
   {
-    if (cat != -1)
-    {
-      fprintf (stdout, _("\nWARNING: old data format detected.\n"));
-      if ((mapset = G_find_file ("site_lists", input, G_mapset ())) == NULL)
-      {
-	fprintf (stdout,
-	       _("%sSite list [%s] cannot be used in its current format\n"),
-	       "ERROR:\t", input);
-	fprintf (stdout, _("\tIt cannot be converted to the new format "));
-	fprintf (stdout, _("since it is not\n\tin the current mapset\n"));
-	exit (-1);
-      }
-      fprintf (stdout,_("Convert site file to new format?\n"));
-      cat = G_yes (_("Answering yes will modify your site list file."), 1);
-      if (cat == 1)
-      {
-	fclose (fdinp);
-	sprintf (msg, "%s/etc/s.o2n.tps %s", G_gisbase (), input);
-	G_system (msg);
-	if ((fdinp = G_fopen_sites_old (input, mapset)) == NULL)
-	{
-	  sprintf (msg, _("Cannot open %s"), input);
-	  G_fatal_error (msg);
-	}
-      }
-      else
-	G_fatal_error (_("no decimal attributes found in site list"));
-    }
-    else
-      G_fatal_error (_("no decimal attributes found in site list"));
+    deviations = std::make_unique<SiteFile>(devi);
+    std::string description = "Deviations at sample points from " + std::string(input);
+    if (elev)
+      description += " for raster " + std::string(elev);
+    deviations->write_header(description, timestamp);
+    fddevi = deviations->stream();
   }
-
-  if (devi != NULL)
-  {
-    if ((fddevi = G_fopen_sites_new (devi)) == NULL)
-    {
-      sprintf (msg, _("Cannot open %s"), devi);
-      G_fatal_error (msg);
-    }
-    else
-    {
-      devihead.name = devi;
-      devihead.desc = G_strdup ("deviations at sample points");
-      devihead.desc = (char *) G_malloc (128 * sizeof (char));
-      sprintf (devihead.desc, "deviations of %s [raster] at %s [sites]",
-	       elev, input);
-      devihead.time = inhead.time;
-      devihead.stime = inhead.stime;
-      devihead.labels = NULL;
-      devihead.form = NULL;
-      G_site_put_head (fddevi, &devihead);
-    }
-  }
-
 
   ertot = 0.;
   /* if (per) fprintf (stdout, "Percent complete: "); */
-  if (elev != NULL)
-    Tmp_file_z = G_tempfile ();
-  if (slope != NULL)
-    Tmp_file_dx = G_tempfile ();
-  if (aspect != NULL)
-    Tmp_file_dy = G_tempfile ();
-  if (pcurv != NULL)
-    Tmp_file_xx = G_tempfile ();
-  if (tcurv != NULL)
-    Tmp_file_yy = G_tempfile ();
-  if (mcurv != NULL)
-    Tmp_file_xy = G_tempfile ();
-
-  zero_array_cell = (FCELL *) malloc (sizeof (FCELL) * n_cols);
-  if (!zero_array_cell)
-    G_fatal_error (_("Not enough memory for zero_array_cell"));
-
-  for (i = 0; i < n_cols; i++)
-  {
-    zero_array_cell[i] = (FCELL) 0;
-  }
-
-  if (Tmp_file_z != NULL)
-  {
-    if (NULL == (Tmp_fd_z = fopen (Tmp_file_z, "w+")))
-    {
-      sprintf (msg, _("Can't open temp file [%s] "), Tmp_file_z);
-      G_fatal_error (msg);
-    }
-    for (i = 0; i < n_rows; i++)
-    {
-      if (!(fwrite (zero_array_cell, sizeof (FCELL), n_cols, Tmp_fd_z)))
-	G_fatal_error (_("Not enough disk space -- cannot write files"));
-    }
-  }
-  if (Tmp_file_dx != NULL)
-  {
-    if (NULL == (Tmp_fd_dx = fopen (Tmp_file_dx, "w+")))
-    {
-      sprintf (msg, _("Can't open temp file [%s] "), Tmp_file_dx);
-      G_fatal_error (msg);
-    }
-    for (i = 0; i < n_rows; i++)
-    {
-      if (!(fwrite (zero_array_cell, sizeof (FCELL), n_cols, Tmp_fd_dx)))
-	G_fatal_error (_("Not enough disk space -- cannot write files"));
-    }
-  }
-  if (Tmp_file_dy != NULL)
-  {
-    if (NULL == (Tmp_fd_dy = fopen (Tmp_file_dy, "w+")))
-    {
-      sprintf (msg, _("Can't open temp file [%s] "), Tmp_file_dy);
-      G_fatal_error (msg);
-    }
-    for (i = 0; i < n_rows; i++)
-    {
-      if (!(fwrite (zero_array_cell, sizeof (FCELL), n_cols, Tmp_fd_dy)))
-	G_fatal_error (_("Not enough disk space -- cannot write files"));
-    }
-  }
-
-  if (Tmp_file_xx != NULL)
-  {
-    if (NULL == (Tmp_fd_xx = fopen (Tmp_file_xx, "w+")))
-    {
-      sprintf (msg, _("Can't open temp file [%s] "), Tmp_file_xx);
-      G_fatal_error (msg);
-    }
-    for (i = 0; i < n_rows; i++)
-    {
-      if (!(fwrite (zero_array_cell, sizeof (FCELL), n_cols, Tmp_fd_xx)))
-	G_fatal_error (_("Not enough disk space -- cannot write files"));
-    }
-  }
-  if (Tmp_file_yy != NULL)
-  {
-    if (NULL == (Tmp_fd_yy = fopen (Tmp_file_yy, "w+")))
-    {
-      sprintf (msg, _("Can't open temp file [%s] "), Tmp_file_yy);
-      G_fatal_error (msg);
-    }
-    for (i = 0; i < n_rows; i++)
-    {
-      if (!(fwrite (zero_array_cell, sizeof (FCELL), n_cols, Tmp_fd_yy)))
-	G_fatal_error (_("Not enough disk space -- cannot write files"));
-    }
-  }
-  if (Tmp_file_xy != NULL)
-  {
-    if (NULL == (Tmp_fd_xy = fopen (Tmp_file_xy, "w+")))
-    {
-      sprintf (msg, _("Can't open temp file [%s] "), Tmp_file_xy);
-      G_fatal_error (msg);
-    }
-    for (i = 0; i < n_rows; i++)
-    {
-      if (!(fwrite (zero_array_cell, sizeof (FCELL), n_cols, Tmp_fd_xy)))
-	G_fatal_error (_("Not enough disk space -- cannot write files"));
-    }
-  }
+  const RasterScratch scratch(n_rows, n_cols, {elev, slope, aspect, pcurv, tcurv, mcurv});
+  Tmp_fd_z = scratch.get(SplineRaster::elevation);
+  Tmp_fd_dx = scratch.get(SplineRaster::slope);
+  Tmp_fd_dy = scratch.get(SplineRaster::aspect);
+  Tmp_fd_xx = scratch.get(SplineRaster::profile);
+  Tmp_fd_yy = scratch.get(SplineRaster::tangential);
+  Tmp_fd_xy = scratch.get(SplineRaster::mean);
 
 /*
 void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
@@ -655,27 +504,27 @@ void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
    double, double, double, int,
    FILE *, FILE *, FILE *, FILE *, FILE *, FILE *, FILE *, struct TimeStamp *);
 */
-  IL_init_params_2d (&params, fdinp, elattr, smattr, zmult, KMIN, KMAX, 
-		     maskmap, n_rows, n_cols, az, adx, ady, adxx, adyy, adxy, 
+  IL_init_params_2d (&params, sites.source.get(), elattr, smattr, zmult, KMIN, KMAX,
+		     maskmap, n_rows, n_cols, az, adx, ady, adxx, adyy, adxy,
 		     fi, KMAX2, SCIK1, SCIK2, SCIK3,
-		     rsm, elev, slope, aspect, pcurv, tcurv, mcurv, dmin, 
+		     rsm, elev, slope, aspect, pcurv, tcurv, mcurv, dmin,
 		     x_orig, y_orig, deriv, theta, scalex,
-		     Tmp_fd_z, Tmp_fd_dx, Tmp_fd_dy, 
-		     Tmp_fd_xx, Tmp_fd_yy, Tmp_fd_xy, fddevi, inhead.time);
+		     Tmp_fd_z, Tmp_fd_dx, Tmp_fd_dy,
+		     Tmp_fd_xx, Tmp_fd_yy, Tmp_fd_xy, fddevi, timestamp);
 
   IL_init_func_2d (&params, IL_grid_calc_2d, IL_matrix_create, IL_check_at_points_2d,
 		 IL_secpar_loop_2d, IL_crst, IL_crstg, IL_write_temp_2d);
 
   totsegm = IL_input_data_2d (&params, info, &xmin, &xmax, &ymin, &ymax, &zmin, &zmax, &NPOINT);
   if (totsegm <= 0)
-    G_fatal_error (_("Input failed"));
+    throw std::runtime_error(_("Input failed"));
 
   if (treefile != NULL)
   {
     if (0 > Vect_open_new (&TreeMap, treefile))
     {
-      sprintf (msg, _("Not able to open vector file <%s>\n"), treefile);
-      G_fatal_error (msg);
+      snprintf (msg, sizeof(msg), _("Not able to open vector file <%s>\n"), treefile);
+      throw std::runtime_error(msg);
     }
 
     TreeMap.head.W = cellhd.west;
@@ -683,7 +532,7 @@ void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
     TreeMap.head.N = cellhd.north;
     TreeMap.head.S = cellhd.south;
     sprintf (TreeMap.head.your_name, "grass");
-    sprintf (TreeMap.head.map_name, "Quad tree for %s", input);
+    snprintf (TreeMap.head.map_name, sizeof(TreeMap.head.map_name), "Quad tree for %s", input);
     TreeMap.head.orig_scale = 100000;
     TreeMap.head.plani_zone = G_zone ();
     print_tree (root, x_orig, y_orig, &TreeMap);
@@ -706,13 +555,15 @@ void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
   ddisk += sddisk;
   fprintf (stdout, "\n");
   fprintf (stdout, _("Processing all selected output files \n"));
-  fprintf (stdout, _("will require %d bytes of disk space for temp files \n"), ddisk
+  fprintf (stdout, _("will require %zu bytes of disk space for temp files \n"), ddisk
     );
   fprintf (stdout, "\n");
 
   deltx = xmax - xmin;
   delty = ymax - ymin;
-  dnorm = sqrt ((deltx * delty * KMIN) / NPOINT);
+  dnorm = std::sqrt((deltx * delty * KMIN) / NPOINT);
+  if (!std::isfinite(dnorm) || dnorm <= 0)
+    throw std::runtime_error(_("The interpolation sites must span both axes"));
 
   if(dtens)
  {
@@ -722,7 +573,7 @@ void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
 
   bitmask = IL_create_bitmask (&params);
   if (totsegm <= 0)
-    G_fatal_error (_("Input failed"));
+    throw std::runtime_error(_("Input failed"));
   ertot = 0.;
   if (per)
     fprintf (stdout, _("Percent complete: "));
@@ -730,7 +581,7 @@ void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
 		      zmin, zmax, &zminac, &zmaxac, &gmin, &gmax, &c1min,
 		 &c1max, &c2min, &c2max, &ertot, totsegm, n_cols, dnorm))
 
-    G_fatal_error (_("Interp_segmets failed"));
+    throw std::runtime_error(_("Interpolation of segments failed"));
 
   G_free_vector (az);
   if (cond1)
@@ -747,27 +598,13 @@ void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
   ii = IL_output_2d (&params, &cellhd, zmin, zmax, zminac, zmaxac, c1min, c1max, c2min, c2max,
 		     gmin, gmax, ertot, input, dnorm, dtens, 0, NPOINT);
   if (ii < 0)
-    G_fatal_error (_("Cannot write cell files -- try to increase resolution"));
-  free (zero_array_cell);
-  if (elev != NULL)
-    fclose (Tmp_fd_z);
-  if (slope != NULL)
-    fclose (Tmp_fd_dx);
-  if (aspect != NULL)
-    fclose (Tmp_fd_dy);
-  if (pcurv != NULL)
-    fclose (Tmp_fd_xx);
-  if (tcurv != NULL)
-    fclose (Tmp_fd_yy);
-  if (mcurv != NULL)
-    fclose (Tmp_fd_xy);
-
+    throw std::runtime_error(_("Cannot write raster cells"));
   if (overfile != NULL)
   {
     if (0 > Vect_open_new (&OverMap, overfile))
     {
-      sprintf (msg, _("Not able to open vector file <%s>\n"), overfile);
-      G_fatal_error (msg);
+      snprintf (msg, sizeof(msg), _("Not able to open vector file <%s>\n"), overfile);
+      throw std::runtime_error(msg);
     }
 
     OverMap.head.W = cellhd.west;
@@ -775,29 +612,28 @@ void IL_init_params_2d(struct interp_params *, FILE *, int, int, double,
     OverMap.head.N = cellhd.north;
     OverMap.head.S = cellhd.south;
     sprintf (OverMap.head.your_name, "grass");
-    sprintf (OverMap.head.map_name, "Overlap segments for %s", input);
+    snprintf (OverMap.head.map_name, sizeof(OverMap.head.map_name), "Overlap segments for %s", input);
     OverMap.head.orig_scale = 100000;
     OverMap.head.plani_zone = G_zone ();
     print_tree (root, x_orig, y_orig, &OverMap);
     Vect_close (&OverMap);
   }
-  if (elev != NULL)
-    unlink (Tmp_file_z);
-  if (slope != NULL)
-    unlink (Tmp_file_dx);
-  if (aspect != NULL)
-    unlink (Tmp_file_dy);
-  if (pcurv != NULL)
-    unlink (Tmp_file_xx);
-  if (tcurv != NULL)
-    unlink (Tmp_file_yy);
-  if (mcurv != NULL)
-    unlink (Tmp_file_xy);
+  if (deviations)
+    deviations->publish();
+  return EXIT_SUCCESS;
+}
 
-  if (fddevi != NULL)
-    fclose (fddevi);
-
-  exit (0);
+int main(int argc, char **argv)
+{
+  try
+  {
+    return interpolate_sites(argc, argv);
+  }
+  catch (const std::exception &error)
+  {
+    G_warning("%s", error.what());
+    return EXIT_FAILURE;
+  }
 }
 
 static int print_tree (struct multtree *tree,
@@ -836,7 +672,7 @@ static int print_tree (struct multtree *tree,
       G_fatal_error (_("Out of memory"));
     Vect_write_line (Map, (unsigned int) type, Points);
 
-    free (Points);
+    Vect_destroy_line_struct(Points);
   }
   return 1;
 }
