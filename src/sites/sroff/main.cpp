@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #define MAIN
 #include "glob.h"
 #include "local_proto.h"
@@ -8,7 +10,7 @@
 #define BLOCK_TITLE 3
 #define DIVIDER 4
 
-int main (void)
+int main()
 {
 	int state;
 	int width;
@@ -30,6 +32,7 @@ int main (void)
 
 	while (fgets(buf,1024,stdin))
 	{
+		buf[strcspn(buf, "\r\n")] = '\0';
 		if (centered)
 		{
 			center (buf, width);
@@ -38,12 +41,14 @@ int main (void)
 		if (strcmp(buf,".setcol") == 0)
 		{
 			if(!fgets(buf,1024,stdin)) break;
+			buf[strcspn(buf, "\r\n")] = '\0';
 			setcols (buf);
 			continue;
 		}
 		if (strcmp(buf,".setcolsep") == 0)
 		{
 			if (!fgets(buf,1024,stdin)) break;
+			buf[strcspn(buf, "\r\n")] = '\0';
 			setcolsep (buf);
 			continue;
 		}
@@ -106,5 +111,9 @@ int main (void)
 		}
 	}
 
-	exit (0);
+	free_text_list(&block_text);
+	free_text_list(&block_title_text);
+	free_text_list(&title_text);
+	free_text_list(&divider_text);
+	return ferror(stdin) || fflush(stdout) == EOF ? EXIT_FAILURE : EXIT_SUCCESS;
 }

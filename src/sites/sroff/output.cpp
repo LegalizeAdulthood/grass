@@ -6,7 +6,7 @@ int output (char *buf)
 {
 	if (lineno >= pagelen)
 		top_of_page();
-	
+
 	fprintf (stdout,"%s\n", buf);
 	lineno++;
 

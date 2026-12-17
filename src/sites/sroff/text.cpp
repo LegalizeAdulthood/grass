@@ -15,18 +15,18 @@
 
 int add_text (TEXT_LIST *text_list, char *buf)
 {
-	TEXT *new;
+	TEXT *entry;
 
-	new = (TEXT *) xalloc (sizeof(TEXT));
-	new -> buf  = xalloc (strlen(buf)+1);
-	strcpy (new->buf, buf);
-	new -> next  = 0;
+	entry = (TEXT *) xalloc (sizeof(TEXT));
+	entry -> buf  = xalloc (strlen(buf)+1);
+	strcpy (entry->buf, buf);
+	entry -> next  = 0;
 
 	if (text_list -> last)
-		text_list -> last -> next = new;
-	text_list -> last = new;
+		text_list -> last -> next = entry;
+	text_list -> last = entry;
 	if ( ! text_list -> first)
-		text_list -> first = new;
+		text_list -> first = entry;
 	return 0;
 }
 

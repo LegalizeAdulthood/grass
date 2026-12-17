@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include "local_proto.h"
 
 #define NCOLS 30
@@ -29,14 +30,16 @@ int setcolsep (char *buf)
 int columns (char *buf)
 {
 	char field[300];
-	char line[1024];
+	std::string line;
 	int i,n;
 	int pad;
 	char fill[2];
 
-	*line = 0;
-	for (i = 0; fgets(buf,1024,stdin) && strcmp(buf,".end"); i++)
+	for (i = 0; fgets(buf,1024,stdin); i++)
 	{
+		buf[strcspn(buf, "\r\n")] = '\0';
+		if (strcmp(buf, ".end") == 0)
+			break;
 		if (i >= ncols)
 			continue;
 		if ((n = width[i]) <= 0)
@@ -63,7 +66,7 @@ int columns (char *buf)
 			break;
 		case 'c':
 		case 'C':
-			if ((pad = (n - strlen(buf+1))/2) > 0)
+			if ((pad = (n - static_cast<int>(strlen(buf+1)))/2) > 0)
 			{
 				n -= pad;
 				sprintf(field, "%*s%-*.*s",
@@ -76,9 +79,9 @@ int columns (char *buf)
 			break;
 		}
 		if (i > 0)
-			strcat (line, column_separator);
-		strcat (line, field);
+			line += column_separator;
+		line += field;
 	}
-	strcpy (buf, line);
+	snprintf(buf, 1024, "%s", line.c_str());
 	return 0;
 }

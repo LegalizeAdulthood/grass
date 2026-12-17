@@ -12,10 +12,10 @@ TEXT_LIST
 	TEXT *cur;
 };
 /* text.c */
-int add_text(TEXT_LIST *, char *);
-int initialize_text_list(TEXT_LIST *);
-int rewind_text_list(TEXT_LIST *);
-int next_text(TEXT_LIST *, char **);
-int free_text_list(TEXT_LIST *);
-int count_text(TEXT_LIST *);
-int output_text(TEXT_LIST *);
+int add_text(TEXT_LIST *text, char *buffer);
+int initialize_text_list(TEXT_LIST *text);
+int rewind_text_list(TEXT_LIST *text);
+int next_text(TEXT_LIST *text, char **buffer);
+int free_text_list(TEXT_LIST *text);
+int count_text(TEXT_LIST *text);
+int output_text(TEXT_LIST *text);

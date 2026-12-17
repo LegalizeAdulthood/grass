@@ -8,10 +8,10 @@ int center (char *buf, int width)
 	char *t;
 	int lead;
 
-	lead = (width - strlen(buf))/2;
+	lead = (width - static_cast<int>(strlen(buf)))/2;
 	if (lead <= 0)
 		return 0;
-	
+
 	temp = xalloc (width+1);
 	for (t = temp; lead-- > 0; t++)
 		*t = ' ';

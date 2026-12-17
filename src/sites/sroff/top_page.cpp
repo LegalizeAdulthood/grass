@@ -13,8 +13,8 @@ int top_of_page (void)
 	lineno = 3;
 	rewind_text_list (&title_text);
 	if (!next_text(&title_text, &buf))
-		buf = "";
-	fprintf (stdout,"%-70s  page %d\n", buf, pageno);
+		buf = nullptr;
+	fprintf (stdout,"%-70s  page %d\n", buf ? buf : "", pageno);
 
 	while (next_text(&title_text, &buf))
 		output (buf);

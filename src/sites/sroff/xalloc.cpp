@@ -5,7 +5,7 @@ char *xalloc (int n)
 {
 	char *s;
 
-	if (s = malloc(n))
+	if ((s = static_cast<char *>(malloc(n))))
 		return (s);
 	fprintf(stderr,"No memory\n");
 	exit(-1);
