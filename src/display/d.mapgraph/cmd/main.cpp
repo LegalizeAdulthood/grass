@@ -1,4 +1,5 @@
-#include <unistd.h>
+#include <cstdlib>
+#include "gis_terminal.h"
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
@@ -8,7 +9,7 @@
 
 struct Cell_head window ;
 
-int 
+int
 main (int argc, char **argv)
 {
 	int color ;
@@ -74,7 +75,7 @@ main (int argc, char **argv)
 		}
 		*/
 		/* using fopen instead to facilitate finding the file */
-		if ((Infile = fopen(opt1->answer,"r")) == NULL) 
+		if ((Infile = fopen(opt1->answer,"r")) == NULL)
 		    {
 			G_usage() ;
 			G_fatal_error ("Mapgraph file [%s] not available", opt1->answer);
@@ -83,7 +84,7 @@ main (int argc, char **argv)
 	else
 	{
 		Infile = stdin ;
-		if (isatty(0))
+		if (gis_isatty(0))
 			fprintf (stdout,"\nEnter mapgraph commands; terminate with a ^D\n\n") ;
 	}
 	color = D_translate_color(opt2->answer) ;

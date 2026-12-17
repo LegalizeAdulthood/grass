@@ -1,3 +1,5 @@
+#include <cstring>
+#include <cstdlib>
 #include "gis.h"
 #include "options.h"
 #include "display.h"
@@ -70,7 +72,7 @@ int do_icon (char *buf)
     int dsize;
     char where[100];
 
-    if ( 3 != sscanf(buf, "%*s %c %d %[^\n]", &type, &dsize, where))
+    if ( 3 != sscanf(buf, "%*s %c %d %99[^\n]", &type, &dsize, where))
     {
 	bad_line (buf);
         return(-1) ;
@@ -110,7 +112,10 @@ int do_color (char *buf)
     char color[64] ;
     int colr ;
 
-    sscanf(buf, "%*s %s", color) ;
+    if (sscanf(buf, "%*s %63s", color) != 1) {
+        bad_line(buf);
+        return -1;
+    }
     colr = D_translate_color(color) ;
     if (colr == 0)
     {
@@ -128,7 +133,7 @@ int do_poly (char *buf, int len)
     double east, north ;
     int more;
 
-    sscanf(buf, "%s", origcmd) ;
+    sscanf(buf, "%63s", origcmd);
 
     num = 0 ;
 
@@ -168,7 +173,7 @@ int do_size (char *buf)
 	bad_line (buf);
         return(-1) ;
     }
-    
+
     set_text_size() ;
     return 0;
 }
@@ -201,7 +206,7 @@ int check_alloc (int num)
 
     if (num < coors_allocated)
         return 1;
-    
+
     to_alloc = coors_allocated ;
     while (num >= to_alloc)
         to_alloc += CHUNK ;

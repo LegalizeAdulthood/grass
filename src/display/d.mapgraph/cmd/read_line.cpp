@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis_terminal.h"
 #include "gis.h"
 #include "options.h"
 
@@ -15,7 +15,7 @@ int read_line (char *buf, int n)
 
 int bad_line (char *buf)
 {
-    if (isatty(fileno(Infile)))
+    if (gis_isatty(fileno(Infile)))
 	fprintf (stderr, "???\n");
     else
 	fprintf (stderr, "%s: WARNING: line %d invalid: %s\n",
