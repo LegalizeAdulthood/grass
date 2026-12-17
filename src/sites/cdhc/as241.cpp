@@ -1,6 +1,7 @@
+#include "cdhc.h"
+
 #include<math.h>
-double ppnd7 (p)
-  double p;
+double ppnd7 (double p)
 
 /*-
  * algorithm as241  appl. statist. (1988) 37(3):477-484.
@@ -73,8 +74,7 @@ double ppnd7 (p)
   }
 }
 
-double ppnd16 (p)
-  double p;
+double ppnd16 (double p)
 
 /*-
  * algorithm as241  appl. statist. (1988) 37(3):

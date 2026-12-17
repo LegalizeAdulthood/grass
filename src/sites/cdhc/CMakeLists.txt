@@ -1,0 +1,4 @@
+add_library(grass-sites-cdhc STATIC
+    dcmp.cpp enormp.cpp normp.cpp xinormal.cpp as66.cpp as241.cpp)
+target_include_directories(grass-sites-cdhc PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_folder(grass-sites-cdhc "Sites")

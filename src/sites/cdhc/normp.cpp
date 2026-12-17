@@ -1,3 +1,5 @@
+#include "cdhc.h"
+
 #include<math.h>
 /*-
  *     SUBROUTINE NORMP(Z, P, Q, PDF)
@@ -18,8 +20,7 @@
 
 /* Conversion to C by James Darrell McCauley, 24 September 1994 */
 
-double normp (z)
-  double z; 
+double normp (double z)
 {
   static double p[7] = {220.2068679123761, 221.2135961699311,
     112.079291497870, 33.91286607838300, 6.37396220353165,

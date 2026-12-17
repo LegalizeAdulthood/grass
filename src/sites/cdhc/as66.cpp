@@ -1,3 +1,5 @@
+#include "cdhc.h"
+
 /*-Algorithm AS 66
  * The Normal Integral, by I. D. Hill, 1973.
  * Applied Statistics 22(3):424-427.
@@ -28,9 +30,7 @@
 #define LTONE 7.0
 #define UTZERO 18.66
 
-double alnorm (x, upper)
-  double x;
-  int upper;
+double alnorm (double x, int upper)
 {
   double ret, z, y;
   int up;

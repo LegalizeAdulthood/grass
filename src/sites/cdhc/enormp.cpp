@@ -1,6 +1,7 @@
+#include "cdhc.h"
+
 #include<math.h>
-double enormp (x)
-  double x;
+double enormp (double x)
 {
   double x1, x2, x3, x4, ret_val;
   static double xp[5] = {7.7105849500132e-5, -0.00133733772997339,
@@ -42,7 +43,7 @@ double enormp (x)
   else
   {
     x2 = x * x;
-    x4 *= 1.; /* huh, what? See original FORTRAN */
+    /* The original FORTRAN branch immediately sets x4 to 0.5. */
     x4 = 0.5;
     yy1 = (((xt[0] * x4 + xt[1]) * x4 + xt[2]) * x4 + xt[3]) * x4 + xt[4];
     yy2 = (((xu[0] * x4 + xu[1]) * x4 + xu[2]) * x4 + xu[3]) * x4 + 1.;
