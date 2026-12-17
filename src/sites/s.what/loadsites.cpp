@@ -1,5 +1,3 @@
-/* $Id$ */
-
 #include <string.h>
 #include <stdlib.h>
 #include "local_proto.h"
@@ -7,7 +5,7 @@
 #define SITE_BLOCK 512
 
 
-int load_sites (int n, struct Cell_head *wind, int verbose)
+int load_sites (int n, int verbose)
 {
 FILE *fp;
 char *site_map;
@@ -17,9 +15,9 @@ int s_alloc=0, snum=0, outside=0, tot_mem=0;
 char *str;
 
     /* open sites */
+    char any_mapset[] = "";
     str = strchr(site[n], '@');
-    if (NULL == (site_map = G_find_file2 ("site_lists", site[n],
-				    (str ? str+1 : "")))){
+    if (NULL == (site_map = G_find_sites2(site[n], str ? str + 1 : any_mapset))){
 	    fprintf (stderr,  "Could not find file '%s'\n", site[n]);
 	    return(1);
     }
@@ -29,14 +27,15 @@ char *str;
 	    fprintf (stderr, "can't open sites file [%s]\n", site[n]);
 	    return(1);
     }
-    if(verbose)
-	fprintf(stderr, "loading %s...", site[n]);
+    fprintf(stderr,"loading %s...", site[n]);
 
 
     /* load sites */
-    Wind = wind;
     rtype = -1;
-    G_site_describe (fp, &ndim, &rtype, &nstr, &ndec);
+    if (G_site_describe(fp, &ndim, &rtype, &nstr, &ndec) != 0) {
+        fclose(fp);
+        return 1;
+    }
     /* use these for allocation */
 
     if((CurSites[n] = (Site **)malloc(SITE_BLOCK*sizeof(Site *)))
@@ -47,39 +46,31 @@ char *str;
     s_alloc = SITE_BLOCK;
 
     CurSites[n][snum] = G_site_new_struct (rtype, ndim, nstr, ndec);
-    if(verbose)
-	fprintf(stderr, "NDIM=%d, RTYPE = %d, NSTR=%d, NDEC=%d\n",
+     fprintf(stderr,"NDIM=%d, RTYPE = %d, NSTR=%d, NDEC=%d\n",
 		     ndim, rtype, nstr, ndec );
 
     while(G_site_get (fp, CurSites[n][snum]) >= 0){
-	
-	if( G_site_in_region (CurSites[n][snum], wind) ){
+        if(nstr) compress_cached_site(CurSites[n][snum]);
+        tot_mem += site_mem(CurSites[n][snum]);
+        snum++;
+        if (snum == s_alloc){   /* need more memory */
 
-	    if(nstr) compress_cached_site(CurSites[n][snum]);
-	    tot_mem += site_mem(CurSites[n][snum]);
-	    snum++;
-	    if (snum == s_alloc){   /* need more memory */
-		
-		if((CurSites[n] = (Site **)G_realloc(CurSites[n],
-			(s_alloc + SITE_BLOCK)*sizeof(Site *))) ==NULL){
-		    fprintf(stderr,"site malloc failed-not enough memory");
-		    return(1);
-		}    
-		s_alloc += SITE_BLOCK;
+            if((CurSites[n] = (Site **)G_realloc(CurSites[n],
+		(s_alloc + SITE_BLOCK)*sizeof(Site *))) ==NULL){
+	        fprintf(stderr,"site malloc failed-not enough memory");
+	        return(1);
 	    }
-	    CurSites[n][snum] = G_site_new_struct (rtype, ndim, nstr, ndec);
-	    if(!(snum%100) && verbose) fprintf(stderr,"%6d\b\b\b\b\b\b", snum);
-	}
-	else{
-	    outside++;
-	}
+	    s_alloc += SITE_BLOCK;
+        }
+        CurSites[n][snum] = G_site_new_struct (rtype, ndim, nstr, ndec);
+        if(!(snum%100) && verbose) fprintf(stderr,"%6d\b\b\b\b\b\b", snum);
     }
 
     fclose(fp);
 
     G_site_free_struct (CurSites[n][snum]);
     Snum[n] = snum;
-    
+
     if(verbose){
 	fprintf(stderr,"Total sites cached: %d\n", snum);
 	fprintf(stderr,"Minimum sites memory used: %.3f Kb\n", tot_mem/1000.);
@@ -100,7 +91,7 @@ int i, tot;
 
     for (i=0; i<s->str_alloc; i++){
 	tot += strlen(s->str_att[i]);
-	tot++; 
+	tot++;
     }
 
     return(tot);
@@ -148,15 +139,15 @@ int idx = -1;
 
 /* pick_e already "adjusted? */
     for (i = 0 ; i< Snum[n]; i++){
-	de = pick_e - G_adjust_easting (CurSites[n][i]->east, Wind);
+	de = pick_e - CurSites[n][i]->east;
 	dn = pick_n - CurSites[n][i]->north;
-	dsq = de * de + dn * dn; 
+	dsq = de * de + dn * dn;
 	if( idx < 0 || dsq < mdsq){
 	    mdsq = dsq;
 	    idx = i;
 	}
     }
 
-    return(CurSites[n][idx]);
+    return idx >= 0 ? CurSites[n][idx] : nullptr;
 
 }

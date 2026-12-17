@@ -19,7 +19,7 @@ int main(int argc, char **argv)
 
 	/* Initialize **site */
 	site = NULL;
-	
+
 	/* Initialize the GIS calls */
 	G_gisinit (argv[0]) ;
 
@@ -54,27 +54,27 @@ int main(int argc, char **argv)
 	}
 
 	opt1->gisprompt  = "old,site_lists,sites" ;
-	opt1->description= "Name of existing sites file"; 
+	opt1->description= "Name of existing sites file";
 
 	once = G_define_flag();
 	once->key = '1';
 	once->description ="Identify just one site";
-	
+
 	terse = G_define_flag();
 	terse->key = 't';
 	terse->description = "For parsing by programs: Terse output";
-	
+
 	shh = G_define_flag ();
 	shh->key = 'q';
 	shh->description = "Load quietly";
-	
+
 	dontflash = G_define_flag ();
 	dontflash->key = 'd';
 	dontflash->description = "Disable flashing and extra graphics. "
                                  "Useful over a slow network.";
-	
+
 	module = G_define_module();
-	module->description = 
+	module->description =
 	  "Allows the user to interactively query site list descriptions. ";
 
 	if ((argc > 1 || !site) && G_parser(argc, argv))
@@ -106,11 +106,12 @@ int main(int argc, char **argv)
 		if(j > mwidth)
 			mwidth = j;
 
-	        if(G_find_sites2(site[i], (str ? str+1 : "")) == NULL)
+	        char any_mapset[] = "";
+            if (G_find_sites2(site[i], str ? str + 1 : any_mapset) == nullptr)
 		{
 		    char msg[256];
 		    sprintf(msg, "Site file [%s] not available", site[i]);
-		    G_fatal_error(msg);
+		    G_fatal_error("%s", msg);
 		}
 	    }
 	    Snum = (int *) G_malloc(sizeof(int)*nsites);

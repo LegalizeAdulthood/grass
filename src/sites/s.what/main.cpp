@@ -23,7 +23,7 @@ main(int argc, char **argv)
 	opt1->multiple   = YES;
 	opt1->required   = YES;
 	opt1->gisprompt  = "old,site_lists,sites";
-	opt1->description= "Name of existing sites file"; 
+	opt1->description= "Name of existing sites file";
 
 	opt2 = G_define_option();
 	opt2->key        = "east_north";
@@ -36,9 +36,9 @@ main(int argc, char **argv)
 	flag1 = G_define_flag ();
 	flag1->key = 'q';
 	flag1->description = "Load quietly";
-	
+
 	module = G_define_module();
-	module->description = 
+	module->description =
 	  "Allows the user to query site list descriptions. ";
 
 	if((argc > 1 || !site) && G_parser(argc, argv))
@@ -57,18 +57,19 @@ main(int argc, char **argv)
 	    if(str) j = str - site[i];
 	    else	j = strlen(site[i]);
 	    if(j > width)
-	    	width = j;
+                width = j;
 
 	    if(str) j = strlen(str+1);
 	    else	j = ml;
 	    if(j > mwidth)
-	    	mwidth = j;
+                mwidth = j;
 
-	    if(G_find_sites2(site[i], (str ? str+1 : "")) == NULL)
+	    char any_mapset[] = "";
+            if (G_find_sites2(site[i], str ? str + 1 : any_mapset) == nullptr)
 	    {
 	        char msg[256];
 	        sprintf(msg, "Site file [%s] not available", site[i]);
-	        G_fatal_error(msg);
+	        G_fatal_error("%s", msg);
 	    }
 	}
 	Snum = (int *) G_malloc(sizeof(int)*nsites);
@@ -80,15 +81,18 @@ main(int argc, char **argv)
 
 	if(opt2->answers)
 	{
-	    for(i=0; opt2->answers[i]; i+=2)
-		what(atof(opt2->answers[i]), atof(opt2->answers[i+1]), width, mwidth);
+	    for(i=0; opt2->answers[i]; i+=2) {
+                if (!opt2->answers[i+1])
+                    G_fatal_error("Specify coordinates as easting,northing pairs");
+                what(atof(opt2->answers[i]), atof(opt2->answers[i+1]), width, mwidth);
+            }
 	}
 	else
 	{
 	    fprintf(stderr, "Ctrl+D or \"end\" to quit\n");
 	    for(;;)
 	    {
-      	        fprintf(stderr, "\neast north >  ");
+                fprintf(stderr, "\neast north >  ");
 		tmp[0] = 0;
 		fgets(tmp, 128, stdin);
 		if(strlen(tmp) == 0 || !strcmp(tmp, "end\n"))

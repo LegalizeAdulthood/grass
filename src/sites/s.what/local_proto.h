@@ -19,11 +19,11 @@ GLOBAL Site ***CurSites;
 
 
 /* loadsites.c */
-int load_sites(int, int);
-int site_mem(Site *);
-int compress_cached_site(Site *);
+int load_sites(int index, int verbose);
+int site_mem(Site *site);
+int compress_cached_site(Site *site);
 int free_cached_sites(void);
-Site *closest_site(int, double, double);
+Site *closest_site(int index, double east, double north);
 /* what.c */
-int what(double, double, int, int);
+int what(double east, double north, int width, int mapset_width);
 
