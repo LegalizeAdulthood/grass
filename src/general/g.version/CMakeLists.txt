@@ -13,3 +13,5 @@ set_target_properties(grass-g-version PROPERTIES
     OUTPUT_NAME g.version
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-g-version "General")
+
+install(TARGETS grass-g-version RUNTIME DESTINATION cmd COMPONENT gis-core)

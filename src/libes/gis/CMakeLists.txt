@@ -183,3 +183,24 @@ target_include_directories(grass-gis
 target_link_libraries(grass-gis PRIVATE grass-datetime grass-xdr ZLIB::ZLIB)
 target_compile_definitions(grass-gis PRIVATE USE_NLS=0)
 target_folder(grass-gis "Libraries")
+
+set(gis_tables
+    ellipse.table
+    datum.table
+    datumtransform.table
+    projections
+    FIPS.code
+    state27
+    state83)
+foreach(table IN LISTS gis_tables)
+    configure_file("${table}" "${PROJECT_BINARY_DIR}/etc/${table}" COPYONLY)
+endforeach()
+install(FILES ${gis_tables} DESTINATION etc COMPONENT gis-core)
+install(TARGETS grass-gis grass-datetime grass-xdr
+    ARCHIVE DESTINATION lib COMPONENT gis-core)
+install(FILES
+    "${PROJECT_SOURCE_DIR}/src/include/gis.h"
+    "${PROJECT_SOURCE_DIR}/src/include/gisdefs.h"
+    "${PROJECT_SOURCE_DIR}/src/include/datetime.h"
+    "${PROJECT_SOURCE_DIR}/src/include/P_datetime.h"
+    DESTINATION include COMPONENT gis-core)
