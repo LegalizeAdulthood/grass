@@ -1,2 +1,1 @@
-/* do_stats.c */
-int do_stats(char *, int, int, int);
+int do_stats(char *input, int names, int verbose, int output);
