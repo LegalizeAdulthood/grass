@@ -3,8 +3,27 @@
 exec wish "$0" "$@"
 
 
+
+proc sdts_directory_entries {directory} {
+    set entries [list ./ ../]
+    set pattern [list * .*]
+    foreach path [lsort -unique -dictionary [glob -nocomplain -directory $directory {*}$pattern]] {
+        set name [file tail $path]
+        if {$name eq "." || $name eq ".."} { continue }
+        if {[file isdirectory $path]} { append name / }
+        lappend entries $name
+    }
+    return $entries
+}
+
+proc sdts_temp_path {} {
+    set stream [file tempfile name]
+    close $stream
+    return $name
+}
+
 proc editor { {w .ed} } {
-   
+
     global choice
     global file_w
     catch { destroy $w}
@@ -19,11 +38,11 @@ proc editor { {w .ed} } {
     set file_w $w
     global file_name
     set file_name ""
-    global modified 
+    global modified
     set modified 0
 
     frame $w.menu -relief raised -borderwidth 3
-    frame $w.text -relief flat -borderwidth 1 
+    frame $w.text -relief flat -borderwidth 1
 
     pack $w.menu -side top -fill x
     pack $w.text -side bottom -expand yes -fill both
@@ -38,56 +57,56 @@ proc editor { {w .ed} } {
 
     scrollbar $w.text.s -relief flat -command "$w.text.t yview"
 
-    pack $w.text.s -side right -fill y -pady 5 -padx 5 
+    pack $w.text.s -side right -fill y -pady 5 -padx 5
     pack $w.text.t -side left -expand yes -fill both -pady 5 -padx 5
-    
+
 #--------------------------------------------------------
 #  Menus are created here.
 #--------------------------------------------------------
 
-    menubutton $w.menu.file -text "File" -menu $w.menu.file.m 
+    menubutton $w.menu.file -text "File" -menu $w.menu.file.m
 
-    menu $w.menu.file.m 
+    menu $w.menu.file.m
     $w.menu.file.m add command -label "New" -command {
 		   new_file $file_w.text.t $file_name;grab $file_w
-		   } 
+		   }
 #		   -underline 0
 #                  -accelerator Control+n
 #    bind $w.menu <Control-n> { new_file }
 
     $w.menu.file.m add command -label "Load" -command "load_file; grab $w"
 #	           -underline 0
-#		   -accelerator Control+l 
+#		   -accelerator Control+l
 #    bind $w.menu <Control-l> { load_file }
 
     $w.menu.file.m add command -label "Save" -command {
 		   save_file $file_w.text.t $file_name; grab $file_w
 		   }
 #		   -underline 0
-#		   -accelerator Control+s 
+#		   -accelerator Control+s
 #    bind $w.menu <Control-s> { save_file }
 
     $w.menu.file.m add command -label "Quit" -command {
 	     if [new_file $file_w.text.t $file_name] {destroy $file_w}
 	     }
 #		   -underline 0
-#		   -accelerator Control+q 
+#		   -accelerator Control+q
 #    bind $w.menu <Control-q>  "destroy $w"
 
 
     menubutton $w.menu.map -text "Install" -menu $w.menu.map.m
 
-    menu $w.menu.map.m 
+    menu $w.menu.map.m
 
     $w.menu.map.m add command -label "Copy from file (no overwrite)" -command {
 	  set fname [browse_file];
 	  grab $file_w;
 	  if {$fname == ""} { return 0}
-	  input_map; 
+	  input_map;
 	  if {$map_name == ""} { grab $file_w; return 0 }
-	  if [catch {exec v.sdts.dq.cp $dq_option=$fname map=$map_name} errMsg] {
+	  if [catch {exec v.sdts.dq.cp $dq_option=$fname map=$map_name 2>@1} errMsg] {
 	     if {$errMsg == ""} {
-		set errMsg "Installation of $choice DQ file is successful!"; 
+		set errMsg "Installation of $choice DQ file is successful!";
 		}
              tk_dialog .error Dialog $errMsg warning -1 OK
           }
@@ -98,81 +117,81 @@ proc editor { {w .ed} } {
 	  set fname [browse_file];
 	  grab $file_w;
 	  if {$fname == ""} { return 0}
-	  input_map; 
+	  input_map;
 	  if {$map_name == ""} { grab $file_w; return 0 }
-	  if [catch {exec v.sdts.dq.cp -f $dq_option=$fname map=$map_name} errMsg] {
+	  if [catch {exec v.sdts.dq.cp -f $dq_option=$fname map=$map_name 2>@1} errMsg] {
 	     if {$errMsg == ""} {
-		set errMsg "Installation of $choice DQ file is successful!"; 
+		set errMsg "Installation of $choice DQ file is successful!";
 		}
              tk_dialog .error Dialog $errMsg warning -1 OK
           }
 	  grab $file_w;
      }
 
-    $w.menu.map.m add separator 
+    $w.menu.map.m add separator
 
     $w.menu.map.m add command -label "Copy from screen (no overwrite)" -command {
-	  set fname "/tmp/_file[pid]"
+	  set fname [sdts_temp_path]
           save_file2 [$file_w.text.t get 1.0 end] $fname
-	  input_map; 
-	  if {$map_name == ""} { grab $file_w; return 0 }
-	  if [catch {exec v.sdts.dq.cp $dq_option=$fname map=$map_name} errMsg] {
+	  input_map;
+	  if {$map_name == ""} {file delete -force -- $fname;  grab $file_w; return 0 }
+	  if [catch {exec v.sdts.dq.cp $dq_option=$fname map=$map_name 2>@1} errMsg] {
 	     if {$errMsg == ""} {
-		set errMsg "Installation of $choice DQ file is successful!"; 
+		set errMsg "Installation of $choice DQ file is successful!";
 		}
              tk_dialog .error Dialog $errMsg warning -1 OK
           }
-	  exec rm -f $fname
+	  file delete -force -- $fname
 	  grab $file_w;
      }
 
     $w.menu.map.m add command -label "Copy from screen (overwrite)" -command {
-	  set fname "/tmp/_file[pid]"
+	  set fname [sdts_temp_path]
           save_file2 [$file_w.text.t get 1.0 end] $fname
-	  input_map; 
-	  if {$map_name == ""} { grab $file_w; return 0 }
-	  if [catch {exec v.sdts.dq.cp -f $dq_option=$fname map=$map_name} errMsg] {
+	  input_map;
+	  if {$map_name == ""} {file delete -force -- $fname;  grab $file_w; return 0 }
+	  if [catch {exec v.sdts.dq.cp -f $dq_option=$fname map=$map_name 2>@1} errMsg] {
 	     if {$errMsg == ""} {
-		set errMsg "Installation of $choice DQ file is successful!"; 
+		set errMsg "Installation of $choice DQ file is successful!";
 		}
              tk_dialog .error Dialog $errMsg warning -1 OK
           }
-	  exec rm -f $fname
+	  file delete -force -- $fname
 	  grab $file_w;
      }
 
     pack $w.menu.file $w.menu.map -side left -padx 30
 
-    menubutton $w.menu.help -text "Help" -menu $w.menu.help.m 
+    menubutton $w.menu.help -text "Help" -menu $w.menu.help.m
 
-    menu $w.menu.help.m 
-   
+    menu $w.menu.help.m
+
     $w.menu.help.m add command -label "Menu" -command {
 	 display_help {\
 File Menu:
    New         New file
    Load        Load file
    Save        Save file
-   Quit  
+   Quit
 
 Install Menu:
 
- Copy from file (no overwrite)                 
-   Select and install an existing file as an SDTS Data Quality 
-   file for the specified map.  Previously installed file will 
+ Copy from file (no overwrite)
+   Select and install an existing file as an SDTS Data Quality
+   file for the specified map.  Previously installed file will
    not be overwritten.
 
- Copy from file (overwrite)                 
-   Select and install an existing file; overwrite any previously 
+ Copy from file (overwrite)
+   Select and install an existing file; overwrite any previously
    installed file.
 
- Copy from screen (no overwrite)                 
-   Install the contents of the editing screen as a Data Quality 
-   file for the specified map.  Previously installed file will not 
-   be overwritten. 
+ Copy from screen (no overwrite)
+   Install the contents of the editing screen as a Data Quality
+   file for the specified map.  Previously installed file will not
+   be overwritten.
 
- Copy from screen (overwrite)                 
-   Install the contents of the editing screen; overwrite any 
+ Copy from screen (overwrite)
+   Install the contents of the editing screen; overwrite any
    previously installed file.
 		       }
          grab $file_w
@@ -185,8 +204,8 @@ Drag            make a selection
 Double-click    select a word
 Triple-click    select a line
 
-Control-h 
-BackSpace 
+Control-h
+BackSpace
 Delete          delete the character before the cursor
 Control-v       delete the current selection before cursor
 Control-d       delete the selected characters
@@ -204,14 +223,14 @@ producing the final digital files. . . ." (SDTS Part I, 3.1)
 			  }
          } elseif {$choice == "position" } {
             display_help {\
-Data Quality report on Positional Accuracy includes 
-"the degree of compliance to the spatial registration 
+Data Quality report on Positional Accuracy includes
+"the degree of compliance to the spatial registration
 standard. . ." (SDTS Part I, 3.2)
 			 }
          } elseif {$choice == "attribute" } {
 	    display_help {\
-Data Quality report on Attribute Accuracy shall include 
-an account of tests and assessments of attribute accuracy 
+Data Quality report on Attribute Accuracy shall include
+an account of tests and assessments of attribute accuracy
 (SDTS Part I, 3.3)
 			 }
          } elseif {$choice == "consistency"} {
@@ -222,7 +241,7 @@ of the digital spatial data . . ."(SDTS Part I, 3.4)
 			 }
          } elseif {$choice == "completeness"} {
 	    display_help {\
-Data Quality report on Completeness "shall include 
+Data Quality report on Completeness "shall include
 information about selection criteria, definitions used and
 other relevant mapping rules." (SDTS Part I, 3.5)
 			 }
@@ -236,7 +255,7 @@ other relevant mapping rules." (SDTS Part I, 3.5)
 
     bind all <Meta-f> "$w.menu.file activate"
     bind all <Meta-h> "$w.menu.help activate"
-    bind $w.text.t <KeyRelease> {set modified 1} 
+    bind $w.text.t <KeyRelease> {set modified 1}
 
     set oldFocus [focus]
     grab  $w
@@ -250,16 +269,16 @@ proc save_file { w {fname ""} } {
 
     global modified
     global file_name
-   
-    
+
+
 
     set s [$w get 1.0 end]
 
     if {$modified != 0} {
 
-      if { $fname == "" }  { 
-	set fname [input_file]; 
-      
+      if { $fname == "" }  {
+	set fname [input_file];
+
 
         set sel 0
         if {$fname != ""} {
@@ -274,7 +293,7 @@ proc save_file { w {fname ""} } {
           } else { set file_name ""; return 0 }
         } else { return 0 }
 
-      } else { 
+      } else {
 	    save_file2  $s $fname .busy
 	    set modified 0
 	    set file_name $fname
@@ -284,7 +303,7 @@ proc save_file { w {fname ""} } {
 }
 
 proc save_file2 { s fname  { w ""}} {
-     
+
      if { $w != "" } {
 
        catch {destroy $w}
@@ -300,7 +319,7 @@ proc save_file2 { s fname  { w ""}} {
 	     -font -Adobe-Times-Medium-R-Normal-*-180-*
 
        pack $w.f.msg -side top -pady 10 -padx 10 -fill both
-    
+
        set oldFocus [focus]
        grab $w
        focus $w
@@ -323,7 +342,7 @@ proc load_file {{d "."} {w .brl}} {
     global cur_dir
     global file_name
     global win
-    global save_name 
+    global save_name
     set save_name $file_name
     set cur_dir $d
     set win $w
@@ -347,9 +366,9 @@ proc load_file {{d "."} {w .brl}} {
 			-width 20 -height 20 -setgrid yes
     pack $w.top.list -side left -fill both -expand yes -padx 10 -pady 5
 
-    entry $w.bot.entry -relief sunken 
-    pack $w.bot.entry -side top -fill x -expand yes -padx 5 -pady 5 
-    bind $w.bot.entry <Return> { 
+    entry $w.bot.entry -relief sunken
+    pack $w.bot.entry -side top -fill x -expand yes -padx 5 -pady 5
+    bind $w.bot.entry <Return> {
 	   browse $win.top.list [$win.bot.entry get]
 	   }
 
@@ -357,12 +376,10 @@ proc load_file {{d "."} {w .brl}} {
 	     set file_name $save_name; destroy $win } -relief raised
     pack $w.bot.b2 -side left -expand yes -fill x -anchor w -pady 5
 
-# Fill the listbox with a list of all the files in the directory (run
-# the "ls" command to get that information).
+# Fill the listbox with the files in the directory.
 
 #if $argc>0 {set d [lindex $argv 0]} else {set d "."}
-    global LS
-    foreach i [exec $LS -ap $d] {
+    foreach i [sdts_directory_entries $d] {
         $w.top.list insert end $i
     }
 
@@ -401,8 +418,7 @@ proc browse { w file} {
     } else {
       if [file isdirectory $file] {
         $w delete 0 end
-	global LS
-        foreach i [exec $LS -ap $file] {
+        foreach i [sdts_directory_entries $file] {
            $w insert end $i
         }
 	cd $file
@@ -435,23 +451,23 @@ proc input_map { { w .inmap} } {
     wm title $w "Map Entry"
     wm iconname $w "Map Entry"
 
-    global map_name 
+    global map_name
     set map_name ""
     global map_win
     set map_win $w
     message $w.msg -text "Enter the associated vector mapname:" -aspect 700
-#    -font -Adobe-times-medium-r-normal--*-180* 
-    entry $w.entry -relief sunken 
-    frame $w.button -relief flat 
-     
-    pack $w.msg -side top -fill both -pady 5 
+#    -font -Adobe-times-medium-r-normal--*-180*
+    entry $w.entry -relief sunken
+    frame $w.button -relief flat
+
+    pack $w.msg -side top -fill both -pady 5
     pack $w.entry $w.button -side top -fill x -pady 5
 
     button $w.button.ok -text OK -command \
 		 {set map_name [$map_win.entry get]; destroy $map_win}
-  
+
     button $w.button.cancel -text Cancel -command "destroy $w"
-		 
+
     bind $w.entry <Return> {set map_name [$map_win.entry get]; destroy $map_win}
 
     pack $w.button.ok $w.button.cancel -side left -expand yes -padx 5 -pady 5\
@@ -468,7 +484,7 @@ proc input_map { { w .inmap} } {
 
 proc input_file { { w .input} } {
 
-    global file_name 
+    global file_name
     global fname
     catch { destroy $w }
     toplevel $w
@@ -478,12 +494,12 @@ proc input_file { { w .input} } {
     set fname $file_name
 
     message $w.msg -text "Enter filename:" -aspect 700
-#    -font -Adobe-times-medium-r-normal--*-180* 
-    entry $w.entry -relief sunken 
-    frame $w.button -relief flat 
+#    -font -Adobe-times-medium-r-normal--*-180*
+    entry $w.entry -relief sunken
+    frame $w.button -relief flat
     bind $w.entry <Return> "set_fn $w;"
-     
-    pack $w.msg -side top -fill both -pady 5 
+
+    pack $w.msg -side top -fill both -pady 5
     pack $w.entry $w.button -side top -fill x -pady 5
 
     button $w.button.ok -text OK -command  "set_fn $w;"
@@ -499,16 +515,16 @@ proc input_file { { w .input} } {
 
     tkwait window $w
     focus $oldFocus
-    
+
     if {$fname == "***"} { return "" } else  {return $file_name}
 }
 
 proc set_fn { w } {
-    
+
     global file_name;
     set file_name [$w.entry get];
-    if {[file isfile $file_name] || ![file exists $file_name]} { 
-      destroy $w 
+    if {[file isfile $file_name] || ![file exists $file_name]} {
+      destroy $w
     } else {
       tk_dialog .warn Warning "$file_name is not a plain file!" warning -1 OK
     }
@@ -523,12 +539,12 @@ proc new_file { w {fname ""}} {
       set sel [tk_dialog .warn Warning "Do you want to save the current file?"\
 		warning 0 Save "Don't Save" Cancel]
       switch $sel {
-	0  { 
-	      
+	0  {
+
 	      if {! [save_file $w $fname] } { return 0 }
 	   }
-	1  { 
-	      
+	1  {
+
 	   }
         2 {
 	      return 0
@@ -541,7 +557,7 @@ proc new_file { w {fname ""}} {
    set modified 0
    return 1
 }
-      
+
 proc browse_file {{d "."} {w .brl}} {
 
     global cur_dir
@@ -574,12 +590,10 @@ proc browse_file {{d "."} {w .brl}} {
     button $w.bot.b2 -text "Cancel" -command "destroy $w" -relief raised
     pack $w.bot.b2 -side left -expand yes -fill x -anchor w -pady 5
 
-# Fill the listbox with a list of all the files in the directory (run
-# the "ls" command to get that information).
+# Fill the listbox with the files in the directory.
 
 #if $argc>0 {set d [lindex $argv 0]} else {set d "."}
-    global LS
-    foreach i [exec $LS -ap $d] {
+    foreach i [sdts_directory_entries $d] {
         $w.top.list insert end $i
     }
 
@@ -595,7 +609,7 @@ proc browse_file {{d "."} {w .brl}} {
 
     tkwait window $w
     focus $oldFocus
-    
+
     return $fname
 }
 
@@ -612,8 +626,7 @@ proc browse2 { w file} {
 
       if [file isdirectory $file] {
         $w delete 0 end
-	global LS
-        foreach i [exec $LS -ap $file] {
+        foreach i [sdts_directory_entries $file] {
            $w insert end $i
         }
 	cd $file
@@ -632,12 +645,12 @@ proc save_meta { {fname ""} } {
 
     global mod_meta
     global meta_name
-    
+
     if {$mod_meta != 0} {
 
-      if { $fname == "" }  { 
-	set fname [input_meta]; 
-      
+      if { $fname == "" }  {
+	set fname [input_meta];
+
 
         set sel 0
         if {$fname != ""} {
@@ -653,7 +666,7 @@ proc save_meta { {fname ""} } {
 
         }  else { return 0 }
 
-      } else { 
+      } else {
 	    save_meta2 $fname .busy
 	    set mod_meta 0
 	    set meta_name $fname
@@ -663,7 +676,7 @@ proc save_meta { {fname ""} } {
 }
 proc valid_mpdt { d } {
 
-    
+
     if {[string length $d] != 8 || ![regexp {^[0-9]+$} $d]} { return "{}"; }
 
     return "[string range $d 0 3] [string range $d 4 5] [string range $d 6 7]";
@@ -674,12 +687,12 @@ proc load_meta2 { fname } {
      set f [open $fname r]
      set sel 0
      while {[gets $f line] >= 0} {
-       
+
        if [string match "IDEN_MPDT:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 1} {return 1;}
 	 set dat [valid_mpdt [string range $line 10 end]]
-	 
+
 	 if {[llength $dat]!=3} { return 1;}
 	 .meta.iden.mpdt.year_e delete 0 end
 	 .meta.iden.mpdt.year_e insert end [lindex $dat 0]
@@ -688,29 +701,29 @@ proc load_meta2 { fname } {
 	 .meta.iden.mpdt.day_e delete 0 end
 	 .meta.iden.mpdt.day_e insert end [lindex $dat 2]
        } elseif [string match "IDEN_TITL:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 2} {return 1;}
 	 .meta.iden.titl_e insert end [string range $line 10 end]
        } elseif [string match "IDEN_COMT:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 3} {return 1;}
 	 .meta.iden.comt_t insert end [string range $line 10 end];
 	 continue;
        } elseif [string match "XREF_HDAT:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 4} {return 1;}
 	 set s [string range $line 10 end]
 	 .meta.xref.hdat_e delete 0 end
 	 if {$s == "NAS"} {
 	   # .meta.xref.hdat_t select from 0
-           .meta.xref.hdat_t select set 0 0 
+           .meta.xref.hdat_t select set 0 0
 	   .meta.xref.hdat_e insert end NAS
 	 } elseif {$s == "NAX"} {
 	   # .meta.xref.hdat_t select from 1
            .meta.xref.hdat_t select set 1 1
 	   .meta.xref.hdat_e insert end NAX
          } elseif {$s == "WGA"} {
-	   # .meta.xref.hdat_t select from 2 
+	   # .meta.xref.hdat_t select from 2
            .meta.xref.hdat_t select set 2 2
 	   .meta.xref.hdat_e insert end WGA
          } elseif {$s == "WGB"} {
@@ -730,24 +743,24 @@ proc load_meta2 { fname } {
            .meta.xref.hdat_t select set 6 6
 	   .meta.xref.hdat_e insert end $s
          }
-	  
+
        } elseif [string match "DDDF_GRASS_ENT:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 5} {return 1;}
 	 .meta.dddf.f1.ent_t insert end [string range $line 15 end];
 	 continue;
        } elseif [string match "DDDF_ATTR_NUM:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 6} {return 1;}
 	 .meta.dddf.f2.num_t insert end [string range $line 14 end];
 	 continue;
        } elseif [string match "DDDF_ATTR_LABEL:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 7} {return 1;}
 	 .meta.dddf.f3.label_t insert end [string range $line 16 end];
 	 continue;
        } elseif [string match "DDSH_ENT_NAME:*" $line] {
-         incr sel 1 
+         incr sel 1
 	 if {$sel != 8} {return 1;}
 	 .meta.ddsh.ent_e insert end [string range $line 14 end]
        }
@@ -770,11 +783,11 @@ proc load_meta2 { fname } {
 
     close $f
     if {$sel != 8} {return 1} else {return 0;}
-     
+
 }
 
 proc save_meta2 { fname {w ""}} {
-     
+
      if { $w != "" } {
        catch {destroy $w}
        toplevel $w
@@ -789,7 +802,7 @@ proc save_meta2 { fname {w ""}} {
   	     -font -Adobe-Times-Medium-R-Normal-*-180-*
 
        pack $w.f.msg -side top -pady 10 -padx 10 -fill both
-    
+
        set oldFocus [focus]
        grab $w
        focus $w
@@ -797,16 +810,16 @@ proc save_meta2 { fname {w ""}} {
 
      set f [open $fname w+]
      set year [.meta.iden.mpdt.year_e get]
-     if {![valid_year $year]} { 
-	set year [exec date "+19%y"]
+     if {![valid_year $year]} {
+	set year [clock format [clock seconds] -format %Y]
      }
      set month [.meta.iden.mpdt.month_e get]
      if {![valid_month $month]} {
-	set month [exec date "+%m"]
+	set month [clock format [clock seconds] -format %m]
      }
      set day [.meta.iden.mpdt.day_e get]
      if { ![valid_day $day]} {
-       set day [exec date "+%d"]
+       set day [clock format [clock seconds] -format %d]
      }
      puts $f "IDEN_MPDT:$year$month$day"
      valid_titl [.meta.iden.titl_e get]
@@ -838,12 +851,12 @@ proc new_meta {{fname  ""}} {
       set sel [tk_dialog .warn Warning "Do you want to save the current meta file?"\
 		warning 0 Save "Don't Save" Cancel]
       switch $sel {
-	0  { 
-	      
+	0  {
+
 	      if {![save_meta $fname]} {return 0};
 	   }
-	1  { 
-	      
+	1  {
+
 	   }
         2  {
 	      return 0
@@ -851,7 +864,7 @@ proc new_meta {{fname  ""}} {
       }
    }
 
-   clear_meta 
+   clear_meta
    set meta_name ""
    set mod_meta 0
    return 1
@@ -919,12 +932,10 @@ proc load_meta {{d "."} {w .brl}} {
 		 set meta_name $save_name; destroy $meta_win} -relief raised
     pack $w.bot.b2 -side top -expand yes -fill x -anchor w -pady 5
 
-# Fill the listbox with a list of all the files in the directory (run
-# the "ls" command to get that information).
+# Fill the listbox with the files in the directory.
 
 #if $argc>0 {set d [lindex $argv 0]} else {set d "."}
-    global LS
-    foreach i [exec $LS -ap $d] {
+    foreach i [sdts_directory_entries $d] {
 	$w.top.list insert end $i
     }
 
@@ -962,8 +973,7 @@ proc meta_browse { w file} {
 
       if [file isdirectory $file] {
 	$w delete 0 end
-	global LS
-        foreach i [exec $LS -ap $file] {
+        foreach i [sdts_directory_entries $file] {
           $w insert end $i
        }
 	cd $file
@@ -986,7 +996,7 @@ proc meta_browse { w file} {
 
 proc input_meta { { w .input} } {
 
-    global meta_name 
+    global meta_name
     catch { destroy $w }
     toplevel $w
     dpos $w
@@ -995,14 +1005,14 @@ proc input_meta { { w .input} } {
     set mname $meta_name
 
     message $w.msg -text "Enter filename:" -aspect 700
-#    -font -Adobe-times-medium-r-normal--*-180* 
-    entry $w.entry -relief sunken 
-    frame $w.button -relief flat 
+#    -font -Adobe-times-medium-r-normal--*-180*
+    entry $w.entry -relief sunken
+    frame $w.button -relief flat
     bind $w.entry <Return> "set_meta $w;"
 
-    pack $w.msg -side top -fill both -pady 5 
+    pack $w.msg -side top -fill both -pady 5
     pack $w.entry $w.button -side top -fill x -pady 5
-    
+
     button $w.button.ok -text OK -command  "set_meta $w;"
 
     button $w.button.cancel -text Cancel -command "set meta_name $mname; set mname \"***\"; destroy $w"
@@ -1020,11 +1030,11 @@ proc input_meta { { w .input} } {
 }
 
 proc set_meta { w } {
-    
+
     global meta_name;
     set meta_name [$w.entry get];
-    if {[file isfile $meta_name] || ![file exists $meta_name]} { 
-      destroy $w 
+    if {[file isfile $meta_name] || ![file exists $meta_name]} {
+      destroy $w
     } else {
       tk_dialog .warn Warning "$meta_name is not a plain file!" warning -1 OK
     }
@@ -1035,7 +1045,7 @@ proc get_select {} {
     global mod_meta
 
     set s [selection get]
-    
+
     .meta.xref.hdat_e delete 0 end
     if {$s != "Other"} {
       .meta.xref.hdat_e insert end [string range [lindex $s 0] 0 2]
@@ -1049,15 +1059,15 @@ proc invalid { s } {
 
 proc valid_year { {y ""}} {
 
-    
+
 
     if { $y == "" } { return 0 }
     if {[string length $y] == 4 && [regexp {^[0-9]+$} $y]} {
-       if { ($y > 1000) && ($y <= [exec date "+%Y"])} { 
-	   return 1 
+       if { ($y > 1000) && ($y <= [clock format [clock seconds] -format %Y])} {
+	   return 1
        } else {
 	   invalid "Year '$y'";
-	   return 0; 
+	   return 0;
        }
     } else {
       invalid "Year '$y'";
@@ -1066,15 +1076,15 @@ proc valid_year { {y ""}} {
 }
 
 proc valid_month { m } {
-    
+
 
     if { $m == "" } { return 0 }
     if {[string length $m] == 2 && [regexp {^[0-9]+$} $m]} {
        if { $m > 0 && $m <= 12} {
-	   return 1 
+	   return 1
        } else {
 	   invalid "Month '$m'";
-	   return 0; 
+	   return 0;
        }
     } else {
       invalid "Month '$m'";
@@ -1083,15 +1093,15 @@ proc valid_month { m } {
 }
 
 proc valid_day { d } {
-    
+
 
     if { $d == "" } { return 0 }
     if {[string length $d] <= 2 && [regexp {^[0-9]+$} $d]} {
        if { $d > 0 && $d <= 31 } {
-	   return 1 
+	   return 1
        } else {
 	   invalid "Day '$d'";
-	   return 0; 
+	   return 0;
        }
     } else {
       invalid "Day '$d'";
@@ -1100,18 +1110,18 @@ proc valid_day { d } {
 }
 
 proc valid_titl { t } {
-    
+
     return 1
 
 }
 
-proc valid_hdat { h } { 
-    
+proc valid_hdat { h } {
+
     return 1
 }
 
 proc valid_ent { e } {
-    
+
     return 1
 }
 
@@ -1135,10 +1145,10 @@ proc display_help { s  { w .help }} {
     message $w.msg -relief groove -width 540 -bd 3 -text $s
 
     button $w.but -text "OK" -command "destroy $w"
-  
-    pack $w.msg -side top -fill both -padx 10 -pady 5 
-    pack $w.but -side bottom -fill x -pady 5 
-   
+
+    pack $w.msg -side top -fill both -padx 10 -pady 5
+    pack $w.but -side bottom -fill x -pady 5
+
     set oldFocus [focus]
     grab $w
     focus $w
@@ -1166,8 +1176,8 @@ dpos $w
 wm title $w "Metadata"
 wm iconname $w "Metadata"
 
-frame $w.menu -relief raised -bd 3 
-frame $w.iden -borderwidth 3 -relief groove 
+frame $w.menu -relief raised -bd 3
+frame $w.iden -borderwidth 3 -relief groove
 frame $w.xref -borderwidth 3 -relief groove
 frame $w.dddf -borderwidth 3 -relief groove
 frame $w.ddsh -borderwidth 3 -relief groove
@@ -1178,9 +1188,9 @@ pack $w.menu $w.iden $w.xref $w.ddsh $w.dddf -side top -pady 5 -fill both -padx 
 #  Menus are created here.
 #--------------------------------------------------------
 
-menubutton $w.menu.file -text "File" -menu $w.menu.file.m 
+menubutton $w.menu.file -text "File" -menu $w.menu.file.m
 
-    menu $w.menu.file.m 
+    menu $w.menu.file.m
     $w.menu.file.m add command -label "New" -command {
 		   new_meta $meta_name;grab $meta_w
 		   }
@@ -1190,86 +1200,86 @@ menubutton $w.menu.file -text "File" -menu $w.menu.file.m
 
     $w.menu.file.m add command -label "Load" -command "load_meta; grab $w"
 #	           -underline 0
-#		   -accelerator Control+l 
+#		   -accelerator Control+l
 #    bind $w.menu <Control-l> { load_file }
 
     $w.menu.file.m add command -label "Save" -command {
 		   save_meta $meta_name;grab $meta_w
 		   }
 #		   -underline 0
-#		   -accelerator Control+s 
+#		   -accelerator Control+s
 #    bind $w.menu <Control-s> { save_file }
 
     $w.menu.file.m add command -label "Quit" -command {
 		    if [new_meta $meta_name]  {destroy $meta_w}
 		    }
 #		   -underline 0
-#		   -accelerator Control+q 
+#		   -accelerator Control+q
 #    bind $w.menu <Control-q>  "destroy $w"
 
     pack $w.menu.file -side left -padx 30
 
     menubutton $w.menu.map -text "Install" -menu $w.menu.map.m
-    
+
     menu $w.menu.map.m
-    
+
     $w.menu.map.m add command -label "Copy from file (not overwrite)" -command {
 	  set mname [browse_file];
 	  grab $meta_w;
 	  if {$mname == ""} {  return 0}
-	  input_map; 
+	  input_map;
 	  if {$map_name == ""} {grab $meta_w; return 0;}
-	  if [catch {exec v.sdts.meta.cp meta=$mname map=$map_name;} errMsg] {
-	      if {$errMsg ==  ""} { set $errMsg "Installation is sucessful!"}
+	  if [catch {exec v.sdts.meta.cp metafile=$mname map=$map_name 2>@1;} errMsg] {
+	      if {$errMsg ==  ""} { set errMsg "Installation is successful!"}
               tk_dialog .error Dialog $errMsg warning -1 OK
           }
 
-	  grab $meta_w; 
+	  grab $meta_w;
 	  }
 
     $w.menu.map.m add command -label "Copy from file (overwrite)" -command {
 	  set mname [browse_file];
 	  grab $meta_w;
 	  if {$mname == ""} { return 0}
-	  input_map; 
+	  input_map;
 	  if {$map_name == ""} {grab $meta_w; return 0;}
-	  if [catch {exec v.sdts.meta.cp -f meta=$mname map=$map_name;} errMsg] {
-	      if {$errMsg ==  ""} { set $errMsg "Installation is sucessful!"}
+	  if [catch {exec v.sdts.meta.cp -f metafile=$mname map=$map_name 2>@1;} errMsg] {
+	      if {$errMsg ==  ""} { set errMsg "Installation is successful!"}
               tk_dialog .error Dialog $errMsg warning -1 OK
           }
 
-	  grab $meta_w; 
+	  grab $meta_w;
 	  }
 
     $w.menu.map.m add separator;
 
     $w.menu.map.m add command -label "Copy from editor (not overwrite)" -command {
-	  set mname "/tmp/_meta[pid]";
+	  set mname [sdts_temp_path];
           save_meta2 $mname;
-	  input_map; 
-	  if {$map_name == ""} {grab $meta_w; return 0;}
-	  if [catch {exec v.sdts.meta.cp -f meta=$mname map=$map_name;} errMsg] {
-	      if {$errMsg ==  ""} { set $errMsg "Installation is sucessful!"}
+	  input_map;
+	  if {$map_name == ""} {file delete -force -- $mname; grab $meta_w; return 0;}
+	  if [catch {exec v.sdts.meta.cp metafile=$mname map=$map_name 2>@1;} errMsg] {
+	      if {$errMsg ==  ""} { set errMsg "Installation is successful!"}
               tk_dialog .error Dialog $errMsg warning -1 OK
           }
 
-	  grab $meta_w; 
-	  exec rm -f $mname
+	  grab $meta_w;
+	  file delete -force -- $mname
 
 	  }
 
     $w.menu.map.m add command -label "Copy from editor (overwrite)" -command {
-	  set mname "/tmp/_meta[pid]";
+	  set mname [sdts_temp_path];
 	  save_meta2 $mname;
-	  input_map; 
-	  if {$map_name == ""} {grab $meta_w; return 0;}
-	  if [catch {exec v.sdts.meta.cp -f meta=$mname map=$map_name;} errMsg] {
-	      if {$errMsg ==  ""} { set $errMsg "Installation is sucessful!"}
+	  input_map;
+	  if {$map_name == ""} {file delete -force -- $mname; grab $meta_w; return 0;}
+	  if [catch {exec v.sdts.meta.cp -f metafile=$mname map=$map_name 2>@1;} errMsg] {
+	      if {$errMsg ==  ""} { set errMsg "Installation is successful!"}
               tk_dialog .error Dialog $errMsg warning -1 OK
           }
 
-	  grab $meta_w; 
-	  exec rm -f $mname
+	  grab $meta_w;
+	  file delete -force -- $mname
 	  }
 
 #    menu $w.menu.map.m -postcommand {puts Install;}
@@ -1278,34 +1288,34 @@ menubutton $w.menu.file -text "File" -menu $w.menu.file.m
 
     menubutton $w.menu.help -text "Help" -menu $w.menu.help.m
 
-    menu $w.menu.help.m 
+    menu $w.menu.help.m
 
-    $w.menu.help.m add command -label "Menu" -command { 
+    $w.menu.help.m add command -label "Menu" -command {
 		   display_help {\
 File Menu:
    New         New file
    Load        Load file
    Save        Save file
-   Quit        
+   Quit
 
 Install Menu:
 
- Copy from file (no overwrite)                 
-   Select and install an existing file as a metadata file 
+ Copy from file (no overwrite)
+   Select and install an existing file as a metadata file
    file for the specified map.  Previously installed metadata
    file will not be overwritten.
 
- Copy from file (overwrite)                 
-   Select and install an existing file; overwrite any previously 
+ Copy from file (overwrite)
+   Select and install an existing file; overwrite any previously
    installed file.
 
- Copy from screen (no overwrite)                 
-   Install the contents of the editing screen as a metadata 
-   file for the specified map.  Previously installed file will not 
-   be overwritten. 
+ Copy from screen (no overwrite)
+   Install the contents of the editing screen as a metadata
+   file for the specified map.  Previously installed file will not
+   be overwritten.
 
- Copy from screen (overwrite)                 
-   Install the contents of the editing screen; overwrite any 
+ Copy from screen (overwrite)
+   Install the contents of the editing screen; overwrite any
    previously installed file.
 		   }
                grab $meta_w
@@ -1315,19 +1325,19 @@ Install Menu:
 
     $w.menu.help.m add command -label "Map Date" -command  {
 		   display_help {\
-Date specifying the temporal extent of the real-world information 
-represented by the transfer data set (SDTS, PART I); date of the 
-original source map. To be placed in transfer Identification 
-module's MPDT field. If not supplied by user, entry will be blank. 
-(GRASS vector header "map date" cannot be used due to format 
+Date specifying the temporal extent of the real-world information
+represented by the transfer data set (SDTS, PART I); date of the
+original source map. To be placed in transfer Identification
+module's MPDT field. If not supplied by user, entry will be blank.
+(GRASS vector header "map date" cannot be used due to format
 inconsistencies.)
 		   }
                grab $meta_w
                }
-   
+
     $w.menu.help.m add command -label "Title" -command  {
 		   display_help {\
-A general title for the contents of the transfer, to be placed in the 
+A general title for the contents of the transfer, to be placed in the
 transfer Identification module's TITL field.  In lieu of user-supplied
 entry, the GRASS vector header "map_name" entry will be exported as TITL.
 		   }
@@ -1336,7 +1346,7 @@ entry, the GRASS vector header "map_name" entry will be exported as TITL.
 
     $w.menu.help.m add command -label "Comment" -command {
 		   display_help {\
-General comments about the transfer dataset, for Identification 
+General comments about the transfer dataset, for Identification
 module's COMT field.
 		   }
                grab $meta_w
@@ -1344,11 +1354,11 @@ module's COMT field.
 
     $w.menu.help.m add command -label "Horizontal Datum" -command {
 		   display_help {\
-Name of geodetic datum to which the transfer's coordinate data 
-have been referenced.  For transfer set's External Spatial 
-Reference module's HDAT field.  Select one of the items in the 
-supplied list, or if necessary, select "Other" and type in the 
-entry manually.  HDAT is optional, and will be blank if not specified 
+Name of geodetic datum to which the transfer's coordinate data
+have been referenced.  For transfer set's External Spatial
+Reference module's HDAT field.  Select one of the items in the
+supplied list, or if necessary, select "Other" and type in the
+entry manually.  HDAT is optional, and will be blank if not specified
 by user.
 		   }
                grab $meta_w
@@ -1356,21 +1366,21 @@ by user.
 
     $w.menu.help.m add command -label "Entity Name" -command {
 		   display_help {\
-Name for the kind of entity that the transfer dataset contains. 
+Name for the kind of entity that the transfer dataset contains.
 Entry will be used to specify entity type for dig_att and dig_cats
 records in the Data Dictionary/Schema module. If not supplied by
 user, the map name specified for v.out.sdts will be used.
 
-(Currently, only one entity name can be entered for a transfer.)  
+(Currently, only one entity name can be entered for a transfer.)
 		   }
                grab $meta_w
 	   }
 
     $w.menu.help.m add command -label "Entity Definition" -command {
 		   display_help {\
-Definition for the kind of entity the transfer data set contains, 
+Definition for the kind of entity the transfer data set contains,
 specified by "Entity Name." For Data Dictionary/Definition module.
-If not supplied by user, default is used: "Exported GRASS map 
+If not supplied by user, default is used: "Exported GRASS map
 layer."
 		   }
                grab $meta_w
@@ -1378,10 +1388,10 @@ layer."
 
     $w.menu.help.m add command -label "dig_att Definition" -command {
 		   display_help {\
-Definition, for the Data Dictionary/Definition module, for GRASS 
-dig_att integer values in the transfer dataset. In lieu of user 
-input a simple default definition is supplied by v.out.sdts.  
-(The dig_att values themselves are transferred as attributes in 
+Definition, for the Data Dictionary/Definition module, for GRASS
+dig_att integer values in the transfer dataset. In lieu of user
+input a simple default definition is supplied by v.out.sdts.
+(The dig_att values themselves are transferred as attributes in
 the ATTR_NUM field in the AP01 attribute module.)
 		   }
                grab $meta_w
@@ -1389,10 +1399,10 @@ the ATTR_NUM field in the AP01 attribute module.)
 
     $w.menu.help.m add command -label "dig_cats Definition" -command {
 		   display_help {\
-Definition, for the Data Dictionary/Definition module, for GRASS 
-dig_cats labels in the transfer dataset. In lieu of user input 
-a simple default definition is supplied by v.out.sdts.  
-(The dig_cats labels themselves are transferred as attributes in 
+Definition, for the Data Dictionary/Definition module, for GRASS
+dig_cats labels in the transfer dataset. In lieu of user input
+a simple default definition is supplied by v.out.sdts.
+(The dig_cats labels themselves are transferred as attributes in
 the ATTR_LABEL field in the AP01 attribute module.)
 		   }
                grab $meta_w
@@ -1413,7 +1423,7 @@ the ATTR_LABEL field in the AP01 attribute module.)
 #    $w.iden.mpdt.year_e insert end [exec date "+19%y"];
     bind $w.iden.mpdt.year_e <Return> {
 	  if {[valid_year [$meta_w.iden.mpdt.year_e get]]} {
-	     focus $meta_w.iden.mpdt.month_e; 
+	     focus $meta_w.iden.mpdt.month_e;
 	     } ;
 	  grab $meta_w; }
 #    bind $w.iden.mpdt.year_e <Leave> {puts Leave}
@@ -1473,9 +1483,9 @@ the ATTR_LABEL field in the AP01 attribute module.)
     pack $w.iden.comt_t -side right -fill x -expand yes -pady 5 -padx 10
 
     label $w.xref.hdat_l -text "Horizontal Datum"
-    entry $w.xref.hdat_e -relief sunken 
+    entry $w.xref.hdat_e -relief sunken
     scrollbar $w.xref.hdat_s -relief flat -command "$w.xref.hdat_t yview"
-    listbox $w.xref.hdat_t -yscroll "$w.xref.hdat_s set" -relief sunken -setgrid 1 -width 80 -height 3 
+    listbox $w.xref.hdat_t -yscroll "$w.xref.hdat_s set" -relief sunken -setgrid 1 -width 80 -height 3
     bind $w.xref.hdat_e <KeyRelease> { set mod_meta 1 }
     bind $w.xref.hdat_e <Return> {
 	  if {[valid_hdat [$meta_w.xref.hdat_e get]]} {
@@ -1506,7 +1516,7 @@ the ATTR_LABEL field in the AP01 attribute module.)
 #   $w.xref.hdat_e insert end NAS
 
     label $w.ddsh.ent_l -text "Entity Name"
-    entry $w.ddsh.ent_e -relief sunken 
+    entry $w.ddsh.ent_e -relief sunken
     bind $w.ddsh.ent_e <Return> {
 	  if {[valid_ent [$meta_w.ddsh.ent_e get]]} {
 	     focus $meta_w.dddf.f1.ent_t;
@@ -1514,7 +1524,7 @@ the ATTR_LABEL field in the AP01 attribute module.)
 	  grab $meta_w}
     bind $w.ddsh.ent_e <KeyRelease> { set mod_meta 1 }
 #    bind $w.ddsh.ent_e <Leave> {valid_ent [$meta_w.ddsh.ent_e get]; grab $meta_w}
-    pack $w.ddsh.ent_l $w.ddsh.ent_e -side top -fill x -padx 10 -pady 5 
+    pack $w.ddsh.ent_l $w.ddsh.ent_e -side top -fill x -padx 10 -pady 5
 
     frame $w.dddf.f1 -relief flat
     frame $w.dddf.f2 -relief flat
@@ -1529,7 +1539,7 @@ the ATTR_LABEL field in the AP01 attribute module.)
 #	  -font "-Adobe-Helvetica-Bold-R-Normal-*-120-*"
     bind $w.dddf.f1.ent_t <KeyRelease> { set mod_meta 1 }
 
-    pack $w.dddf.f1.ent_l -side top -fill x 
+    pack $w.dddf.f1.ent_l -side top -fill x
     pack $w.dddf.f1.ent_s -side right -fill y -padx 10
     pack $w.dddf.f1.ent_t -side right -fill x -expand yes -padx 10
 
@@ -1540,7 +1550,7 @@ the ATTR_LABEL field in the AP01 attribute module.)
 #	  -font "-Adobe-Helvetica-Bold-R-Normal-*-120-*"
     bind $w.dddf.f2.num_t <KeyRelease> { set mod_meta 1 }
 
-    pack $w.dddf.f2.num_l -side top -fill x 
+    pack $w.dddf.f2.num_l -side top -fill x
     pack $w.dddf.f2.num_s -side right -fill y -padx 10
     pack $w.dddf.f2.num_t -side right -fill x -expand yes -padx 10
 
@@ -1551,13 +1561,13 @@ the ATTR_LABEL field in the AP01 attribute module.)
 #	  -font "-Adobe-Helvetica-Bold-R-Normal-*-120-*"
     bind $w.dddf.f3.label_t <KeyRelease> { set mod_meta 1 }
 
-    pack $w.dddf.f3.label_l -side top -fill x 
+    pack $w.dddf.f3.label_l -side top -fill x
     pack $w.dddf.f3.label_s -side right -fill y -padx 10 -pady 5
     pack $w.dddf.f3.label_t -side right -fill x -expand yes -padx 10 -pady 5
 
     set oldFocus [focus]
     grab  $w
-    
+
     focus $w.iden.mpdt.year_e
 
     tkwait window $w
@@ -1567,7 +1577,7 @@ the ATTR_LABEL field in the AP01 attribute module.)
 proc dpos w {
     wm geometry $w +300+300
 }
-     
+
 #----------------------------------------------------
 #  Main Window
 #----------------------------------------------------
@@ -1576,26 +1586,20 @@ global choice
 set choice ""
 global dq_option
 set dq_option ""
-global LS
-if {[exec uname] == "SunOS" && [file exists "/usr/5bin/ls"]} {
-  set LS "/usr/5bin/ls"
-} else {
-  set LS "ls"
-}
 
 frame .mwin_top -relief raise -borderwidth 5
 frame .mwin_bot -relief raise -borderwidth 5
 pack .mwin_top .mwin_bot -side top -pady 3 -expand yes -fill both
 
-button .mwin_top.rb1 -text "Metadata" -command "meta"  -relief flat 
+button .mwin_top.rb1 -text "Metadata" -command "meta"  -relief flat
 button .mwin_top.rb2 -text "Data Quality: Lineage" \
-       -command "set choice lineage; set dq_option HL; editor" -relief flat 
+       -command "set choice lineage; set dq_option HL; editor" -relief flat
 button .mwin_top.rb3 -text "Data Quality: Positional Accuracy" \
-       -command "set choice position;set dq_option PA; editor" -relief flat 
+       -command "set choice position;set dq_option PA; editor" -relief flat
 button .mwin_top.rb4 -text "Data Quality: Attribute Accuracy"\
-       -command "set choice attribute;set dq_option AA; editor" -relief flat 
+       -command "set choice attribute;set dq_option AA; editor" -relief flat
 button .mwin_top.rb5 -text "Data Quality: Logical Consistency"\
-       -command "set choice consistency;set dq_option LC;  editor" -relief flat 
+       -command "set choice consistency;set dq_option LC;  editor" -relief flat
 button .mwin_top.rb6 -text "Data Quality: Completeness" \
        -command "set choice completeness; set dq_option CG; editor" -relief flat
 
@@ -1605,4 +1609,3 @@ pack .mwin_top.rb1 .mwin_top.rb2 .mwin_top.rb3 .mwin_top.rb4 .mwin_top.rb5 .mwin
 button .mwin_bot.b -text "Quit" -command { destroy .} -relief raise
 
 pack .mwin_bot.b -side left -anchor w -fill x -expand yes
-
