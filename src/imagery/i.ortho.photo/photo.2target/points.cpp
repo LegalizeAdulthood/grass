@@ -10,12 +10,12 @@ int display_conz_points (int in_color)
             group.E21, group.N21);
 ****/
 
-    display_conz_points_in_view (VIEW_MAP1, in_color,  
-            group.control_points.e1, group.control_points.n1, 
+    display_conz_points_in_view (VIEW_MAP1, in_color,
+            group.control_points.e1, group.control_points.n1,
 	    group.control_points.status, group.control_points.count);
 
-    display_conz_points_in_view (VIEW_MAP1_ZOOM, in_color,  
-            group.control_points.e1, group.control_points.n1,  
+    display_conz_points_in_view (VIEW_MAP1_ZOOM, in_color,
+            group.control_points.e1, group.control_points.n1,
 	    group.control_points.status, group.control_points.count);
 
     display_conz_points_in_view (VIEW_MAP2, in_color,
@@ -62,17 +62,17 @@ int display_one_point (View *view, double east, double north)
     if ((view == VIEW_MAP1) || (view == VIEW_MAP1_ZOOM))
     {
 /*
-       I_georef (east,north,&x0,&y0,group.E21,group.N21); 
+       I_georef (east,north,&x0,&y0,group.E21,group.N21);
 */
        x0 = east;
        y0 = north;
-       
+
        row = northing_to_row (&view->cell.head, y0) + .5;
        col = easting_to_col  (&view->cell.head, x0) + .5;
        y = row_to_view (view, row);
        x = col_to_view (view, col);
     }
- 
+
     if (In_view(view, x, y))
 	dot (x,y);
 

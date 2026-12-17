@@ -24,7 +24,7 @@ int drawcell (View *view)
         read_colors = view == VIEW_MAP1;
     }
     else
-    {   
+    {
         colors = &VIEW_MAP2->cell.colors;
         read_colors = view == VIEW_MAP2;
     }

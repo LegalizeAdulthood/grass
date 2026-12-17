@@ -25,7 +25,7 @@ int Compute_ortho_equation (void)
         e2 = group.control_points.e2[i];
         n2 = group.control_points.n2[i];
         z2 = group.control_points.z2[i];
- 
+
         I_georef  (e1,n1,&e0, &n0, group.E12, group.N12);
         I_new_con_point (&temp_points, e0,n0,z1,e2,n2,z2,status);
     }
@@ -43,9 +43,8 @@ int Compute_ortho_equation (void)
 int Compute_ref_equation (void)
 {
     group.ref_equation_stat = I_compute_ref_equations(&group.photo_points,
-        group.E12, group.N12, 
+        group.E12, group.N12,
         group.E21, group.N21);
 
     return 0;
 }
-

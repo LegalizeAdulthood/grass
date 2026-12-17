@@ -31,7 +31,7 @@ int mark (int x, int y, int button)
 int mark_point (View *view, int x, int y)
 {
     double e0, n0;
-    double e1,n1,z1;
+    double z1;
     double e2,n2,z2;
     double ee1, nn1;
     int row,col;
@@ -40,20 +40,19 @@ int mark_point (View *view, int x, int y)
 
 /* convert x,y to east,north at center of cell */
     col = view_to_col (view, x);
-    e0 = col_to_easting (&view->cell.head, col, 0.5); 
+    e0 = col_to_easting (&view->cell.head, col, 0.5);
     row = view_to_row (view, y);
     n0 = row_to_northing (&view->cell.head, row, 0.5);
- 
+
 /*  These are image coordinates not photo coordinates */
     ee1 = e0;
     nn1 = n0;
 
-/*  e1, n1 now become photo coordinates */
-    I_georef (e0, n0, &e1, &n1, group.E12, group.N12); 
-    z1 = - group.camera_ref.CFL; 
+/* The transformation converts the stored image coordinates to photo coordinates. */
+    z1 = - group.camera_ref.CFL;
 
     Curses_clear_window (MENU_WINDOW);
-    sprintf (buf, "Point %d marked at IMAGE COORDINATES:", 
+    sprintf (buf, "Point %d marked at IMAGE COORDINATES:",
 		group.control_points.count+1);
     Curses_write_window (MENU_WINDOW, 1, 1, buf);
     sprintf (buf, "X:   %10.2f", ee1);
@@ -86,8 +85,6 @@ int mark_point (View *view, int x, int y)
 	Curses_write_window (MENU_WINDOW, 10, 3, buf);
 
 	I_new_con_point (&group.control_points,  ee1, nn1, z1, e2, n2, z2, 1);
-	I_new_con_point ((struct Ortho_Control_Points *)&group.photo_points,
-                           e1,  n1, z1, e2, n2, z2, 1);
 
 	I_put_con_points (group.name, &group.control_points);
 
@@ -134,7 +131,7 @@ static int get_point2 (double *east, double *north, double *elev)
 	if(G_is_d_null_value(&Z))
 		G_set_d_null_value(elev, 1);
 	else
-        	*elev = Z;
+                *elev = Z;
     }
 
     return stat ;
@@ -205,10 +202,10 @@ static int _keyboard (void)
 }
 
 static int digitizer (void)
-{ 
+{
 int ok,c;
 char buf[100];
-    
+
         ok = digitizer_point (&E, &N);
         if (ok)
 	  {
@@ -222,14 +219,14 @@ char buf[100];
 	    if(G_is_d_null_value(&Z))
 		sprintf (buf, "Elevation:       NULL");
 	    else
-	    	sprintf (buf, "Elevation: %f\n", Z);
+                sprintf (buf, "Elevation: %f\n", Z);
 	    Curses_write_window (INFO_WINDOW, 5, 2, buf);
 #ifdef	MOUSE_YN
 	    Curses_write_window (INFO_WINDOW, 7, 1, "Look ok? (Left: y / Right: n) ");
 #else
 	    Curses_write_window (INFO_WINDOW, 7, 1, "Look ok? (y/n) ");
 #endif
-	  
+
 	    while(1)
 	      {
 #ifdef	MOUSE_YN
@@ -277,7 +274,7 @@ static int screen (int x, int y, int button)
     E = col_to_easting (&view->cell.head, col, 0.5);
     row = view_to_row (view, y);
     N = row_to_northing (&view->cell.head, row, 0.5);
-    
+
     if (!get_z_from_cell (N,E)) return 0;
 
     Curses_clear_window (INFO_WINDOW);
@@ -288,7 +285,7 @@ static int screen (int x, int y, int button)
     if(G_is_d_null_value(&Z))
 	sprintf (buf, "Elevation:       NULL");
     else
-    	sprintf (buf, "Elevation: %10.2f\n", Z);
+        sprintf (buf, "Elevation: %10.2f\n", Z);
     Curses_write_window (INFO_WINDOW, 5, 2, buf);
 #ifdef	MOUSE_YN
     Curses_write_window (INFO_WINDOW, 7, 1, "Look ok? (Left: y / Right: n) ");
@@ -329,23 +326,23 @@ static int screen (int x, int y, int button)
 }
 
 static int get_z_from_cell (double north, double east)
-{ 
+{
 char buf[100];
 int row, col;
 struct Cell_head elevhd;
 RASTER_MAP_TYPE data_type;
 
 /* allocate the elev buffer */
-    
+
     select_target_env();
     G_get_cellhd (elev_layer, mapset_elev, &elevhd);
     G_set_window(&elevhd);
-    
+
     data_type = G_raster_map_type(elev_layer, mapset_elev);
     elev = G_open_cell_old (elev_layer, mapset_elev);
     if (elev < 0) return 0;
 
-    elevbuf = G_allocate_raster_buf(data_type); 
+    elevbuf = G_allocate_raster_buf(data_type);
 
 /* find row, col in elevation cell file */
     row = (int) northing_to_row (&elevhd, north);
@@ -375,16 +372,16 @@ RASTER_MAP_TYPE data_type;
 	    if (sscanf (buf, "%lf ", &Z) == 1)
 		return (1);
 	    Beep();
-        }      
+        }
     }
     else if (G_get_raster_row ( elev, elevbuf, row, data_type) > 0)
     {
 	if((data_type ==  CELL_TYPE &&
 		!G_is_c_null_value(( CELL *)&(( CELL *) elevbuf)[col])) ||
 	   (data_type == FCELL_TYPE &&
-	    	!G_is_f_null_value((FCELL *)&((FCELL *) elevbuf)[col])) ||
+                !G_is_f_null_value((FCELL *)&((FCELL *) elevbuf)[col])) ||
 	   (data_type == DCELL_TYPE &&
-	    	!G_is_d_null_value((DCELL *)&((DCELL *) elevbuf)[col])))
+                !G_is_d_null_value((DCELL *)&((DCELL *) elevbuf)[col])))
 	{
             if(data_type == CELL_TYPE)
               Z = (double) ((CELL *) elevbuf)[col];
@@ -413,4 +410,3 @@ static int cancel (void)
 {
     return -1;
 }
-

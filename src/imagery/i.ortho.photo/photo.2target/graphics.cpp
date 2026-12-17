@@ -100,11 +100,11 @@ int Outline_box (int top, int bottom, int left, int right)
     return 0;
 }
 
-int Text_width (char *text)
+int Text_width (const char *text)
 {
     int top, bottom, left, right;
 
-    R_get_text_box (text, &top, &bottom, &left, &right);
+    R_get_text_box (const_cast<char *>(text), &top, &bottom, &left, &right);
 
     if (right > left)
 	return right-left+1;
@@ -112,11 +112,11 @@ int Text_width (char *text)
 	return left-right+1;
 }
 
-int Text (char *text, int top, int bottom, int left, int right, int the_border)
+int Text (const char *text, int top, int bottom, int left, int right, int the_border)
 {
     R_set_window (top, bottom, left, right);
     R_move_abs (left+the_border, bottom-the_border);
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;

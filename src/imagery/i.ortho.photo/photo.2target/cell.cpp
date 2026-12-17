@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <unistd.h>
 #include "globals.h"
 #include "local_proto.h"
@@ -20,7 +21,7 @@ int plotcell (int x, int y)
  * if the target cell file list is ready, ask the user which side
  * should be plotted, otherwise can only plot group files
  */
-    if (access (cell_list,0) == 0)
+    if (std::filesystem::is_regular_file(cell_list))
 	Input_pointer (objects);
     else
 	plot (VIEW_MAP1->left+1,0);

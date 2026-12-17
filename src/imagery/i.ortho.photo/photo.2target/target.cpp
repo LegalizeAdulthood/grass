@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include <filesystem>
 #include <string.h>
 #include "imagery.h"
 #include "globals.h"
@@ -35,8 +35,7 @@ fprintf (stderr,"target mapset: %s\n", mapset);
 fprintf (stderr,"Checking target access\n");
 sleep (3);
 ****/
-    sprintf (buf, "%s/%s", G_gisdbase(), location);
-    if (access(buf,0) != 0)
+    if (!std::filesystem::is_directory(std::filesystem::path(G_gisdbase()) / location))
     {
 	sprintf (buf,"Target location [%s] not found\n", location);
 	goto error;
@@ -58,10 +57,10 @@ fprintf (stderr,"Looking for elevation file in block: %s\n", block.name);
 sleep (3);
 ***/
        /* Return the elev name from the group file ELEVATION */
-       if (!I_get_group_elev (group.name, elev_layer, mapset_elev, 
+       if (!I_get_group_elev (group.name, elev_layer, mapset_elev,
 			      tl, math_exp, units, nd))
           {
-	    sprintf(buf, "Elevation information missing.for group [%s] \n", 
+	    sprintf(buf, "Elevation information missing.for group [%s] \n",
 			  group.name);
 	    goto error;
           }
@@ -81,7 +80,7 @@ error:
     strcat (buf, "Please run i.target for block ");
     strcat (buf, block.name);
 ****/
-    G_fatal_error (buf);
+    G_fatal_error("%s", buf);
 }
 
 int select_current_env (void)

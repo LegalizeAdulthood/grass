@@ -1,3 +1,5 @@
+#include <chrono>
+#include <thread>
 #include <stdlib.h>
 #include <unistd.h>
 #include "globals.h"
@@ -58,7 +60,7 @@ static int setup (void)
     if (system (command))
     {
 	use_digitizer = 0;
-	sleep(3);
+	std::this_thread::sleep_for(std::chrono::seconds(3));
     }
     Resume_curses();
 
@@ -81,7 +83,7 @@ int digitizer_point (double *east, double *north)
     Suspend_curses();
     if(system (command))
     {
-	sleep(3);
+	std::this_thread::sleep_for(std::chrono::seconds(3));
 	Resume_curses();
 	oops();
 	return 0;
@@ -120,4 +122,3 @@ static int yes (void)
     use_digitizer = 1;
     return 1;
 }
-

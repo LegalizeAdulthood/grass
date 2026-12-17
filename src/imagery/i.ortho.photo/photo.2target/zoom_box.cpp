@@ -36,8 +36,8 @@ static int zoom1 (int x,int y)	/* called by Input_pointer */
 	{0}
     };
 
-/* 
- * user has marked first corner 
+/*
+ * user has marked first corner
  * this determines which view is being zoomed
  */
     x1 = x;
@@ -88,7 +88,7 @@ static int zoom2 (int x, int y)
 
     x2 = x;
     y2 = y;
-/* 
+/*
  * user has completed the zoom window.
  * must be in same view as first corner
  */
@@ -123,7 +123,7 @@ static int zoom2 (int x, int y)
 	bottom = y1;
     }
 
-/* 
+/*
  * Determine the the zoom window (ie, cellhd)
  * must copy the current view cellhd first, to preserve header info
  * (such as projection, zone, and other items.)

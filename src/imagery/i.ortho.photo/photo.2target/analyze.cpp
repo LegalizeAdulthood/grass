@@ -192,7 +192,7 @@ int analyze (void)
 	    if (line >= nlines || curp >= group.control_points.count)
 		break;
 	    line++;
-	    if(group.con_equation_stat > 0 && 
+	    if(group.con_equation_stat > 0 &&
 	       group.control_points.status[curp] > 0)
 	    {
 		color = BLACK;
@@ -221,7 +221,7 @@ int analyze (void)
 	    curp++;
 	}
 	report.bottom = cury;
-	downarrow (&more, curp < group.control_points.count ? BLACK : 
+	downarrow (&more, curp < group.control_points.count ? BLACK :
 						         BACKGROUND);
 	uparrow   (&less, first_point > 0  ? BLACK : BACKGROUND);
 	R_standard_color (BACKGROUND);
@@ -317,8 +317,8 @@ static int pick (int x, int y)
     n = (y - report.top)/height;
     if (n == cur) /* second click! */
     {
-	group.control_points.status[first_point+n] = 
-	 	!group.control_points.status[first_point+n];
+	group.control_points.status[first_point+n] =
+                !group.control_points.status[first_point+n];
 	Menu_msg ("Computing equations...");
 	compute_transformation();
 	show_point (first_point+n, 1);
@@ -367,7 +367,7 @@ static int dotext (char *text, int top, int bottom, int left, int right, int cen
     if (centered)
 	R_move_rel ((right-left-strlen(text)*size)/2,0);
     R_set_window (top, bottom, left, right);	/* for text clipping */
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;
@@ -385,7 +385,7 @@ static int compute_transformation (void)
     debug2 = fopen("ortho_analyze.rst", "w");
     if (debug2 == NULL) {
        sprintf ("Cant open Bedbug File ortho_anaylze.rst\n");
-       G_fatal_error (msg);
+       G_fatal_error("%s", msg);
     }
     fprintf (debug2, "INVERSE ORTHO:\n");
 #endif
@@ -396,7 +396,7 @@ static int compute_transformation (void)
     Compute_ortho_equation();
     if (group.con_equation_stat <= 0) return 1;
 
-    /* compute the row,col error plus ground error  keep track of largest 
+    /* compute the row,col error plus ground error  keep track of largest
        and second largest error */
     sum = 0.0;
     rms = 0.0;
@@ -410,31 +410,31 @@ static int compute_transformation (void)
 #ifdef DEBUG2
         fprintf (debug2, "\tPhoto coordinates\n\t\tx = %f \t y = %f\n",
             group.control_points.e1[n], group.control_points.n1[n]);
-        fprintf (debug2, "\tCamera \n\t\txc = %f \t yc = %f \t zc = %f\n", 
-      	    group.XC, group.YC, group.ZC );
-        fprintf (debug2, " \t\t omega = %f \t phi = %f \t kappa = %f \n",  
+        fprintf (debug2, "\tCamera \n\t\txc = %f \t yc = %f \t zc = %f\n",
+            group.XC, group.YC, group.ZC );
+        fprintf (debug2, " \t\t omega = %f \t phi = %f \t kappa = %f \n",
             group.omega, group.phi, group.kappa);
 #endif
 
-	I_inverse_ortho_ref    (temp_points.e1[n], 
-				temp_points.n1[n], 
-				temp_points.z2[n], 
-				&e1, &n1, &z1, 
-				&group.camera_ref, 
-				group.XC, group.YC, group.ZC, 
+	I_inverse_ortho_ref    (temp_points.e1[n],
+				temp_points.n1[n],
+				temp_points.z2[n],
+				&e1, &n1, &z1,
+				&group.camera_ref,
+				group.XC, group.YC, group.ZC,
 				group.omega, group.phi, group.kappa);
 /*****
-	I_inverse_ortho_ref    (group.control_points.e1[n], 
-				group.control_points.n1[n], 
-				group.control_points.z2[n], 
-				&e1, &n1, &z1, 
-				&group.camera_ref, 
-				group.XC, group.YC, group.ZC, 
+	I_inverse_ortho_ref    (group.control_points.e1[n],
+				group.control_points.n1[n],
+				group.control_points.z2[n],
+				&e1, &n1, &z1,
+				&group.camera_ref,
+				group.XC, group.YC, group.ZC,
 				group.omega, group.phi, group.kappa);
 *****/
 
 #ifdef DEBUG2
-	fprintf (debug2, "\tGround coordinates\n\t\tx = %f \t y = %f\n", 
+	fprintf (debug2, "\tGround coordinates\n\t\tx = %f \t y = %f\n",
 		e1,n1);
 #endif
 
@@ -443,7 +443,7 @@ static int compute_transformation (void)
 	xres[n] = d;
 	if (d < 0)
 	    d = -d;
-	if (d > xval) 
+	if (d > xval)
 	{
 	    xmax = n;
 	    xval = d;
@@ -630,7 +630,7 @@ static int show_point (int n, int true_color)
 	R_standard_color (GREEN);
     else
 	R_standard_color (RED);
-    display_one_point (VIEW_MAP1, group.control_points.e1[n], 
+    display_one_point (VIEW_MAP1, group.control_points.e1[n],
 			group.control_points.n1[n]);
 
     return 0;

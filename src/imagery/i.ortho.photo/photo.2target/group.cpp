@@ -13,7 +13,7 @@ int prepare_group_list (void)
     int len,len1,len2;
 
 /* open file to store group file names */
-    fd = fopen (group_list, "w");
+    fd = fopen (group_list, "wb");
     if (fd == NULL)
 	G_fatal_error ("Can't open any tempfiles");
 
@@ -42,7 +42,7 @@ int prepare_group_list (void)
     fwrite (&len1, sizeof (len1), 1, fd);
     fwrite (&len2, sizeof (len2), 1, fd);
     for (n = 0; n < group.group_ref.nfiles; n++)
-	fprintf (fd, "%s %s\n", group.group_ref.file[idx[n]].name, 
+	fprintf (fd, "%s %s\n", group.group_ref.file[idx[n]].name,
 			group.group_ref.file[idx[n]].mapset);
     fclose (fd);
 
@@ -53,7 +53,8 @@ int prepare_group_list (void)
 
 static int cmp (const void *aa, const void *bb)
 {
-    const int *a = aa, *b = bb;
+    const int *a = static_cast<const int *>(aa);
+    const int *b = static_cast<const int *>(bb);
     int n;
 
     if(n = strcmp (group.group_ref.file[*a].mapset, group.group_ref.file[*b].

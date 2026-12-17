@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstdio>
 /* main.c */
 
 #define GLOBAL
@@ -13,7 +15,7 @@
 
 int main (int argc, char *argv[])
 {
-    char *name, *location, *mapset, *camera, msg[100];
+    char name[100], mapset[100], camera[100], msg[100];
     struct Cell_head cellhd;
     int ok;
     int nfiles;
@@ -26,10 +28,6 @@ int main (int argc, char *argv[])
 
     G_gisinit (argv[0]);
     G_suppress_masking();	/* need to do this for target location */
-    name     = (char *) G_malloc (40 * sizeof (char));
-    location = (char *) G_malloc (80 * sizeof (char));
-    mapset   = (char *) G_malloc (80 * sizeof (char));
-    camera   = (char *) G_malloc (40 * sizeof (char));
 
     interrupt_char = G_intr_char();
     tempfile1 = G_tempfile();
@@ -44,8 +42,9 @@ int main (int argc, char *argv[])
 	G_fatal_error ("No graphics device selected!!!");
 
     /* get group ref */
-    name = argv[1];
-    strcpy (group.name, name);
+    if (strlen(argv[1]) >= sizeof(group.name))
+        G_fatal_error("Imagery group name is too long");
+    strcpy(group.name, argv[1]);
     if (!I_find_group (group.name))
     {
 	fprintf (stderr, "Group [%s] not found\n", group.name);
@@ -53,7 +52,7 @@ int main (int argc, char *argv[])
     }
 
 
-    /* get the group ref */    
+    /* get the group ref */
     I_get_group_ref (group.name, &group.group_ref);
     nfiles = group.group_ref.nfiles;
 
@@ -63,14 +62,14 @@ int main (int argc, char *argv[])
     /** look for camera info  for this group**/
     G_suppress_warnings(1);
     if (!I_get_group_camera (group.name,camera))
-    {   sprintf (msg, "No camera reference file selected for group [%s]\n", 
+    {   sprintf (msg, "No camera reference file selected for group [%s]\n",
 		group.name);
-	G_fatal_error(msg);
+	G_fatal_error("%s", msg);
     }
 
     if (!I_get_cam_info (camera, &group.camera_ref))
     {   sprintf (msg, "Bad format in camera file for group [%s]\n",group.name);
-	G_fatal_error(msg);
+	G_fatal_error("%s", msg);
     }
     G_suppress_warnings(0);
 
@@ -79,14 +78,14 @@ int main (int argc, char *argv[])
     {
        sprintf (msg, "No initial camera exposure station for group[%s]\n",
 		group.name);
-       G_warning(msg);
+       G_warning("%s", msg);
     }
 
     if (ok)
       if (!I_get_init_info (group.name, &group.camera_exp))
       {
          sprintf (msg, "Bad format in initial camera exposure station for group [%s]\n", group.name);
-         G_warning (msg);
+         G_warning("%s", msg);
       }
 
     /* get target info and enviroment */
@@ -103,14 +102,14 @@ int main (int argc, char *argv[])
         if (group.photo_points.count == 0)
            sprintf (msg, "No photo points for group [%s].\n", group.name);
         else if (group.ref_equation_stat == 0)
-           sprintf (msg, "Poorly placed photo points for group [%s].\n", 
+           sprintf (msg, "Poorly placed photo points for group [%s].\n",
 		group.name);
-        G_fatal_error (msg);
+        G_fatal_error("%s", msg);
       }
     G_suppress_warnings(0);
 
     /* determine tranformation equation */
-    Compute_ref_equation(); 
+    Compute_ref_equation();
 
     /* read group control points, format: image x,y,cfl; target E,N,Z*/
     G_suppress_warnings(1);
@@ -120,7 +119,7 @@ int main (int argc, char *argv[])
 
     /* compute image coordinates of photo control points */
     /********
-    I_convert_con_points (group.name, &group.control_points, 
+    I_convert_con_points (group.name, &group.control_points,
 			 &group.control_points, group.E12, group.N12);
     ********/
 
@@ -159,7 +158,7 @@ int main (int argc, char *argv[])
     } while (G_get_cellhd (name, mapset, &cellhd) < 0);
 
 
-    G_adjust_window_to_box (&cellhd, &VIEW_MAP1->cell.head, VIEW_MAP1->nrows, 
+    G_adjust_window_to_box (&cellhd, &VIEW_MAP1->cell.head, VIEW_MAP1->nrows,
 			    VIEW_MAP1->ncols);
     Configure_view (VIEW_MAP1, name, mapset, cellhd.ns_res, cellhd.ew_res);
 
@@ -195,14 +194,14 @@ int quit (int n)
 	    G_gisbase(), digit_points);
 	system (command);
     }
-    unlink (tempfile1);
-    unlink (tempfile2);
-    unlink (cell_list);
-    unlink (group_list);
-    unlink (vect_list);
-    unlink (digit_points);
-    unlink (tempfile_elev);
-    unlink (tempfile_dot);
+    std::remove(tempfile1);
+    std::remove(tempfile2);
+    std::remove(cell_list);
+    std::remove(group_list);
+    std::remove(vect_list);
+    std::remove(digit_points);
+    std::remove(tempfile_elev);
+    std::remove(tempfile_dot);
     exit(n);
 }
 
