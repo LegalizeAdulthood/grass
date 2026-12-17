@@ -121,17 +121,19 @@ int I_convert_con_points(char *group, struct Ortho_Control_Points *control,
 int I_compute_ref_equations(struct Ortho_Photo_Points *points, double east_forward[3],
                             double north_forward[3], double east_inverse[3],
                             double north_inverse[3]);
-/* orthoref.c */
+/* orthoref.cpp */
 int I_compute_ortho_equations(
-    struct Ortho_Control_Points *, struct Ortho_Camera_File_Ref *,
-    struct Ortho_Camera_Exp_Init *,
-    double *, double *, double *, double *, double *, double *);
-int I_ortho_ref(double, double, double, double *, double *, double *,
-    struct Ortho_Camera_File_Ref *,
-    double, double, double, double, double, double);
-int I_inverse_ortho_ref(double, double, double, double *, double *, double *,
-    struct Ortho_Camera_File_Ref *,
-    double, double, double, double, double, double);
+    struct Ortho_Control_Points *points, struct Ortho_Camera_File_Ref *camera,
+    struct Ortho_Camera_Exp_Init *initial, double *camera_x, double *camera_y,
+    double *camera_z, double *omega, double *phi, double *kappa);
+int I_ortho_ref(double east, double north, double elevation, double *camera_x,
+                double *camera_y, double *camera_z, struct Ortho_Camera_File_Ref *camera,
+                double center_x, double center_y, double center_z,
+                double omega, double phi, double kappa);
+int I_inverse_ortho_ref(double camera_x, double camera_y, double elevation, double *east,
+                        double *north, double *ground_z, struct Ortho_Camera_File_Ref *camera,
+                        double center_x, double center_y, double center_z,
+                        double omega, double phi, double kappa);
 /* ref_points.cpp */
 int I_read_ref_points(FILE *file, struct Ortho_Photo_Points *points);
 int I_write_ref_points(FILE *file, struct Ortho_Photo_Points *points);

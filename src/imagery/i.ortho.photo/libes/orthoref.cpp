@@ -12,7 +12,8 @@
  Publisher: McGraw Hill Text; 2nd edition (January 1983)
 */
 
-#include <signal.h>
+#include <cmath>
+#include <memory>
 #include <stdio.h>
 #include <math.h>
 #include "orthophoto.h"
@@ -24,15 +25,6 @@
 #define MAX_ITERS   10     /* Max iteration is normal equation solution */
 #define CONV_LIMIT  1.0    /* meters */
 
-#ifdef DEBUG
-FILE *debug; 
-char  msg[120];
-#endif
-
-static int floating_exception;
-static int cur_photo;
-static void catch(int);
-
 /* Compute the ortho rectification parameters */
 /* XC,YC,ZC, Omega, Phi, Kappa */
 int I_compute_ortho_equations (
@@ -40,11 +32,10 @@ int I_compute_ortho_equations (
     struct Ortho_Camera_File_Ref *cam_info,
     struct Ortho_Camera_Exp_Init *init_info,
     double *XC, double *YC, double *ZC,
-    double *Omega, double *Phi, double *Kappa) 
+    double *Omega, double *Phi, double *Kappa)
 {
     MATRIX delta, epsilon, B, BT, C, E, N, CC, NN, UVW, XYZ, M, WT1;
-    double meanx, meany;                         
-    double X1,X2,x1,x2,Z1,Y1,Y2,y1,y2, dist_grnd, dist_photo;            
+    double meanx, meany;
     double x,y,z,X,Y,Z,Xp,Yp,CFL;
     double lam,mu,nu,U,V,W;
     double xbar, ybar;
@@ -52,94 +43,83 @@ int I_compute_ortho_equations (
     double sw,cw,sp,cp,sk,ck;
     double dx,dy,dz,dd;
     double Q1;
-    double kappa1, kappa2, XC_var, YC_var, ZC_var; 
-    double omega_var, phi_var, kappa_var;
-    int i, iter, n;
-    int first, active;
+    int i, iter, active;
     Q1 = (double) 1.0;
-
-/*
- *  floating_exception = 0;
- *  sigfpe = signal (SIGFPE, catch);
-*/
 
 /* DEBUG */
 #ifdef DEBUG
-    debug = fopen("ortho_compute.rst", "w"); 
-    if (debug == NULL) {
-       sprintf (msg, "Cant open debug file ortho_analyze.rst\n");
-       G_fatal_error (msg);
-    } 
+    const std::unique_ptr<FILE, decltype(&fclose)> trace(
+        fopen("ortho_compute.rst", "w"), fclose);
+    FILE *debug = trace.get();
+    if (!debug)
+        G_fatal_error("Cannot open debug file ortho_compute.rst");
 #endif
 
     /*  Need 4 active control points */
     active = 0;
     for (i = 0; i < cpz->count; i++)
-    {   
+    {
          if (cpz->status[i] > 0)
-	    active++;
+            active++;
     }
     if (active <  4)
-    { 
-#ifdef DEBUG 
-       fclose(debug);
-#endif
+    {
        return (-1);
     }
-    
+
 /*  Initialize (and zero out) all matrices needed */
 /*  Format is delta = [XC,YC,ZC,Omega,Phi,Kappa]-transpose  */
 
-		/*  Normal Equation Matrix */
+                /*  Normal Equation Matrix */
     N.nrows = 6;
     N.ncols = 6;
     zero ( &N);
-		/*  Sum of Normal Equation Matrix */
+                /*  Sum of Normal Equation Matrix */
     NN.nrows = 6;
     NN.ncols = 6;
     zero ( &NN);
-		/*  Partial derivates of observation equations */
+                /*  Partial derivates of observation equations */
     B.nrows = 2;
     B.ncols = 6;
     zero ( &B);
-		/*  Transpose of B */
+                /*  Transpose of B */
     BT.nrows = 6;
     BT.ncols = 2;
     zero ( &BT);
-		/*  Partial solution matrix */
+                /*  Partial solution matrix */
     C.nrows = 6;
     C.ncols = 1;
     zero ( &C);
-		/*  Sum of Partial solution matrix */
+                /*  Sum of Partial solution matrix */
     CC.nrows = 6;
     CC.ncols = 1;
     zero ( &CC);
-		/*  Residual matrix */
+                /*  Residual matrix */
     E.nrows = 2;
     E.ncols = 1;
     zero ( &E);
-		/*  delta Matrix  - [XC,YC,ZC,Omega,Phi,Kappa]-transpose */
+                /*  delta Matrix  - [XC,YC,ZC,Omega,Phi,Kappa]-transpose */
     delta.nrows = 6;
     delta.ncols = 1;
     zero ( &delta);
-		/*  corrections to delta matrix */
+                /*  corrections to delta matrix */
     epsilon.nrows = 6;
     epsilon.ncols = 1;
     zero ( &epsilon);
-		/*  Object Space Coordinates (X,Y,Z) */
+                /*  Object Space Coordinates (X,Y,Z) */
     XYZ.nrows = 3;
     XYZ.ncols = 1;
     zero ( &XYZ);
-		/*  Image Space coordinates  (u,v,w) */
+                /*  Image Space coordinates  (u,v,w) */
     UVW.nrows = 3;
     UVW.ncols = 1;
     zero ( &UVW);
-		/* Oreintaiton Matrix  M=[3,3] functions of (omega,phi,kappa) */
+                /* Oreintaiton Matrix  M=[3,3] functions of (omega,phi,kappa) */
     M.nrows = 3;
     M.ncols = 3;
     zero ( &M);
-		/*  Weight Matrix for delta */
-		/*  Weights set to identity matrix unless */ 
+                /*  Weight Matrix for delta */
+                /*  Weights set to identity matrix unless */
     WT1.nrows = 6;
     WT1.ncols = 6;
     zero ( &WT1);
@@ -150,6 +130,8 @@ int I_compute_ortho_equations (
     Xp = cam_info->Xp;
     Yp = cam_info->Yp;
     CFL= cam_info->CFL;
+    if (!(CFL > 0.0) || !std::isfinite(CFL))
+        return 0;
 
 #ifdef DEBUG
     fprintf (debug,  "CAMERA INFO:\n");
@@ -159,12 +141,18 @@ int I_compute_ortho_equations (
 /* use initial estimates for XC,YC,ZC,omega,phi,kappa
  * and initial standard deviations if proveded by i.ortho.photo
  *
- * otherwise set from mean value of all active control points 
+ * otherwise set from mean value of all active control points
  * - init_info is generated by photo.init (file INIT_EXP)
- * - init_info->status allows for disactivation of defined values 
+ * - init_info->status allows for disactivation of defined values
  */
    if ((init_info != NULL) && (init_info->status ==1))
    {
+      const double variances[] = {init_info->XC_var, init_info->YC_var, init_info->ZC_var,
+                                  init_info->omega_var, init_info->phi_var, init_info->kappa_var};
+      for (const double deviation : variances)
+          if (!(deviation > 0.0) || !std::isfinite(deviation))
+              return 0;
+
       /* Have initial values */
       *XC = init_info->XC_init;
       *YC = init_info->YC_init;
@@ -181,91 +169,54 @@ int I_compute_ortho_equations (
       WT1.x[4][4] = (Q1/(init_info->phi_var * init_info->phi_var));
       WT1.x[5][5] = (Q1/(init_info->kappa_var * init_info->kappa_var));
    }
-   else  /* set from mean values of active control points */
+   else
    {
-      
-      /* set intial XC and YC from mean values of control points */
+      /* Set the initial horizontal position from the active points. */
       meanx = meany = 0;
-      n = 0;
-      first = 1;
+      int first = -1, last = -1;
       for (i = 0; i < cpz->count; i++)
-      {   
-         if (cpz->status[i] <= 0)
-	    continue;
+      {
+          if (cpz->status[i] <= 0)
+              continue;
+          if (first < 0)
+              first = i;
+          last = i;
+          meanx += cpz->e2[i];
+          meany += cpz->n2[i];
+      }
+      *XC = meanx / active;
+      *YC = meany / active;
 
-          /* set initial XC, YC */
-         if (first)
-         {   X1 = *(cpz->e2);
-             x1 = *(cpz->e1);
-             Y1 = *(cpz->n2);
-             y1 = *(cpz->n1);
-             Z1 = *(cpz->z2);
-             first = 0;
-         }
-         if (!first)
-         {   X2 = *(cpz->e2);
-             x2 = *(cpz->e1);
-             Y2 = *(cpz->n2);
-             y2 = *(cpz->n1);
-             dist_photo = sqrt (((x1-x2)*(x1-x2)) + ((y1-y2)*(y1-y2)));
-             dist_grnd  = sqrt (((X1-X2)*(X1-X2)) + ((Y1-Y2)*(Y1-Y2)));
-         }
- 
-         n++;
-         meanx  += *((cpz->e2)++);
-         meany  += *((cpz->n2)++);
-         ((cpz->e1)++);
-         ((cpz->n1)++);
-       }
-       *XC = meanx / n;
-       *YC = meany / n;
+      /* Estimate height from scale = photo distance / ground distance. */
+      const double dx_photo = cpz->e1[last] - cpz->e1[first];
+      const double dy_photo = cpz->n1[last] - cpz->n1[first];
+      const double dx_ground = cpz->e2[last] - cpz->e2[first];
+      const double dy_ground = cpz->n2[last] - cpz->n2[first];
+      const double photo_distance = std::hypot(dx_photo, dy_photo);
+      const double ground_distance = std::hypot(dx_ground, dy_ground);
+      if (!(photo_distance > 0) || !(ground_distance > 0) ||
+          !std::isfinite(photo_distance) || !std::isfinite(ground_distance))
+          return 0;
+      *ZC = cpz->z2[first] + CFL * ground_distance / photo_distance;
 
-       /* reset pointers */
-       for (i = 0; i < cpz->count; i++)
-       {     
-         if (cpz->status[i] <= 0)
-	    continue;
-         (cpz->e1)--;
-         (cpz->e2)--;
-         (cpz->n1)--;
-         (cpz->n2)--;
-       }
+      /* Start roll and pitch at zero. Estimate yaw from the baselines. */
+      *Omega = *Phi = 0;
+      *Kappa = std::atan2(dy_ground, dx_ground) - std::atan2(dy_photo, dx_photo);
 
-       /* set initial ZC from:                                  */ 
-       /*    scale ~= dist_photo/dist_grnd  ~= (CFL)/(Z1 - Zc)  */
-       /*       Zc ~= Z1 + CFL(dist_grnd)/(dist_photo)          */
-        
-        *ZC =  Z1 +  (CFL*(dist_grnd)/(dist_photo));
-      
-       /* set initial rotations to zero (radians)*/
-        *Omega = *Phi = 0.0;
-        
-       /* find an initial kappa */
-         kappa1 =  atan2((y2-y1),(x2-x1));
-         kappa2 =  atan2((Y2-Y1),(X2-X1));
-        *Kappa  =  (kappa2 - kappa1);
-     
-       /* set initial weights */ 
-         XC_var = INITIAL_X_VAR; 
-         YC_var = INITIAL_Y_VAR; 
-         ZC_var = INITIAL_Z_VAR; 
-         omega_var = INITIAL_OMEGA_VAR;
-         phi_var   = INITIAL_PHI_VAR;
-         kappa_var = INITIAL_KAPPA_VAR;
- 
-         WT1.x[0][0] = (Q1/(XC_var * XC_var));
-         WT1.x[1][1] = (Q1/(YC_var * YC_var));
-         WT1.x[2][2] = (Q1/(ZC_var * ZC_var));
-         WT1.x[3][3] = (Q1/(omega_var * omega_var));
-         WT1.x[4][4] = (Q1/(phi_var   * phi_var));
-         WT1.x[5][5] = (Q1/(kappa_var * kappa_var));
-    }
+      /* Use the default initial weights when no exposure is supplied. */
+      WT1.x[0][0] = Q1 / (INITIAL_X_VAR * INITIAL_X_VAR);
+      WT1.x[1][1] = Q1 / (INITIAL_Y_VAR * INITIAL_Y_VAR);
+      WT1.x[2][2] = Q1 / (INITIAL_Z_VAR * INITIAL_Z_VAR);
+      WT1.x[3][3] = Q1 / (INITIAL_OMEGA_VAR * INITIAL_OMEGA_VAR);
+      WT1.x[4][4] = Q1 / (INITIAL_PHI_VAR * INITIAL_PHI_VAR);
+      WT1.x[5][5] = Q1 / (INITIAL_KAPPA_VAR * INITIAL_KAPPA_VAR);
+   }
 
 #ifdef DEBUG
     fprintf (debug,  "\nINITIAL CAMERA POSITION:\n");
     fprintf (debug,  "\tXC = %f  \tYC = %f \tZC = %f \n", *XC ,*YC,*ZC);
-    fprintf (debug,  "\tOMEGA = %f  \tPHI = %f \tKAPPA = %f \n", 
-			*Omega ,*Phi,*Kappa);
+    fprintf (debug,  "\tOMEGA = %f  \tPHI = %f \tKAPPA = %f \n",
+                        *Omega ,*Phi,*Kappa);
 #endif
 
    /* set initial parameters into epsilon matrix */
@@ -275,12 +226,12 @@ int I_compute_ortho_equations (
    epsilon.x[3][0] = *Omega;
    epsilon.x[4][0] = *Phi;
    epsilon.x[5][0] = *Kappa;
-    
+
 /************************** Start Iterations *****************************/
 /* itererate untill convergence */
 
-   for ( iter = 0 ; iter <= MAX_ITERS; iter++ ) 
-   { 
+   for ( iter = 0 ; iter <= MAX_ITERS; iter++ )
+   {
         /*  break if converged */
         dx = delta.x[0][0];
         dy = delta.x[1][0];
@@ -294,17 +245,17 @@ int I_compute_ortho_equations (
 #endif
 
         /* value of parameters at this iteration */
-        *XC = epsilon.x[0][0]; 
+        *XC = epsilon.x[0][0];
         *YC = epsilon.x[1][0];
         *ZC = epsilon.x[2][0];
         *Omega = epsilon.x[3][0];
         *Phi   = epsilon.x[4][0];
-        *Kappa = epsilon.x[5][0];     
+        *Kappa = epsilon.x[5][0];
 
 #ifdef DEBUG
-	fprintf (debug, "\n\tepsilon:\n\t\tXC = \t%f \n\t\tYC = \t%f \n\t\tZC = \t%f \n\t\tomega = \t%f \n\t\tphi = \t%f \n\t\tkappa = \t%f \n\n",*XC,*YC,*ZC,*Omega,*Phi,*Kappa);
+        fprintf (debug, "\n\tepsilon:\n\t\tXC = \t%f \n\t\tYC = \t%f \n\t\tZC = \t%f \n\t\tomega = \t%f \n\t\tphi = \t%f \n\t\tkappa = \t%f \n\n",*XC,*YC,*ZC,*Omega,*Phi,*Kappa);
 #endif
-        
+
 
 /*  clear NN, CC */
         zero (&NN);
@@ -320,7 +271,7 @@ int I_compute_ortho_equations (
 
         /* see  WOLF 1983, Appendix, p. 591 */
 
-        M.x[0][0] = (cp*ck); 
+        M.x[0][0] = (cp*ck);
         M.x[0][1] = (cw*sk) + (sw*sp*ck);
         M.x[0][2] = (sw*sk) - (cw*sp*ck);
         M.x[1][0] = (-cp*sk);
@@ -337,30 +288,30 @@ int I_compute_ortho_equations (
 
        /* Form Normal equations by summation of all active control points */
        for (i = 0; i < cpz->count; i++)
-       {    
+       {
 #ifdef DEBUG
-	   fprintf (debug, "\n\t\t\tIn Summation count = %d \n",i);
+           fprintf (debug, "\n\t\t\tIn Summation count = %d \n",i);
 #endif
 
-           x = *((cpz->e1))++;
-           y = *((cpz->n1))++;
-           z = *((cpz->z1))++;
-           X = *((cpz->e2))++;
-           Y = *((cpz->n2))++;
-           Z = *((cpz->z2))++;
+           if (cpz->status[i] <= 0)
+               continue;
 
-	   if (cpz->status[i] <= 0)
-	       continue;
+           x = cpz->e1[i];
+           y = cpz->n1[i];
+           z = cpz->z1[i];
+           X = cpz->e2[i];
+           Y = cpz->n2[i];
+           Z = cpz->z2[i];
 
 #ifdef DEBUG
-	   fprintf (debug, "\n\t\t\timage:\n \t\t\tx = \t%f \n\t\t\ty = \t%f \n\t\t\tz = \t%f \n\t\t\tobject:\n \t\t\tX = \t%f \n\t\t\tY = \t%f \n\t\t\tZ = \t%f \n", x,y,z,X,Y,Z);
+           fprintf (debug, "\n\t\t\timage:\n \t\t\tx = \t%f \n\t\t\ty = \t%f \n\t\t\tz = \t%f \n\t\t\tobject:\n \t\t\tX = \t%f \n\t\t\tY = \t%f \n\t\t\tZ = \t%f \n", x,y,z,X,Y,Z);
 #endif
-        
-           
+
+
            /* Compute Obj. Space coordinates */
-           XYZ.x[0][0] = X - *XC; 
-           XYZ.x[1][0] = Y - *YC; 
-           XYZ.x[2][0] = Z - *ZC; 
+           XYZ.x[0][0] = X - *XC;
+           XYZ.x[1][0] = Y - *YC;
+           XYZ.x[2][0] = Z - *ZC;
 
            /* just an abbreviations */
            lam = XYZ.x[0][0];
@@ -374,8 +325,10 @@ int I_compute_ortho_equations (
            U = UVW.x[0][0];
            V = UVW.x[1][0];
            W = UVW.x[2][0];
+           if (W == 0.0 || !std::isfinite(W))
+               return 0;
 
- 
+
            /* Form Partial derivatives of Normal Equations */
            xbar = x - Xp;
            ybar = y - Yp;
@@ -416,32 +369,21 @@ int I_compute_ortho_equations (
            E.x[1][0] =  (-Q1)*(ybar + (CFL*(V/W)));
 
 #ifdef DEBUG
-	   fprintf (debug, "\n\t\t\tresidual:\n \t\t\tE1 = \t%f \n\t\t\tE2 = \t%f \n", E.x[0][0],E.x[1][0]);
+           fprintf (debug, "\n\t\t\tresidual:\n \t\t\tE1 = \t%f \n\t\t\tE2 = \t%f \n", E.x[0][0],E.x[1][0]);
 #endif
 
            /* do the summation into Normal equation and solution matrices */
            /* Find B transpose */
            transpose (&B, &BT);
            /* N = BT*B */
-           m_mult (&BT, &B, &N); 
+           m_mult (&BT, &B, &N);
            /* NN += N */
-           m_add (&NN, &N, &NN);  
+           m_add (&NN, &N, &NN);
            /* C = BT*E */
-           m_mult (&BT, &E, &C);   
+           m_mult (&BT, &E, &C);
            /* CC += C */
-           m_add (&CC, &C, &CC);            
+           m_add (&CC, &C, &CC);
        } /* end summation loop over all active control points */
-
-       /* reset pointers */
-       for (i = 0; i < cpz->count; i++)
-       {      
-         (cpz->e1)--;
-         (cpz->n1)--;
-         (cpz->z1)--;
-         (cpz->e2)--; 
-         (cpz->n2)--;
-         (cpz->z2)--;
-       }
 
 #ifdef DEBUG
        fprintf (debug, "\n\tN: \n");
@@ -461,11 +403,11 @@ int I_compute_ortho_equations (
        m_add (&NN, &WT1, &NN);
        /* Solve for delta */
        if (!inverse (&NN, &N))
-       {  /* control point status becomes zero if matrix is non-invertable */ 
-          error ("Matrix Inversion (Control Points status modified)");
+       {  /* control point status becomes zero if matrix is non-invertable */
+          ortho_matrix_diagnostic("Matrix inversion failed; control point status modified\n");
           for (i = 0; i < cpz->count; i++)
               cpz->status[i] = 0;
-          return (0);	 
+          return (0);
        }
 
 
@@ -473,34 +415,25 @@ int I_compute_ortho_equations (
        m_mult (&N, &CC, &delta);
        /* epsilon += delta */
        m_add (&epsilon, &delta, &epsilon);
-	
+
 #ifdef DEBUG
        fprintf (debug, "\ndelta:\n  \n\t\tXC = \t%f \n\t\tYC = \t%f \n\t\tZC = \t%f \n\t\tomega = \t%f \n\t\tphi = \t%f \n\t\tkappa = \t%f \n",
            delta.x[0][0], delta.x[1][0], delta.x[2][0],
            delta.x[3][0], delta.x[4][0], delta.x[5][0]);
 #endif
-    
-    } /* end ITERATION loop */   
-    
-    /* This is the solution */ 
-    *XC = epsilon.x[0][0]; 
+
+    } /* end ITERATION loop */
+
+    /* This is the solution */
+    *XC = epsilon.x[0][0];
     *YC = epsilon.x[1][0];
     *ZC = epsilon.x[2][0];
     *Omega = epsilon.x[3][0];
     *Phi   = epsilon.x[4][0];
     *Kappa = epsilon.x[5][0];
-       
-#ifdef DEBUG
-    fclose (debug);   
-#endif
+
 
     return (1);
-}
-
-static void catch (int n)
-{
-    floating_exception = 1;
-    signal (n, catch);
 }
 
 /* given ground coordinates (e1,n1,z1) and the solution from above */
@@ -544,7 +477,7 @@ int I_ortho_ref (double e1, double n1, double z1,
         sk = sin (Kappa);
         ck = cos (Kappa);
 
-        M.x[0][0] = cp*ck; 
+        M.x[0][0] = cp*ck;
         M.x[0][1] = cw*sk + (sw*sp*ck);
         M.x[0][2] = sw*sk - (cw*sp*ck);
         M.x[1][0] = -(cp*sk);
@@ -555,21 +488,29 @@ int I_ortho_ref (double e1, double n1, double z1,
         M.x[2][2] = cw*cp;
 
         /* ObjSpace (&XYZ, XC,YC,ZC, X,Y,Z);*/
-        XYZ.x[0][0] = e1 - XC; 
-        XYZ.x[1][0] = n1 - YC; 
-        XYZ.x[2][0] = z1 - ZC; 
+        XYZ.x[0][0] = e1 - XC;
+        XYZ.x[1][0] = n1 - YC;
+        XYZ.x[2][0] = z1 - ZC;
 
         m_mult (&M, &XYZ, &UVW);
-      
+
         /* Image Space */
         U = UVW.x[0][0];
         V = UVW.x[1][0];
         W = UVW.x[2][0];
 
-   /* This is the solution */
-   *e2 = (-CFL)*(U/W);
-   *n2 = (-CFL)*(V/W);
-   return (1);
+   /* Apply the camera's principal point to the projected coordinates. */
+   if (W == 0.0 || !(CFL > 0.0) || !std::isfinite(W) || !std::isfinite(CFL))
+       return 0;
+   const double east = Xp - CFL * (U / W);
+   const double north = Yp - CFL * (V / W);
+   if (!std::isfinite(east) || !std::isfinite(north))
+       return 0;
+   *e2 = east;
+   *n2 = north;
+   if (z2)
+       *z2 = -CFL;
+   return 1;
 }
 
 /* given the photo coordiantes (e1,n1) and elevation z2  */
@@ -615,7 +556,7 @@ int I_inverse_ortho_ref (double e1, double n1, double z1,
         ck = cos (Kappa);
 
         /* M Transposed */
-        M.x[0][0] = cp*ck; 
+        M.x[0][0] = cp*ck;
         M.x[1][0] = cw*sk + (sw*sp*ck);
         M.x[2][0] = sw*sk - (cw*sp*ck);
         M.x[0][1] = -(cp*sk);
@@ -626,34 +567,27 @@ int I_inverse_ortho_ref (double e1, double n1, double z1,
         M.x[2][2] = cw*cp;
 
         /* ImageSpace */
-        UVW.x[0][0] = e1 - Xp; 
-        UVW.x[1][0] = n1 - Yp; 
-        UVW.x[2][0] = -CFL; 
+        UVW.x[0][0] = e1 - Xp;
+        UVW.x[1][0] = n1 - Yp;
+        UVW.x[2][0] = -CFL;
 
         m_mult (&M, &UVW, &XYZ);
-      
+
         /* Image Space */
         lam = XYZ.x[0][0];
         mu  = XYZ.x[1][0];
         nu  = XYZ.x[2][0];
 
-   /* This is the solution */
-   *e2 = ((z1 - ZC)*(lam/nu)) + XC;
-   *n2 = ((z1 - ZC)*(mu/nu))  + YC;
-  
-   return (1);
+   /* Intersect the projected ray with the requested ground elevation. */
+   if (nu == 0.0 || !(CFL > 0.0) || !std::isfinite(nu) || !std::isfinite(CFL))
+       return 0;
+   const double east = (z1 - ZC) * (lam / nu) + XC;
+   const double north = (z1 - ZC) * (mu / nu) + YC;
+   if (!std::isfinite(east) || !std::isfinite(north))
+       return 0;
+   *e2 = east;
+   *n2 = north;
+   if (z2)
+       *z2 = z1;
+   return 1;
 }
-
-int matrix_error (char *s)
-{
-    fprintf (stderr, "WARNING: %s", s);
-#ifdef DEBUG
-    fclose (debug);
-#endif
-    return 0;
-}
-
-
-
-
-
