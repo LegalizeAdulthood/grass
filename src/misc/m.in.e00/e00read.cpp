@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "gis.h"
+#include "local_proto.h"
 
 extern int compressed;	/* 1 if compressed, 0 if not */
 extern FILE *fde00;
@@ -30,7 +31,7 @@ void addchar( char c)
     if (nchar >= 80) {
 	sprintf( msg, "Line too long, input file corrupted near line %ld\n",
 		line_in);
-	G_fatal_error( msg);
+	G_fatal_error("%s", msg);
     }
     *p++ = c;
     nchar++;
@@ -119,7 +120,7 @@ long read_e00_line( char *line)
 			    return ftell( fde00);
 			    break;
 		case ' ' :  i = mygetchar() - ' ';  /** spaces **/
-			    while (i--)
+			    while (i-- > 0)
 				addchar( ' ');
 			    break;
 		case '~' :  addchar( c);            /** tilde **/
@@ -128,7 +129,7 @@ long read_e00_line( char *line)
 			    if (n < 0 || n >=90) {
 				sprintf( msg, "Unknown code \"~%c\" line %ld\n",
 					c, line_in);
-	    			G_fatal_error( msg);
+                                G_fatal_error("%s", msg);
 			    }
 			    d = n % 15;		/* # digit before point */
 			    i = n / 45;		/* 1 if odd # of digits */
@@ -137,6 +138,8 @@ long read_e00_line( char *line)
 			    while ((c = mygetchar()) != ' ' && c != '~') {
 				if (c == '}')
 				    c += (mygetchar() - '!');
+				if (q >= s + sizeof(s) - 2)
+				    G_fatal_error("Compressed E00 number is too long");
 				*q++ = (((c-'!') / 10) + '0');
 				*q++ = (((c-'!') % 10) + '0');
 			    }
@@ -153,7 +156,7 @@ long read_e00_line( char *line)
 				sprintf( msg,
 				"Input file corrupted : \"%s\" near line %ld\n",
 				s, line_in);
-	    			G_fatal_error( msg);
+                                G_fatal_error("%s", msg);
 			    }
 			    if (m > 0)
 				while (m--)
@@ -173,7 +176,7 @@ long read_e00_line( char *line)
 				}
 				if (c == ' ') { /* or spaces */
 				    i = mygetchar() - ' ';
-				    while (i--)
+				    while (i-- > 0)
 					addchar( c);
 				} else {	/* or something else ? */
 				    addchar( c);
@@ -187,7 +190,7 @@ long read_e00_line( char *line)
 		if (c == '~') {
 		    flag = 1;
 		} else {
-	 	    addchar( c);
+                    addchar( c);
 		}
 	    }
 	}
