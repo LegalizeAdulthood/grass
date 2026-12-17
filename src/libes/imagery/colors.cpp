@@ -26,7 +26,7 @@ static int write_colors(char *group, char *file, char *name, char *mapset,
 
 int I_read_group_colors ( char *group, struct Ref *ref)
 {
-    if (ref->red.n < 0 && ref->blu.n < 0 && ref->blu.n < 0)
+    if (ref->red.n < 0 && ref->grn.n < 0 && ref->blu.n < 0)
 	return 0;
 
     I_read_group_red_colors (group, ref);
