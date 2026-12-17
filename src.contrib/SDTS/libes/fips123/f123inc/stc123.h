@@ -1,3 +1,6 @@
+#ifndef GRASS_EXTERNAL_STC123_H
+#define GRASS_EXTERNAL_STC123_H
+
 /***************************************************************************
 *  The following constants are defined to control compilation in           *
 *  several operating environments.  Only the constant referring to your    *
@@ -580,6 +583,10 @@ struct fm  {
             struct fm  *back        ;
            }; 
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern int a123toe(char *)                                                    ;
 extern int bak123fld(FILE *, int *)                                           ;
 extern int bak123rec(FILE *, int *)                                           ;
@@ -676,3 +683,9 @@ extern int wr123fld(FILE *, char *, int, char *, long, int)                   ;
 extern int w123int(FILE *, long, long)                                        ;
 extern int wr123rec(FILE *, char *, long, int *)                              ;
 extern int wr123sfld(FILE *, char *, int , char *, long, int)                 ;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
