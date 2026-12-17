@@ -1,7 +1,7 @@
 /* Functions: PS_raster_plot, ps_get_map_row
 **
 ** Author: Paul W. Carlson	3/92
-** 
+**
 ** ps_get_map_row is substituted by G_get_map_row_nomask
 ** writing mask file is done separately by function ps_write_mask_row
 ** which used code previously in ps_get_map_row. This is done because
@@ -34,11 +34,11 @@ int PS_make_mask (void)
 	  PS.mask_needed = 0;
        return 0;
     }
-    if (maskfd >= 0) maskbuf = G_allocate_cell_buf();
 
     /* if masked, open a file to hold the PostScript mask data */
-    if (maskfd >= 0 && PS.mask_needed)
+    if (PS.mask_needed)
     {
+        maskbuf = G_allocate_cell_buf();
 	if ((ps_mask_fp = fopen(ps_mask_file, "w")) == NULL)
 	{
 	    fprintf (stdout,"\nCan't create temporary PostScript mask file.\n");
@@ -46,10 +46,10 @@ int PS_make_mask (void)
 	}
 
 	/* get no data rgb values for mask */
-    	G_get_null_value_color(&r, &g, &b, &PS.colors);
-    	PS.r0 = (double)r / 255.0;
-    	PS.g0 = (double)g / 255.0;
-    	PS.b0 = (double)b / 255.0;
+        G_get_null_value_color(&r, &g, &b, &PS.colors);
+        PS.r0 = (double)r / 255.0;
+        PS.g0 = (double)g / 255.0;
+        PS.b0 = (double)b / 255.0;
 
         for (row = 0; row < PS.w.rows; row++)
         {
@@ -84,7 +84,7 @@ int PS_raster_plot (void)
     fprintf(PS.fp, "%.2f %.2f TR\n", PS.map_left, PS.map_bot);
 
     /* mapping of image to map_pix_wide x map_pix_high unit rectangle */
-    fprintf(PS.fp, "%d %d scale\n", 
+    fprintf(PS.fp, "%d %d scale\n",
 	(int)(PS.map_pix_wide + 0.5), (int)(PS.map_pix_high + 0.5));
 
 
@@ -108,7 +108,7 @@ int PS_raster_plot (void)
     }
 
     /* build the image RGB string */
-    if (PS.do_raster) 
+    if (PS.do_raster)
     {
         map_type = G_raster_map_type(PS.cell_name, PS.cell_mapset);
 	cellbuf = G_allocate_raster_buf(map_type);
@@ -118,29 +118,29 @@ int PS_raster_plot (void)
 	    G_get_raster_row(PS.cell_fd, cellbuf, row, map_type);
 	    if ((row % PS.row_delta) == 0)
 	    {   ptr = cellbuf;
-		for (col = 0; col < PS.w.cols; col += PS.col_delta) 
-	        {   
+		for (col = 0; col < PS.w.cols; col += PS.col_delta)
+	        {
 	            G_get_raster_color(ptr, &r, &g, &b, &PS.colors, map_type);
-    
+
 		    /* if color raster */
 		    if (doing_color)
 		    {
 		        fprintf(PS.fp, "%02X%02X%02X", r, g, b);
 	                if (++n == 13)
-	                {	
+	                {
 		            n = 0;
 		            fprintf(PS.fp, "\n");
 		        }
 		    }
-	    	
+
 		    /* if grey raster */
 		    else
 		    {
 		        fprintf(PS.fp, "%02X",
-		            (int)(.3 * (double)r + .59 * (double)g + 
+		            (int)(.3 * (double)r + .59 * (double)g +
 				  .11 * (double)b));
 	                if (++n == 39)
-	                {	
+	                {
 		            n = 0;
 		            fprintf(PS.fp, "\n");
 		        }
@@ -150,7 +150,7 @@ int PS_raster_plot (void)
 	    }
         }
     }
-    else 
+    else
     {
 	void *cptr[3];
 	for (i = 0; i < 3; i++)
@@ -169,24 +169,24 @@ int PS_raster_plot (void)
 
 	    if ((row % PS.row_delta) == 0)
 	    {
-		for (col = 0; col < PS.w.cols; col += PS.col_delta) 
-	        {   
-	    	    for (i = 0; i < 3; i++)
+		for (col = 0; col < PS.w.cols; col += PS.col_delta)
+	        {
+                    for (i = 0; i < 3; i++)
 		    {
-	              	G_get_raster_color(cptr[i], &rr, &gg, &bb, 
+                        G_get_raster_color(cptr[i], &rr, &gg, &bb,
 				&(grp.colors[i]), grp_map_type[i]);
 			if (i == 0) r = rr;
 			if (i == 1) g = gg;
 			if (i == 2) b = bb;
-			cptr[i] = G_incr_void_ptr(cptr[i], G_raster_size(grp_map_type[0]) * PS.col_delta);
+			cptr[i] = G_incr_void_ptr(cptr[i], G_raster_size(grp_map_type[i]) * PS.col_delta);
 		    }
-			
+
 		    /* if color raster */
 		    if (doing_color)
 		    {
 		        fprintf(PS.fp, "%02X%02X%02X", r, g, b);
 	                if (++n == 13)
-	                {	
+	                {
 		            n = 0;
 		            fprintf(PS.fp, "\n");
 		        }
@@ -206,7 +206,7 @@ int PS_raster_plot (void)
     }
     else
     {
-   	for (i = 0; i < 3; i++)
+        for (i = 0; i < 3; i++)
 	{
 	    G_free_colors(&(grp.colors[i]));
 	    G_close_cell(grp.fd[i]);
@@ -223,9 +223,9 @@ int PS_raster_plot (void)
 }
 
 
-int ps_write_mask_row (register CELL *mask)
+int ps_write_mask_row (CELL *mask)
 {
-   register int n;
+   int n;
    int i, j, byte;
    static int bit[] = { 128, 64, 32, 16, 8, 4, 2, 1 };
 
@@ -235,11 +235,11 @@ int ps_write_mask_row (register CELL *mask)
    n = PS.w.cols;
    while (n-- > 0)
    {
-       if (*mask++ == 0) 
-  	      byte |= bit[i];
+       if (*mask++ == 0)
+              byte |= bit[i];
        i++;
        if (i == 8)
-       {	
+       {
           i = 0;
           j++;
           fprintf(ps_mask_fp, "%02X", byte);

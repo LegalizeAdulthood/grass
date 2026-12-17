@@ -3,7 +3,6 @@
 ** Author: Paul W. Carlson	May 1992
 */
 
-#include <unistd.h>
 #include <stdio.h>
 #include <string.h>
 #include "gis.h"
@@ -31,10 +30,9 @@ double e1, e2, e3, n1, n2, n3;
 ** plotted.
 */
 
-extern RASTER_MAP_TYPE o_open_file();
 static RASTER_MAP_TYPE map_type;
 
-int 
+int
 ps_outline (void)
 {
     /* let user know what's happenning */
@@ -62,15 +60,15 @@ ps_outline (void)
 
 /* The outlinefile function is just slightly modified p.map code. */
 #define KEY(x) (strcmp(key,x)==0)
-static char *help[] =
+static const char *const help[] =
 {
     "color  color",
     "width  #",
     ""
 };
-int 
+int
 outlinefile (void)
-{	
+{
     char buf[1024];
     char ch, *key, *data;
     int color;
@@ -94,7 +92,7 @@ outlinefile (void)
 	{
 	    PS.outline_width = -1.;
 	    ch = ' ';
-	    if(sscanf(data, "%lf%c", &(PS.outline_width), &ch) < 1 
+	    if(sscanf(data, "%lf%c", &(PS.outline_width), &ch) < 1
 	       || PS.outline_width < 0.)
 	    {
 	        PS.outline_width = 1.;
@@ -115,7 +113,7 @@ outlinefile (void)
 
 /* draw_outline - draw boundaries of polygons in file */
 
-int 
+int
 draw_outline (void)
 {
   int raster_size;
@@ -135,13 +133,13 @@ draw_outline (void)
       e1 = G_col_to_easting((double)col - 1., &(PS.w));
       e2 = G_col_to_easting((double)col, &(PS.w));
       e3 = G_col_to_easting((double)col + 1., &(PS.w));
-      tl = G_incr_void_ptr(buffer[top], col * raster_size);	
+      tl = G_incr_void_ptr(buffer[top], col * raster_size);
       /* top left in window */
-      tr = G_incr_void_ptr(buffer[top], (col+1) * raster_size);	
+      tr = G_incr_void_ptr(buffer[top], (col+1) * raster_size);
       /* top right in window */
-      bl = G_incr_void_ptr(buffer[bottom], col * raster_size);	
+      bl = G_incr_void_ptr(buffer[bottom], col * raster_size);
       /* bottom left in window */
-      br = G_incr_void_ptr(buffer[bottom], (col+1) * raster_size);	
+      br = G_incr_void_ptr(buffer[bottom], (col+1) * raster_size);
       /* bottom right in window */
       draw_boundaries();
       if (k==3) k = 0;
@@ -153,7 +151,7 @@ draw_outline (void)
 }					/* draw_outlines */
 
 
-static int 
+static int
 draw_boundaries (void)
 {
   if( G_raster_cmp(bl, br, map_type) != 0) draw_bot();
@@ -185,7 +183,7 @@ int o_alloc_bufs (int ncols, int size)
   return 0;
 }
 
-int 
+int
 draw_top (void)
 /*    *--*--*    */
 /*    |  |  |    */
@@ -202,7 +200,7 @@ draw_top (void)
   return 0;
 }
 
-int 
+int
 draw_rite (void)
 /*    *--*--*    */
 /*    |     |    */
@@ -219,7 +217,7 @@ draw_rite (void)
   return 0;
 }
 
-int 
+int
 draw_left (void)
 /*    *--*--*    */
 /*    |     |    */
@@ -236,7 +234,7 @@ draw_left (void)
   return 0;
 }
 
-int 
+int
 draw_bot (void)
 /*    *--*--*    */
 /*    |     |    */

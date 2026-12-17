@@ -15,3 +15,9 @@ target_link_libraries(grass-ps-map-parser PRIVATE
 target_include_directories(grass-ps-map-parser PRIVATE
     "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
 target_folder(grass-ps-map-parser "Print")
+
+add_library(grass-ps-map-raster OBJECT
+    do_masking.cpp ps_clrtbl.cpp ps_fclrtbl.cpp ps_colors.cpp
+    ps_outline.cpp rast_plot.cpp map_setup.cpp scale.cpp)
+target_link_libraries(grass-ps-map-raster PRIVATE grass-gis)
+target_folder(grass-ps-map-raster "Print")

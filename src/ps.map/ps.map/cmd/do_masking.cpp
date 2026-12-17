@@ -5,7 +5,7 @@
 
 #include <stdlib.h>
 #include "ps_info.h"
-#include <unistd.h>
+#include "local_proto.h"
 extern char *ps_mask_file;
 
 int do_masking (void)
@@ -34,7 +34,7 @@ int do_masking (void)
     fprintf(PS.fp, "/imgstrg %d string def\n", cols / 8);
     fprintf(PS.fp, "/cw %d def /ch %d def\n", cols, rows);
     fprintf(PS.fp, "%.2f %.2f TR\n", PS.map_left, PS.map_bot);
-    fprintf(PS.fp, "%d %d scale\n", 
+    fprintf(PS.fp, "%d %d scale\n",
 	(int)(width + 0.5), (int)(PS.map_pix_high + 0.5));
     fprintf(PS.fp, "%.3f %.3f %.3f C\n", PS.r0, PS.g0, PS.b0);
     fprintf(PS.fp, "cw ch true\n");
@@ -46,7 +46,7 @@ int do_masking (void)
 
     /* close and remove temporary mask file */
     fclose(ps_mask_fp);
-    unlink(ps_mask_file);
+    remove(ps_mask_file);
 
     return 0;
 }

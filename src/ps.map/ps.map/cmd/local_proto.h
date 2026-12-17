@@ -109,7 +109,7 @@ int ps_fcolortable(void);
 int get_color_number(char *);
 int get_color_rgb(int, float *, float *, float *);
 int color_name_is_ok(char *);
-char *get_color_name(int);
+const char *get_color_name(int color_number);
 int set_rgb_color(int);
 /* ps_header.c */
 int write_PS_header(void);

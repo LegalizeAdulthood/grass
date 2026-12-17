@@ -11,7 +11,7 @@
 #define	NUM_COLORS	16
 
 static struct {
-    char *name;
+    const char *name;
     float r, g, b;
 } colors[NUM_COLORS] =
 {
@@ -57,7 +57,7 @@ int get_color_rgb (int color_number, float *r, float *g, float *b)
     return 1;
 }
 
-int 
+int
 color_name_is_ok (char *color_name)
 {
     int i;
@@ -69,9 +69,9 @@ color_name_is_ok (char *color_name)
     return 0;
 }
 
-char *get_color_name (int color_number)
+const char *get_color_name (int color_number)
 {
-    if (color_number < 0 || color_number >= NUM_COLORS) return (char *)NULL;
+    if (color_number < 0 || color_number >= NUM_COLORS) return nullptr;
     return colors[color_number].name;
 }
 

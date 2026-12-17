@@ -15,11 +15,7 @@
 #define PWIDTH	(PS.page_width-PS.left_marg-PS.right_marg)
 static double do_scale(char *);
 
-#ifdef __GNUC_MINOR__
-static int OOPS (void) __attribute__ ((__noreturn__));
-#else
-static int OOPS();
-#endif
+[[noreturn]] static void OOPS();
 
 double scale(char *text)
 {
@@ -47,7 +43,7 @@ static double do_scale(char *text)
     u1 = 0;
     *unit1 = 0;
     *dummy = 0;
-    if (sscanf(text, "%lf %s %1s", &u1, unit1, dummy) == 2 && *dummy == 0)
+    if (sscanf(text, "%lf %29s %1s", &u1, unit1, dummy) == 2 && *dummy == 0)
     {
 	u2 = -1;
 	if (strncmp(unit1, "panel", 5) == 0 && u1 > 0) u2 = u1 * (PWIDTH);
@@ -85,7 +81,7 @@ static double do_scale(char *text)
     *unit2 = 0;
     *equals = 0;
     n1 = n2 = 0;
-    if (sscanf(text, "%ld %s %s %ld %s", &n1, unit1, equals, &n2, unit2) == 5)
+    if (sscanf(text, "%ld %29s %29s %ld %29s", &n1, unit1, equals, &n2, unit2) == 5)
     {
 	if (n1 <= 0 || n2 <= 0) OOPS();
 	if (strcmp(equals, "=") != 0 && strncmp(equals, "equal",5) != 0) OOPS();
@@ -120,14 +116,14 @@ static double do_scale(char *text)
 
 	if (n2 != 1) strcat(unit2, "s");
 
-	sprintf(text, "%ld %s %s %ld %s", n1, unit1, equals, n2, unit2);
+	sprintf(text, "%ld %29s %29s %ld %29s", n1, unit1, equals, n2, unit2);
 
 	return METERS_TO_INCHES * distance(PS.w.east, PS.w.west) * u1 / u2;
     }
     OOPS();
 }
 
-static int OOPS (void)
+static void OOPS (void)
 {
     G_fatal_error("PSmap: do_scale(): shouldn't happen");
     exit(1);

@@ -70,7 +70,7 @@ int ps_fcolortable (void)
         ct.height = PS.page_height - PS.bot_marg - ct.y;
     r  = l + 72.0 * ct.width;
     col_width = ct.width / (double)ct.cols;
-    
+
 
     /* Calc number of colors to print */
     width =  72.0 * ct.width;
@@ -82,7 +82,7 @@ int ps_fcolortable (void)
 
     /* Print color band */
     y = t;
-    x1 = l; 
+    x1 = l;
     x2 = x1 + width;
     fprintf(PS.fp, "%.8f W\n", cwidth);
     for ( i = 0; i < ncols; i++ ) {
@@ -91,25 +91,25 @@ int ps_fcolortable (void)
 	G_get_d_raster_color(&val, &R, &G, &B, &PS.colors);
 	fprintf(PS.fp, "%.2f %.2f %.2f C\n", (double)R/255., (double)G/255., (double)B/255.);
 	fprintf(PS.fp, "NP\n");
-        fprintf(PS.fp, "%f %f M\n", x1, y); 
-        fprintf(PS.fp, "%f %f LN\n", x2, y); 
-        fprintf(PS.fp, "D\n"); 
+        fprintf(PS.fp, "%f %f M\n", x1, y);
+        fprintf(PS.fp, "%f %f LN\n", x2, y);
+        fprintf(PS.fp, "D\n");
 	y -= cwidth;
     }
 
     /* Frame around */
     fprintf(PS.fp, "NP\n");
-    set_rgb_color ( ct.color ); 
+    set_rgb_color ( ct.color );
     fprintf(PS.fp, "%.8f W\n", lwidth);
     fprintf(PS.fp, "%f %f %f %f B\n", x1, t-(ncols-1)*cwidth-(cwidth+lwidth)/2 , x2, t+(cwidth+lwidth)/2 );
-    fprintf(PS.fp, "D\n"); 
+    fprintf(PS.fp, "D\n");
 
     /* Print labels */
     /* maximum number of parts we can divide into */
     k = (ncols - 1) * cwidth / dy;
     /* step in values for labels */
     step = (dmax - dmin ) / k; /* raw step - usually decimal number with many places, not nice */
-    
+
     /* find nice step and first nice value for label: nice steps are 1, 2, 2.5 or 5 * 10^n,
     *  we need nice step which is first >= raw step, we take each nice step and find 'n'
     *  and then compare differences */
@@ -129,36 +129,36 @@ int ps_fcolortable (void)
 	    cur_ex = ex;
 	}
     }
-    step = nice_steps[cur_step] * cur_ex; 
+    step = nice_steps[cur_step] * cur_ex;
 
     /* Nice first value: first multiple of step >= dmin */
     k = dmin / step ;
     val = k * step;
     if ( val < dmin ) val += step;
-    
-    x1 = l + width; 
-    x2 = x1 + 0.37 * width; 
-    
-    /* do nice label: we need so many decimal places to hold all step decimal digits */	
+
+    x1 = l + width;
+    x2 = x1 + 0.37 * width;
+
+    /* do nice label: we need so many decimal places to hold all step decimal digits */
     if ( step > 100 ) { /* nice steps do not have > 2 digits, important separate, otherwise */
 	ddig = 0;       /* we can get something like 1000000.00000000765239 */
-    } else { 
+    } else {
 	sprintf (buf, "%.10f", step);
 	k = strlen (buf) - 1;
 	while ( buf[k] == '0' ) k--;
-	k = k - (int) ( strchr( buf, '.') - (unsigned) buf );
+	k -= static_cast<int>(strchr(buf, '.') - buf);
 	ddig = k;
     }
-	
+
     fprintf(PS.fp, "%.8f W\n", lwidth);
     while ( val <= dmax ) {
 /*	y = t - (val - dmin) * height / (dmax - dmin);  flip */
 	y = t - (dmax - val) * height / (dmax - dmin);
 	fprintf(PS.fp, "NP\n");
-        fprintf(PS.fp, "%f %f M\n", x1, y); 
-        fprintf(PS.fp, "%f %f LN\n", x2, y); 
-        fprintf(PS.fp, "D\n"); 
-            
+        fprintf(PS.fp, "%f %f M\n", x1, y);
+        fprintf(PS.fp, "%f %f LN\n", x2, y);
+        fprintf(PS.fp, "D\n");
+
 	sprintf (buf, "%f", val);
 	ch = (char *) strchr (buf, '.');
 	ch += ddig;
@@ -166,14 +166,13 @@ int ps_fcolortable (void)
 	*ch = '\0';
 
 	fprintf(PS.fp, "(%s) %f %f MS\n", buf, x2 + 0.2 * fontsize , y - 0.35 * fontsize);
-	
+
 	val += step;
     }
 
     G_free_colors(&PS.colors);
-    
+
     if (verbose > 1) fprintf (stdout,"\n");
 
     return 0;
 }
-

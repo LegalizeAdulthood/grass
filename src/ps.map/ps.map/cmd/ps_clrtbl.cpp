@@ -5,6 +5,7 @@
 
 #include "ps_info.h"
 #include "colortable.h"
+#include "local_proto.h"
 
 #define NSTEPS 5 /* number of steps to divide color box when showing color for
 		    category data range */
@@ -33,7 +34,7 @@ int ps_colortable (void)
     if (G_read_cats(PS.cell_name, PS.cell_mapset, &PS.cats) == -1)
     {
         sprintf(buf, "Category file for [%s] not available", PS.cell_name);
-        G_warning(buf);
+        G_warning("%s", buf);
         return 1;
     }
 
@@ -63,9 +64,9 @@ int ps_colortable (void)
 	if(!i)
 	    fprintf(PS.fp, "(%s)\n", "no data");
         else
-            fprintf(PS.fp, "(%s)\n", 
+            fprintf(PS.fp, "(%s)\n",
 		  G_get_ith_d_raster_cat (&PS.cats, i-1, &dmin, &dmax));
-    }		  
+    }
     fprintf(PS.fp, "] def\n");
 
     /* get width of widest string in PostScript variable "mw" */
@@ -73,8 +74,8 @@ int ps_colortable (void)
     fprintf(PS.fp, "a i get SW pop /t XD t mw gt {/mw t def} if } for\n");
 
     /* shrink font size to fit in width */
-    if(ct.cols == 1) tl = 72.0 * col_width - 2.0 * fontsize; 
-    else tl = 72.0 * col_width - 4.0 * fontsize; 
+    if(ct.cols == 1) tl = 72.0 * col_width - 2.0 * fontsize;
+    else tl = 72.0 * col_width - 4.0 * fontsize;
     fprintf(PS.fp, "/s %.1f def\n", fontsize);
     fprintf(PS.fp, "mw %.1f gt {/s s %.1f mul mw div def } if\n", tl, tl);
     fprintf(PS.fp, "(%s) FN s SF\n", ct.font);
@@ -83,10 +84,10 @@ int ps_colortable (void)
     center_cols = (ct.cols > 1);
     if (center_cols)
     {
-    	fprintf(PS.fp, "/k %d def\n", ct.cols - 1);
-    	fprintf(PS.fp, "/mlw 0 def 0 k a length 1 sub { /i XD\n");
-    	fprintf(PS.fp, "a i get SW pop /t XD t mlw gt {/mlw t def} if } for\n");
-	fprintf(PS.fp, "/xo mw mlw sub D2 s mul %1.0f div %1.0f add def\n", 
+        fprintf(PS.fp, "/k %d def\n", ct.cols - 1);
+        fprintf(PS.fp, "/mlw 0 def 0 k a length 1 sub { /i XD\n");
+        fprintf(PS.fp, "a i get SW pop /t XD t mlw gt {/mlw t def} if } for\n");
+	fprintf(PS.fp, "/xo mw mlw sub D2 s mul %1.0f div %1.0f add def\n",
 		fontsize, fontsize);
 	fprintf(PS.fp, "/mvx {xo add} BD\n");
     }
@@ -99,7 +100,7 @@ int ps_colortable (void)
 
 	/* test for bottom of page */
 	y -= dy;
-	if (y < 72.0 * PS.bot_marg) 
+	if (y < 72.0 * PS.bot_marg)
 	{
 	    y = 72.0 * (PS.page_height - PS.top_marg) - 0.5 * fontsize;
 	    fprintf(PS.fp, "showpage\n");
@@ -124,8 +125,8 @@ int ps_colortable (void)
 		  G_get_null_value_color(&R, &G, &B, &PS.colors);
                else
 	          G_get_d_raster_color(&dmin, &R, &G, &B, &PS.colors);
-	       fprintf(PS.fp, "%.2f %.2f %.2f C\n", 
-	   	  (double)R/255., (double)G/255., (double)B/255.);
+	       fprintf(PS.fp, "%.2f %.2f %.2f C\n",
+                  (double)R/255., (double)G/255., (double)B/255.);
                fprintf(PS.fp, "%.1f ", x1);
 	       if (center_cols) fprintf(PS.fp, "mvx ");
 	       fprintf(PS.fp, "%.1f ", y);
@@ -140,20 +141,20 @@ int ps_colortable (void)
 	    {
 	       for(jj=0; jj<NSTEPS; jj++)
 	       {
-   	          /* set box fill color */
+                  /* set box fill color */
 	          val = dmin + (double) jj * (dmax-dmin)/NSTEPS;
 	          G_get_d_raster_color(&val, &R, &G, &B, &PS.colors);
 		  fprintf(PS.fp, "%.2f %.2f %.2f C\n",
 			  (double)R/255., (double)G/255., (double)B/255.);
-    	          fprintf(PS.fp, "%.1f ", x1);
-    	          if (center_cols) fprintf(PS.fp, "mvx ");
-    	          fprintf(PS.fp, "%.1f ", 
+                  fprintf(PS.fp, "%.1f ", x1);
+                  if (center_cols) fprintf(PS.fp, "mvx ");
+                  fprintf(PS.fp, "%.1f ",
 			 y + (fontsize * (double) jj) / NSTEPS);
-    	          fprintf(PS.fp, "%.1f ", x2);
-    	          if (center_cols) fprintf(PS.fp, "mvx ");
-    	          fprintf(PS.fp, "%.1f ", 
+                  fprintf(PS.fp, "%.1f ", x2);
+                  if (center_cols) fprintf(PS.fp, "mvx ");
+                  fprintf(PS.fp, "%.1f ",
 			 y + (fontsize * (double) (jj+1)) / NSTEPS);
-    	          fprintf(PS.fp, "B CF stroke\n");
+                  fprintf(PS.fp, "B CF stroke\n");
 	       } /* done filling the box */
 
 	    /* outline the box in black */
@@ -168,7 +169,7 @@ int ps_colortable (void)
 
 	    /* do the text */
             fprintf(PS.fp, "a %d get %.1f ", k++, x1 + 2.0 * fontsize);
-    	    if (center_cols) fprintf(PS.fp, "mvx ");
+            if (center_cols) fprintf(PS.fp, "mvx ");
             fprintf(PS.fp, "%.1f MS\n", y);
             i++;
 	    if (i >= num_cats) j = ct.cols + 1;

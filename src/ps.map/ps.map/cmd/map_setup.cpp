@@ -20,92 +20,92 @@ int map_setup (void)
     PS.map_y_orig = PS.min_y / 72.0;
 
     if (!PS.do_raster && !grp.do_group)
-    {	
+    {
 	/* if scale has been set... */
-    	if (PS.scaletext[0]) 
-    	{
+        if (PS.scaletext[0])
+        {
 	    /* if scaled map will fit in map limits... */
 	    w = scale(PS.scaletext);
 	    h = w * (PS.w.north - PS.w.south) / (PS.w.east  - PS.w.west);
 	    if (w <= PS.map_width && h <= PS.map_height)
 	    {
-	    	PS.map_width  = w;
-	    	PS.map_height = h;
-        	PS.map_pix_wide = 72.0 * PS.map_width;
-        	PS.map_pix_high = 72.0 * PS.map_height; 
+                PS.map_width  = w;
+                PS.map_height = h;
+                PS.map_pix_wide = 72.0 * PS.map_width;
+                PS.map_pix_high = 72.0 * PS.map_height;
 	    }
 
 	    /* else, kill the scale */
 	    else PS.scaletext[0] = 0;
 	}
-	
+
 	/* fit map to bounding box */
 	fit_map_to_box();
     }
 
     else
     {
-    	if (PS.scaletext[0]) 
-    	{
+        if (PS.scaletext[0])
+        {
 	    /* if scaled map will fit in map limits... */
 	    w = scale(PS.scaletext);
 	    h = w * PS.w.ns_res * (double)PS.w.rows /
-    		   (PS.w.ew_res * (double)PS.w.cols);
+                   (PS.w.ew_res * (double)PS.w.cols);
 	    if (w <= PS.map_width && h <= PS.map_height)
 	    {
-	    	PS.map_width  = w;
-	    	PS.map_height = h;
-        	PS.map_pix_wide = 72.0 * PS.map_width;
-        	PS.map_pix_high = 72.0 * PS.map_height; 
+                PS.map_width  = w;
+                PS.map_height = h;
+                PS.map_pix_wide = 72.0 * PS.map_width;
+                PS.map_pix_high = 72.0 * PS.map_height;
 	    }
 
 	    /* else, kill the scale */
 	    else PS.scaletext[0] = 0;
 	}
-	
+
 	/* fit map to bounding box */
 	fit_map_to_box();
 
-    	PS.cells_high = PS.w.rows;
-    	PS.cells_wide = PS.w.cols;
-    	PS.ew_res = PS.w.ew_res;
-    	PS.ns_res = PS.w.ns_res;
+        PS.cells_high = PS.w.rows;
+        PS.cells_wide = PS.w.cols;
+        PS.ew_res = PS.w.ew_res;
+        PS.ns_res = PS.w.ns_res;
 
-    	/* adjust sampling if too big */
+        /* adjust sampling if too big */
 	cells_per_inch = (int)((double)PS.cells_wide / PS.map_width + 0.5);
-    	num_cells = (long)PS.cells_high * (long)PS.cells_wide;
-    	PS.row_delta = 1;
-    	PS.col_delta = 1;
+        num_cells = (long)PS.cells_high * (long)PS.cells_wide;
+        PS.row_delta = 1;
+        PS.col_delta = 1;
 	if (PS.grey || PS.level == 1) limit = 300000000L;
 	else limit = 100000000L;
-    	while (num_cells > limit || cells_per_inch > PS.res)
-    	{	
+        while (num_cells > limit || cells_per_inch > PS.res)
+        {
 	    if (PS.cells_high >= PS.cells_wide)
-            {   
-	    	PS.cells_high /= 2;
-	    	PS.ns_res *= 2.0;
-	    	PS.row_delta++;
+            {
+                PS.cells_high /= 2;
+                PS.ns_res *= 2.0;
+                PS.row_delta++;
 		cells_per_inch /= 2;
 	    }
 	    else
-	    { 
-	    	PS.cells_wide /= 2;
-	    	PS.ew_res *= 2.0;
-	    	PS.col_delta++;
+	    {
+                PS.cells_wide /= 2;
+                PS.ew_res *= 2.0;
+                PS.col_delta++;
 		cells_per_inch /= 2;
 	    }
-    	    num_cells = (long)PS.cells_high * (long)PS.cells_wide;
-    	}
+            num_cells = (long)PS.cells_high * (long)PS.cells_wide;
+        }
 
-    	/* adjust image rows and cols to match values in writing hex string */
-    	for (PS.cells_high = row = 0; row < PS.w.rows; row++) 
+        /* adjust image rows and cols to match values in writing hex string */
+        for (PS.cells_high = row = 0; row < PS.w.rows; row++)
 	    if ((row % PS.row_delta) == 0) PS.cells_high++;
-    	for (PS.cells_wide = col = 0; col < PS.w.cols; col += PS.col_delta) 
+        for (PS.cells_wide = col = 0; col < PS.w.cols; col += PS.col_delta)
 		PS.cells_wide++;
 
-    	/* compute conversion factors */
-    	PS.ew_to_x = PS.map_pix_wide  / (PS.w.east  - PS.w.west);
-    	PS.ns_to_y = PS.map_pix_high  / (PS.w.north - PS.w.south);
+        /* compute conversion factors */
+        PS.ew_to_x = PS.map_pix_wide  / (PS.w.east  - PS.w.west);
+        PS.ns_to_y = PS.map_pix_high  / (PS.w.north - PS.w.south);
     }
 
     /* set the scale */
@@ -144,7 +144,7 @@ int map_setup (void)
     */
 
     /* clip to edge of border */
-    box_clip(PS.map_top  - 1.0, PS.map_bot   + 1.0, 
+    box_clip(PS.map_top  - 1.0, PS.map_bot   + 1.0,
 	     PS.map_left + 1.0, PS.map_right - 1.0);
 
     return 0;
