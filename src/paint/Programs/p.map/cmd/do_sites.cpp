@@ -45,7 +45,7 @@ int do_sites (void)
 /*
  * sites must fall within current gis window (not paint window)
  */
-        while (G_site_get (fd, mysite) == 0) 
+        while (G_site_get (fd, mysite) == 0)
 	{
             if (!G_site_in_region (mysite, &window)) continue;
 	    /* if (nn > window.north || nn < window.south) continue; */

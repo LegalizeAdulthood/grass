@@ -1,3 +1,4 @@
+#include <cstdlib>
 /****************************************************************
  *
  * scale (window, panel, margin, text)
@@ -21,14 +22,14 @@
 #define METERS_TO_INCHES ((double)39.37)
 #define MILES_TO_INCHES  ((double)5280*12)
 
-double Phres(), Pvres();
-static double do_scale(struct Cell_head *,int,int,char *);
-static int OOPS();
+#include "Paintlib.h"
+#include "local_proto.h"
+static double do_scale(struct Cell_head *window, int panel, int margin, char *text);
+static int OOPS(void);
 
 int scale (struct Cell_head *window, int panel, int margin, char *text)
 {
     double inches;      /* horizontal inches of painted map */
-    double do_scale() ;
 
     inches = do_scale (window, panel, margin, text);
 
@@ -51,7 +52,6 @@ static double do_scale(struct Cell_head *window,int panel,int margin,char *text)
     char dummy[2];
     long n1,n2;
     double u1,u2=0.0;
-    double distance();
 
 /*
 * absolute horizontal width specification
@@ -62,7 +62,7 @@ static double do_scale(struct Cell_head *window,int panel,int margin,char *text)
     u1 = 0;
     *unit1 = 0;
     *dummy = 0;
-    if (sscanf (text, "%lf %s %1s", &u1, unit1, dummy) == 2 && *dummy == 0)
+    if (sscanf (text, "%lf %29s %1s", &u1, unit1, dummy) == 2 && *dummy == 0)
     {
 	u2 = -1;
 	if (strncmp (unit1,"panel",5) == 0 && u1 > 0)

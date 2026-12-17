@@ -1,5 +1,5 @@
 #include "graphics.h"
-int 
+int
 set_color (int color)
 {
     graphics.color = color + 1;

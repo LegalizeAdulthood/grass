@@ -96,7 +96,7 @@ int draw_text (char *string, int x, int y)
 /* box will shifted to the referenced location     */
 /* _top,_bottom,_left,_right will be unshifted     */
 
-int 
+int
 text_bounds (char *string, int x, int y, BOX *box)
 {
     _top = _bottom = y;
@@ -181,7 +181,7 @@ static int process_text (char *string, int x, int y)
 }
 
 /* text_line() will be called by graph_char() */
-int 
+int
 text_line (int x1, int y1, int x2, int y2)
 {
     if (!_draw)

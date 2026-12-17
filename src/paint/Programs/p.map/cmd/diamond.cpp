@@ -1,5 +1,5 @@
 #include "local_proto.h"
-int 
+int
 diamond (int x, int y)
 {
     static char form[7][7] =

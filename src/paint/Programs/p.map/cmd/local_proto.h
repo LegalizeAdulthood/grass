@@ -27,68 +27,67 @@ int blu_dither(unsigned char *value, int row, int column, int width);
 /* comment.c */
 int commentfile(char *text);
 /* cont_move.c */
-int move_abs(int, int);
-int cont_abs(int, int);
+int move_abs(int x, int y);
+int cont_abs(int x, int y);
 /* diamond.c */
-int diamond(int, int);
+int diamond(int x, int y);
 /* distance.c */
-double distance(double, double);
+double distance(double east, double west);
 /* do_grid.c */
 int do_grid(void);
-int do_grid_numbers(int);
+int do_grid_numbers(int panel);
 /* do_labels.c */
-int do_labels(int);
+int do_labels(int masked);
 /* do_plfile.c */
-int do_plfile(int);
+int do_plfile(int masked);
 /* do_sites.c */
 int do_sites(void);
 /* do_vectors.c */
-int do_vectors(int);
+int do_vectors(int masked);
 /* dot.c */
-int dot(int, int);
+int dot(int x, int y);
 #ifdef GRASS_ICON_H
 /* draw_icon.c */
-int draw_icon(ICON *, int, int);
+int draw_icon(ICON *icon, int x, int y);
 #endif
 /* draw_line.c */
-int draw_line(int, int, int, int);
+int draw_line(int x1, int y1, int x2, int y2);
 /* draw_text.c */
-int draw_text(char *, int, int);
-int text_line(int, int, int, int);
-int set_text_background(int);
-int set_text_border(int);
-int set_text_color(int);
-int set_text_rotation(int);
-int set_text_size(double);
-int set_text_width(int);
-int set_text_xref(int);
-int set_text_yref(int);
-int set_text_scale(double);
-int set_text_hwidth(int);
-int set_text_hcolor(int);
+int draw_text(char *text, int x, int y);
+int text_line(int x1, int y1, int x2, int y2);
+int set_text_background(int background);
+int set_text_border(int border);
+int set_text_color(int color);
+int set_text_rotation(int rotation);
+int set_text_size(double size);
+int set_text_width(int width);
+int set_text_xref(int xref);
+int set_text_yref(int yref);
+int set_text_scale(double scale);
+int set_text_hwidth(int hwidth);
+int set_text_hcolor(int hcolor);
 int set_reasonable_text_size(void);
 /* error.c */
 int error(const char *key, const char *data, const char *message);
 /* font.c */
-char *fontfilename(char *, char *);
-int check_font(char *);
-int select_font(char *);
+int check_font(const char *name);
+int select_font(const char *name);
 int select_standard_font(void);
 int list_fonts(void);
-int get_font_char(int, int *, char **, char **);
+int get_font_char(int character, int *count, char **x, char **y);
 /* getcats.c */
 int getcats(void);
 /* getgrid.c */
 int getgrid(void);
 /* graph_line.c */
-int graph_line(int, int, int, int);
+int graph_line(int x1, int y1, int x2, int y2);
 /* graph_pnt.c */
-int graph_point(int, int);
+int graph_point(int x, int y);
 /* graph_text.c */
-int graph_char(int *, int *, double, double, int);
-int graph_text(int *, int *, double, double, char *);
+int graph_char(int *x, int *y, double size, double rotation, int character);
+int graph_text(int *x, int *y, double size, double rotation, char *text);
 /* header.c */
-int header(int, int, char *);
+int header(int panel, int panels, char *date);
 /* input.c */
 int input(int level, char *text, const char *const help[]);
 int gobble_input(void);
@@ -101,7 +100,7 @@ int record_label(char *east, char *north, char *text);
 /* lblfile.c */
 int labelfile(char *name, char *mapset);
 /* line_eq.c */
-int line_eq(int, int, int, int, int, int);
+int line_eq(int x1, int y1, int x2, int y2, int x, int y);
 /* line_style.c */
 int set_line_style_solid(void);
 int set_line_style(char *text, int colors[9]);
@@ -113,18 +112,18 @@ int do_label(FILE *, int);
 /* lookup.c */
 int lookup_from_pattern(CELL category, int row, int column);
 /* map.c */
-int map(struct Cell_head *);
+int map(struct Cell_head *window);
 /* mask_vctrs.c */
-int mask_vectors(CELL *);
+int mask_vectors(CELL *cells);
 /* parse_list.c */
 int parse_val_list(char *text, DCELL **values);
 /* scale.c */
-int scale(struct Cell_head *, int, int, char *);
-int unscaled(struct Cell_head *, int, int);
+int scale(struct Cell_head *window, int panel, int margin, char *text);
+int unscaled(struct Cell_head *window, int rows, int columns);
 int print_session(FILE *output);
-int set_graphics(struct Cell_head *, int, int);
+int set_graphics(struct Cell_head *window, int width, int height);
 /* trailer.c */
-int trailer(struct Cell_head *, int, char *);
+int trailer(struct Cell_head *window, int grid, char *scale_text);
 #endif
 /* main.c */
 int usage(int);
@@ -167,21 +166,21 @@ int add_to_session(int indent, char *text);
 int accept(void);
 int reject(void);
 /* set_color.c */
-int set_color(int);
+int set_color(int color);
 /* set_grphcs.c */
-int init_graphics(int);
+int init_graphics(int columns);
 /* set_pat.c */
 int set_pattern(int category, char *name);
 int set_all_patterns(void);
 /* set_width.c */
-int set_width(int);
+int set_width(int width);
 /* sitefile.c */
 int sitefile(char *name, char *mapset);
 /* sitesfile.c */
 /* title.c */
 int title(char *text);
 /* vectdot.c */
-int vect_type_is_dot(int);
+int vect_type_is_dot(int type);
 /* vectfile.c */
 int vectfile(char *name, char *mapset);
 /* vectr_info.c */

@@ -7,12 +7,12 @@
 
 
 
-int 
+int
 draw_line (int x1, int y1, int x2, int y2)
 
 {
-	register int x0,y0;
-	register int dx,dy;
+	int x0,y0;
+	int dx,dy;
 	int xround;
 	int yround;
 	int left,right,top,bottom;

@@ -1,3 +1,4 @@
+#include <cstring>
 #include <stdlib.h>
 #include "gis.h"
 #include "text.h"
@@ -18,7 +19,7 @@
  * opaque:     background is opaque to vectors and grid (yes/no)
  * size:       size of text
  * width:      width of lines used to draw text
- * ref:        reference location for text. 
+ * ref:        reference location for text.
  *               lower left  | lower right  | lower center
  *               upper left  | upper right  | upper center
  *               center left | center right | center
@@ -111,7 +112,7 @@ int do_label (FILE *fd, int draw)
     select_standard_font();
 
 /*
- * initialize the text location 
+ * initialize the text location
  * set background to white
  * set color to black
  * set size to default
@@ -290,7 +291,7 @@ static int which_color (char *value)
     return n;
 }
 
-static double 
+static double
 Mheight (void)
 {
     BOX box;

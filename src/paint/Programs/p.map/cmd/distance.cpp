@@ -1,10 +1,9 @@
 #include "gis.h"
-double 
+double
 distance (double east, double west)
 {
     double incr;
     double meters;
-    double G_distance();
     double e1, e2;
 
 /* calculate the distance from east edge to west edge at north==0.0

@@ -1,14 +1,14 @@
 #include "gis.h"
 #include "graphics.h"
-int 
+int
 mask_vectors (CELL *cell)
 {
     int maskfd;
     int rasrow;
     int row;
-    register unsigned char *ras;
-    register CELL *c;
-    register int col;
+    unsigned char *ras;
+    CELL *c;
+    int col;
 
     if (!graphics.dirty)
 	return 0;

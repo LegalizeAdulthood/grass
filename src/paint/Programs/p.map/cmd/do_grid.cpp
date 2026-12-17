@@ -13,7 +13,7 @@ static int offmap (BOX *);
 static char *format_northing(double,int);
 static int overlap (BOX *,BOX *);
 
-int 
+int
 do_grid (void)
 {
     double g;
@@ -69,7 +69,7 @@ do_grid (void)
     return 0;
 }
 
-int 
+int
 do_grid_numbers (int panel)
 {
     double g;
@@ -78,7 +78,7 @@ do_grid_numbers (int panel)
     int grid;
     int first, len, x, y;
     int rounded_grid;
-    char *format_northing(), *format_easting();
+
 
     if (parms.grid <= 0 || parms.grid_numbers <= 0)
         return 0;

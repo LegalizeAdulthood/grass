@@ -4,7 +4,7 @@
 #include "Vect.h"
 #include "local_proto.h"
 
-int vectdraw (struct Map_info *);
+int vectdraw(struct Map_info *map);
 
 int do_vectors (int after_masking)
 {

@@ -40,3 +40,16 @@ if(TARGET grass-paint-applib)
         "${PROJECT_BINARY_DIR}/include")
     target_folder(grass-p-map-parser "Paint")
 endif()
+
+if(TARGET grass-paint-applib)
+    add_library(grass-p-map-renderer OBJECT
+        cont_move.cpp diamond.cpp distance.cpp vectdraw.cpp vectdot.cpp
+        do_grid.cpp do_labels.cpp do_plfile.cpp do_sites.cpp do_vectors.cpp dot.cpp
+        draw_icon.cpp draw_line.cpp draw_text.cpp font.cpp getcats.cpp getgrid.cpp
+        graph_line.cpp graph_pnt.cpp graph_text.cpp header.cpp line_eq.cpp map.cpp
+        mask_vctrs.cpp scale.cpp set_color.cpp set_grphcs.cpp set_width.cpp trailer.cpp)
+    target_link_libraries(grass-p-map-renderer PRIVATE
+        grass-paint-applib grass-vect32 grass-gis grass-dlg grass-icon)
+    add_dependencies(grass-p-map-renderer grass-stroke-fonts)
+    target_folder(grass-p-map-renderer "Paint")
+endif()

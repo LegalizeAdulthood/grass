@@ -1,7 +1,7 @@
 #include "fullwindow.h"
 #include "graphics.h"
 #include "gis.h"
-int 
+int
 init_graphics (int pcols)
 {
     int i;
@@ -18,7 +18,7 @@ init_graphics (int pcols)
   return 0;
 }
 
-int 
+int
 set_graphics (struct Cell_head *window, int row, int col)
 {
     graphics.color         = 0;

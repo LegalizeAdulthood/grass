@@ -81,7 +81,7 @@ static int output (char *line,int panel,int npanels,char *date)
 		case 'd': apply (date,fmt,text); break;
 		case 'l': apply (G_location(),fmt,text); break;
 		case 'L': apply (G_myname(),fmt,text); break;
-		case 'c': 
+		case 'c':
 			if (parms.cellfd >= 0)
 			{
 			    char name[100];

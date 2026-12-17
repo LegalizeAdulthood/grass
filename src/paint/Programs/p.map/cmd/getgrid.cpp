@@ -1,3 +1,4 @@
+#include <cstring>
 #include "gis.h"
 #include "parms.h"
 #include "misc.h"

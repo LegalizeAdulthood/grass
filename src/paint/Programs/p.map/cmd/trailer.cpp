@@ -9,7 +9,6 @@ int trailer (struct Cell_head *window, int grid, char *scale_text)
     char buf[400];
     char temp[100];
     char east[50], west[50], north[50], south[50];
-    char *G_unit_name();
     int len1, len2;
 
     Ptext("");

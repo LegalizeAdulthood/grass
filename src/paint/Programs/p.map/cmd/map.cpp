@@ -78,7 +78,9 @@ int map (
  * allow for a border at left and right edges of panels
  */
 
-    Pnpixels (&prows, &pcols);
+    Pnpixels(&prows, &pcols);
+    if (pcols <= MARGIN || (prows && prows <= MARGIN))
+        G_fatal_error("Invalid raster dimensions from the selected painter");
     init_graphics (pcols);
 
     max = pcols;
@@ -210,9 +212,9 @@ int map (
 	{
 	    if (colormode == COLORMODE_DIFFUSION)
 	    {
-		G_zero (red_carry_below, window->cols * sizeof (short)); 
-		G_zero (grn_carry_below, window->cols * sizeof (short)); 
-		G_zero (blu_carry_below, window->cols * sizeof (short)); 
+		G_zero (red_carry_below, window->cols * sizeof (short));
+		G_zero (grn_carry_below, window->cols * sizeof (short));
+		G_zero (blu_carry_below, window->cols * sizeof (short));
 	    }
 	}
 

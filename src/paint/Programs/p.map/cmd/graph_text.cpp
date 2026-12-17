@@ -1,19 +1,20 @@
+#include <cmath>
 #include <stdio.h>
 #include "local_proto.h"
 
 static int basex, basey ;
 static int curx, cury ;
-static int move (int,int);
-static int draw (int,int);
+static int move(int x, int y);
+static int draw(int x, int y);
 
 static int drawchar (
-    float size , register float sinrot, register float cosrot , char character)
+    float size , float sinrot, float cosrot , char character)
 {
     char *X, *Y;
-    register float ax, ay ;
+    float ax, ay ;
     int i,n;
     int x, y;
-    int (*Do)();
+    int (*Do)(int x, int y);
 
 
     if (size <= 0) size = 2 ;
@@ -41,8 +42,8 @@ fprintf (stdout,"drawchar(%c) basex=%d, basey=%d\n", character, basex, basey);
 	Do = draw;
     }
 
-/* ?this next step does variable spacing? */
-    ax = size * (10 + X[i] - 'R');
+/* The right bearing determines variable character spacing. */
+    ax = size * (10 + (n > 0 ? Y[0] : X[1]) - 'R');
     ay = 0.0;
     move(x + (int) (ax * cosrot - ay * sinrot),
             y - (int) (ax * sinrot + ay * cosrot)) ;
@@ -74,9 +75,8 @@ fprintf (stdout," move(%d,%d->%d,%d)\n", curx, cury, x, y);
 # define RpD ((2 * 3.1415926535897932384626434) / 360.0) /* radians/degree */
 # define D2R(d) ((double)(d * RpD))         /* degrees->radians */
 
-double sin(), cos() ;
 
-int 
+int
 graph_char (int *x, int *y, double size, double rotation, int achar)
 {
     float sinrot = sin (D2R (rotation)), cosrot = cos (D2R (rotation)) ;
@@ -90,8 +90,8 @@ graph_char (int *x, int *y, double size, double rotation, int achar)
 }
 
 /* this next routine is not used by Pmap */
-int 
-graph_text (int *x, int *y, double size, double rotation, register char *string)
+int
+graph_text (int *x, int *y, double size, double rotation, char *string)
 {
     float sinrot = sin (D2R (rotation)), cosrot = cos (D2R (rotation)) ;
     curx = basex = *x ;
