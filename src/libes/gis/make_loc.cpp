@@ -42,7 +42,7 @@ int G_internal_make_location(char *location_name, struct Cell_head *wind,
                              struct Key_Value *proj_info,
                              struct Key_Value *proj_units, FILE *report_file)
 {
-    if (G_legal_filename(location_name) < 0)
+    if (!wind || !location_name || G_legal_filename(location_name) < 0)
         return -1;
 
     /* Create the location directory under the GIS database. */
@@ -52,34 +52,50 @@ int G_internal_make_location(char *location_name, struct Cell_head *wind,
     if (!fs::create_directory(location, error))
         return -1;
 
-    /* Create the default and current windows in the new PERMANENT mapset. */
-    const auto write_window = [wind, &permanent](const char *name) {
-        const std::string path = (permanent / name).string();
+    /* Prepare the complete mapset before exposing it as PERMANENT. */
+    const fs::path staging = location / ".creating";
+    if (!fs::create_directory(staging, error)) {
+        fs::remove(location, error);
+        return -1;
+    }
+    const auto write_file = [&staging](const char *name, const auto &write) {
+        const std::string path = (staging / name).string();
         FILE *file = fopen(path.c_str(), "w");
         if (!file)
             return false;
-        const int written = G_write_Cell_head(file, wind, 0);
-        const int closed = fclose(file);
-        return written == 1 && closed == 0;
+        const bool written = write(file);
+        const bool closed = fclose(file) == 0;
+        return written && closed;
+    };
+    const auto write_window = [wind](FILE *file) {
+        return G_write_Cell_head(file, wind, 0) == 1;
+    };
+    const auto remove_staging = [&]() {
+        fs::remove_all(staging, error);
+        fs::remove(location, error);
     };
 
-    if (!fs::create_directory(permanent, error) || !write_window("DEFAULT_WIND") ||
-        !write_window("WIND")) {
-        fs::remove_all(location, error);
+    /* Create the default and current windows in the new PERMANENT mapset. */
+    if (!write_file("DEFAULT_WIND", write_window) ||
+        !write_file("WIND", write_window)) {
+        remove_staging();
         return -1;
     }
 
     /* Write PROJ_INFO and PROJ_UNITS if available. */
-    int info_status = 0, units_status = 0;
-    if (proj_info)
-        G_write_key_value_file((permanent / "PROJ_INFO").string().data(),
-                               proj_info, &info_status);
-    if (proj_units)
-        G_write_key_value_file((permanent / "PROJ_UNITS").string().data(),
-                               proj_units, &units_status);
-    if (info_status || units_status) {
-        fs::remove_all(location, error);
+    if ((proj_info && !write_file("PROJ_INFO", [proj_info](FILE *file) {
+            return G_fwrite_key_value(file, proj_info) == 0;
+        })) ||
+        (proj_units && !write_file("PROJ_UNITS", [proj_units](FILE *file) {
+            return G_fwrite_key_value(file, proj_units) == 0;
+        }))) {
+        remove_staging();
         return -2;
+    }
+    fs::rename(staging, permanent, error);
+    if (error) {
+        remove_staging();
+        return -1;
     }
 
     /* Make the new location and mapset current. */

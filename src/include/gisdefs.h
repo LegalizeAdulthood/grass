@@ -700,7 +700,8 @@ char *G_machine_name(void);
 int G_make_colors(char *, char *, struct Colors *);
 
 /* make_loc.c */
-int G_make_location(char *, struct Cell_head *, struct Key_Value *, struct Key_Value *, FILE *);
+int G_make_location(char *location, struct Cell_head *window,
+                    struct Key_Value *projection, struct Key_Value *units, FILE *report);
 int G_compare_projections( struct Key_Value *, struct Key_Value *, struct Key_Value *, struct Key_Value *);
 
 /* mapcase.cpp */

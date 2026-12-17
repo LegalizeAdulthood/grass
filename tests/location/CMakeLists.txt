@@ -1,0 +1,5 @@
+add_executable(test-location location.cpp)
+target_include_directories(test-location PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private")
+target_link_libraries(test-location PRIVATE grass-gis GTest::gtest_main)
+target_folder(test-location "Tests")
+gtest_discover_tests(test-location)
