@@ -1,5 +1,10 @@
 #include <math.h>
 #include <stdlib.h>
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <memory>
+#include <vector>
 #include "gis.h"
 #include "imagery.h"
 #include "local_proto.h"
@@ -8,70 +13,88 @@
 #define ZERO 1e-10
 #define SMALLEST_SUBCLUST 1
 
-static void seed();
-static double refine_clusters();
-static int reestimate();
-static double regroup();
-static void reduce_order();
-static double loglike();
-static double distance();
-static int compute_constants();
-static void add_SubSigs();
-static void copy_ClassSig();
-static void copy_SubSig();
-static void list_Sig();
-static void print_class();
+static void seed(ClassSig *signature, int bands);
+static double refine_clusters(ClassSig *signature, int bands, double sample_values);
+static int reestimate(ClassSig *signature, int bands);
+static double regroup(ClassSig *signature, int bands);
+static void reduce_order(ClassSig *signature, int bands, int *first, int *second);
+static double loglike(DCELL *pixel, SubSig *signature, int bands);
+static double distance(SubSig *left, SubSig *right, int bands, ClassSig *scratch);
+static int compute_constants(ClassSig *signature, int bands);
+static void add_SubSigs(SubSig *first, SubSig *second, SubSig *combined, int bands);
+static void copy_ClassSig(ClassSig *source, ClassSig *destination, int bands);
+static void copy_SubSig(SubSig *source, SubSig *destination, int bands);
+[[maybe_unused]] static void list_Sig(ClassSig *signature, int bands);
+[[maybe_unused]] static void print_class(ClassSig *signature, char *filename);
 
-static int total_nulls, *n_nulls;
+namespace
+{
+class ScratchClass
+{
+public:
+    ScratchClass(int bands, int capacity) : capacity(capacity)
+    {
+        I_InitSigSet(&set);
+        I_SigSetNBands(&set, bands);
+        ClassSig *signature = I_NewClassSig(&set);
+        for (int index = 0; index < capacity; index++)
+            I_NewSubSig(&set, signature);
+    }
 
-void 
+    ~ScratchClass()
+    {
+        for (int index = 0; index < capacity; index++)
+        {
+            const SubSig &signature = get()->SubSig[index];
+            G_free(signature.R[0]);
+            G_free(signature.R);
+            G_free(signature.Rinv[0]);
+            G_free(signature.Rinv);
+            G_free(signature.means);
+        }
+        G_free(get()->SubSig);
+        G_free(get());
+    }
+
+    ScratchClass(const ScratchClass &) = delete;
+    ScratchClass &operator=(const ScratchClass &) = delete;
+    ClassSig *get() { return set.ClassSig; }
+
+private:
+    SigSet set{};
+    int capacity;
+};
+}
+
+void
 subcluster (struct SigSet *S, int Class_Index, int *Max_num, int maxsubclasses)
 {
     int nparams_clust;
-    int ndata_points;
     int min_i,min_j;
     int nbands;
     double rissanen;
     double min_riss;
     struct ClassSig *Sig;
 
-    static int first=1;
-    static struct SigSet min_S;
-    static struct ClassSig *min_Sig;
-
-    /* set class pointer */
+    /* Set class pointer and number of bands. */
     Sig = &(S->ClassSig[Class_Index]);
-
-    /* set number of bands */
     nbands = S->nbands;
-
-    /* allocate scratch class first time subroutine is called */
-    if(first)
-    {
-      int i;
-      I_InitSigSet (&min_S);
-      I_SigSetNBands (&min_S, nbands);
-      min_Sig = I_NewClassSig(&min_S);
-
-      /* allocate enough subsignatures in scratch space */
-      for (i = 0; i < maxsubclasses; i++)
-	  I_NewSubSig (&min_S, min_Sig);
-
-      first = 0;
-    }
 
     /* compute number of parameters per cluster */
     nparams_clust = 1+nbands+0.5*(nbands+1)*nbands;
 
-    /* compute number of data points */
-    ndata_points = Sig->ClassData.npixels*nbands - total_nulls;
-    if(ndata_points <= 1)
-       G_fatal_error("Not enough data points!");
+    /* Count observed values in the current class. */
+    double ndata_points = static_cast<double>(Sig->ClassData.npixels) * nbands;
+    for (int pixel = 0; pixel < Sig->ClassData.npixels; pixel++)
+        for (int band = 0; band < nbands; band++)
+            if (G_is_d_null_value(&Sig->ClassData.x[pixel][band]))
+                ndata_points--;
 
-    /* Check for too few pixels */
-    *Max_num = (ndata_points+1)/nparams_clust - 1;
+    /* Check for too few pixels. */
+    *Max_num = static_cast<int>(std::min((ndata_points + 1) / nparams_clust,
+                         static_cast<double>(std::numeric_limits<int>::max()))) - 1;
     if (maxsubclasses > *Max_num / 2)
-	maxsubclasses = *Max_num / 2;
+        maxsubclasses = *Max_num / 2;
     if (maxsubclasses < 1)
     {
       fprintf(stderr, "\nWarning: Not enough pixels in class %d\n",Class_Index+1);
@@ -89,18 +112,22 @@ subcluster (struct SigSet *S, int Class_Index, int *Max_num, int maxsubclasses)
     }
 
 
+    /* Keep the best model for this class in scratch storage. */
+    ScratchClass scratch(nbands, Sig->nsubclasses);
+    ClassSig *min_Sig = scratch.get();
+
     /* initialize clustering */
     seed(Sig,nbands);
 
     /* EM algorithm */
-    min_riss = refine_clusters(Sig,nbands);
+    min_riss = refine_clusters(Sig,nbands,ndata_points);
     fprintf(stderr, "Subclasses = %d; Rissanen = %f; ",Sig->nsubclasses,min_riss);
     copy_ClassSig(Sig,min_Sig,nbands);
     while(Sig->nsubclasses>1) {
-      reduce_order(Sig,nbands,&min_i,&min_j); 
+      reduce_order(Sig,nbands,&min_i,&min_j);
       fprintf(stderr, "Combining Subclasses (%d,%d)\n",min_i+1,min_j+1);
 
-      rissanen = refine_clusters(Sig,nbands);
+      rissanen = refine_clusters(Sig,nbands,ndata_points);
       fprintf(stderr, "Subclasses = %d; Rissanen = %f; ",Sig->nsubclasses,rissanen);
       if(rissanen<min_riss)
       {
@@ -110,10 +137,12 @@ subcluster (struct SigSet *S, int Class_Index, int *Max_num, int maxsubclasses)
     }
 
     copy_ClassSig(min_Sig,Sig,nbands);
+    if (Sig->nsubclasses == 0)
+        Sig->used = 0;
 }
 
 
-static void 
+static void
 seed (struct ClassSig *Sig, int nbands)
 {
      int     i,b1,b2;
@@ -123,34 +152,37 @@ seed (struct ClassSig *Sig, int nbands)
      /* Compute the mean of variance for each band */
      mean = G_alloc_vector(nbands);
      R = G_alloc_matrix(nbands,nbands);
-     n_nulls = (int *) G_calloc(nbands, sizeof(int));
+     std::vector<int> n_nulls(nbands);
 
-     total_nulls = 0;
      for(b1=0; b1<nbands; b1++) {
        n_nulls[b1] = 0;
        mean[b1] = 0.0;
        for(i=0; i<Sig->ClassData.npixels; i++) {
-	 if(G_is_d_null_value(& Sig->ClassData.x[i][b1]))
-	 {
-	    n_nulls[b1]++;
-	    total_nulls++;
+         if(G_is_d_null_value(& Sig->ClassData.x[i][b1]))
+         {
+            n_nulls[b1]++;
          }
          else
          mean[b1] += Sig->ClassData.x[i][b1];
        }
-       mean[b1] /= (double)(Sig->ClassData.npixels - n_nulls[b1]);
+       const int observed = Sig->ClassData.npixels - n_nulls[b1];
+       if (observed)
+           mean[b1] /= observed;
      }
 
-     for(b1=0; b1<nbands; b1++) 
+     for(b1=0; b1<nbands; b1++)
      for(b2=0; b2<nbands; b2++) {
+       int observed = 0;
        R[b1][b2] = 0.0;
-       for(i=0; i<Sig->ClassData.npixels; i++) {
-	 if(!G_is_d_null_value(&Sig->ClassData.x[i][b1]) &&
-	    !G_is_d_null_value(&Sig->ClassData.x[i][b2]))
-            R[b1][b2] += (Sig->ClassData.x[i][b1])*(Sig->ClassData.x[i][b2]);
+       for (i = 0; i < Sig->ClassData.npixels; i++) {
+           double *pixel = Sig->ClassData.x[i];
+           if (!G_is_d_null_value(&pixel[b1]) && !G_is_d_null_value(&pixel[b2])) {
+               R[b1][b2] += (pixel[b1] - mean[b1]) * (pixel[b2] - mean[b2]);
+               observed++;
+           }
        }
-       R[b1][b2] /= (double) (Sig->ClassData.npixels-n_nulls[b1]- n_nulls[b2]);
-       R[b1][b2] -= mean[b1]*mean[b2];
+       if (observed)
+           R[b1][b2] /= observed;
      }
 
      /* Compute the sampling period for seeding */
@@ -163,8 +195,8 @@ seed (struct ClassSig *Sig, int nbands)
      /* Seed the means and set the diagonal covariance components */
      for(i=0; i<Sig->nsubclasses; i++) {
        for(b1=0; b1<nbands; b1++) {
-	 if(G_is_d_null_value(&Sig->ClassData.x[(int)(i*period)][b1]))
-	    G_set_d_null_value(&Sig->SubSig[i].means[b1], 1);
+         if(G_is_d_null_value(&Sig->ClassData.x[(int)(i*period)][b1]))
+            G_set_d_null_value(&Sig->SubSig[i].means[b1], 1);
          else
             Sig->SubSig[i].means[b1] = Sig->ClassData.x[(int)(i*period)][b1];
        }
@@ -183,19 +215,19 @@ seed (struct ClassSig *Sig, int nbands)
 }
 
 
-static double 
+static double
 refine_clusters (
 /* Computes ML clustering of data using Gaussian Mixture model.  */
 /* Returns the values of the Rissen constant for the clustering. */
 /* If all clusters are singular, the Sig data structure is       */
 /* returned with Sig->nsubclasses==0 .                           */
     struct ClassSig *Sig,
-    int nbands
+    int nbands,
+    double ndata_points
 )
 {
      int nparams_clust;
      int num_params;
-     int ndata_points;
      int singular;
      int repeat=0;
      double rissanen_const;
@@ -205,12 +237,12 @@ refine_clusters (
      /* compute number of parameters per cluster */
      nparams_clust = 1+nbands+0.5*(nbands+1)*nbands;
 
-     /* compute number of data points */
-     ndata_points = Sig->ClassData.npixels*nbands - total_nulls;
-
      /* compute epsilon */
      epsilon = nparams_clust*log((double)ndata_points);
      epsilon *= 0.01;
+
+     if (Sig->nsubclasses == 0)
+         return 0.0;
 
      /* Perform initial regrouping */
      ll_new = regroup(Sig,nbands);
@@ -249,7 +281,7 @@ refine_clusters (
 }
 
 
-static int 
+static int
 reestimate (struct ClassSig *Sig, int nbands)
 {
      int i;
@@ -262,9 +294,9 @@ reestimate (struct ClassSig *Sig, int nbands)
 
      /* set data pointer */
      Data = &(Sig->ClassData);
-     
+
      /* Compute N */
-     for(i=0; i<Sig->nsubclasses; i++) 
+     for(i=0; i<Sig->nsubclasses; i++)
      {
        Sig->SubSig[i].N = 0;
        for(s=0; s<Data->npixels; s++)
@@ -277,35 +309,35 @@ reestimate (struct ClassSig *Sig, int nbands)
 
      /* Compute means and variances for each subcluster, */
      /* and remove small clusters.                       */
-     for(i=0; i<Sig->nsubclasses; i++) 
+     for(i=0; i<Sig->nsubclasses; i++)
      {
        /* For large subclusters */
        if(Sig->SubSig[i].N>SMALLEST_SUBCLUST)
        {
        /* Compute mean */
-         for(b1=0; b1<nbands; b1++) 
+         for(b1=0; b1<nbands; b1++)
          {
            Sig->SubSig[i].means[b1] = 0;
            for(s=0; s<Data->npixels; s++)
- 	      if(!G_is_d_null_value(&Data->x[s][b1]))
-		 Sig->SubSig[i].means[b1] += Data->p[s][i]*Data->x[s][b1];
+              if(!G_is_d_null_value(&Data->x[s][b1]))
+                 Sig->SubSig[i].means[b1] += Data->p[s][i]*Data->x[s][b1];
            Sig->SubSig[i].means[b1] /= (Sig->SubSig[i].N);
          }
-	
+
        /* Compute R */
-         for(b1=0; b1<nbands; b1++) 
+         for(b1=0; b1<nbands; b1++)
          for(b2=b1; b2<nbands; b2++)
          {
            Sig->SubSig[i].R[b1][b2] = 0;
            for(s=0; s<Data->npixels; s++)
            {
-	     if(!G_is_d_null_value(&Data->x[s][b1])
-		&& !G_is_d_null_value(&Data->x[s][b2]))
-	     {
+             if(!G_is_d_null_value(&Data->x[s][b1])
+                && !G_is_d_null_value(&Data->x[s][b2]))
+             {
                 diff1 = Data->x[s][b1] - Sig->SubSig[i].means[b1];
                 diff2 = Data->x[s][b2] - Sig->SubSig[i].means[b2];
                 Sig->SubSig[i].R[b1][b2] += Data->p[s][i]*diff1*diff2;
-	     }
+             }
            }
            Sig->SubSig[i].R[b1][b2] /= (Sig->SubSig[i].N);
            Sig->SubSig[i].R[b2][b1] = Sig->SubSig[i].R[b1][b2];
@@ -319,13 +351,13 @@ reestimate (struct ClassSig *Sig, int nbands)
 
          Sig->SubSig[i].pi = 0;
 
-         for(b1=0; b1<nbands; b1++) 
+         for(b1=0; b1<nbands; b1++)
            Sig->SubSig[i].means[b1] = 0;
 
-         for(b1=0; b1<nbands; b1++) 
+         for(b1=0; b1<nbands; b1++)
          for(b2=0; b2<nbands; b2++)
            Sig->SubSig[i].R[b1][b2] = 0;
-       }	
+       }
      }
 
 
@@ -346,7 +378,7 @@ reestimate (struct ClassSig *Sig, int nbands)
 }
 
 
-static double 
+static double
 regroup (struct ClassSig *Sig, int nbands)
 {
    int s;
@@ -390,7 +422,7 @@ regroup (struct ClassSig *Sig, int nbands)
 }
 
 
-static void 
+static void
 reduce_order (struct ClassSig *Sig, int nbands, int *min_ii, int *min_jj)
 {
     int i,j;
@@ -399,21 +431,10 @@ reduce_order (struct ClassSig *Sig, int nbands, int *min_ii, int *min_jj)
     double min_dist=0;
     struct SubSig *SubSig1,*SubSig2;
 
-    static int first=1;
-    struct SigSet S;
-    static struct ClassSig *Sig3;
-    static struct SubSig *SubSig3;
-
-    /* allocate scratch space first time subroutine is called */
-    if(first)
-    {
-      I_InitSigSet (&S);
-      I_SigSetNBands (&S, nbands);
-      Sig3 = I_NewClassSig(&S);
-      I_NewSubSig (&S, Sig3);
-      SubSig3 = Sig3->SubSig;
-      first = 0;
-    }
+    /* Use one temporary subclass during comparison and combination. */
+    ScratchClass scratch(nbands, 1);
+    ClassSig *Sig3 = scratch.get();
+    SubSig *SubSig3 = Sig3->SubSig;
 
     if(Sig->nsubclasses>1)
     {
@@ -421,7 +442,7 @@ reduce_order (struct ClassSig *Sig, int nbands, int *min_ii, int *min_jj)
       for(i=0; i<Sig->nsubclasses-1; i++)
       for(j=i+1; j<Sig->nsubclasses; j++)
       {
-        dist = distance(&(Sig->SubSig[i]),&(Sig->SubSig[j]),nbands);
+        dist = distance(&(Sig->SubSig[i]),&(Sig->SubSig[j]),nbands,Sig3);
         if((i==0)&&(j==1))
         {
           min_dist = dist;
@@ -442,6 +463,7 @@ reduce_order (struct ClassSig *Sig, int nbands, int *min_ii, int *min_jj)
       SubSig1 = &(Sig->SubSig[min_i]);
       SubSig2 = &(Sig->SubSig[min_j]);
       add_SubSigs(SubSig1,SubSig2,SubSig3,nbands);
+      Sig3->nsubclasses = 1;
       compute_constants(Sig3,nbands);
       copy_SubSig(SubSig3,SubSig1,nbands);
 
@@ -455,7 +477,7 @@ reduce_order (struct ClassSig *Sig, int nbands, int *min_ii, int *min_jj)
 }
 
 
-static double 
+static double
 loglike (DCELL *x, struct SubSig *SubSig, int nbands)
 {
     int b1,b2;
@@ -463,7 +485,7 @@ loglike (DCELL *x, struct SubSig *SubSig, int nbands)
     double sum;
 
     sum = 0;
-    for(b1=0; b1<nbands; b1++) 
+    for(b1=0; b1<nbands; b1++)
     for(b2=0; b2<nbands; b2++)
     {
       if(G_is_d_null_value(&x[b1])
@@ -479,33 +501,20 @@ loglike (DCELL *x, struct SubSig *SubSig, int nbands)
 }
 
 
-static double 
-distance (struct SubSig *SubSig1, struct SubSig *SubSig2, int nbands)
+static double
+distance (struct SubSig *SubSig1, struct SubSig *SubSig2, int nbands, ClassSig *Sig3)
 {
     double dist;
 
-    static int first=1;
-    struct SigSet S;
-    static struct ClassSig *Sig3;
-    static struct SubSig *SubSig3;
-
-
-    /* allocate scratch space first time subroutine is called */
-    if(first)
-    {
-      I_InitSigSet (&S);
-      I_SigSetNBands (&S, nbands);
-      Sig3 = I_NewClassSig(&S);
-      I_NewSubSig (&S, Sig3);
-      SubSig3 = Sig3->SubSig;
-      first = 0;
-    }
+    SubSig *SubSig3 = Sig3->SubSig;
 
     /* form SubSig3 by adding SubSig1 and SubSig2 */
     add_SubSigs(SubSig1,SubSig2,SubSig3,nbands);
 
     /* compute constant for SubSig3 */
-    compute_constants(Sig3,nbands);
+    Sig3->nsubclasses = 1;
+    if (compute_constants(Sig3,nbands) != 0)
+        return std::numeric_limits<double>::infinity();
 
     /* compute distance */
     dist = SubSig1->N*SubSig1->cnst + SubSig2->N*SubSig2->cnst
@@ -515,7 +524,7 @@ distance (struct SubSig *SubSig1, struct SubSig *SubSig2, int nbands)
 }
 
 
-static int 
+static int
 compute_constants (
 /* invert matrix and compute Sig->SubSig[i].cnst          */
 /* Returns singular=1 if a singluar subcluster was found. */
@@ -531,31 +540,21 @@ compute_constants (
    double det;
    double pi_sum;
 
-   static int first=1;
-   static int *indx;
-   static double **y;
-   static double *col;
-
-
-   /* allocate memory first time subroutine is called */
-   if(first)
-   {
-     indx = G_alloc_ivector(nbands);
-     y = G_alloc_matrix(nbands,nbands); 
-     col = G_alloc_vector(nbands);
-     first = 0;
-   }
+   std::vector<int> indx(nbands);
+   std::vector<double> col(nbands);
+   const std::unique_ptr<double *, decltype(&G_free_matrix)> y(
+       G_alloc_matrix(nbands, nbands), G_free_matrix);
 
    /* invert matrix and compute constant for each subclass */
    i=0;
    singular = 0;
-   do {
+   while (i < Sig->nsubclasses) {
      for(b1=0; b1<nbands; b1++)
      for(b2=0; b2<nbands; b2++)
        Sig->SubSig[i].Rinv[b1][b2] = Sig->SubSig[i].R[b1][b2];
 
-     invert(Sig->SubSig[i].Rinv,nbands,&det,indx,y,col);
-     if(det<=ZERO)
+     invert(Sig->SubSig[i].Rinv, nbands, &det, indx.data(), y.get(), col.data());
+     if (!(det > ZERO) || !std::isfinite(det))
      {
        if(Sig->nsubclasses==1)
        {
@@ -572,7 +571,7 @@ compute_constants (
          fprintf(stderr, "Warning: Removed a singular subsignature; number %d;",i+1);
          fprintf(stderr, " %d remain\n", Sig->nsubclasses);
          if(Sig->nsubclasses < 0)  /* MN added 12/2001: to avoid endless loop */
-         	Sig->nsubclasses=1;
+                Sig->nsubclasses=1;
        }
      }
      else
@@ -580,7 +579,7 @@ compute_constants (
        Sig->SubSig[i].cnst = (-nbands/2.0)*log(2*PI) - 0.5*log(det);
        i++;
      }
-   } while(i<Sig->nsubclasses);
+   }
 
    /* renormalize pi */
    pi_sum = 0;
@@ -591,7 +590,7 @@ compute_constants (
 }
 
 
-static void 
+static void
 add_SubSigs (
 /* add SubSig1 and SubSig2 to form SubSig3 */
     struct SubSig *SubSig1,
@@ -629,7 +628,7 @@ add_SubSigs (
     SubSig3->N = SubSig1->N + SubSig2->N;
 }
 
-static void 
+static void
 copy_ClassSig (
 /* copy Sig1 to Sig2 */
     struct ClassSig *Sig1,
@@ -649,7 +648,7 @@ copy_ClassSig (
 }
 
 
-static void 
+static void
 copy_SubSig (
 /* copy SubSig1 to SubSig2 */
     struct SubSig *SubSig1,

@@ -1,8 +1,9 @@
-/* invert.c */
-int invert(double **, int, double *, int *, double **, double *);
+/* invert.cpp */
+int invert(double **matrix, int size, double *determinant, int *pivot,
+           double **scratch, double *column);
 /* lookup_class.c */
-int lookup_class(CELL *, int, CELL *, int, CELL *);
+int lookup_class(CELL *categories, int count, CELL *known, int known_count, CELL *classes);
 /* opencell.c */
-CELL *open_cell(char *, char *, int *);
-/* subcluster.c */
-void subcluster(struct SigSet *, int, int *, int);
+CELL *open_cell(char *name, char *mapset, int *descriptor);
+/* subcluster.cpp */
+void subcluster(struct SigSet *signatures, int class_index, int *maximum, int initial_count);
