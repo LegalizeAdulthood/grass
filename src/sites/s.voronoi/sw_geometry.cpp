@@ -27,7 +27,7 @@ struct Edge *newedge;
 
 	newedge -> reg[0] = s1;
 	newedge -> reg[1] = s2;
-	ref(s1); 
+	ref(s1);
 	ref(s2);
 	newedge -> ep[0] = (struct Site *) NULL;
 	newedge -> ep[1] = (struct Site *) NULL;
@@ -59,7 +59,7 @@ struct Site *v;
 
 	e1 = el1 -> ELedge;
 	e2 = el2 -> ELedge;
-	if(e1 == (struct Edge*)NULL || e2 == (struct Edge*)NULL) 
+	if(e1 == (struct Edge*)NULL || e2 == (struct Edge*)NULL)
 		return ((struct Site *) NULL);
 	if (e1->reg[1] == e2->reg[1]) return ((struct Site *) NULL);
 
@@ -105,10 +105,10 @@ if (e->a == 1.0)
 	dxp = p->x - topsite->coord.x;
 	fast = 0;
 	if ((!right_of_site &e->b<0.0) | (right_of_site&e->b>=0.0) )
-	{	above = dyp>= e->b*dxp;	
+	{	above = dyp>= e->b*dxp;
 		fast = above;
 	}
-	else 
+	else
 	{	above = p->x + p->y*e->b > e-> c;
 		if(e->b<0.0) above = !above;
 		if (!above) fast = 1;
@@ -131,7 +131,7 @@ return (el->ELpm==le ? above : !above);
 }
 
 
-int 
+int
 endpoint (struct Edge *e, int lr, struct Site *s)
 {
 e -> ep[lr] = s;

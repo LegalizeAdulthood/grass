@@ -1,9 +1,9 @@
-#ifndef NULL
-#define NULL 0
-#endif
-#define DELETED -2
+#ifndef GRASS_SITES_SWEEP_H
+#define GRASS_SITES_SWEEP_H
 
-int triangulate, sorted, plot, debug;
+#include <cstddef>
+
+extern int triangulate, sorted, plot, debug;
 
 struct	Freenode	{
 struct	Freenode	*nextfree;
@@ -13,7 +13,7 @@ struct	Freenode	*head;
 int			nodesize;
 };
 
-double xmin, xmax, ymin, ymax, deltax, deltay;
+extern double xmin, xmax, ymin, ymax, deltax, deltay;
 
 
 struct Point	{
@@ -28,13 +28,13 @@ int		refcnt;
 };
 
 
-struct	Site	*sites;
-int		nsites;
-int		siteidx;
-int		sqrt_nsites;
-int		nvertices;
-struct 	Freelist sfl;
-struct	Site	*bottomsite;
+extern struct	Site	*sites;
+extern int		nsites;
+extern int		siteidx;
+extern int		sqrt_nsites;
+extern int		nvertices;
+extern struct 	Freelist sfl;
+extern struct	Site	*bottomsite;
 
 
 struct Edge	{
@@ -45,81 +45,85 @@ int		edgenbr;
 };
 #define le 0
 #define re 1
-int nedges;
-struct	Freelist efl;
+extern int nedges;
+extern struct	Freelist efl;
 
-/* sw_edgelist.c */
+struct Halfedge;
+
+/* sw_edgelist.cpp */
 int ELinitialize(void);
-struct Halfedge *HEcreate(struct Edge *, int);
-int ELinsert(struct Halfedge *, struct Halfedge *);
-struct Halfedge *ELgethash(int);
-struct Halfedge *ELleftbnd(struct Point *);
-int ELdelete(struct Halfedge *);
-struct Halfedge *ELright(struct Halfedge *);
-struct Halfedge *ELleft(struct Halfedge *);
-struct Site *leftreg(struct Halfedge *);
-struct Site *rightreg(struct Halfedge *);
-/* sw_geometry.c */
+Halfedge *HEcreate(Edge *edge, int side);
+int ELinsert(Halfedge *left, Halfedge *entry);
+Halfedge *ELgethash(int bucket);
+Halfedge *ELleftbnd(Point *point);
+int ELdelete(Halfedge *edge);
+struct Halfedge *ELright(Halfedge *edge);
+struct Halfedge *ELleft(Halfedge *edge);
+struct Site *leftreg(Halfedge *edge);
+struct Site *rightreg(Halfedge *edge);
+/* sw_geometry.cpp */
 int geominit(void);
-struct Edge *bisect(struct Site *, struct Site *);
-struct Site *intersect(struct Halfedge *, struct Halfedge *);
-int right_of(struct Halfedge *, struct Point *);
-int endpoint(struct Edge *, int, struct Site *);
-double dist(struct Site *, struct Site *);
-int makevertex(struct Site *);
-int deref(struct Site *);
-int ref(struct Site *);
-/* sw_heap.c */
-int PQinsert(struct Halfedge *, struct Site *, double);
-int PQdelete(struct Halfedge *);
-int PQbucket(struct Halfedge *);
+Edge *bisect(Site *first, Site *second);
+Site *intersect(Halfedge *left, Halfedge *right);
+int right_of(Halfedge *edge, Point *point);
+int endpoint(Edge *edge, int side, Site *site);
+double dist(Site *first, Site *second);
+int makevertex(Site *site);
+int deref(Site *site);
+int ref(Site *site);
+/* sw_heap.cpp */
+int PQinsert(Halfedge *edge, Site *vertex, double offset);
+int PQdelete(Halfedge *edge);
+int PQbucket(Halfedge *edge);
 int PQempty(void);
 struct Point PQ_min(void);
 struct Halfedge *PQextractmin(void);
 int PQinitialize(void);
 /* sw_main.c */
-int scomp(const void *, const void *);
+int scomp(const void *left, const void *right);
 struct Site *nextone(void);
 int readsites(void);
 struct Site *readone(void);
-/* sw_memory.c */
-int freeinit(struct Freelist *, int);
-char *getfree(struct Freelist *);
-int makefree(struct Freenode *, struct Freelist *);
-char *myalloc(unsigned);
+/* sw_memory.cpp */
+int freeinit(Freelist *list, int size);
+char *getfree(Freelist *list);
+int makefree(Freenode *node, Freelist *list);
+char *myalloc(std::size_t size);
 /* sw_output.c */
 int openpl(void);
-int line(int,int,int,int);
-int circle(int,int,int);
-int range(int,int,int,int);
-int out_bisector(struct Edge *);
-int out_ep(struct Edge *);
-int out_vertex(struct Site *);
-int out_site(struct Site *);
-int out_triple(struct Site *, struct Site *, struct Site *);
+int line(int x_start, int y_start, int x_end, int y_end);
+int circle(int x, int y, int radius);
+int range(int x_min, int y_min, int x_max, int y_max);
+int out_bisector(Edge *edge);
+int out_ep(Edge *edge);
+int out_vertex(Site *site);
+int out_site(Site *site);
+int out_triple(Site *left, Site *right, Site *bottom);
 int plotinit(void);
-int clip_line(struct Edge *);
-/* sw_voronoi.c */
-int voronoi(int, struct Site *(*)(void));
+int clip_line(Edge *edge);
+/* sw_voronoi.cpp */
+int voronoi(int triangulate, Site *(*next_site)(void));
 
 struct Halfedge {
 struct Halfedge	*ELleft, *ELright;
 struct Edge	*ELedge;
 int		ELrefcnt;
+    bool deleted;
 char		ELpm;
 struct	Site	*vertex;
 double		ystar;
 struct	Halfedge *PQnext;
 };
 
-struct   Freelist	hfl;
-struct	Halfedge *ELleftend, *ELrightend;
-int 	ELhashsize;
-struct	Halfedge **ELhash;
+extern struct   Freelist	hfl;
+extern struct	Halfedge *ELleftend, *ELrightend;
+extern int 	ELhashsize;
+extern struct	Halfedge **ELhash;
 
 
-int PQhashsize;
-struct	Halfedge *PQhash;
-int PQcount;
-int PQmin;
+extern int PQhashsize;
+extern struct	Halfedge *PQhash;
+extern int PQcount;
+extern int PQmin;
 
+#endif

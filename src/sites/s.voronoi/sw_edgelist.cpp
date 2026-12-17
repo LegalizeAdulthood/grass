@@ -32,17 +32,18 @@ struct Halfedge *answer;
 	answer -> PQnext = (struct Halfedge *) NULL;
 	answer -> vertex = (struct Site *) NULL;
 	answer -> ELrefcnt = 0;
+	answer -> deleted = false;
 	return(answer);
 }
 
 
-int 
-ELinsert (struct Halfedge *lb, struct Halfedge *new)
+int
+ELinsert (struct Halfedge *lb, struct Halfedge *entry)
 {
-	new -> ELleft = lb;
-	new -> ELright = lb -> ELright;
-	(lb -> ELright) -> ELleft = new;
-	lb -> ELright = new;
+	entry -> ELleft = lb;
+	entry -> ELright = lb -> ELright;
+	(lb -> ELright) -> ELleft = entry;
+	lb -> ELright = entry;
 
 	return 0;
 }
@@ -54,15 +55,15 @@ ELgethash (int b)
 struct Halfedge *he;
 
 	if(b<0 || b>=ELhashsize) return((struct Halfedge *) NULL);
-	he = ELhash[b]; 
-	if (he == (struct Halfedge *) NULL || 
-	    he -> ELedge != (struct Edge *) DELETED ) return (he);
+	he = ELhash[b];
+	if (he == (struct Halfedge *) NULL ||
+	    !he->deleted ) return (he);
 
 /* Hash table points to deleted half edge.  Patch as necessary. */
 	ELhash[b] = (struct Halfedge *) NULL;
 	if ((he -> ELrefcnt -= 1) == 0) makefree((struct Freenode *)he, &hfl);
 	return ((struct Halfedge *) NULL);
-}	
+}
 
 struct Halfedge *
 ELleftbnd (struct Point *p)
@@ -71,7 +72,7 @@ int i, bucket;
 struct Halfedge *he;
 
 /* Use hash table to get close to desired halfedge */
-	bucket = (p->x - xmin)/deltax * ELhashsize;
+	bucket = deltax > 0.0 ? static_cast<int>((p->x - xmin) / deltax * ELhashsize) : 0;
 	if(bucket<0) bucket =0;
 	if(bucket>=ELhashsize) bucket = ELhashsize - 1;
 	he = ELgethash(bucket);
@@ -88,12 +89,12 @@ struct Halfedge *he;
 	{do {he = he -> ELright;} while (he!=ELrightend && right_of(he,p));
 	 he = he -> ELleft;
 	}
-	else 
+	else
 	do {he = he -> ELleft;} while (he!=ELleftend && !right_of(he,p));
 
 /* Update hash table and reference counts */
 	if(bucket > 0 && bucket <ELhashsize-1)
-	{	if(ELhash[bucket] != (struct Halfedge *) NULL) 
+	{	if(ELhash[bucket] != (struct Halfedge *) NULL)
 			ELhash[bucket] -> ELrefcnt -= 1;
 		ELhash[bucket] = he;
 		ELhash[bucket] -> ELrefcnt += 1;
@@ -101,15 +102,15 @@ struct Halfedge *he;
 	return (he);
 }
 
-	
+
 /* This delete routine can't reclaim node, since pointers from hash
    table may be present.   */
-int 
+int
 ELdelete (struct Halfedge *he)
 {
 	(he -> ELleft) -> ELright = he -> ELright;
 	(he -> ELright) -> ELleft = he -> ELleft;
-	he -> ELedge = (struct Edge *)DELETED;
+	he->deleted = true;
 
 	return 0;
 }
@@ -132,7 +133,7 @@ struct Site *
 leftreg (struct Halfedge *he)
 {
 	if(he -> ELedge == (struct Edge *)NULL) return(bottomsite);
-	return( he -> ELpm == le ? 
+	return( he -> ELpm == le ?
 		he -> ELedge -> reg[le] : he -> ELedge -> reg[re]);
 }
 
@@ -140,8 +141,6 @@ struct Site *
 rightreg (struct Halfedge *he)
 {
 	if(he -> ELedge == (struct Edge *)NULL) return(bottomsite);
-	return( he -> ELpm == le ? 
+	return( he -> ELpm == le ?
 		he -> ELedge -> reg[re] : he -> ELedge -> reg[le]);
 }
-
-

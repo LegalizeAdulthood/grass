@@ -1,8 +1,7 @@
-#
 #include "sw_defs.h"
 
 
-int 
+int
 PQinsert (struct Halfedge *he, struct Site *v, double offset)
 {
 struct Halfedge *last, *next;
@@ -15,13 +14,13 @@ while ((next = last -> PQnext) != (struct Halfedge *) NULL &&
       (he -> ystar  > next -> ystar  ||
       (he -> ystar == next -> ystar && v -> coord.x > next->vertex->coord.x)))
 	{	last = next;};
-he -> PQnext = last -> PQnext; 
+he -> PQnext = last -> PQnext;
 last -> PQnext = he;
 PQcount += 1;
 return 0;
 }
 
-int 
+int
 PQdelete (struct Halfedge *he)
 {
 struct Halfedge *last;
@@ -37,12 +36,14 @@ if(he ->  vertex != (struct Site *) NULL)
 return 0;
 }
 
-int 
+int
 PQbucket (struct Halfedge *he)
 {
 int bucket;
 
-bucket = (he->ystar - ymin)/deltay * PQhashsize;
+const double fraction = deltay > 0.0 ? (he->ystar - ymin) / deltay : 0.0;
+bucket = fraction < 0.0 ? 0 : fraction >= 1.0 ? PQhashsize - 1 :
+	static_cast<int>(fraction * PQhashsize);
 if (bucket<0) bucket = 0;
 if (bucket>=PQhashsize) bucket = PQhashsize-1 ;
 if (bucket < PQmin) PQmin = bucket;
@@ -51,14 +52,14 @@ return(bucket);
 
 
 
-int 
+int
 PQempty (void)
 {
 	return(PQcount==0);
 }
 
 
-struct Point 
+struct Point
 PQ_min (void)
 {
 struct Point answer;
@@ -81,7 +82,7 @@ struct Halfedge *curr;
 }
 
 
-int 
+int
 PQinitialize (void)
 {
 int i; struct Point *s;
@@ -94,4 +95,3 @@ int i; struct Point *s;
 
 	return 0;
 }
-
