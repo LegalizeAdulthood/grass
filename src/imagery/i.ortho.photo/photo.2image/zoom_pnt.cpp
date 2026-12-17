@@ -1,3 +1,4 @@
+#include <cmath>
 #include <math.h>
 #include "raster.h"
 #include "globals.h"
@@ -100,7 +101,7 @@ static int zoom1 (
     }
     if(!ask_magnification (&mag))
 	return 1;
-/* 
+/*
  * Determine the the zoom window (ie, cellhd)
  */
 

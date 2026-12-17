@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <unistd.h>
 #include <signal.h>
 #include <sys/types.h>
@@ -10,7 +11,7 @@
  * allowing interrupts for the child
  */
 
-int call (int (*function)(), char *msg)
+int call (int (*function)(void), const char *msg)
 {
     int pid;
     int w, status;

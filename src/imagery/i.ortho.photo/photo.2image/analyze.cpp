@@ -3,7 +3,7 @@
 #include <unistd.h>
 #include "raster.h"
 #include "globals.h"
- 
+
 #define NLINES 18
 struct box
 {
@@ -361,7 +361,7 @@ static int dotext (char *text,int top,int bottom,int left,int right,int centered
     if (centered)
 	R_move_rel ((right-left-strlen(text)*size)/2,0);
     R_set_window (top, bottom, left, right);	/* for text clipping */
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;
@@ -380,7 +380,7 @@ static int compute_transformation(void)
     Compute_equation();
     if (group.ref_equation_stat <= 0) return 1;
 
-/* compute the row,col error plus ground error 
+/* compute the row,col error plus ground error
  * keep track of largest and second largest error
  */
     sum = 0.0;
@@ -395,7 +395,7 @@ static int compute_transformation(void)
 
 	if((d = xres[n] = e1-group.photo_points.e1[n]) < 0)
 	    d = -d;
-	if (d > xval) 
+	if (d > xval)
 	{
 	    xmax = n;
 	    xval = d;

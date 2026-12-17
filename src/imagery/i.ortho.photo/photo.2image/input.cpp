@@ -26,7 +26,7 @@ int Input_box (Objects *objects, int ax, int ay)
     return mouse (objects,ax,ay,1);
 }
 
-int Input_other (int (*function)(), char *type)
+int Input_other (int (*function)(void), const char *type)
 {
     int stat;
     char msg[1024];
@@ -236,7 +236,7 @@ static int visible (Objects *object)
     return (*object->status > 0);
 }
 
-int Menu_msg (char *msg)
+int Menu_msg (const char *msg)
 {
     int size, edge;
 

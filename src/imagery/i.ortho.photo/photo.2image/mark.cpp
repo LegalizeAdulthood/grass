@@ -67,7 +67,7 @@ int mark_point (View *view, int x, int y)
     if (!get_point2(&e2, &n2))
     {
 	Curses_clear_window (MENU_WINDOW);
-	restore_under_dot(); 
+	restore_under_dot();
     }
     else
     {
@@ -83,7 +83,7 @@ int mark_point (View *view, int x, int y)
 	Compute_equation();
 	display_ref_points(1);
     }
-    release_under_dot(); 
+    release_under_dot();
 
     return 0;
 }
@@ -96,10 +96,10 @@ static int get_point2 (double *east, double *north)
     static int use = 1;
     static Objects objects[] =
     {
-	INFO  ("Choose input method", &from_flag),        
+	INFO  ("Choose input method", &from_flag),
         OTHER (fromfile, &from_screen),
-	OTHER (keyboard, &from_keyboard),  
- 	OTHER (cancel, &use), 
+	OTHER (keyboard, &from_keyboard),
+        OTHER (cancel, &use),
 	{0}
     };
 	if (from_screen < 0)
@@ -224,8 +224,8 @@ static int _drawcam (void)
     static Objects objects[]=
     {
 	MENU("CANCEL", done, &use),
- 	INFO(" Double click on point to be referenced", &use),
-	OTHER(pick,&use),   
+        INFO(" Double click on point to be referenced", &use),
+	OTHER(pick,&use),
 	{0}
     };
 
@@ -257,10 +257,10 @@ static int _drawcam (void)
            R_standard_color (GREY);
            R_box_abs (report.left, report.top, report.right, report.bottom);
            R_standard_color (BACKGROUND);
-           line = 0; 
+           line = 0;
            curp = first_point;
 	 }
- 
+
 	R_text_size (tsize, tsize);
         cury = report.top ;
         /* line = 0; */
@@ -270,7 +270,7 @@ static int _drawcam (void)
 	    if (line >= nlines || curp >= group.camera_ref.num_fid)
 		break;
 	    line++;
-        	color = BLACK;
+                color = BLACK;
 	    if (pager)
 	    {
 		FMT1(buf, group.camera_ref.fiducials[curp].fid_id, group.camera_ref.fiducials[curp].Xf, group.camera_ref.fiducials[curp].Yf);
@@ -289,7 +289,7 @@ static int _drawcam (void)
 	if(Input_pointer(objects) < 0)
 		break;
     }
-    return 1; 
+    return 1;
 }
 
 static int uparrow (struct box *box,int color)
@@ -443,7 +443,7 @@ static int dotext (char *text,
     if (centered)
 	R_move_rel ((right-left-strlen(text)*size)/2,0);
     R_set_window (top, bottom, left, right);	/* for text clipping */
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;

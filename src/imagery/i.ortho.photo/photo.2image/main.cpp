@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstdio>
 #define GLOBAL
 #include <string.h>
 #include <unistd.h>
@@ -10,7 +12,7 @@ int main (int argc, char *argv[])
 {
     int i;  /* for debug */
 
-    char *name, *location, *mapset, *camera, msg[200];
+    char name[100], mapset[100], camera[100], msg[200];
     int nfiles;
     struct Cell_head cellhd;
     /* struct Ortho_Image_Group    group;   -- in globals.h */
@@ -23,10 +25,6 @@ int main (int argc, char *argv[])
 
     G_gisinit (argv[0]);
     G_suppress_masking();	/* need to do this for target location */
-    name     = (char *) G_malloc (40 * sizeof (char));
-    location = (char *) G_malloc (80 * sizeof (char));
-    mapset   = (char *) G_malloc (80 * sizeof (char));
-    camera   = (char *) G_malloc (40 * sizeof (char));
 
     interrupt_char = G_intr_char();
     tempfile1 = G_tempfile();
@@ -41,8 +39,9 @@ int main (int argc, char *argv[])
            G_fatal_error ("No graphics device selected");
 
     /* get image group and image group referenc file */
-    name = argv[1];
-    strcpy  (group.name, name);
+    if (strlen(argv[1]) >= sizeof(group.name))
+        G_fatal_error("Imagery group name is too long");
+    strcpy(group.name, argv[1]);
     if (!I_find_group (group.name))
     {
 	fprintf (stderr, "Image Group [%s] not found\n", group.name);
@@ -50,7 +49,7 @@ int main (int argc, char *argv[])
     }
 
 
-    /* get the group ref */    
+    /* get the group ref */
     I_get_group_ref (group.name, &group.group_ref);
     nfiles = group.group_ref.nfiles;
 
@@ -58,17 +57,17 @@ int main (int argc, char *argv[])
     prepare_group_list();
 
     /** look for camera info  for this block **/
-    G_suppress_warnings(1);    
+    G_suppress_warnings(1);
     if (!I_get_group_camera (group.name,camera))
-    {   
+    {
         sprintf (msg, "No camera reference file selected for group [%s]\n", group.name);
-	G_fatal_error(msg);
+	G_fatal_error("%s", msg);
     }
 
     if (!I_get_cam_info (camera, &group.camera_ref))
-    {  
+    {
         sprintf (msg, "Bad format in camera file for group [%s]\n",group.name);
-	G_fatal_error(msg);
+	G_fatal_error("%s", msg);
     }
     G_suppress_warnings(0);
 
@@ -82,7 +81,7 @@ int main (int argc, char *argv[])
     Compute_equation();
 
     signal (SIGINT, SIG_IGN);
-    signal (SIGQUIT, SIG_IGN); 
+    signal (SIGQUIT, SIG_IGN);
 
     Init_graphics();
     display_title (VIEW_MAP1);
@@ -100,7 +99,7 @@ int main (int argc, char *argv[])
 
     /* ask user for cell file to be displayed */
     do
-    {  if(!choose_groupfile (name, mapset)) 
+    {  if(!choose_groupfile (name, mapset))
 	    quit(0);
     } while (G_get_cellhd (name, mapset, &cellhd) < 0);
 
@@ -113,7 +112,7 @@ int main (int argc, char *argv[])
     Curses_clear_window (PROMPT_WINDOW);
 
     /* determine initial input method. */
-    if (setup_camera_file() < 0) quit(0); 
+    if (setup_camera_file() < 0) quit(0);
     if (use_camera_file)
       { from_keyboard  = 0;
         from_screen = 1;
@@ -136,13 +135,13 @@ int quit (int n)
 {
     End_curses();
     R_close_driver();
-    unlink (tempfile1);
-    unlink (tempfile2);
-    unlink (tempfile3);
-    unlink (cell_list);
-    unlink (group_list);
-    unlink (vect_list);
-    unlink (digit_points);
+    std::remove(tempfile1);
+    std::remove(tempfile2);
+    std::remove(tempfile3);
+    std::remove(cell_list);
+    std::remove(group_list);
+    std::remove(vect_list);
+    std::remove(digit_points);
     exit(n);
 }
 

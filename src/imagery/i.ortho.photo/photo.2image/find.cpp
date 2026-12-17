@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -7,7 +8,7 @@
  * run etc/i.find command in background to find all cell, vect files
  * in the target location.
  */
-int 
+int
 find_target_files (void)
 {
     int pid, w, status;
@@ -34,7 +35,7 @@ find_target_files (void)
     {
 	char command[1024];
 
-	sprintf (command, "%s/etc/i.find", G_gisbase());
+	sprintf (command, "%s/cmd/i.find", G_gisbase());
 	if (fork())
 	    exit(0);	/* go into background */
 	execl (command, "i.find",
@@ -42,6 +43,7 @@ find_target_files (void)
 		"cell", cell_list,
 		"dig", vect_list,
 		(char *) 0);
+	_exit(127);
     }
     select_current_env();
 

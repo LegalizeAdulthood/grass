@@ -34,18 +34,18 @@ int setup_camera_file (void)
 
 /** look for camera info  for this group **/
     if (!I_get_group_camera (group.name,camera))
-      { 
+      {
          use_camera_file = 0;
          return 0;
       }
     if (!I_get_cam_info (camera, &group.camera_ref))
-      { 
+      {
          use_camera_file = 0;
          return 0;
       }
      yes();
      return(0);
-/*** camera required 
+/*** camera required
     Start_mouse_in_menu();
     if (Input_pointer (objects) < 0) return (1);
     else return 0;
@@ -72,8 +72,8 @@ static int drawcamnew (void)
     static Objects objects[]=
     {
 	MENU("CANCEL", done, &use),
- 	INFO("Click mouse to continue.", &use),
-	OTHER(pick,&use),   
+        INFO("Click mouse to continue.", &use),
+	OTHER(pick,&use),
 	{0}
     };
 
@@ -165,7 +165,7 @@ static int drawcamnew (void)
     cury += height;
     dotext (LHEAD2, cury, cury+height, left, right-1, 0, BLACK);
     cury += height;
-    
+
     FMT2(buf, group.camera_ref.cam_name);
     dotext (buf, cury, cury+height, left, right -1, 0, color);
     cury += height;
@@ -184,12 +184,12 @@ static int drawcamnew (void)
     FMT7(buf, group.camera_ref.num_fid);
     dotext (buf, cury, cury+height, left, right -1, 0, color);
     cury += height;
-    
+
     dotext (LHEAD3, cury, cury+height, left, right -1, 0, BLACK);
     cury += height;
     dotext (LHEAD4, cury, cury+height, left, right -1, 0, BLACK);
     cury += height;
-    
+
     R_move_abs (left, cury-1);
     R_cont_abs (right, cury-1);
 
@@ -216,7 +216,7 @@ static int drawcamnew (void)
 	    if (line >= nlines || curp >= group.camera_ref.num_fid)
 		break;
 	    line++;
-        	color = BLACK;
+                color = BLACK;
 	    if (pager)
 	    {
 		FMT1(buf, group.camera_ref.fiducials[curp].fid_id, group.camera_ref.fiducials[curp].Xf, group.camera_ref.fiducials[curp].Yf);
@@ -322,7 +322,7 @@ static int dotext (char *text,
     if (centered)
 	R_move_rel ((right-left-strlen(text)*size)/2,0);
     R_set_window (top, bottom, left, right);	/* for text clipping */
-    R_text (text);
+    R_text (const_cast<char *>(text));
     R_set_window (SCREEN_TOP, SCREEN_BOTTOM, SCREEN_LEFT, SCREEN_RIGHT);
 
     return 0;

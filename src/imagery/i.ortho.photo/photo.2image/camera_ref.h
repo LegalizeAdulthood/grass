@@ -28,7 +28,6 @@ GLOBALCAM int pager;
 GLOBALCAM int xmax, ymax, gmax;
 GLOBALCAM    int color;
 GLOBALCAM    int tsize;
-GLOBALCAM    int cury;
 GLOBALCAM    int len;
 GLOBALCAM    int line;
 GLOBALCAM    int top, bottom, left, right, width, middle, nums;

@@ -30,7 +30,7 @@ static int do_report (FILE *);
 	sprintf (buf, "number of fid.  %5d", num_fid)
 #define LHEAD1 "          CAMERA REFERENCE FILE               "
 #define LHEAD3 "                                              "
-#define LHEAD4 "        ID         Photo X         Photo Y    " 
+#define LHEAD4 "        ID         Photo X         Photo Y    "
 #define LHEAD2 "----------------------------------------------"
 
 
@@ -43,13 +43,13 @@ int drawcam (void)
 	MENU("PRINT", to_printer, &use),
 	MENU("FILE", to_file, &use),
 	/*INFO("do something", &use),*/
-	/*OTHER(pick,&use),*/   
+	/*OTHER(pick,&use),*/
 	{0}
     };
 
 	while(1)
 	{
-   	   if(Input_pointer(objects) < 0)
+           if(Input_pointer(objects) < 0)
 		break;
         }
     return 0; /* return but don't QUIT */

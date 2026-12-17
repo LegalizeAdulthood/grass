@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <chrono>
+#include <thread>
 #include <unistd.h>
 #include "globals.h"
 
@@ -16,7 +19,7 @@ static Window *make_window (int top, int bottom, int left, int right)
 	End_curses();
 	fprintf (stderr, "make_window(%d,%d,%d,%d): illegal screen values\n",
 		top, bottom, left, right);
-	sleep(3);
+	std::this_thread::sleep_for(std::chrono::seconds(3));
 	exit(1);
     }
     window = (Window *) G_malloc (sizeof(Window));
@@ -142,7 +145,7 @@ int Curses_outline_window (Window *window)
     return 0;
 }
 
-int Curses_write_window (Window *window, int line, int col, char *message)
+int Curses_write_window (Window *window, int line, int col, const char *message)
 {
     int y,x,i;
 
@@ -171,7 +174,7 @@ int Curses_write_window (Window *window, int line, int col, char *message)
     return 0;
 }
 
-int Curses_replot_screen (void) 
+int Curses_replot_screen (void)
 {
     int x,y;
     getyx (stdscr, y, x);
@@ -182,7 +185,7 @@ int Curses_replot_screen (void)
     return 0;
 }
 
-int Curses_prompt_gets (char *prompt, char *answer)
+int Curses_prompt_gets (const char *prompt, char *answer)
 {
     char c ;
     int n;

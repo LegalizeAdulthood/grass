@@ -1,6 +1,6 @@
 #include "globals.h"
 
-int 
+int
 Compute_equation (void)
 {
     group.ref_equation_stat = I_compute_ref_equations(&group.photo_points,
