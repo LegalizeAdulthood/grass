@@ -27,15 +27,15 @@ int main(int argc, char **argv)
   char *mapset;
   char temp[128], *str;
   int i, j, level, width = 0, mwidth = 0;
-  int dodbmi;  
-  
+  int dodbmi;
+
   /* Initialize the GIS calls */
   G_gisinit (argv[0]) ;
 
   /* have a look if vector maps are already drawn in monitor */
   if (R_open_driver() != 0)
     G_fatal_error ("No graphics device selected");
-  
+
   if(D_get_dig_list (&vect, &nvects) < 0)
 	vect = NULL;
   else
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
   once = G_define_flag();
   once->key = '1';
   once->description = "Identify just one location";
-  
+
   opt1 = G_define_option() ;
   opt1->key        = "map" ;
   opt1->type       = TYPE_STRING ;
@@ -58,15 +58,15 @@ int main(int argc, char **argv)
   opt1->required   = NO ;
   opt1->gisprompt  = "old,dig,vector" ;
   opt1->description= "Name of existing vector map" ;
-  
+
   terse = G_define_flag();
   terse->key = 't';
   terse->description = "Terse output. For parsing by programs";
- 
+
   dontflash = G_define_flag();
   dontflash->key = 'd';
   dontflash->description = "Disable flashing. Useful over a slow network.";
- 
+
   opt_table               = G_define_option();
   opt_table->key          = "table";
   opt_table->type         = TYPE_STRING;
@@ -78,17 +78,17 @@ int main(int argc, char **argv)
   opt_key->type         = TYPE_STRING;
   opt_key->required     = NO;
   opt_key->description  = "key column name";
-  
+
   module = G_define_module();
-  module->description = 
+  module->description =
     "Allows the user to interactively query a vector map layer "
     "at user-selected locations within the current geographic region.";
 
   if(!vect)
     {
-    	  opt1->required = YES;
+          opt1->required = YES;
     }
-    	  	      
+
   if((argc > 1 || !vect) && G_parser(argc,argv))
     exit(-1);
 
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
   dodbmi = 0;
   if (opt_table->answer != NULL && opt_key->answer != NULL)
       dodbmi = 1;
-  
+
   /* Look at maps given on command line */
 
   if(vect)
@@ -115,7 +115,7 @@ int main(int argc, char **argv)
 
       Map = (struct Map_info *) G_malloc(nvects * sizeof(struct Map_info));
       Cats = (struct Categories *) G_malloc(nvects * sizeof(struct Categories));
-    
+
       width = mwidth = 0;
       for(i=0; i<nvects; i++)
         {
@@ -124,25 +124,25 @@ int main(int argc, char **argv)
           else    j = strlen(vect[i]);
           if(j > width)
             width = j;
-    
+
           mapset = openvect(vect[i]);
           j = strlen(mapset);
           if(j > mwidth)
             mwidth = j;
-    
+
           level = Vect_open_old (&Map[i], vect[i], mapset);
           if (level < 0)
             {
-    	  sprintf(temp, "Vector file [%s] not available", vect[i]);
+          sprintf(temp, "Vector file [%s] not available", vect[i]);
               G_fatal_error (temp);
-    	}
-    
+        }
+
           if (level < 2)
             {
-    	  sprintf(temp, "%s: You must first run v.support on vector file", vect[i]);
+          sprintf(temp, "%s: You must first run v.support on vector file", vect[i]);
               G_fatal_error (temp);
-    	}
-    
+        }
+
           if (G_read_vector_cats(vect[i], mapset, &Cats[i]) < 0)
             Cats[i].num = -1  ;
         }
@@ -153,16 +153,13 @@ int main(int argc, char **argv)
   D_setup(0);
 
   what(once->answer, terse->answer, !(dontflash->answer),
-       width, mwidth, dodbmi, opt_table->answer, opt_key->answer); 
+       width, mwidth, dodbmi, opt_table->answer, opt_key->answer);
 
   for(i=0; i<nvects; i++)
       Vect_close (&Map[i]);
 
   R_close_driver();
   R_pad_freelist(vect, nvects);
-  
+
   exit(0);
 }
-
-
-

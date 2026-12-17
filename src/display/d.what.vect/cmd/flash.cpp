@@ -1,6 +1,6 @@
 /*	flash.c
-	 - to draw areas and lines in toggled color just to be redrawn 
-	in the calling routine back to the previous color 
+	 - to draw areas and lines in toggled color just to be redrawn
+	in the calling routine back to the previous color
 	making quick 'flash' --alex, nov/02
 */
 #include <stdlib.h>

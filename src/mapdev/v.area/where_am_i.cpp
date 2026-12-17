@@ -43,7 +43,7 @@ int where_am_i (char *name, char *mapset, char *color,
 
     if (G_read_vector_cats (name, mapset, &cats) < 0)
                 cats.num = -1;
-                
+
     fprintf(stderr, "\n\n\nButtons:\n") ;
     fprintf(stderr, "Left:   get area/perimeter\n") ;
     fprintf(stderr, "Middle: quit this\n");
@@ -70,7 +70,7 @@ int where_am_i (char *name, char *mapset, char *color,
             number = area_perim(north,east,&map,Points,mapset,name,color,fill,Dvect_color,&cats);
             if (number == -1)
              {
-              Vect_close(&map); 
+              Vect_close(&map);
               return 0;
              }
             if (number == 6)
@@ -87,7 +87,7 @@ int where_am_i (char *name, char *mapset, char *color,
             number = area_perim(north,east,&map,Points,mapset,name,color,fill,Dvect_color,&cats);
             if (number == -1)
              {
-              Vect_close(&map); 
+              Vect_close(&map);
               return 0;
              }
             if (number == 6)
@@ -96,6 +96,6 @@ int where_am_i (char *name, char *mapset, char *color,
            }
          }
     } while (button != 2) ;
-    Vect_close(&map); 
+    Vect_close(&map);
     return(0) ;
 }

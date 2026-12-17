@@ -1,3 +1,8 @@
+#include <filesystem>
+#include <string>
+#include <vector>
+#include "run_command.h"
+#include "Vect.h"
 /*
  *   v.area
  *
@@ -31,11 +36,8 @@ int main(int argc, char *argv[])
     char color[8];
     int fill;
     int length;
-    int i_flag;
     int f2;
     static int cflag = {0};
-    char gisbase[256];
-    char command[512];
     char Dvect_color[8];
 	struct GModule *module;
     struct Flag *flag1, *flag2 ;
@@ -77,7 +79,7 @@ int main(int argc, char *argv[])
 
 	fill = 0;
 
-	if (G_parser(argc, argv) < 0)
+	if (G_parser(argc, argv) != 0)
 		exit(-1);
 
 /* Check the length of the "name" to ensure it is not too long */
@@ -96,7 +98,7 @@ fprintf(stderr,"\nFile name:'%s' is LONGER than 19 chars\n\n",opt1->answer);
 		fprintf(stderr,"\nColor:  '%s' is LONGER than the allowable 7 characters.\n\n", opt2->answer);
 		cflag = 1;
     }
-	strcpy(color,opt2->answer);
+	strcpy(color, cflag ? "red" : opt2->answer);
 
 
 	fill = flag1->answer;
@@ -107,7 +109,7 @@ fprintf(stderr,"\nFile name:'%s' is LONGER than 19 chars\n\n",opt1->answer);
       fprintf(stderr,"\nVector file name:  '%s' NOT found.\n\n",name);
       exit(-1);
      }
-      
+
     if (cflag)
      {
       fprintf(stderr,"\nThe default color 'red' will be used.\n\n");
@@ -125,11 +127,17 @@ fprintf(stderr,"\nFile name:'%s' is LONGER than 19 chars\n\n",opt1->answer);
       strcpy(Dvect_color,"white");
 
 /* Perform "d.vect" for vector file "name" */
-    strcpy(gisbase,G_gisbase() );
-    sprintf(command,"d.vect %s color=%s",name,Dvect_color);
-    system(command);
+    const std::string viewer =
+        (std::filesystem::path(G_gisbase()) / "cmd" /
+         ("d.vect" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::vector<std::string> arguments{
+        viewer, std::string("map=") + name, std::string("color=") + Dvect_color
+    };
+    if (run_command(viewer, arguments) != 0)
+        G_fatal_error("Cannot display vector map <%s>", name);
 
-    R_open_driver();
+    if (R_open_driver() != 0)
+        G_fatal_error("No graphics device selected");
 
     if (D_get_cur_wind(window_name))
 	G_fatal_error("No current graphics window") ;
@@ -143,7 +151,7 @@ fprintf(stderr,"\nFile name:'%s' is LONGER than 19 chars\n\n",opt1->answer);
     if (D_check_map_window(&window))
 	G_fatal_error("Setting map window") ;
 
-    if (G_set_window(&window) == -1) 
+    if (G_set_window(&window) == -1)
 	G_fatal_error("Current graphics window not settable") ;
 
 /* Determine conversion factors */
@@ -151,7 +159,7 @@ fprintf(stderr,"\nFile name:'%s' is LONGER than 19 chars\n\n",opt1->answer);
 	G_fatal_error("Getting screen window") ;
     if (D_do_conversions(&window, t, b, l, r))
 	G_fatal_error("Error in calculating conversions") ;
-    
+
     where_am_i(name,mapset,color,fill,Dvect_color) ;
 
     fprintf(stderr,"\n") ;

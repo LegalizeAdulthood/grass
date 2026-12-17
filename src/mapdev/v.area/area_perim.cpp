@@ -1,3 +1,4 @@
+#include <cstring>
 #include <stdio.h>
 #include "gis.h"
 #include "display.h"
@@ -12,9 +13,9 @@ int area_perim (double y, double x, struct Map_info *map,
    struct line_pnts *p, char *mapset, char *name, char *color,
    int fill, char *Dvect_color, struct Categories *cats)
 {
- int do_islands; 
+ int do_islands;
  int a_index, att_index;
- int num_areas;     
+ int num_areas;
  int x_screen[512],y_screen[512];
  int np = 0;				/* this variable is used before set -dpg */
  int i;
@@ -33,13 +34,13 @@ int area_perim (double y, double x, struct Map_info *map,
  CELL cat_no;
  P_LINE *Lines;
  char *label_name;
- 
+
  if(proc_i_flag(GET_VAL, &do_islands)) {
    G_warning( "Could not determine if internal areas are to be calculated.\nWill calculate areas by default\n" );
    do_islands = 1;
  }
  fprintf(stderr, "Islands flag is %d\n", do_islands);
-                  
+
  if (points_first)
  {
      Points = Vect_new_line_struct ();
@@ -305,7 +306,7 @@ int area_perim (double y, double x, struct Map_info *map,
     label_name = G_get_cat( cat_no, cats);
     fprintf(stderr,"cat#= %d, label= <%s>\n", cat_no, label_name);
  }
-                        
+
  R_flush();
  return(6);
 }
@@ -315,7 +316,7 @@ double get_total_area_of_islands(struct Map_info *map1, plus_t a_indx) {
 
   /* Find the total area dissected by all the islands of area of given index */
 
-  int i; 
+  int i;
   int n_isle_pnts;
   plus_t i_indx;
   P_AREA *area1;
@@ -327,7 +328,7 @@ double get_total_area_of_islands(struct Map_info *map1, plus_t a_indx) {
   ring = Vect_new_line_struct();
 
   total_area = 0.0;
-  
+
   for( i = 0; i < area1->n_isles; i++ ) {
     i_indx = area1->isles[i];
 

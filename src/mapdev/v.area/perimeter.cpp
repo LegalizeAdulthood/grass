@@ -1,13 +1,13 @@
 #include "gis.h"
 
-double perimeter (register int np, register double *x, register double *y)
+double perimeter (int np, double *x, double *y)
  {
-  register double tot_perim;
-  register int i;
-  register int ii, jj;
+  double tot_perim;
+  int i;
+  int ii, jj;
 
   tot_perim = 0.0;
-  for (i=0; i < (np-1); i++) 
+  for (i=0; i < (np-1); i++)
   {
      if ( i==((np-1)-1) )
      {
