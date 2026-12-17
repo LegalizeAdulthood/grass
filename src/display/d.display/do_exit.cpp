@@ -5,7 +5,7 @@
 *
 * MODULE:       d.display
 *
-* AUTHOR(S):    
+* AUTHOR(S):
 *
 * PURPOSE:      exit d.display
 *

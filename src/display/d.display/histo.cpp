@@ -54,7 +54,7 @@ int histo_plot()
 		return(-1) ;
 
 /* Read through temp file plotting the histogram */
-	if (NULL != (fptr = popen("d.graph", "w")))
+	if (NULL != (fptr = G_popen("d.graph", "w")))
 	{
 		fprintf(fptr, "color white\n") ;
 		fprintf(fptr, "move  5 10\n") ;
@@ -80,7 +80,7 @@ int histo_plot()
 				10 + (80 * val / max_val) ) ;
 		}
 		fclose(temp_file) ;
-		pclose(fptr) ;
+		G_pclose(fptr) ;
 	}
 
 	return 0;

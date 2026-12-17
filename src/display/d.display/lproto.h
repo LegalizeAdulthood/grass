@@ -4,7 +4,7 @@ int color(void);
 int digitize(void);
 int do_exit(void);
 int do_pause(void);
-int gorun( char *, char *);
+int gorun(const char *command, const char *arguments);
 int histo_plot(void);
 int label(void);
 int legend(void);

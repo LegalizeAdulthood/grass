@@ -37,7 +37,7 @@ int information()
 			) ;
 		G_clear_screen() ;
 		R_close_driver();
-		
+
 		switch(answer)
 		{
 		case 1:
