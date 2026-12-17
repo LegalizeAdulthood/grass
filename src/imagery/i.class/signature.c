@@ -5,9 +5,10 @@
 #include <signal.h>
 #include "globals.h"
 #include "local_proto.h"
+#ifdef __cplusplus
+#include "statistics.h"
+#endif
 
-#define PN Region.perimeter_npoints
-#define P  Region.perimeter
 
 #define SN  Sigs.nsigs
 #define SIG Sigs.sig[SN-1]
@@ -16,148 +17,11 @@
 #define STD_DEV(b)	((float) sqrt ((double) VAR(b,b) / np))
 #define VAR(b1,b2)	(Band_product[b1][b2] - Band_sum[b1]*Band_sum[b2]/np)
 
-static	int *Band_min;
-static	int *Band_max;
-static  int *Range_max, *Range_min;
-static	float *Band_sum;		/* for means, variances */
-static	float **Band_product;
-static	int **Band_histo;
-static	int np;			/* number of points in sample */
-static	int usable_signature = 0;
-extern	double sqrt();
+static int *Range_max, *Range_min;
 static int dont_save(void);
 static int yes_save(void);
 static int done(void);
 
-
-/**********************************************************************/
-/************************** ###### ************************************/
-/**********************************************************************/
-int 
-init_sig_routines (int nbands)
-{
-  int i;
-  if ((Range_min= (int *) G_calloc(nbands, sizeof(int)))==NULL ||
-      (Range_max= (int *) G_calloc(nbands, sizeof(int)))==NULL ||
-      (Band_min= (int *) G_calloc(nbands, sizeof(int)))==NULL ||
-      (Band_max= (int *) G_calloc(nbands, sizeof(int)))==NULL ||
-      (Band_sum= (float *) G_calloc(nbands, sizeof(float)))==NULL ||
-      (Band_product= (float **) G_calloc(nbands, sizeof(float *)))==NULL ||
-      (Band_histo= (int **) G_calloc(nbands, sizeof(int *)))==NULL)
-    G_fatal_error("Unable to allocate space for signature statistics.");
-  for(i=0; i<nbands; i++){
-    if ((Band_product[i]= (float *) G_calloc(nbands, sizeof(float)))==NULL ||
-	(Band_histo[i]= (int *) G_calloc(MAX_CATS, sizeof(int)))==NULL)
-      G_fatal_error("Unable to allocate space for signature statistics.");
-  }
-
-  return 0;
-}
-
-
-/**********************************************************************/
-/************************** ###### ************************************/
-/**********************************************************************/
-int 
-prepare_signature (int nbands)
-{
-  char msg[100];
-  int b, b2;
-  int n;
-  int i;
-  int x0, x1;
-  int x;
-  int y;
-  void (*prev_sigalarm)();
-
-  extern void sigalarm();
-
-  Menu_msg("Preparing signature...");
-
-  usable_signature = 0;
-  if (PN%2)
-    {
-      G_warning("prepare_signature: outline has odd number of points");
-      return(0);
-    }
-
-  for (b = 0; b < nbands; b++)
-    {
-      Band_sum[b] = 0.0;
-      for (b2 = 0; b2 < nbands; b2++)
-	Band_product[b][b2] = 0.0;
-      for (b2 = 0; b2 < MAX_CATS; b2++)
-	Band_histo[b][b2] = 0;
-    }
-  np = 0;
-
-  signalflag.alarm = 0;
-  prev_sigalarm = signal (SIGALRM, sigalarm);
-  alarm(10);
-  for (i = 1; i < PN; i += 2)
-    {
-      if (signalflag.interrupt) break;
-
-      if (signalflag.alarm)
-	{
-	  alarm(0);
-	  signalflag.alarm = 0;
-	  sprintf(msg,"Preparing signature... %.0f%% complete", (float) i/PN * 100.0);
-	  Menu_msg(msg);
-	  alarm(10);
-	}
-
-      y = P[i].y ;
-      if (y != P[i-1].y)
-	{
-	  sprintf (msg,"prepare_signature: scan line %d has odd number of points", (i+1)/2);
-	  G_warning(msg);
-	  return(0);
-	}
-      readbands(nbands, y);
-		
-      x0 = P[i-1].x - 1;
-      x1 = P[i].x - 1;
-
-      if (x0>x1)
-	{
-	  G_warning ("signature: perimeter points out of order");
-	  return(0);
-	}
-
-      for (x=x0; x<=x1; x++)
-	{
-	  np++;			/* count interior points */
-	  for (b=0; b<nbands; b++)
-	    {
-	      n = Bandbuf[b][x];
-	      if (n < 0 || n > MAX_CATS-1)
-		{
-		  G_warning("prepare_signature: data error");
-		  return (0);
-		}
-	      Band_sum[b] += n;	/* sum for means */
-	      Band_histo[b][n]++;	/* histogram */
-	      if (np == 1)
-		Band_min[b] = Band_max[b] = n;
-	      if (Band_min[b] > n) Band_min[b] = n; /* absolute min, max */
-	      if (Band_max[b] < n) Band_max[b] = n;
-
-	      for (b2 = 0 ; b2 <= b; b2++) /* products for variance */
-		Band_product[b][b2] += n * Bandbuf[b2][x];
-	    }
-	}
-    }
-  alarm(0);
-  signal(SIGALRM, prev_sigalarm);
-  Menu_msg("");
-
-  return (usable_signature = !signalflag.interrupt);
-}
-
-/**********************************************************************/
-/************************** ###### ************************************/
-/**********************************************************************/
 
 static int use = 1;
 int first_display;
@@ -169,9 +33,14 @@ extern float Nstd;
 #define DISPLAY 3
 #define DONE 4
 
-int 
+int
 show_signature (int nbands, double default_nstd)
 {
+  if (Range_min == nullptr)
+    {
+      Range_min = static_cast<int *>(G_calloc(nbands, sizeof(int)));
+      Range_max = static_cast<int *>(G_calloc(nbands, sizeof(int)));
+    }
   int b;
   int input_std();
   int display_signature();
@@ -194,7 +63,7 @@ show_signature (int nbands, double default_nstd)
   objects[2].label = color_str;
 
   Menu_msg("Drawing histograms...");
-  histograms(nbands, Band_sum, Band_product, Band_histo, np, 
+  histograms(nbands, Band_sum, Band_product, Band_histo, np,
 	     Band_min, Band_max, Nstd, BEFORE_STD);
   Nstd = 1.5;
   for (b = 0; b < nbands; b++) {
@@ -212,7 +81,7 @@ show_signature (int nbands, double default_nstd)
     switch (selection) {
     case INP_STD: /* Input Number of Std. Deviations */
       /* set min/max for each band - Nstd standard deviations from mean
-         not exceed actual min and max */ 
+         not exceed actual min and max */
       for (b = 0; b < nbands; b++) {
 	dist = Nstd * STD_DEV(b);
 	mean = MEAN(b) ;
@@ -220,7 +89,7 @@ show_signature (int nbands, double default_nstd)
 	Range_max[b] = mean + dist + 0.5;
       }
       Menu_msg("Drawing histograms...");
-      histograms(nbands, Band_sum, Band_product, Band_histo, np, 
+      histograms(nbands, Band_sum, Band_product, Band_histo, np,
 		 Range_min, Range_max, Nstd, AFTER_STD);
 
       /* remove the mask file, if it exists */
@@ -235,7 +104,7 @@ show_signature (int nbands, double default_nstd)
     case DONE: /* done here, go back to command menu */
       Menu_msg("");
       break;
-    default: 
+    default:
       G_warning("Unknown Menu selection in show_signature().");
     }
 
@@ -295,21 +164,21 @@ int display_signature (void)
       }
       G_put_raster_row(fd, buffer, CELL_TYPE);
     }
-  
+
     G_close_cell(fd);
     close_band_files();
   } /* end of if first_display */
- 
+
   /* generate and write the color table for the mask */
   G_init_colors(&mask_colors);
-  G_set_color((CELL) 1, Color_table[Display_color].red, 
-	      Color_table[Display_color].grn, 
+  G_set_color((CELL) 1, Color_table[Display_color].red,
+	      Color_table[Display_color].grn,
 	      Color_table[Display_color].blue, &mask_colors);
   G_write_colors(MASK, G_mapset(), &mask_colors);
 
   /* display new mask */
   if(G_get_cellhd(MASK, G_mapset(), &cellhd)!=0)
-    G_fatal_error("Did not find input cell map MASK"); 
+    G_fatal_error("Did not find input cell map MASK");
   G_adjust_window_to_box(&cellhd, &VIEW_MASK1->cell.head, VIEW_MASK1->nrows,
 			 VIEW_MASK1->ncols);
   draw_cell(VIEW_MASK1,OVER_LAY);
@@ -317,16 +186,6 @@ int display_signature (void)
   return(DISPLAY);
 }
 
-
-/**********************************************************************/
-/************************** ###### ************************************/
-/**********************************************************************/
-/* for menu to know if we have a signature */
-int 
-have_signature (void)
-{
-	return (usable_signature);
-}
 
 /**********************************************************************/
 /************************** ###### ************************************/
@@ -355,7 +214,6 @@ int save_signature (void)
 
 static int yes_save (void)
 {
-  int b, b2;
   char tempstr[100];
 
   /* get a new signature */
@@ -369,14 +227,7 @@ static int yes_save (void)
   use_mouse_msg();
 
   /* save the signature in a Sig structure */
-  SIG.npoints = np;
-  SIG.status = 1;
-  for (b = 0; b < Sigs.nbands; b++)
-    {
-      SIG.mean[b] = MEAN(b);
-      for (b2 = 0; b2 <= b; b2++)
-	SIG.var[b][b2] = VAR(b,b2)/(np-1);
-    }
+  assign_signature(SIG, Sigs.nbands);
   Menu_msg("");
 
   return (1);

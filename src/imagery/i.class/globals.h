@@ -67,7 +67,8 @@ GLOBAL int THE_COLORS[10];
 		     {255,0,0},     /*red*/   \
 		     {255,255,255}, /*white*/ \
 		     {255,255,0}} /*yellow*/
-GLOBAL struct { int red, grn, blue; } Color_table[10] INIT( MY_COLORS );
+struct Class_color { int red, grn, blue; };
+GLOBAL struct Class_color Color_table[10] INIT( MY_COLORS );
 
 GLOBAL char Group[50];
 GLOBAL char Subgroup[50];
@@ -85,10 +86,6 @@ GLOBAL char *group_list INIT(NULL);
 GLOBAL char *cell_list INIT(NULL);
 GLOBAL char *vect_list INIT(NULL);
 
-double row_to_northing();
-double col_to_easting();
-double northing_to_row();
-double easting_to_col();
 
 GLOBAL char EOFCHAR;
 GLOBAL char ERASECHAR;

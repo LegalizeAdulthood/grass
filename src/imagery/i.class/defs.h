@@ -1,3 +1,4 @@
+#include <signal.h>
 #include "imagery.h"
 #include <curses.h>
 #include "point.h"
@@ -53,8 +54,7 @@ typedef struct
 
 struct signalflag
 {
-	int interrupt;
-	int alarm;
+	volatile sig_atomic_t interrupt;
 };
 
 #define OVER_WRITE 1

@@ -47,9 +47,9 @@ int line_in_map1(int, int, int, int, int);
 /* driver.c */
 int driver(void);
 /* edge.c */
-int edge(register int, register int, int, int);
+int edge(int x0, int y0, int x1, int y1);
 /* edge_point.c */
-int edge_point(register int, register int);
+int edge_point(int x, int y);
 /* erase_reg.c */
 int erase_region(void);
 /* g_init.c */
@@ -70,7 +70,7 @@ int Input_pointer(Objects *);
 int Input_box(Objects *, int, int);
 int Input_other(int (*)(), char *);
 int use_mouse_msg(void);
-int Menu_msg(char *);
+int Menu_msg(const char *message);
 int Start_mouse_in_menu(void);
 /* input_color.c */
 int input_color(void);
@@ -127,8 +127,6 @@ int restore_region(void);
 int save_region(void);
 /* set_signals.c */
 int set_signals(void);
-/* sigalarm.c */
-void sigalarm(int);
 /* sigint.c */
 int sigint(int);
 /* signature.c */

@@ -3,7 +3,7 @@
 int 
 readbands (int nbands, int cur)
 {
-  register int i;
+  int i;
 
   for (i=0; i<nbands; i++)
     if (G_get_map_row_nomask(Bandfd[i],Bandbuf[i],cur) < 0)
