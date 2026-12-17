@@ -13,6 +13,9 @@
 #cmakedefine HAVE_TCGETATTR 1
 #cmakedefine HAVE_CONSOLE_SCREEN_BUFFER 1
 #cmakedefine HAVE_FORK_AND_SETPGID 1
+#cmakedefine HAVE_FORK_EXECL_WAIT 1
+#cmakedefine HAVE_POSIX_POPEN 1
+#cmakedefine HAVE_CRT_POPEN 1
 #cmakedefine HAVE_UNIX_DOMAIN_SOCKETS 1
 #cmakedefine HAVE_MKFIFO 1
 #cmakedefine USE_G_SOCKS 1

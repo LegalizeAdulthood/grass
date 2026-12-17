@@ -1,3 +1,4 @@
+#include "config.h"
 #include "gis.h"
 
 #include <signal.h>
@@ -11,9 +12,9 @@ FILE *G_popen(const char *command, const char *mode)
     /* setvbuf(stdout, NULL, _IONBF, 0); */
 
     /* The library gives the child the opposite end of the pipe. */
-#ifdef _WIN32
+#ifdef HAVE_CRT_POPEN
     return _popen(command, mode);
-#else
+#elif defined(HAVE_POSIX_POPEN)
     /* POSIX pipes are already binary. Keep the modes accepted by fdopen. */
     if (strcmp(mode, "rb") == 0)
         mode = "r";
@@ -33,9 +34,9 @@ int G_pclose(FILE *stream)
     void (*sigquit)(int) = signal(SIGQUIT, SIG_IGN);
 #endif
 
-#ifdef _WIN32
+#ifdef HAVE_CRT_POPEN
     const int status = _pclose(stream);
-#else
+#elif defined(HAVE_POSIX_POPEN)
     const int status = pclose(stream);
 #endif
 

@@ -45,6 +45,23 @@ if(HAVE_FORK AND HAVE_SETPGID)
     set(HAVE_FORK_AND_SETPGID ON)
 endif()
 
+check_cxx_symbol_exists(execl unistd.h HAVE_EXECL)
+check_cxx_symbol_exists(waitpid "sys/types.h;sys/wait.h" HAVE_WAITPID)
+if(HAVE_FORK AND HAVE_EXECL AND HAVE_WAITPID)
+    set(HAVE_FORK_EXECL_WAIT ON)
+endif()
+check_cxx_symbol_exists(popen stdio.h HAVE_POPEN)
+check_cxx_symbol_exists(pclose stdio.h HAVE_PCLOSE)
+check_cxx_symbol_exists(_popen stdio.h HAVE_POPEN_CRT)
+check_cxx_symbol_exists(_pclose stdio.h HAVE_PCLOSE_CRT)
+if(HAVE_POPEN AND HAVE_PCLOSE)
+    set(HAVE_POSIX_POPEN ON)
+elseif(HAVE_POPEN_CRT AND HAVE_PCLOSE_CRT)
+    set(HAVE_CRT_POPEN ON)
+else()
+    message(FATAL_ERROR "Shared GIS process pipes require popen and pclose")
+endif()
+
 # Exercise the POSIX endpoint and the declarations the monitor uses.
 check_cxx_source_compiles([=[
     #include <sys/socket.h>

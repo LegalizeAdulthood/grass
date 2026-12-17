@@ -1,7 +1,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include "config.h"
-#ifdef HAVE_UNISTD_H
+#ifdef HAVE_FORK_EXECL_WAIT
 #include <unistd.h>
 #include <sys/wait.h>
 #endif
@@ -46,7 +46,10 @@
 
 int G_system(char *command)
 {
-#ifdef HAVE_UNISTD_H
+    if (!command)
+        return system(nullptr);
+
+#ifdef HAVE_FORK_EXECL_WAIT
     void (*previous_interrupt)(int signum) = signal(SIGINT, SIG_IGN);
 #ifdef SIGQUIT
     void (*previous_quit)(int signum) = signal(SIGQUIT, SIG_IGN);
