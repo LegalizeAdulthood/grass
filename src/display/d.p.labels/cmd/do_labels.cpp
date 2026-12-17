@@ -56,7 +56,7 @@ int initialize_options (void)
 	return 0;
 }
 
-int 
+int
 do_labels (FILE *infile)
 {
 	char buff[128];
@@ -102,7 +102,7 @@ do_labels (FILE *infile)
 		}
 		else if (! strncmp(text, "ref", 3))
 		{
-			if(sscanf(text,"%*s %s", buff) < 1 
+			if(sscanf(text,"%*s %s", buff) < 1
 			|| scan_ref (buff) == 0)
 			{
 				xref = CENT ;
@@ -126,7 +126,7 @@ do_labels (FILE *infile)
 		else if (! strncmp (text, "hwi", 3))
 		{
 		    /* not used by this module but correct field */
-		    /*	
+		    /*
 	            if (sscanf (text, "%1s", buff) == 1)
 		        fprintf(stderr,"Ignoring: %s\n", text) ;
 		    */
@@ -134,8 +134,8 @@ do_labels (FILE *infile)
 
 		else if (! strncmp(text, "tex", 3))
 			show_it() ;
-		
-		  
+
+
 		else
 		{
 			if (sscanf (text, "%1s", buff) == 1)
@@ -163,7 +163,7 @@ int show_it (void)
 	int Xoffset ;
 	int Yoffset ;
 
-    /*	
+    /*
     fprintf(stderr,"Doing: %s\n", text) ;
     */
     X = (int)(D_u_to_d_col(east)) ;

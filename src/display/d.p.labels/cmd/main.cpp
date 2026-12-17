@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
@@ -17,7 +18,7 @@ int main (int argc, char **argv)
 
 /* Initialize the GIS calls */
     G_gisinit(argv[0]) ;
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -70,7 +71,7 @@ int main (int argc, char **argv)
 	if (D_check_map_window(&window))
 		G_fatal_error("Setting map window") ;
 
-	if (G_set_window(&window) == -1) 
+	if (G_set_window(&window) == -1)
 		G_fatal_error("Current window not settable") ;
 
 /* Determine conversion factors */
