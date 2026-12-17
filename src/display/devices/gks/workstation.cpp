@@ -5,6 +5,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
+#include <new>
+#include <utility>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -134,6 +137,12 @@ public:
     Gpoint screen(const Gpoint &point) const
     {
         return {point.x + screen_left, screen_bottom - 1.0f - point.y};
+    }
+
+    Gpoint normalized(Gfloat x, Gfloat y) const
+    {
+        const Gpoint position = world(x, y);
+        return {position.x / scale, position.y / scale};
     }
 
     Gpoint screen(const Gloc &location) const
@@ -935,6 +944,124 @@ int Get_location_with_pointer(int *x, int *y, int *button)
     return request_location(LocatorEcho::pointer, *x, *y, x, y, button);
 }
 
-int Panel_save(char *name, int top, int bottom, int left, int right) { return 0; }
-int Panel_restore(char *name) { return 0; }
-int Panel_delete(char *name) { return 0; }
+namespace
+{
+struct Panel
+{
+    Grect bounds;
+    Gidim dimensions;
+    std::vector<Gint> pixels;
+};
+
+std::unordered_map<std::string, Panel> panels;
+
+Gipoint native_raster_size()
+{
+#if defined(GKS_WIN32) && defined(USE_MONITOR_NAMED_PIPES)
+    RECT bounds = {};
+    if (native_window && !IsIconic(native_window) && GetClientRect(native_window, &bounds))
+        return {static_cast<int>(bounds.right), static_cast<int>(bounds.bottom)};
+#endif
+#if defined(GKS_X11) && defined(USE_G_SOCKS)
+    XWindowAttributes attributes = {};
+    if (x11.window && XGetWindowAttributes(x11.display, x11.window, &attributes))
+        return {attributes.width, attributes.height};
+#endif
+    return {};
+}
+}
+
+int Panel_save(char *name, int top, int bottom, int left, int right)
+{
+    if (workstation_type == GWSTYPE_PNG)
+        return -1;
+
+    top = std::max(top, screen_top);
+    bottom = std::min(bottom, screen_bottom);
+    left = std::max(left, screen_left);
+    right = std::min(right, screen_right);
+    if (top >= bottom || left >= right || !*name)
+        return -1;
+
+    Respond();
+    if (monitor_shutdown_requested())
+        return -1;
+    const Gipoint size = native_raster_size();
+    if (size.x < 2 || size.y < 2)
+        return -1;
+
+    Gwsti transform = {};
+    if (ginqwstran(workstation, &transform) != GERROR_NONE)
+        return -1;
+
+    // Apply the display scale to GKS's current workstation viewport.
+    const Gtran &view = transform.current;
+    const double display_scale = std::min(
+        (size.x - 1.0) / (screen_right - screen_left),
+        (size.y - 1.0) / (screen_bottom - screen_top));
+    const Gfloat scale = std::min(
+        static_cast<Gfloat>(view.v.xmax * display_scale) / view.w.xmax,
+        static_cast<Gfloat>(view.v.ymax * display_scale) / view.w.ymax);
+    const Gpoint upper = coordinates.normalized(left - 0.5f, top - 0.5f);
+    const Gpoint lower = coordinates.normalized(right - 0.5f, bottom - 0.5f);
+
+    // Match the GKS cell array's half-open pixel bounds.
+    const int x0 = std::max(0, static_cast<int>(std::ceil(upper.x * scale)));
+    const int x1 = std::min(size.x, static_cast<int>(std::ceil(lower.x * scale)));
+    const int y0 = std::max(0, static_cast<int>(std::ceil(size.y - 1.0 - upper.y * scale)));
+    const int y1 = std::min(size.y, static_cast<int>(std::ceil(size.y - 1.0 - lower.y * scale)));
+    if (x0 >= x1 || y0 >= y1)
+        return -1;
+
+    const Gpixelread request = {{x0, size.y - 1 - y0}, {x1 - x0, y1 - y0}, GPIXEL_RGB};
+    const long long count = static_cast<long long>(request.dimensions.x) * request.dimensions.y;
+    if (count > std::numeric_limits<Gint>::max() / static_cast<Gint>(sizeof(Gint)))
+        return -1;
+
+    try
+    {
+        Panel panel = {
+            {{(x0 - 0.25f) / scale, (size.y - y0 - 0.75f) / scale},
+             {(x1 - 0.25f) / scale, (size.y - y1 - 0.75f) / scale}},
+            {static_cast<Guint>(request.dimensions.x), static_cast<Guint>(request.dimensions.y)},
+            std::vector<Gint>(static_cast<std::size_t>(count))
+        };
+        Gescin in = {};
+        in.workstation = {workstation, &request, sizeof request};
+        Gescout out = {};
+        out.extension = panel.pixels.data();
+        Gint used = 0;
+        if (gescape(GESC_DISPLAY_READ_PIXELS, &in, static_cast<Gint>(count * sizeof(Gint)),
+                    &out, &used) != GERROR_NONE)
+            return -1;
+
+        for (Gint &pixel : panel.pixels)
+            pixel = device_color({(pixel >> 16) & 255, (pixel >> 8) & 255, pixel & 255});
+        panels.insert_or_assign(name, std::move(panel));
+        return 0;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return -1;
+    }
+}
+
+int Panel_restore(char *name)
+{
+    const std::unordered_map<std::string, Panel>::iterator found = panels.find(name);
+    if (found == panels.end())
+        return -1;
+
+    Panel &panel = found->second;
+    // Panel rectangles are relative to the monitor rather than the active frame.
+    if (gselntran(0) != GERROR_NONE)
+        return -1;
+    const Gint result = gcellarray(&panel.bounds, &panel.dimensions, panel.pixels.data());
+    const Gint selected = gselntran(screen_transform);
+    return (result || selected) ? -1 : 0;
+}
+
+int Panel_delete(char *name)
+{
+    return panels.erase(name) == 1 ? 0 : -1;
+}
