@@ -31,22 +31,24 @@
  *
  */
 
-#pragma ident "s.normal v 0.4B <21 Jun 1995>; Copyright (C) 1994-1995. James Darrell McCauley"
+// s.normal v 0.4B <21 Jun 1995>; Copyright (C) 1994-1995. James Darrell McCauley
 
 #include <stdlib.h>
-#include <math.h>
+#include <cmath>
+#include <memory>
+#include <vector>
 #include "gis.h"
 #include "cdhc.h"
-
-struct Cell_head window;
+#include "readsites.h"
+#include "scancats.h"
 
 int main (int argc, char **argv)
 {
   char *isiteslist, errmsg[256], *mapset;
-  int i, nsites, verbose, warn_once = 0, readz (), scan_cats ();
+  int i, nsites, verbose;
   int field, all;
   long x, y;
-  extern struct Cell_head window;
+  Cell_head window{};
   struct GModule *module;
   struct
   {
@@ -57,12 +59,12 @@ int main (int argc, char **argv)
     struct Flag *q, *l, *all;
   } flag;
   FILE *fdisite = NULL;
-  double *w, *z;
+  double *w = nullptr;
 
   G_gisinit (argv[0]);
 
   module = G_define_module();
-  module->description =        
+  module->description =
                   "tests for normality for sites.";
   parm.input = G_define_option ();
   parm.input->key = "sites";
@@ -90,7 +92,7 @@ int main (int argc, char **argv)
   flag.all = G_define_flag ();
   flag.all->key = 'a';
   flag.all->description = "Use all sites (do not limit to current region)";
-      
+
   flag.q = G_define_flag ();
   flag.q->key = 'q';
   flag.q->description = "Quiet";
@@ -114,29 +116,43 @@ int main (int argc, char **argv)
   sscanf(parm.dfield->answer,"%d", &field);
 
   if (!all)
-    G_get_window (&window);   
+    G_get_window (&window);
   else
     G_get_default_window (&window);
 
   if ((mapset = G_find_file ("site_lists", isiteslist, "")) == NULL)
   {
     sprintf (errmsg, "sites file [%s] not found", isiteslist);
-    G_fatal_error (errmsg);
+    G_fatal_error("%s", errmsg);
   }
   if ((fdisite = G_fopen_sites_old (isiteslist, mapset)) == NULL)
   {
     sprintf (errmsg, "can't open sites file [%s]", isiteslist);
-    G_fatal_error (errmsg);
+    G_fatal_error("%s", errmsg);
   }
 
   if (field < 1)
   {
     sprintf (errmsg, "Decimal attribute field 0 doesn't exist.");
-    G_fatal_error (errmsg);
+    G_fatal_error("%s", errmsg);
   }
-  
 
-  nsites = G_readsites (fdisite, all, verbose, field, &window, &z);
+
+  Z *raw_sites = nullptr;
+  nsites = G_readsites(fdisite, all, verbose, field, &window, &raw_sites);
+  const std::unique_ptr<Z, decltype(&G_free)> sample_sites(raw_sites, G_free);
+  if (nsites <= 0)
+    G_fatal_error("No sites found");
+
+  std::vector<double> sample;
+  sample.reserve(nsites);
+  for (i = 0; i < nsites; ++i)
+  {
+    if (!std::isfinite(raw_sites[i].z))
+      G_fatal_error("Site attribute is not finite");
+    sample.push_back(raw_sites[i].z);
+  }
+  double *z = sample.data();
 
   /* fprintf (stdout,"%g %g ... %g %g\n",z[0],z[1],z[nsites-2],z[nsites-1]); */
 
@@ -145,28 +161,28 @@ int main (int argc, char **argv)
   if (nsites < 4)
     fprintf (stdout,"WARNING: I'm not so sure of myself for small samples\n");
 
-  if (nsites <= 0)
-    G_fatal_error ("No sites found");
-
   if (flag.l->answer)
   {
     fprintf (stderr, "Doing log transformation\n");
-    warn_once = 0;
+    bool warned = false;
     for (i = 0; i < nsites; ++i)
     {
       if (z[i] > 1.0e-10)
 	z[i] = log10 (z[i]);
-      else if (!warn_once)
+      else
       {
-	G_warning ("Negative or very small sites set to -10.0");
-	z[i] = -10.0;
-	warn_once = 1;
+        if (!warned)
+        {
+          G_warning("Negative or very small sites set to -10.0");
+          warned = true;
+        }
+        z[i] = -10.0;
       }
     }
   }
 
   for (i = 0; parm.tests->answers[i]; i++)
-    if (!scan_cats (parm.tests->answers[i], &x, &y))
+    if (!scan_cats(parm.tests->answers[i], &x, &y) || x < 1 || y > 15)
     {
       G_usage ();
       exit (1);
@@ -233,13 +249,23 @@ int main (int argc, char **argv)
 	fprintf (stdout,"%g %g\n", w[1], w[0]);
 	break;
       case 11:			/* chi-square */
+        if (nsites < 15)
+        {
+          G_warning("Chi-square requires at least 15 samples");
+          break;
+        }
 	fprintf (stdout,
 	       "Chi-Square stat (equal probability classes) and d.f.: ");
 	w = chi_square (z, nsites);
-	fprintf (stdout,"%g %d\n", w[0], (int) w[1]);
+	if (!std::isfinite(w[0]) || w[1] < 1.0)
+	  fprintf(stdout, "unavailable\n");
+	else
+	  fprintf(stdout, "%g %d\n", w[0], static_cast<int>(w[1]));
 	break;
       case 12:			/* Shapiro-Wilk */
-	if (nsites > 50)
+	if (nsites < 3)
+	  G_warning("Shapiro-Wilk requires at least three sites");
+	else if (nsites > 50)
 	{
 	  fprintf (stdout, "\nShapiro-Wilk's W cannot be used for n > 50\n");
 	  if (nsites < 99)
@@ -266,14 +292,19 @@ int main (int argc, char **argv)
 	}
 	break;
       case 14:			/* Royston */
-	if (nsites > 2000)
+	if (nsites < 3)
+	  G_warning("Royston requires at least three sites");
+	else if (nsites > 2000)
 	  fprintf (stdout,
 	  "\nRoyston only extended Shapiro-Wilk's W up to n = 2000\n\n");
 	else
 	{
 	  fprintf (stdout, "Shapiro-Wilk W'': ");
-	  w = royston (z, nsites);
-	  fprintf (stdout,"%g\n", w[0]);
+	  w = royston(z, nsites);
+	  if (w)
+	    fprintf(stdout, "%g\n", w[0]);
+	  else
+	    fprintf(stdout, "unavailable\n");
 	}
 	break;
       case 15:			/* Kotz */
