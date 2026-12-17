@@ -1,7 +1,7 @@
 /*
  *   d.colortable
  *
- *   Print a colortable for a map 
+ *   Print a colortable for a map
  */
 
 #include <stdlib.h>
@@ -225,7 +225,7 @@ int main(int argc, char **argv)
 	}/* int map */
 	else /* draw continuous color ramp for fp map */
         {
- 	   cur_dot_row = t + dots_per_line;
+           cur_dot_row = t + dots_per_line;
 	   cur_dot_col = l;
 	   /* Draw white box */
 	   R_standard_color(color) ;

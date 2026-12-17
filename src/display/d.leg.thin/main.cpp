@@ -1,4 +1,4 @@
-/* d.legend a.k.a d.leg.thin 
+/* d.legend a.k.a d.leg.thin
  * $Id$
  */
 
@@ -61,7 +61,7 @@ int main( int argc, char **argv )
 	double *catlist, maxCat;
 	int catlistCount, use_catlist;
 
-	
+
 	/* Initialize the GIS calls */
 	G_gisinit(argv[0]) ;
 
@@ -114,7 +114,7 @@ int main( int argc, char **argv )
 	opt7->options    = "0-100" ;
 	opt7->description= "Screen coordinates to place the legend (as percentage)" ;
 	opt7->answer     = NULL;
-	
+
 	opt8 = G_define_option() ;
 	opt8->key        = "use";
 	opt8->key_desc   = "catnum";
@@ -168,7 +168,7 @@ int main( int argc, char **argv )
 	do_smooth = smooth->answer;
 	use_mouse = mouse->answer;
 	flip = flipit->answer;
-	
+
 	color = 0;	/* if only to get rid of the compiler warning  */
 	if (opt2->answer != NULL)
 	{
@@ -180,7 +180,7 @@ int main( int argc, char **argv )
 
 	if (opt4->answer != NULL)
 		sscanf(opt4->answer,"%d",&lines);
-	
+
 	thin = 1;
 	if (opt5->answer != NULL)
 		sscanf(opt5->answer,"%d", &thin);
@@ -205,10 +205,10 @@ int main( int argc, char **argv )
 	}
 	else
 		use_catlist = FALSE;
-	
-	
+
+
 	UserRange = FALSE;
-	if (opt9->answer != NULL) {	/* should this be answerS ? */ 
+	if (opt9->answer != NULL) {	/* should this be answerS ? */
 		sscanf(opt9->answers[0], "%lf", &UserRangeMin);
 		sscanf(opt9->answers[1], "%lf", &UserRangeMax);
 		UserRange = TRUE;
@@ -219,8 +219,8 @@ int main( int argc, char **argv )
 			flip = !flip;
 		}
 	}
-	
-	
+
+
 	/* Make sure map is available */
 	mapset = G_find_cell (map_name, "") ;
 	if (mapset == NULL)
@@ -242,7 +242,7 @@ int main( int argc, char **argv )
 		/* fprintf(stderr, "FP map found - switching gradient legend on\n"); */
 		flip = !flip;
 	}
-	
+
 	if (G_read_cats(map_name, mapset, &cats) == -1)
 	{
 		sprintf(buff,"Category file for [%s] not available", map_name) ;
@@ -312,10 +312,10 @@ int main( int argc, char **argv )
 	horiz = (x1-x0 > y1-y0);
 	if(horiz)
 		fprintf(stderr, "Drawing horizontal legend as box width exceeds height.\n");
-	
+
 	if(!fp && horiz)	/* better than nothing */
 		do_smooth = TRUE;
-	
+
 
 	MaxLabelLen = 0;	/* init variable */
 
@@ -348,7 +348,7 @@ int main( int argc, char **argv )
 		/*  do_cats is  total number of categories to be displayed            */
 		/*  k is number of cats to be displayed after skipping unlabeled cats */
 		/*  lines is number of text lines/legend window                       */
- 
+
 		cats_num = max_ind - min_ind + 1 ;
 
 		if (lines == 0) lines = cats_num ;
@@ -357,7 +357,7 @@ int main( int argc, char **argv )
 
 		if(do_cats == cats_num)
 			lines = (int)ceil((1.0*lines)/thin);
-	
+
 		if (!use_catlist) {
 			catlist= (double *) G_calloc(lines+1, sizeof(double));
 			catlistCount=lines;
@@ -381,7 +381,7 @@ int main( int argc, char **argv )
 			if( !hide_catstr && (MaxLabelLen < strlen(cstr)) )
 			    MaxLabelLen=strlen(cstr);
 		    }
-		    
+
 		    if(!hide_catnum)
 			if(i > maxCat) maxCat = (double)i;
 		    k++;    /* count of actual boxes drawn (hide_nodata option invaidates using j-1) */
@@ -557,7 +557,7 @@ int main( int argc, char **argv )
 	    if(!fp) {				/* cut down labelnum so they don't repeat */
 		if(do_cats < steps)
 		    steps = do_cats;
-		if(1 == steps) steps = 2;	/* ward off the ppl floating point exception */ 
+		if(1 == steps) steps = 2;	/* ward off the ppl floating point exception */
 	    }
 
 	    for(k = 0; k< steps; k++) {
@@ -589,7 +589,7 @@ int main( int argc, char **argv )
 		    if(!flip)
 			val = dmin + k * (dmax - dmin)/(steps-1);
 		    else
-			val = dmax - k * (dmax - dmin)/(steps-1); 
+			val = dmax - k * (dmax - dmin)/(steps-1);
 
 		    if( 0 == (dmax - dmin) )		/* trap divide by 0 for single value rasters */
 			sprintf(buff, "%f", val);
@@ -606,7 +606,7 @@ int main( int argc, char **argv )
 		    }
 		}
 
-		/* this probably shouldn't happen mid-loop as text sizes 
+		/* this probably shouldn't happen mid-loop as text sizes
 			might not end up being uniform, but it's a start */
 		if( strlen(buff) > MaxLabelLen )
 		    MaxLabelLen=strlen(buff);
@@ -642,10 +642,10 @@ int main( int argc, char **argv )
 			R_move_abs(x1+4, y0+ppl*k + txsiz/2);
 		}
 		else {
-		/* text width is 0.81 of text height? so even though we set width 
+		/* text width is 0.81 of text height? so even though we set width
 			to txsiz with R_text_size(), we still have to reduce.. hmmm */
 		    if(!k) /* first  */
-			R_move_abs(x0-(strlen(buff)*txsiz*.81/2), y1+4+txsiz);			
+			R_move_abs(x0-(strlen(buff)*txsiz*.81/2), y1+4+txsiz);
 		    else if(k == steps-1) /* last */
 			R_move_abs(x1-(strlen(buff)*txsiz*.81/2), y1+4+txsiz);
 		    else
@@ -681,7 +681,7 @@ int main( int argc, char **argv )
 
 		int txsiz, true_l, true_r;
 		float ScaleFactor = 1.0;
-		
+
 		/* set legend box bounds */
 		true_l = l;
 		true_r = r;	/* preserve window width */
@@ -714,9 +714,9 @@ int main( int argc, char **argv )
 		if(dots_per_line < txsiz)
 			txsiz= dots_per_line;
 
-		R_text_size(txsiz, txsiz);	
-		
-	
+		R_text_size(txsiz, txsiz);
+
+
 		/* Set up box arrays */
 		x_box[0] = 0                 ;
 		y_box[0] = 0                 ;
@@ -746,7 +746,7 @@ int main( int argc, char **argv )
 			cstr = G_get_cat(catlist[i], &cats);
 	            else
 			cstr = G_get_cat(catlist[catlistCount-i-1], &cats);
-		    
+
 
 		    if(!cstr[0]) {  /* no cat label found, skip str output */
 			hide_catstr=1;
@@ -755,7 +755,7 @@ int main( int argc, char **argv )
 		    }
 		    else
 			hide_catstr = hidestr->answer;
-		    
+
 		    k++;	/* count of actual boxes drawn (hide_nodata option invaidates using j-1) */
 
 		    /* White box */
@@ -774,13 +774,13 @@ int main( int argc, char **argv )
 		    R_cont_rel((dots_per_line-4), 0) ;
 		    R_cont_rel(0, (dots_per_line-4)) ;
 		    R_cont_rel((4-dots_per_line), 0) ;
-	
+
 		    /* Color solid box */
 		    if(!fp) {
 			if(!flip)
 				D_color((CELL)(int)catlist[i],&colors) ;
 			else
-				D_color((CELL)(int)catlist[catlistCount-i-1],&colors) ; 
+				D_color((CELL)(int)catlist[catlistCount-i-1],&colors) ;
 		    }
 		    else {
 			if(!flip)
@@ -788,7 +788,7 @@ int main( int argc, char **argv )
 			else
 				D_d_color(catlist[catlistCount-i-1],&colors);
 		    }
-		    
+
 		    R_move_abs(l+4, (cur_dot_row-2)) ;
 		    R_polygon_rel(x_box, y_box, 5) ;
 
@@ -800,7 +800,7 @@ int main( int argc, char **argv )
 				sprintf(buff, " %s", cstr);
 			else {
 				if(! hide_catnum && hide_catstr) { /* num only */
-				    if(!flip)			
+				    if(!flip)
 					sprintf(buff, "%2d", (int)catlist[i]);
 				    else
 					sprintf(buff, "%2d", (int)catlist[catlistCount-i-1]);
@@ -839,7 +839,7 @@ int main( int argc, char **argv )
 	/*	    sprintf(buff, "%d of %d categories\n", (j-1), cats_num) ;	*/
 
 		    sprintf(buff, "%d of %d categories\n", k, cats_num) ;
-		
+
 		    /* shrink text if it will run off the screen */
 		    MaxLabelLen=strlen(buff)+4;
 		    ScaleFactor = ((true_r-true_l)/(MaxLabelLen*txsiz*0.81));	/* ?? txsiz*.81=actual text width. */

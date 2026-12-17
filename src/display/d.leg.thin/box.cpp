@@ -4,7 +4,7 @@
 #include "raster.h"
 
 
-int 
+int
 get_legend_box (int *x0, int *x1, int *y0, int *y1)
 {
     int screen_x, screen_y ;
