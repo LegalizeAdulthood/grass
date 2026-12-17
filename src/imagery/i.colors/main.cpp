@@ -1,16 +1,15 @@
 #define GLOBAL
-#include <unistd.h>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <thread>
 #include <signal.h>
 #include "raster.h"
 #include "globals.h"
 #include "local_proto.h"
 
-#ifdef __GNUC_MINOR
-static void quit (int) __attribute__ ((__noreturn__));
-#else
-static void quit (int);
-#endif
-static int error(char *,int);
+[[noreturn]] static void quit(int status);
+static int error(char *message, int fatal);
 
 int main (int argc, char *argv[])
 {
@@ -21,7 +20,8 @@ int main (int argc, char *argv[])
     tempfile1 = G_tempfile();
     tempfile2 = G_tempfile();
 
-    R_open_driver();
+    if (R_open_driver() != 0)
+        G_fatal_error("No graphics device selected");
 
     if (!I_ask_group_old ("", group.name))
 	exit(0);
@@ -30,7 +30,7 @@ int main (int argc, char *argv[])
     if (group.ref.nfiles <= 0)
     {
 	fprintf (stderr, "Group [%s] contains no files\n", group.name);
-	sleep(3);
+	std::this_thread::sleep_for(std::chrono::seconds(3));
 	exit(1);
     }
     I_read_group_colors (group.name, &group.ref);
@@ -56,8 +56,8 @@ int main (int argc, char *argv[])
 static void quit (int n)
 {
     R_close_driver();
-    unlink (tempfile1);
-    unlink (tempfile2);
+    std::remove (tempfile1);
+    std::remove (tempfile2);
     exit(n);
 }
 
@@ -68,9 +68,9 @@ static int error(char *msg,int fatal)
 
     Beep();
     if (fatal)
-	sprintf (buf, "ERROR: %s", msg);
+	snprintf (buf, sizeof(buf), "ERROR: %s", msg);
     else
-	sprintf (buf, "WARNING: %s (click mouse to continue)", msg);
+	snprintf (buf, sizeof(buf), "WARNING: %s (click mouse to continue)", msg);
     Menu_msg (buf);
 
     if (fatal)
@@ -82,7 +82,8 @@ static int error(char *msg,int fatal)
 
 int Beep (void)
 {
-    write (1,"\7",1);
+    std::fputc('\a', stdout);
+    std::fflush(stdout);
 
     return 0;
 }

@@ -4,7 +4,7 @@
 
 static int fill(CELL *,unsigned char *,int,char,CELL,CELL,unsigned char *);
 
-int 
+int
 allocate_color_bars (void)
 {
     VIEW_RED->red = (unsigned char *) G_malloc (VIEW_RED->ncols);

@@ -25,8 +25,8 @@ typedef struct
 typedef struct
 {
     int   type;         /* object type */
-    int (*handler)();	/* routine to handle the event */
-    char *label;	/* label to display if MENU or OPTION */
+    int (*handler)(int x, int y, int button);	/* routine to handle the event */
+    const char *label;	/* label to display if MENU or OPTION */
     int   binding;      /* OPTION bindings */
     int  *status;	/* MENU,OPTION status */
     int top,bottom,left,right;

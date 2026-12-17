@@ -12,7 +12,7 @@ static Objects *find ( Objects *,int,int);
 static int select_option ( Objects *,Objects *);
 static int draw_option_boxes ( Objects *);
 static int visible(Objects *);
-int Menu_msg(char *);
+int Menu_msg(const char *);
 int Start_mouse_in_menu(void);
 
 #define TEXT_COLOR BLACK
@@ -20,20 +20,20 @@ int Start_mouse_in_menu(void);
 #define OUTLINE_COLOR WHITE
 
 /* Input: drive mouse. returns status of handler that returns != 0 */
-int 
+int
 Input_pointer (Objects *objects)
 {
     return mouse (objects,0,0,0);
 }
 
-int 
+int
 Input_box (Objects *objects, int ax, int ay)
 {
     return mouse (objects,ax,ay,1);
 }
 
-int 
-Input_keyboard (int (*keyboard)())
+int
+Input_keyboard (int (*keyboard)(void))
 {
     int stat;
 
@@ -52,7 +52,6 @@ static int mouse (Objects *objects, int ax, int ay, int box)
     int stat;
     int x,y,button;
     Objects *obj;
-    Objects *find();
 
 
     first = !active;
@@ -248,7 +247,7 @@ static int visible (Objects *object)
     return (*object->status > 0);
 }
 
-int Menu_msg (char *msg)
+int Menu_msg (const char *msg)
 {
     int size, edge;
 

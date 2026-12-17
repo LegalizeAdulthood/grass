@@ -30,7 +30,7 @@ int draw_image (View *view, int color)
 		 view->image.bottom-1,
 	         view->image.left+1,
 		 view->image.right-1);
-    
+
     if (group.ref.red.n < 0 && group.ref.grn.n < 0 && group.ref.blu.n < 0)
     {
 	R_standard_color (BLACK);
@@ -106,7 +106,7 @@ int draw_image (View *view, int color)
     return 0;
 }
 
-int 
+int
 draw_red_band (void)
 {
     Erase_view (VIEW_RED_IMAGE);
@@ -116,7 +116,7 @@ draw_red_band (void)
     return 0;
 }
 
-int 
+int
 draw_grn_band (void)
 {
     Erase_view (VIEW_GRN_IMAGE);
@@ -126,7 +126,7 @@ draw_grn_band (void)
     return 0;
 }
 
-int 
+int
 draw_blu_band (void)
 {
     Erase_view (VIEW_BLU_IMAGE);

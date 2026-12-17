@@ -23,7 +23,7 @@ int Mouse_pointer (int *x, int *y, int *button)
     return 0;
 }
 
-int 
+int
 Mouse_box_anchored (int x1, int y1, int *x2, int *y2, int *button)
 {
     R_get_location_with_box (x1, y1, x2, y2, button);
@@ -38,7 +38,7 @@ Mouse_box_anchored (int x1, int y1, int *x2, int *y2, int *button)
     return 0;
 }
 
-int 
+int
 Get_mouse_xy (int *x, int *y)
 {
     *x = curx;
@@ -47,7 +47,7 @@ Get_mouse_xy (int *x, int *y)
     return 0;
 }
 
-int 
+int
 Set_mouse_xy (int x, int y)
 {
     first = 0;

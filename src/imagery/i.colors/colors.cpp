@@ -5,15 +5,15 @@
 static int height;
 static int nfiles;
 
-static int redo (int,int,int,int,int);
-static int make_line ( int *, char *,int,int,int,int);
+static int redo(int left, int right, int previous, int file, int color);
+static int make_line (int *top, const char *text,int red,int green,int blue,int indent);
 
 static struct
 {
     int left, right;
 } red, grn, blu;
 
-int 
+int
 display_color_assignment (void)
 {
     int i;
@@ -59,7 +59,7 @@ display_color_assignment (void)
     return 0;
 }
 
-int 
+int
 load_colors (void)
 {
     I_image_colors (&group.ref, red_colors, grn_colors, blu_colors);
@@ -69,7 +69,7 @@ load_colors (void)
 }
 
 
-static int make_line ( int *top, char *text,int r,int g,int b,int indent)
+static int make_line ( int *top, const char *text,int r,int g,int b,int indent)
 {
     int bottom;
 
@@ -108,7 +108,7 @@ static int make_line ( int *top, char *text,int r,int g,int b,int indent)
     return 0;
 }
 
-int 
+int
 change_color_assignment (int x, int y)
 {
     int line;
@@ -159,7 +159,7 @@ draw_image(VIEW_IMAGE, 0);
 }
 
 static int redo (int left,int right,int n,int file,int color)
-{	
+{
     if (n < 0 && file < 0)
 	return 0;
     if (n == file)

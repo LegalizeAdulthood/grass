@@ -3,7 +3,7 @@
 
 static int display(View *,char);
 
-int 
+int
 display_red_color_info (void)
 {
     Erase_view (VIEW_RED);
@@ -14,7 +14,7 @@ display_red_color_info (void)
     return 0;
 }
 
-int 
+int
 display_grn_color_info (void)
 {
     Erase_view (VIEW_GRN);
@@ -25,7 +25,7 @@ display_grn_color_info (void)
     return 0;
 }
 
-int 
+int
 display_blu_color_info (void)
 {
     Erase_view (VIEW_BLU);
