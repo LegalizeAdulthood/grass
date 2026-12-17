@@ -1,10 +1,12 @@
+#include <cstdlib>
+#include "gis_fd.h"
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #define MAIN
 #include "usgs.h"
 
-int 
+int
 main (int argc, char *argv[])
 {
 	struct GModule *module;
@@ -49,7 +51,7 @@ main (int argc, char *argv[])
 
     if (G_parser(argc,argv))
 	exit(1);
-    
+
     tapename = parm.input->answer;
 
     if(sscanf(parm.blocksize->answer, "%d", &blocksize) != 1 || blocksize < 1)
@@ -82,14 +84,14 @@ main (int argc, char *argv[])
 
 /* allocate buffer */
 
-    if(!(buffer = G_malloc(blocksize + 1024))){
+    if(!(buffer = static_cast<char *>(G_malloc(blocksize + 1024)))){
 	fprintf(stderr,"buffer could not be allocated\n");
 	exit(-1);
     }
 
 /*  open tape drive */
 
-    if((tapefile =  open(tapename,0))== -1)
+    if((tapefile =  gis_fd_open(tapename,O_RDONLY))== -1)
     {
 	perror (tapename);
 	G_fatal_error("can't open tape drive");
@@ -134,7 +136,7 @@ main (int argc, char *argv[])
 	     file_east, file_west))
 	      {}
 	    else
-	     fprintf(stdout,"\n(outside the current geographic region)\n"); 
+	     fprintf(stdout,"\n(outside the current geographic region)\n");
          }
 	 skip_file();
 	 count++;
@@ -146,7 +148,8 @@ main (int argc, char *argv[])
     for(i= 0; i< 80; i++)
 	fprintf(stdout,"-") ;
 
-    G_free(buffer);
+    gis_fd_close(tapefile);
+    G_free(buf_start);
 
     return 0;
 }

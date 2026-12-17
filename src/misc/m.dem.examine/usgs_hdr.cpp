@@ -26,6 +26,8 @@ int get_hdr (void)
 	buffer += get_int(&xy_unit);
 	buffer += get_int(&z_unit);
 	buffer += get_int(&sides);
+	if (sides < 0 || sides > 4)
+	    G_fatal_error("Invalid DEM side count: %d", sides);
 
 	for(i = 0; i < sides; i++){
 		buffer += get_dfloat(&east[i]);
@@ -37,7 +39,7 @@ int get_hdr (void)
 
 	buffer += get_dfloat (&angle);
 
-/* now skip over accuracy code 
+/* now skip over accuracy code
 	while (*buffer++ == ' ')
 		;
 		*/
@@ -68,7 +70,7 @@ int get_hdr (void)
 	return(1);
 }
 
-int 
+int
 hdr_list (FILE *file)
 {
    int i;
@@ -86,7 +88,7 @@ hdr_list (FILE *file)
 	return 0;
 }
 
-int 
+int
 window_list (FILE *file)
 {
 	fprintf(file,"Current Region Settings-----------------------------\n");

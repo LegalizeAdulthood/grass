@@ -1,4 +1,5 @@
-#include <unistd.h>
+#include <cstdlib>
+#include "gis_fd.h"
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -9,7 +10,7 @@ int get_buf (void)
 	int n_read;
 
 {int i; for(i = 0; i < blocksize; i++)buffer[i] = 0;} /* shapiro - this is a bit dumb */
-	if((n_read = read(tapefile,buffer,blocksize)) < 0){
+	if((n_read = gis_fd_read(tapefile,buffer,blocksize)) < 0){
 		G_fatal_error("error reading tape");
 		exit(1);
 	}
@@ -32,7 +33,7 @@ int skip_file (void)
 
 int opentape (char *dev)
    {
-	  tapefile = open(dev,0);
+	  tapefile = gis_fd_open(dev,O_RDONLY);
 	  if(tapefile < 0)
 	  {
 		 perror(dev);

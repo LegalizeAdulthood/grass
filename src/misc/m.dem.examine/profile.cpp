@@ -1,6 +1,6 @@
 #include "usgs.h"
 
-int 
+int
 get_profile (void)
 {
 	float junk;
