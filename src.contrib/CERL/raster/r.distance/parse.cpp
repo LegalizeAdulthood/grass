@@ -1,6 +1,7 @@
+#include <cstdlib>
 #include "defs.h"
 
-void 
+void
 parse (int argc, char *argv[], struct Parms *parms)
 {
     struct Option *maps, *fs;
@@ -12,7 +13,7 @@ parse (int argc, char *argv[], struct Parms *parms)
     maps->key = "maps";
     maps->key_desc = "map1,map2";
     maps->required = YES;
-    maps->multiple = NO;
+    maps->multiple = YES;
     maps->type = TYPE_STRING;
     maps->description = "maps for computing inter-class distances";
     maps->gisprompt = "old,cell,raster";
@@ -34,10 +35,12 @@ parse (int argc, char *argv[], struct Parms *parms)
     quiet->description = "run quietly";
 
     if (G_parser(argc, argv))
-	exit(0);
+	exit(1);
+    if (!maps->answers || !maps->answers[0] || !maps->answers[1] || maps->answers[2])
+        G_fatal_error("Exactly two raster maps are required");
 
     name = parms->map1.name = maps->answers[0];
-    mapset = parms->map1.mapset = G_find_cell (name, "");
+    mapset = parms->map1.mapset = G_find_cell2 (name, "");
     if (mapset == NULL)
     {
 	fprintf (stderr, "%s not found\n", name);
@@ -46,7 +49,7 @@ parse (int argc, char *argv[], struct Parms *parms)
     parms->map1.fullname = G_fully_qualified_name (name,mapset);
 
     name = parms->map2.name = maps->answers[1];
-    mapset = parms->map2.mapset = G_find_cell (name, "");
+    mapset = parms->map2.mapset = G_find_cell2 (name, "");
     if (mapset == NULL)
     {
 	fprintf (stderr, "%s not found\n", name);

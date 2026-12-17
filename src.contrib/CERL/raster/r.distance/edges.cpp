@@ -12,9 +12,9 @@ void print_edge_info (struct Map *map)
 
 void find_edge_cells (struct Map *map, int verbose)
 {
-    void init_edge_list();
-    void add_edge_cell();
-    void sort_edge_list();
+
+
+
 
     int nrows,ncols,row,col;
     int fd;
@@ -42,6 +42,8 @@ void find_edge_cells (struct Map *map, int verbose)
 
     init_edge_list (map);
 
+    if (G_get_map_row(fd, buf2 + 1, 0) < 0)
+        exit(1);
     for (row = 0; row < nrows; row++)
     {
 	if (verbose)
@@ -52,10 +54,16 @@ void find_edge_cells (struct Map *map, int verbose)
 	buf1 = buf2;
 	buf2 = tmp;
 
-	/* read a row */
-	if (G_get_map_row (fd, &buf1[1], row) < 0)
-	    exit(1);
-	
+	/* Read the next row for the four-neighbor comparison. */
+        if (row + 1 < nrows)
+        {
+            if (G_get_map_row(fd, buf2 + 1, row + 1) < 0)
+                exit(1);
+        }
+        else
+            for (int col = 1; col <= ncols; col++)
+                buf2[col] = 0;
+
 	for (col = 1; col <= ncols; col++)
 	{
 	    if (buf1[col]              /* is a valid category */
@@ -133,8 +141,9 @@ void init_edge_list (struct Map *map)
 
 static int cmp (const void *aa, const void *bb)
 {
-    const struct CatEdgeList *a = aa, *b = bb;
-    return (int) ( a->cat - b->cat );
+    const struct CatEdgeList *a = static_cast<const CatEdgeList *>(aa);
+    const struct CatEdgeList *b = static_cast<const CatEdgeList *>(bb);
+    return (a->cat > b->cat) - (a->cat < b->cat);
 }
 
 void sort_edge_list (struct Map *map)

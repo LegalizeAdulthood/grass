@@ -1,14 +1,16 @@
 #include "gis.h"
 
-struct EdgeList                  /* keep track of edge cells */
+struct CatEdgeList
 {
-    struct CatEdgeList
-    {
-	CELL cat;                /* category number */
-	int *row, *col;          /* arrays of pixels indexes */
-	int ncells;              /* count of edges cells with this cat */
-	int nalloc;              /* lenght of allocation for row,col */
-    } *catlist;                  /* array of cat:edgelists */
+    CELL cat;                /* category number */
+    int *row, *col;          /* arrays of pixels indexes */
+    int ncells;              /* count of edges cells with this cat */
+    int nalloc;              /* length of allocation for row,col */
+};
+
+struct EdgeList             /* keep track of edge cells */
+{
+    CatEdgeList *catlist;    /* array of cat:edgelists */
     int ncats;                   /* number of cats */
     int nalloc;                  /* length of allocation for catlist */
     int count;                   /* total number of edge cells */

@@ -1,6 +1,6 @@
 #include "defs.h"
 
-void 
+void
 report (struct Parms *parms)
 {
     int i1,i2;
@@ -11,8 +11,7 @@ report (struct Parms *parms)
     struct CatEdgeList *list1, *list2;
     char temp[100];
 
-    extern void find_minimum_distance();
-    extern char *get_label();
+
 
     G_get_set_window (&region);
     G_begin_distance_calculations();
@@ -39,7 +38,7 @@ report (struct Parms *parms)
 	/* print distance */
 	    sprintf (temp, "%.10f", distance); G_trim_decimal (temp);
 	    fprintf (stdout,"%s%s", fs, temp);
-	
+
 	/* print coordinates of the closest pair */
 	    G_format_easting (east1, temp, -1);
 	    fprintf (stdout,"%s%s", fs, temp);
