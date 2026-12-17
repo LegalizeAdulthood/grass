@@ -16,7 +16,6 @@ struct files
     int nbands;
 
     CELL *cellbuf;
-    char *isdata;
 };
 
 struct parms
@@ -29,11 +28,11 @@ struct parms
     int quiet;
     int ml;
 };
-/* parse.c */
+/* parse.cpp */
 int parse(int argc, char *argv[], struct parms *options);
-/* closefiles.c */
+/* closefiles.cpp */
 int closefiles(struct parms *options, struct files *input);
-/* openfiles.c */
+/* openfiles.cpp */
 int openfiles(struct parms *options, struct files *input);
 /* Suboutines in alpha_max.cpp */
 void alpha_max(double ***statistics, double *alpha, int classes, double tolerance);
@@ -62,11 +61,11 @@ int invert(double **matrix, int size);
 
 #ifdef GRASS_IMAGERY_H
 int segment(struct SigSet *signatures, struct parms *options, struct files *input);
-/* read_sig.c */
+/* read_sig.cpp */
 int read_signatures(struct parms *options, struct SigSet *signatures);
-/* labels.c */
+/* labels.cpp */
 int create_output_labels(struct SigSet *signatures, struct files *input);
-/* write_img.c */
+/* write_img.cpp */
 int write_img(unsigned char **image, const unsigned char *present,
               int width, int height, struct SigSet *signatures,
               struct parms *options, struct files *input);

@@ -1,3 +1,7 @@
+#include <cstring>
+
+#include <cstdlib>
+
 #include "gis.h"
 #include "imagery.h"
 #include "bouman.h"
@@ -61,15 +65,19 @@ int parse (int argc, char *argv[], struct parms *parms)
     parms->sigfile = sigfile->answer;
 
 /* check all the inputs */
+    if (G_legal_filename(parms->group) < 0 || G_legal_filename(parms->subgroup) < 0 ||
+        G_legal_filename(parms->sigfile) < 0 || G_legal_filename(parms->output_map) < 0 ||
+        strlen(parms->group) >= 50 || strlen(parms->subgroup) >= 50)
+        G_fatal_error("Invalid imagery group, subgroup, signature, or output name");
     if (!I_find_group(parms->group))
     {
-	fprintf (stderr, "ERROR: group [%s] not found\n", parms->group);
-	exit(1);
+        fprintf (stderr, "ERROR: group [%s] not found\n", parms->group);
+        exit(1);
     }
     if (!I_find_subgroup(parms->group, parms->subgroup))
     {
-	fprintf (stderr, "ERROR: subgroup [%s] not found\n", parms->subgroup);
-	exit(1);
+        fprintf (stderr, "ERROR: subgroup [%s] not found\n", parms->subgroup);
+        exit(1);
     }
     if (sscanf(blocksize->answer,"%d",&parms->blocksize) !=1
     || parms->blocksize <= 8) parms->blocksize = 8;
