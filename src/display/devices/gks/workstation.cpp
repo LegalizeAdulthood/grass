@@ -1,15 +1,33 @@
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <gks/gks.h>
 #include <gks/gkserror.h>
+#include <gks/hershey_fonts.h>
 #include "driver.h"
 #include "driverlib.h"
+#include "pad.h"
 
 namespace
 {
 constexpr Gint workstation = 1;
+
+bool init_frame()
+{
+    if (!create_pad("") || !create_pad("full_screen"))
+        return false;
+    const std::string bounds = std::to_string(screen_top) + " " +
+        std::to_string(screen_bottom) + " " + std::to_string(screen_left) + " " +
+        std::to_string(screen_right);
+    PAD *scratch = find_pad("");
+    PAD *frame = select_pad("full_screen");
+    return append_item(scratch, "cur_w", "full_screen", 0) &&
+        append_item(scratch, "time", "1", 0) &&
+        append_item(frame, "time", "1", 0) &&
+        append_item(frame, "d_win", bounds.c_str(), 0);
+}
 }
 
 int Graph_Set(int argc, char *argv[])
@@ -39,6 +57,12 @@ int Graph_Set(int argc, char *argv[])
         return -1;
     }
     NCOLORS = 256;
+    char font[] = "romans";
+    if (!init_frame() || Font_get(font))
+    {
+        Graph_Close();
+        return -1;
+    }
     return 0;
 }
 
@@ -48,6 +72,19 @@ int Graph_Close()
     const int close_workstation = gclosews(workstation);
     const int close_gks = gclosegks();
     return deactivate || close_workstation || close_gks ? 1 : 0;
+}
+
+int Font_get(char *filename)
+{
+    const std::string name = std::filesystem::path(filename).filename().string();
+    if (name != "romans")
+        return 1;
+    Gasfs aspects = {};
+    if (ginqasf(&aspects) != GERROR_NONE)
+        return 1;
+    aspects.tx_fp = GINDIVIDUAL;
+    Gtxfp font = {GTXF_HERSHEY_FUTURAL, GP_STROKE};
+    return gsetasf(&aspects) || gsettextfontprec(&font) ? 1 : 0;
 }
 
 int can_do_float() { return 0; }
