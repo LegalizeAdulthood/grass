@@ -57,6 +57,7 @@ add_subdirectory(v.to.sites)
 add_subdirectory(v.to.rast)
 add_subdirectory(v.to.db)
 add_subdirectory(v.autocorr)
+add_subdirectory(v.surf.rst)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
