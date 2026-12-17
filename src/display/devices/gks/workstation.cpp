@@ -1,10 +1,12 @@
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 #include <gks/gks.h>
 #include <gks/gkserror.h>
@@ -139,7 +141,8 @@ void remove_png_staging()
     png_staging.clear();
 }
 
-constexpr int standard_rgb[MAX_COLOR_NUM + 1][3] = {
+using Rgb = std::array<int, 3>;
+constexpr Rgb standard_rgb[MAX_COLOR_NUM + 1] = {
     {255, 255, 255}, {255, 0, 0}, {255, 128, 0}, {255, 255, 0},
     {0, 255, 0}, {0, 0, 255}, {0, 128, 255}, {255, 0, 255},
     {255, 255, 255}, {0, 0, 0}, {175, 175, 175}, {180, 77, 25},
@@ -156,12 +159,62 @@ bool init_palette()
     NCOLORS = colors.colors;
     for (int index = 0; index <= MAX_COLOR_NUM; ++index)
     {
-        const int *rgb = standard_rgb[index];
+        const Rgb &rgb = standard_rgb[index];
         Gcobundl color_value = {rgb[0] / 255.0f, rgb[1] / 255.0f, rgb[2] / 255.0f};
         if (gsetcolorrep(workstation, index, &color_value) != GERROR_NONE)
             return false;
     }
     return true;
+}
+
+// Keep a device index's RGB value fixed until the current picture is
+// emitted. PNG resolves recorded primitives against the current table.
+std::vector<Rgb> device_colors(std::begin(standard_rgb), std::end(standard_rgb));
+std::unordered_map<int, Rgb> fixed_colors;
+std::unordered_map<int, Rgb> floating_colors;
+int color_mode = FIXED;
+int color_offset = 0;
+
+int floating_slot(int number)
+{
+    const int slots = NCOLORS - MAX_COLOR_NUM - 1;
+    return number < 0 || slots <= 0 ? -1 :
+        static_cast<int>((static_cast<long long>(color_offset) + number) % slots);
+}
+
+int device_color(const Rgb &rgb)
+{
+    const std::vector<Rgb>::const_iterator found =
+        std::find(device_colors.cbegin(), device_colors.cend(), rgb);
+    if (found != device_colors.cend())
+        return static_cast<int>(found - device_colors.cbegin());
+
+    const int next = static_cast<int>(device_colors.size());
+    if (next < NCOLORS)
+    {
+        Gcobundl color_value = {rgb[0] / 255.0f, rgb[1] / 255.0f, rgb[2] / 255.0f};
+        if (gsetcolorrep(workstation, next, &color_value) != GERROR_NONE)
+            return 0;
+        device_colors.push_back(rgb);
+        return next;
+    }
+
+    int closest = 0;
+    int distance = 3 * 256 * 256;
+    for (int index = 0; index < next; ++index)
+    {
+        const Rgb &candidate = device_colors[index];
+        const int red = candidate[0] - rgb[0];
+        const int green = candidate[1] - rgb[1];
+        const int blue = candidate[2] - rgb[2];
+        const int current = red * red + green * green + blue * blue;
+        if (current < distance)
+        {
+            distance = current;
+            closest = index;
+        }
+    }
+    return closest;
 }
 
 bool init_frame()
@@ -254,7 +307,11 @@ void Respond()
 
 int Erase()
 {
-    return gclearws(workstation, GCONDITIONALLY) || !publish_png() ? 1 : 0;
+    if (gclearws(workstation, GCONDITIONALLY))
+        return 1;
+    device_colors.resize(MAX_COLOR_NUM + 1);
+    color(BLACK);
+    return publish_png() ? 0 : 1;
 }
 
 int Set_window(int top, int bottom, int left, int right)
@@ -280,8 +337,79 @@ int Font_get(char *filename)
     return gsetasf(&aspects) || gsettextfontprec(&font) ? 1 : 0;
 }
 
-int can_do_float() { return 0; }
-int reset_color(int index, int red, int green, int blue) { return 0; }
+int Color_table_fixed()
+{
+    color_mode = FIXED;
+    return 0;
+}
+
+int Color_table_float()
+{
+    color_mode = FLOAT;
+    color_offset = 0;
+    floating_colors.clear();
+    return 0;
+}
+
+int get_table_type() { return color_mode; }
+int get_max_std_colors() { return MAX_COLOR_NUM + 1; }
+int get_color_offset() { return color_offset; }
+
+int Color_offset(int offset)
+{
+    color_offset = std::clamp(offset, 0, NCOLORS - get_max_std_colors());
+    return 0;
+}
+
+int Reset_color(unsigned char red, unsigned char green, unsigned char blue, int number)
+{
+    if (color_mode == FIXED)
+        fixed_colors[number] = {red, green, blue};
+    else if (const int slot = floating_slot(number); slot >= 0)
+        floating_colors[slot] = {red, green, blue};
+    return 0;
+}
+
+int Reset_colors(int min, int max, unsigned char *red, unsigned char *green,
+                 unsigned char *blue)
+{
+    for (long long index = min; index <= max; ++index)
+    {
+        const std::size_t i = static_cast<std::size_t>(index - min);
+        Reset_color(red[i], green[i], blue[i], static_cast<int>(index));
+    }
+    return 0;
+}
+
+int _get_color_index(int number)
+{
+    if (color_mode == FIXED)
+    {
+        const std::unordered_map<int, Rgb>::const_iterator found = fixed_colors.find(number);
+        if (found != fixed_colors.end())
+            return device_color(found->second);
+        return number >= 0 && number <= MAX_COLOR_NUM ? number : 0;
+    }
+    const std::unordered_map<int, Rgb>::const_iterator found =
+        floating_colors.find(floating_slot(number));
+    return found == floating_colors.end() ? 0 : device_color(found->second);
+}
+
+int Color(int number)
+{
+    return color(_get_color_index(number));
+}
+
+int _get_lookup_for_color(int red, int green, int blue)
+{
+    return device_color({red / 51 * 51, green / 51 * 51, blue / 51 * 51});
+}
+
+int RGB_color(unsigned char red, unsigned char green, unsigned char blue)
+{
+    return color(_get_lookup_for_color(red, green, blue));
+}
+
 int color(int index)
 {
     if (index < 0 || index >= NCOLORS)
