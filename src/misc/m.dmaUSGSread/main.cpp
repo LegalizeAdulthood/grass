@@ -13,13 +13,18 @@
 
 #include "gis.h"
 #include <stdlib.h>
-#include <unistd.h>
 
 char *dem_out;
 char *log_out;
-int show(double, char *);
-int skip_pro(int, int);
-int profile(int, int, int, int, int, int);
+int show(double coordinate, const char *hemispheres);
+int skip_pro(int skip, int count);
+int profile(int profiles, int samples, int skip_before, int skip_after, int left, int right);
+
+static void read_word(char (&word)[1024])
+{
+    if (scanf("%1023s", word) != 1)
+        G_fatal_error("Unexpected end of USGS DEM input");
+}
 
 int main (int argc, char *argv[])
 {
@@ -29,7 +34,7 @@ int main (int argc, char *argv[])
 		struct Option *bottom, *top, *left, *right, *output, *logfile;
 	} parm;
 	int i,j;
-	int MIN,MAX; 
+	int MIN,MAX;
 	int TOP, BOTTOM, LEFT, RIGHT;
 	int PROFILES,OBS,SKIPB,SKIPT;
 	int data13;
@@ -39,7 +44,7 @@ int main (int argc, char *argv[])
 	double se_lon, se_lat;
 	double ne_lon, ne_lat;
 
-	FILE *fp, *fopen();
+	FILE *fp;
 
 	G_gisinit(argv[0]);
 
@@ -100,7 +105,7 @@ int main (int argc, char *argv[])
 	sscanf (parm.left->answer, "%d", &LEFT);
 	sscanf (parm.right->answer, "%d", &RIGHT);
 
-	fp=fopen(dem_out,"w");
+	fp=fopen(dem_out,"wb");
 	if (fp == NULL)
 	{
 		perror(dem_out);
@@ -111,13 +116,14 @@ int main (int argc, char *argv[])
 	/* header record - reads DEM header data to file */
 
 	fp=fopen(log_out,"w"); /* open file for data write */
+	if (!fp) G_fatal_error("Cannot create %s", log_out);
 	for (i=0; i < 144; i++) /* skip Quadrangle name */
 		getchar();
 
 
 	for (i = 2; i <= 5; i++)
 	{
-		scanf ("%s", word);
+		read_word(word);
 		fprintf (fp,"%d: %s\n", i, word);
 	}
 
@@ -125,82 +131,83 @@ int main (int argc, char *argv[])
 	fprintf(fp,"\nMap Projection Parameters (15 values)\n");
 	for (i = 0; i < 15; i++)
 	{
-		scanf ("%s", word);
+		read_word(word);
 		fprintf(fp,"%d.%d: %s\n",j,i,word);
 	}
 	j++;
 	for (i = 7; i <= 9; i++)
 	{
-		scanf ("%s", word);
+		read_word(word);
 		fprintf (fp,"%d: %s\n", i, word);
 		j++;
 	}
 	fprintf(fp,"\nGround Coordinates of the 4 corners of the DEM:\n");
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &sw_lat);
 	fprintf (fp, "   %s: \n", word);
 	show (sw_lat,"EW");
 	j++;
 
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &sw_lon);
 	fprintf (fp, "   %s: \n", word);
 	show (sw_lon,"EW");
 
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &nw_lat);
 	fprintf (fp, "   %s: \n", word);
 	show (nw_lat,"EW");
 
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &nw_lon);
 	fprintf (fp, "   %s: \n", word);
 	show (nw_lon,"EW");
 
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &ne_lat);
 	fprintf (fp, "   %s: \n", word);
 	show (ne_lat,"EW");
 
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &ne_lon);
 	fprintf (fp, "   %s: \n", word);
 	show (ne_lon,"EW");
 
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &se_lat);
 	fprintf (fp, "   %s: \n", word);
 	show (se_lat,"EW");
 
-	scanf ("%s", word);
+	read_word(word);
 	sscanf (word, "%lf", &se_lon);
 	fprintf (fp, "   %s: \n", word);
 	show (se_lon,"EW");
 
 	for (i = 1; i <= 2; i++)
 	{
-		scanf ("%s", word);
+		read_word(word);
 		fprintf (fp,"%d.%d: %s\n", j, i, word);
 	} /* Data Category 11 */
 	j++;
-	scanf ("%s",word); /* data category 12 .. val should be 0.0 */
-	fprintf (fp,"%d: %s\n",j, word); 
+	read_word(word); /* data category 12 .. val should be 0.0 */
+	fprintf (fp,"%d: %s\n",j, word);
 	j++;
 
-	scanf("%1d",&data13);
-	fprintf (fp,"%d: %d\n",j, data13); 
+	if (scanf("%1d", &data13) != 1)
+	    G_fatal_error("Invalid USGS DEM accuracy code");
+	fprintf (fp,"%d: %d\n",j, data13);
 	j++;
 
-	scanf ("%s",word); /* data category 14 .. reads a 3 element array
+	read_word(word); /* data category 14 .. reads a 3 element array
 								  containing DEM spatial resolution */
-	fprintf (fp,"%d: %s\n",j,word); 
+	fprintf (fp,"%d: %s\n",j,word);
 	j++;
 
-	scanf ("%s",word); /* data category 15.1 1st element array R/C of 
+	read_word(word); /* data category 15.1 1st element array R/C of
 					    profiles in DEM (1,1201) val=MIN */
 	fprintf (fp,"%d: %s\n",j,word); j++;
 	MIN=atoi(word);
-	scanf ("%s",word); /* data category 15.2  2nd element array R/C of 
+	read_word(word); /* data category 15.2  2nd element array R/C of
 					    profiles in DEM (1,1201) val=MAX */
 	fprintf (fp,"%d: %s\n",j,word);j++;
 	MAX=atoi(word);
@@ -211,7 +218,7 @@ int main (int argc, char *argv[])
 
 	/* PROCESSING DATA RECORD */
 
-	if (((TOP<MIN) || (TOP>MAX)) || ((LEFT<MIN) || (LEFT>MAX)) || ((BOTTOM<MIN) || (BOTTOM>MAX)) || ((RIGHT<MIN) || (RIGHT>MAX)))
+	if (TOP > BOTTOM || LEFT > RIGHT || ((TOP<MIN) || (TOP>MAX)) || ((LEFT<MIN) || (LEFT>MAX)) || ((BOTTOM<MIN) || (BOTTOM>MAX)) || ((RIGHT<MIN) || (RIGHT>MAX)))
 	{
 	   fprintf(stderr,"usage: coordinate range limited to 1 to 1201\n");
 	   exit(1);
@@ -226,22 +233,22 @@ int main (int argc, char *argv[])
 	SKIPB=TOP-MIN; /* calculate # obs skipped below window */
 	SKIPT=MAX-BOTTOM; /* calculate # obs skipped above window */
 
-	if(((TOP==MIN) && (LEFT==MIN)) || ((LEFT==MIN) && (BOTTOM==MAX))) 
+	if(((TOP==MIN) && (LEFT==MIN)) || ((LEFT==MIN) && (BOTTOM==MAX)))
 	/* box is along sw/nw axis and no profiles skipped */
 	{
 	profile(PROFILES,OBS,SKIPB,SKIPT,LEFT,RIGHT);
 	}
     else
 	{
-		skip_pro(LEFT,MAX);
+		skip_pro(LEFT-MIN,MAX);
 		profile(PROFILES,OBS,SKIPB,SKIPT,LEFT,RIGHT);
 	}
 
 	exit(0);
 } /* end of main */
 
-int 
-show (double x, char *s)
+int
+show (double x, const char *s)
 {
 	long y;
 
@@ -252,7 +259,7 @@ show (double x, char *s)
 	return 0;
 } /*end show */
 
-int 
+int
 skip_pro (int SKIP, int MAX)
 {
 	int i,j,k;
@@ -262,17 +269,17 @@ skip_pro (int SKIP, int MAX)
 	{
 		for (k=1;k<=9;k++)
 		{
-			scanf ("%s",word); /* reading DEM type B header */
+			read_word(word); /* reading DEM type B header */
 		}
 		for (j=1;j<=MAX;j++) /* read 1201 data values in profile */
 		{
-			scanf("%s",word); /* read data value and discard */
+			read_word(word); /* read data value and discard */
 		}
 	}
 	return 0;
 } /* end skip_pro */
 
-int 
+int
 profile ( /* will skip select obs in profile */
     int PROFILES,
     int OBS,
@@ -287,44 +294,47 @@ profile ( /* will skip select obs in profile */
 	char word[1024];
 	unsigned char c;
 
-	FILE *fopen(), *fp, *fr;
+	FILE *fp, *fr;
 
 	for (profile=1;profile<=PROFILES;profile++) /* reading window */
 	{
 		for (i=1;i<=9;i++)
-			scanf ("%s",word); /* reading DEM type B header */
+			read_word(word); /* reading DEM type B header */
 		if (SKIPB>0)
 			for (j=1;j<=SKIPB;j++)
-				scanf ("%s",word); /* discarding profile obs below window */
-	fp =  fopen(dem_out,"a"); /* open file for data write */
+				read_word(word); /* discarding profile obs below window */
+	fp =  fopen(dem_out,"ab"); /* open file for data write */
+	if (!fp) G_fatal_error("Cannot append to %s", dem_out);
 	for (k=1;k<=OBS;k++)
 	{
-		scanf ("%d",&anint);
+		if (scanf("%d", &anint) != 1 || anint < -32767 || anint > 32767)
+		    G_fatal_error("Invalid USGS DEM elevation sample");
 		shortint=anint;
 		/*
 		fwrite((char *)&shortint,sizeof(shortint),1,fp);
 		*/
-		/* convert native negative to "signed value" 
+		/* convert native negative to "signed value"
 		** to be read correctly by Mimport.ll
 		**  i.e. positive # w/ high bit set  -dpg Mar. 1990
 		** and in big-endian order
 		*/
 		if (shortint < 0)
 		    shortint = (-shortint) | 0x8000;
-		
+
 		c = (shortint >> 8) & 0xff;
 		fwrite(&c,1,1,fp);
 		c = shortint & 0xff;
 		fwrite(&c,1,1,fp);
 	}
 	if (SKIPT>0)
-		for (l=1;l<SKIPT;l++)
-			scanf ("%s",word); /* discarding profile obs above window */
+		for (l=1;l<=SKIPT;l++)
+			read_word(word); /* discarding profile obs above window */
 	fclose(fp);
 	} /* end for profile */
 
 /* Write summary information to run log file */
  fr = fopen(log_out,"a"); /* open and append to run log */
+ if (!fr) G_fatal_error("Cannot append to %s", log_out);
  fprintf(fr,"*******************************************\n\n");
  fprintf(fr,"Summary of tape processing:\n\n");
  fprintf(fr,"   Profiles selected: %d (cols %d - %d)\n",PROFILES,LEFT,RIGHT);
