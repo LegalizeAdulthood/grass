@@ -5,7 +5,6 @@
 #include <sys/stat.h>
 
 #ifdef HAVE_UNISTD_H
-#include <unistd.h>
 #endif
 
 #include "config.h"
@@ -18,30 +17,11 @@ int main (int argc, char *argv[])
 	FILE       *inpfp;
 	char *name, *mapset;
 	int Verbose;
-	struct Cell_head cellhd;
+	struct Cell_head cellhd{};
 	struct Colors colors;
-	typedef struct{
-		long 	stuff_size;
-		char	lut_file[256];
-		char	filter_file[256];
-		u_short	y_start;
-		u_short	y_end;
-		u_short	x_start;
-		u_short	x_end;
-		u_short data_packing;
-		u_short filter_range;
-		u_short scan_density;
-		u_short output_density;
-		u_short total_lines;
-		u_short swath;
-		char	data_file1[256];
-		char	data_file2[256];
-		char	data_file3[256];
-		char	data_file4[256];
-		char	span_file[256];
-	} HDR;
-	HDR hdr;
-	u_short dummy;
+    /* CMD stores a 32-bit length, two 256-byte names and big-endian words. */
+    unsigned char header[4 + 2 * 256 + 20];
+
 	float factor;
 
 	struct Option *inopt, *outopt;
@@ -49,12 +29,12 @@ int main (int argc, char *argv[])
 	struct GModule *module;
 
 	G_gisinit(argv[0]);
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
 	"Imports Tangent raster data into GRASS raster map layer";
-	
+
 	inopt = G_define_option();
 	inopt->key		= "cmd";
 	inopt->type		= TYPE_STRING;
@@ -86,30 +66,33 @@ int main (int argc, char *argv[])
 	G_make_grey_scale_colors(&colors, COLORMIN, COLORMAX);
 	if (Verbose)
 		fprintf(stderr, "Reading %s...\n", name);
-	fread( &hdr, sizeof(hdr), 1, inpfp);
-#ifndef ATT_386
-	swab(&hdr.y_start, &dummy, 2);
-	hdr.y_start = dummy;
-	swab(&hdr.y_end, &dummy, 2);
-	hdr.y_end = dummy;
-	swab(&hdr.x_start, &dummy, 2);
-	hdr.x_start = dummy;
-	swab(&hdr.x_end, &dummy, 2);
-	hdr.x_end = dummy;
-	swab(&hdr.output_density, &dummy, 2);
-	hdr.output_density = dummy;
-#endif
+    if (fread(header, 1, sizeof(header), inpfp) != sizeof(header))
+        G_fatal_error("Tangent CMD header is truncated");
+    fclose(inpfp);
+    const unsigned int first_word = 4 + 2 * 256;
+    const auto word = [&](unsigned int index) {
+        const unsigned int at = first_word + index * 2;
+        return static_cast<int>(header[at]) * 256 + header[at + 1];
+    };
+    const int y_start = word(0);
+    const int y_end = word(1);
+    const int x_start = word(2);
+    const int x_end = word(3);
+    const int output_density = word(7);
+    if (y_start >= y_end || x_start >= x_end || output_density <= 0)
+        G_fatal_error("Tangent raster dimensions or density are invalid");
+
 	if (Verbose)
 		fprintf(stderr,"y_start=%d y_end=%d x_start=%d x_end=%d \n",
-		    hdr.y_start, hdr.y_end, hdr.x_start, hdr.x_end);
-	factor = (float)hdr.output_density / 1000.0;
+		    y_start, y_end, x_start, x_end);
+	factor = (float)output_density / 1000.0;
 	if (Verbose)
-		fprintf(stderr,"output_density=%d, calculated factor=%f\n",hdr.output_density, factor);
+		fprintf(stderr,"output_density=%d, calculated factor=%f\n",output_density, factor);
 
 	cellhd.zone = G_zone();
 	cellhd.proj = G_projection();
-	cellhd.rows = cellhd.north = (int)((float)(hdr.y_end - hdr.y_start) * factor);
-	cellhd.cols = cellhd.east = (int)((float)(hdr.x_end - hdr.x_start) * factor);
+	cellhd.rows = cellhd.north = (int)((float)(y_end - y_start) * factor);
+	cellhd.cols = cellhd.east = (int)((float)(x_end - x_start) * factor);
 	cellhd.south = cellhd.west = 0.0;
 	cellhd.ns_res = cellhd.ew_res = 1;
 	cellhd.format = 0;
@@ -122,6 +105,7 @@ int main (int argc, char *argv[])
 		fprintf(stderr, "Writing greyscale color table.\n");
 	if(G_write_colors(outopt->answer, mapset, &colors) < 0 )
 		G_fatal_error("Could not write color file.");
+	G_free_colors(&colors);
 	if (Verbose)
 		fprintf(stderr, "done.\n");
 
