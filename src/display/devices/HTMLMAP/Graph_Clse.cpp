@@ -9,11 +9,8 @@
 #include "driverlib.h"
 #include <stdlib.h>
 
-/* sreen dimensions defined in Graph_Set.c */
-extern int screen_top;
-extern int screen_left;
-extern int screen_right;
-extern int screen_bottom;
+/* Screen dimensions used to write the image-map bounds. */
+#include "driver.h"
 
 
 /* point in polygon test by Randolph Franklin */

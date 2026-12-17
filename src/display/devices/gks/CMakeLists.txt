@@ -37,6 +37,11 @@ if(TARGET grass-monitor-cell)
     set(GRASS_CELL_ENTRY "CELL:driver/CELL:Create GRASS raster map:unused::none\n")
 endif()
 
+set(GRASS_HTMLMAP_ENTRY "")
+if(TARGET grass-monitor-htmlmap)
+    set(GRASS_HTMLMAP_ENTRY "HTMLMAP:driver/HTMLMAP:Create HTML image map:unused::none\n")
+endif()
+
 configure_file(monitorcap.in "${PROJECT_BINARY_DIR}/etc/monitorcap" @ONLY)
 install(TARGETS grass-monitor-gks RUNTIME DESTINATION driver COMPONENT gks-monitor)
 install(FILES "${PROJECT_BINARY_DIR}/etc/monitorcap" DESTINATION etc COMPONENT gks-monitor)

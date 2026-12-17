@@ -12,5 +12,8 @@ add_executable(grass-monitor-htmlmap
     Reset_clr.cpp
     Text.cpp)
 target_link_libraries(grass-monitor-htmlmap PRIVATE grass-monitor-driver)
-set_target_properties(grass-monitor-htmlmap PROPERTIES OUTPUT_NAME HTMLMAP)
+set_target_properties(grass-monitor-htmlmap PROPERTIES
+    OUTPUT_NAME HTMLMAP
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/driver$<0:>")
+install(TARGETS grass-monitor-htmlmap RUNTIME DESTINATION driver COMPONENT gks-monitor)
 target_folder(grass-monitor-htmlmap "Display/Devices")
