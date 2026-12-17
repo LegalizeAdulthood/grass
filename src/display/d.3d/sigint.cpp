@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include <signal.h>
-static int interrupt = 0 ;
+static volatile sig_atomic_t interrupt = 0 ;
 
-void sigint(int);
+void sigint(int signum);
 int check_signal(void);
 
 int set_signals (void)

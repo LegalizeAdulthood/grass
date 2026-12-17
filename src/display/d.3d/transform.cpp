@@ -15,10 +15,10 @@ static double x_adj ;
 static int y_add ;
 static int x_add ;
 
-int 
+int
 establish_view (double fx, double fy, double fz, double tx, double ty, double tz, double view_angle)
 {
-	register double x, y, z ;
+	double x, y, z ;
 	double rx ;
 	double ry ;
 	double rz ;
@@ -93,14 +93,14 @@ fprintf (stdout,"rx: %lf   ry: %lf   rz: %lf\n", rx, ry, rz) ;
 	return 0;
 }
 
-int 
+int
 Screen_calc (DCELL carray[], double z_adj, int scr_x[], int scr_y[], double atrow, struct Cell_head *window, int do_zero)
 {
 	int i ;
 	DCELL *arr_ptr ;
 	int *xptr ;
 	int *yptr ;
-	register double x, y, z ;
+	double x, y, z ;
 	double nx, ny, nz ;
 
 	arr_ptr = carray ;
@@ -120,7 +120,7 @@ Screen_calc (DCELL carray[], double z_adj, int scr_x[], int scr_y[], double atro
 		{
 
 		    y = window->west + (i+1) * window->ew_res - x_orig ;
-                    if(G_is_d_null_value(arr_ptr)) 
+                    if(G_is_d_null_value(arr_ptr))
 		       x = - z_orig ;
                     else
 		       x = *arr_ptr * z_adj - z_orig ;
@@ -140,7 +140,7 @@ Screen_calc (DCELL carray[], double z_adj, int scr_x[], int scr_y[], double atro
 	return 0;
 }
 
-int 
+int
 point_calc (double y, double z, double x, int *scr_x, int *scr_y)
 {
 	double nx, ny, nz ;

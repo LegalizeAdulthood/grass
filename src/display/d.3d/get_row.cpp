@@ -14,7 +14,7 @@ static int *scrx1, *scry1, *scrx2, *scry2 ;
 static int *last_scr_x1, *last_scr_y1, *last_scr_x2, *last_scr_y2 ;
 static DCELL *avg_array ;
 static int last_row ;
-static DCELL *get_row(int);
+static DCELL *get_row(int row);
 
 
 int initialize_arrays (void)
@@ -36,12 +36,10 @@ int initialize_arrays (void)
 	last_scr_y2 = scry2 ;
 	last_row = -99 ;
 
-	if ((elev = G_open_cell_old(elevfile, elevfile_mapset)) == -1) 
+	if ((elev = G_open_cell_old(elevfile, elevfile_mapset)) == -1)
 	{
-		char buffer[256] ;
-		sprintf(buffer, "Raster file [%s] in [%s] not available",
-			file, file_mapset) ;
-		G_fatal_error(buffer) ;
+		G_fatal_error("Raster file [%s] in [%s] not available",
+			file, file_mapset);
 	}
 
 	return 0;
@@ -69,7 +67,6 @@ int de_initialize_arrays (void)
 int get_corners(
 	int row, int **scr_x1, int **scr_y1, int **scr_x2, int **scr_y2)
 {
-	DCELL *get_row() ;
 	/* For raw elevation arrays */
 
 	if (row == last_row)
@@ -109,7 +106,7 @@ int get_corners(
 		*scr_y2 = last_scr_y1 ;
 	}
 
-	else 
+	else
 	{
 		elev_array1 = get_row(row-1) ;
 		elev_array2 = get_row(row) ;
@@ -175,9 +172,9 @@ static DCELL *get_row(int row)
 
 int avg_rows(DCELL *avg,DCELL *a1,DCELL *a2)
 {
-	register DCELL *p1, *p2, *p3 ;
+	DCELL *p1, *p2, *p3 ;
 	DCELL t1, t2, t3, t4;
-	register int cols ;
+	int cols ;
 	for(p1=a1, p2=a2, p3=avg, cols=G_window_cols()-1;
 		cols; cols--, p1++, p2++, p3++)
 	{
@@ -230,9 +227,9 @@ int avg_rows(DCELL *avg,DCELL *a1,DCELL *a2)
 
 int no_avg_rows(DCELL *avg,DCELL *a1 )
 {
-	register DCELL *p1, *p2 ;
+	DCELL *p1, *p2 ;
 	DCELL t;
-	register int cols ;
+	int cols ;
 	for(p1=a1, p2=avg, cols=G_window_cols()-1;
 		cols; cols--, p1++, p2++)
 	{

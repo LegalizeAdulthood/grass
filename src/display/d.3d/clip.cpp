@@ -6,7 +6,7 @@ static int n ;
 static int w ;
 static int e ;
 
-int 
+int
 save_edges (int T, int B, int L, int R)
 {
 	s = B ;
@@ -17,7 +17,7 @@ save_edges (int T, int B, int L, int R)
 	return 0;
 }
 
-int 
+int
 draw_line (int do_null, int x1, int y1, int x2, int y2)
 {
 	if(! do_null)
@@ -38,28 +38,28 @@ draw_line (int do_null, int x1, int y1, int x2, int y2)
 	return 0;
 }
 
-int 
+int
 draw_polygon (int *x, int *y, int num)
 {
-	register int *xptr ;
-	register int *yptr ;
+	int *xptr ;
+	int *yptr ;
 	int i ;
 
 /* If any vertice of polygon is outside window */
 	for(i=0, xptr = x, yptr = y; i<num; i++, xptr++, yptr++)
-		if (*xptr < w || *xptr > e || *yptr < n || *yptr > s) 
+		if (*xptr < w || *xptr > e || *yptr < n || *yptr > s)
 			return 0;
-	
+
 	R_polygon_abs(x, y, num) ;
 
 	return 0;
 }
 
-int 
+int
 draw_polyline (int *x, int *y, int num)
 {
-	register int *xptr ;
-	register int *yptr ;
+	int *xptr ;
+	int *yptr ;
 	int i ;
 	int current ;
 
@@ -67,7 +67,7 @@ draw_polyline (int *x, int *y, int num)
 
 	for(i=0, xptr = x, yptr = y; i<num; i++, xptr++, yptr++)
 	{
-		if (*xptr < w || *xptr > e || *yptr < n || *yptr > s) 
+		if (*xptr < w || *xptr > e || *yptr < n || *yptr > s)
 		{
 			current = 0 ;
 		}

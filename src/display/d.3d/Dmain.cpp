@@ -1,10 +1,10 @@
 #define MAIN
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include "display.h"
 #include "raster.h"
 #include "gis.h"
-#include "display.h"
 #include "options.h"
 #include "l_proto.h"
 
@@ -12,7 +12,6 @@ int main(int argc,char **argv)
 {
 	char *mapset         ;
 	char nbuf[128], ebuf[128] ;
-	extern int stash_away() ;
 	char window_name[64] ;
 	struct Option *opt1 ;
 	struct Option *opt2 ;
@@ -27,16 +26,16 @@ int main(int argc,char **argv)
 	struct Flag *flag2 ;
 	struct Flag *flag3 ;
 	struct GModule *module;
-	char to_str[128] ;
-	char from_str[128] ;
+
+	char search_mapset[] = "";
 
 	G_gisinit(argv[0]) ;
-	
+
 	/* Set description */
 	module              = G_define_module();
 	module->description = ""\
 	"Displays three-dimensional images based on raster map layers";
-	
+
 
 	G_get_window(&window) ;
 
@@ -44,11 +43,11 @@ int main(int argc,char **argv)
 
 	G_format_northing(to_northing, nbuf, G_projection()) ;
 	G_format_easting (to_easting,  ebuf, G_projection()) ;
-	sprintf(to_str,"%s,%s,0", ebuf, nbuf) ;
+	std::string to_coordinate = std::string(ebuf) + "," + nbuf + ",0";
 
 	G_format_northing(from_northing, nbuf, G_projection()) ;
 	G_format_easting (from_easting,  ebuf, G_projection()) ;
-	sprintf(from_str,"%s,%s,20000", ebuf, nbuf) ;
+	std::string from_coordinate = std::string(ebuf) + "," + nbuf + ",20000";
 
     opt2 = G_define_option() ;
     opt2->key        = "map" ;
@@ -69,7 +68,7 @@ int main(int argc,char **argv)
     opt3->key_desc   = "x,y,z" ;
     opt3->type       = TYPE_STRING ;
     opt3->required   = NO ;
-    opt3->answer     = from_str ;
+    opt3->answer     = from_coordinate.data();
     opt3->description= "coordinates of view point" ;
 
     opt5 = G_define_option() ;
@@ -77,46 +76,51 @@ int main(int argc,char **argv)
     opt5->key_desc   = "x,y,z" ;
     opt5->type       = TYPE_STRING ;
     opt5->required   = NO ;
-    opt5->answer     = to_str ;
+    opt5->answer     = to_coordinate.data();
     opt5->description= "coordinates of center of view" ;
 
     opt7 = G_define_option() ;
     opt7->key        = "exaggeration" ;
     opt7->type       = TYPE_DOUBLE ;
     opt7->required   = NO ;
-    opt7->answer     = "2.0" ;
+    char default_exaggeration[] = "2.0";
+    opt7->answer     = default_exaggeration;
     opt7->description= "vertical exaggeration factor" ;
 
     opt8 = G_define_option() ;
     opt8->key        = "lines" ;
     opt8->type       = TYPE_INTEGER ;
     opt8->required   = NO ;
-    opt8->answer     = "1" ;
+    char default_line_frequency[] = "1";
+    opt8->answer     = default_line_frequency;
     opt8->description= "Frequency of vector lines in output" ;
 
     opt9 = G_define_option() ;
     opt9->key        = "field" ;
     opt9->type       = TYPE_DOUBLE ;
     opt9->required   = NO ;
-    opt9->answer     = "30" ;
+    char default_field[] = "30";
+    opt9->answer     = default_field;
     opt9->description= "Field of view" ;
 
     opt10 = G_define_option() ;
     opt10->key        = "color" ;
     opt10->type       = TYPE_STRING ;
     opt10->required   = NO ;
-    opt10->options    = G_malloc(strlen(D_color_list()) + 6);
-    sprintf (opt10->options, "%s,color", D_color_list());
-    opt10->answer     = "gray" ;
+    const std::string line_color_options = std::string(D_color_list()) + ",color";
+    opt10->options    = line_color_options.c_str();
+    char default_line_color[] = "gray";
+    opt10->answer     = default_line_color;
     opt10->description= "Color of vector lines" ;
 
     opt11 = G_define_option() ;
     opt11->key        = "box" ;
     opt11->type       = TYPE_STRING ;
     opt11->required   = NO ;
-    opt11->options    = G_malloc(strlen(D_color_list()) + 6);
-    sprintf (opt11->options, "%s,none", D_color_list());
-    opt11->answer     = "none" ;
+    const std::string erase_color_options = std::string(D_color_list()) + ",none";
+    opt11->options    = erase_color_options.c_str();
+    char default_erase_color[] = "none";
+    opt11->answer     = default_erase_color;
     opt11->description= "Color of bounding box" ;
 
 	flag1 = G_define_flag() ;
@@ -133,6 +137,9 @@ int main(int argc,char **argv)
 
 	if (G_parser(argc, argv))
 			exit(1);
+	if (!opt3->answers || !opt3->answers[0] || !opt3->answers[1] || !opt3->answers[2] ||
+	    !opt5->answers || !opt5->answers[0] || !opt5->answers[1] || !opt5->answers[2])
+		G_fatal_error("Both viewpoint coordinates require easting, northing and height");
 
 	lines_only = flag1->answer ;
 	do_null = flag2->answer ;
@@ -179,11 +186,11 @@ int main(int argc,char **argv)
 */
 
 /* Final check for existence of files */
-	mapset = G_find_cell2 (file, "") ;
+	mapset = G_find_cell2 (file, search_mapset) ;
 	if (mapset == NULL)
 		G_fatal_error("Map: [%s] not found", file) ;
 	strcpy (file_mapset, mapset);
-	mapset = G_find_cell2 (elevfile, "") ;
+	mapset = G_find_cell2 (elevfile, search_mapset) ;
 	if (mapset == NULL)
 		G_fatal_error("Map: [%s] not found", elevfile) ;
 	strcpy (elevfile_mapset, mapset);
@@ -198,7 +205,7 @@ int main(int argc,char **argv)
 		window.east  -= window.ew_res ;
 		window.west  += window.ew_res ;
 		window.cols -= 2 ;
-	    }	
+	    }
 	    if(180. < (window.north-window.south + 2.*window.ns_res)){
 		window.north -= window.ns_res ;
 		window.south += window.ns_res ;

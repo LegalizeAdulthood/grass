@@ -38,7 +38,7 @@ int draw_north_face (DCELL min, DCELL max)
 	return 0;
 }
 
-int 
+int
 draw_south_face (DCELL min, DCELL max)
 {
 	int scr_x, scr_y ;
@@ -73,7 +73,7 @@ draw_south_face (DCELL min, DCELL max)
 	return 0;
 }
 
-int 
+int
 draw_east_face (DCELL min, DCELL max)
 {
 	int scr_x, scr_y ;
@@ -108,7 +108,7 @@ draw_east_face (DCELL min, DCELL max)
 	return 0;
 }
 
-int 
+int
 draw_west_face (DCELL min, DCELL max)
 {
 	int scr_x, scr_y ;

@@ -9,13 +9,15 @@
 #include "l_proto.h"
 /* 3d program gathers input for d.3d which is then executed */
 
-int 
+int
 main (int argc, char *argv[])
 {
 	char window_name[64] ;
 	int do_it ;
 	char erase_color[64] ;
 	char *mapset ;
+	char color_prompt[] = "Enter raster file to be displayed (color): ";
+	char elevation_prompt[] = "Enter raster file to used for elevation: ";
 
 	G_gisinit(argv[0]) ;
 	if (R_open_driver() != 0)
@@ -28,14 +30,14 @@ main (int argc, char *argv[])
 	fprintf (stdout,"\nFirst enter the names of the maps to be used to") ;
 	fprintf (stdout,"\nfor color and for elevation:\n\n") ;
 	mapset =
-		G_ask_cell_old("Enter raster file to be displayed (color): ", file) ;
+		G_ask_cell_old(color_prompt, file) ;
 	if(mapset == NULL)
 		exit(0) ;
 	else
 		strcpy(file_mapset, mapset) ;
 
 	mapset =
-		G_ask_cell_old("Enter raster file to used for elevation: ", elevfile) ;
+		G_ask_cell_old(elevation_prompt, elevfile) ;
 	if(mapset == NULL)
 		exit(0) ;
 	else
@@ -85,7 +87,7 @@ main (int argc, char *argv[])
 			window.east  -= window.ew_res ;
 			window.west  += window.ew_res ;
 			window.cols -= 2 ;
-		    }	
+		    }
 		    if(180. < (window.north-window.south + 2.*window.ns_res)){
 			window.north -= window.ns_res ;
 			window.south += window.ns_res ;

@@ -10,12 +10,10 @@ int get_range (DCELL *min, DCELL *max)
 	int first;
 	array  = G_allocate_d_raster_buf() ;
 
-	if ((fd = G_open_cell_old(elevfile, elevfile_mapset)) == -1) 
+	if ((fd = G_open_cell_old(elevfile, elevfile_mapset)) == -1)
 	{
-		char buffer[256] ;
-		sprintf(buffer, "Raster file [%s] in [%s] not available",
-			elevfile, elevfile_mapset) ;
-		G_fatal_error(buffer) ;
+		G_fatal_error("Raster file [%s] in [%s] not available",
+			elevfile, elevfile_mapset);
 	}
 
 	fprintf(stderr, "Finding min/max elevation ...");
@@ -30,7 +28,7 @@ int get_range (DCELL *min, DCELL *max)
 			{
 			   if(!do_null)
 				continue ;
-                           else 
+                           else
 				*ptr = 0.;
                         }
 			if (first)

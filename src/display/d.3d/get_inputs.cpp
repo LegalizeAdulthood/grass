@@ -1,5 +1,6 @@
 #include <string.h>
-#include <unistd.h>
+#include <chrono>
+#include <thread>
 #include <math.h>
 #include "display.h"
 #include "vask.h"
@@ -16,7 +17,7 @@ static char linecolor[16] ;
 static char boxcolor[16] ;
 static double resolution ;
 
-int 
+int
 get_inputs (int *do_it, char *g_erase_color)
 {
 	static int here_already = 0 ;
@@ -129,6 +130,7 @@ int get_defaults (void)
 {
 	char name[128] ;
 	char *mapset ;
+	char view_element[] = "3d.view";
 	DCELL min, max ;
 	struct G_3dview v;
 	int ret;
@@ -138,19 +140,19 @@ int get_defaults (void)
 	fprintf(stderr,"Enter nothing and hit <RETURN> to have default values calculated.\n\n") ;
 
 	mapset = G_ask_old("Enter name of saved 3-d viewing options to be used: ",
-		name, "3d.view", "3d.view") ;
+		name, view_element, "3d.view") ;
 
 	if(mapset != NULL)
 	{
 	    if(0 > (ret = G_get_3dview(name, mapset, &v)))
 	    {
-		    fprintf(stderr,"File %s in data element %s in mapset %s not readable.\n", 
+		    fprintf(stderr,"File %s in data element %s in mapset %s not readable.\n",
 			    name, "3d.view", mapset) ;
 		    fprintf(stderr,"Generating default values instead\n") ;
-		    sleep(1) ; 
+		    std::this_thread::sleep_for(std::chrono::seconds(1)) ;
 		    goto defaults ;
 	    }
-	    
+
 	    to_easting = v.from_to[1][0];
 	    to_northing = v.from_to[1][1];
 	    to_height = v.from_to[1][2];
@@ -158,7 +160,7 @@ int get_defaults (void)
 	    from_northing = v.from_to[0][1];
 	    from_height = v.from_to[0][2];
 	    exag = v.exag;
-	    line_freq = (int)(((double)v.mesh_freq/v.poly_freq) + 0.5); /* round */	
+	    line_freq = (int)(((double)v.mesh_freq/v.poly_freq) + 0.5); /* round */
 	    field = v.fov;
 	    resolution = v.poly_freq*(v.vwin.north - v.vwin.south)/v.vwin.rows;
 	    if(v.display_type == 1)
@@ -224,11 +226,12 @@ defaults:
 	return 0;
 }
 
-int 
+int
 save_defaults (void)
 {
 	char name[128] ;
 	char *mapset ;
+	char view_element[] = "3d.view";
 	struct G_3dview v;
 	struct Cell_head w;
 
@@ -237,23 +240,23 @@ save_defaults (void)
 	fprintf(stderr,"Enter nothing and hit <RETURN> to not save this information.\n\n") ;
 
 	mapset = G_ask_any("Enter name for saving 3-d viewing options: ",
-		name, "3d.view", "3d.view", 1) ;
+		name, view_element, "3d.view", 1) ;
 
 	if(mapset != NULL)
 	{
 	    G_get_set_window (&w);
 	    G_get_3dview_defaults(&v,&w);
-	    
+
 	    strcpy(v.pgm_id,"d.3d");
 	    v.from_to[1][0] = to_easting;
 	    v.from_to[1][1] = to_northing;
 	    v.from_to[1][2] = exag? to_height/exag: to_height;
 	    v.from_to[0][0] = from_easting;
-	    v.from_to[0][1] = from_northing; 
+	    v.from_to[0][1] = from_northing;
 	    v.from_to[0][2] = exag? from_height/exag: from_height;
 	    v.exag = exag;
 	    v.fov = field;
-	    v.mesh_freq = line_freq;	
+	    v.mesh_freq = line_freq;
 	    v.poly_freq = 1;
 	    v.vwin.rows = (int)((w.north - w.south)/resolution);
 	    v.vwin.cols = (int)((w.east - w.west)/resolution);

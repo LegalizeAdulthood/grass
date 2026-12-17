@@ -17,7 +17,6 @@ int threed(int interactive)
 	int col_end = 0;      /* eastern  edge denoting window (array) */
 	int row_beg = 0;      /* southern edge denoting window (array) */
 	int row_end = 0;      /* northern edge denoting window (array) */
-	char buffer[128] ;
 	int row_dir = 0;
 	int col_dir = 0;
 	int break_row ;
@@ -38,8 +37,7 @@ int threed(int interactive)
 	/* Set the colors for the display */
 	if (G_read_colors(file, file_mapset, &colors) == -1)
 	{
-		sprintf(buffer,"Color file for [%s] not available", file) ;
-		G_fatal_error(buffer) ;
+		G_fatal_error("Color file for [%s] not available", file);
 	}
 
 	D_set_colors (&colors);
@@ -47,10 +45,8 @@ int threed(int interactive)
 	/* Open the necessary cell files */
 	if ((cell = G_open_cell_old(file, file_mapset)) == -1)
 	{
-		char buffer[128] ;
-		sprintf(buffer, "Raster file [%s] in [%s] not available",
-		    file, file_mapset) ;
-		G_fatal_error(buffer) ;
+		G_fatal_error("Raster file [%s] in [%s] not available",
+		    file, file_mapset);
 	}
 
 	/* Allocate space for arrays */
@@ -214,9 +210,9 @@ int do_plot(
 
 		get_corners(atrow, &scr_x1, &scr_y1, &scr_x2, &scr_y2) ;
 
-		scr_x_1 = scr_x1 ;   
+		scr_x_1 = scr_x1 ;
 		scr_y_1 = scr_y1 ;
-		scr_x_2 = scr_x2 ;   
+		scr_x_2 = scr_x2 ;
 		scr_y_2 = scr_y2 ;
 
 		/* Color polygons */

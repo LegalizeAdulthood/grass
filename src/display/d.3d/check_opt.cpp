@@ -3,7 +3,7 @@
 #include "options.h"
 #include <stdlib.h>
 
-int 
+int
 check_options (void)
 {
 	int delta_north, delta_east ;
