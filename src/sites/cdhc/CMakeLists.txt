@@ -34,3 +34,8 @@ target_sources(grass-sites-cdhc PRIVATE
     shapiroe.cpp
     weisberg.cpp
 )
+target_sources(grass-sites-cdhc PRIVATE
+    as177.cpp
+    as181.cpp
+    royston.cpp
+)

@@ -1,3 +1,5 @@
+#include "cdhc.h"
+
 /*-Algorithm AS 177
  * Expected Normal Order Statistics (Exact and Approximate),
  * by J.P. Royston, 1982.
@@ -12,17 +14,15 @@
 
 #define NSTEP 721
 #define H 0.025
- 
+
 #include<math.h>
 #include<stdio.h>
 
-void nscor1 (s, n, n2, work, ifault)
-  double s[], work[];
-  int n, n2, *ifault;
+void nscor1 (double s[], int n, int n2, double work[], int *ifault)
 
 /* exact calculation of normal scores */
 {
-  double ani, c, c1, d, scor, alnfac();
+  double ani, c, c1, d, scor;
   int i,j;
 
   *ifault = 3;
@@ -52,10 +52,9 @@ void nscor1 (s, n, n2, work, ifault)
   return;
 }
 
-void init (work)
-  double work[];
+void init (double work[])
 {
-  double xstart = -9.0, pi2 = -0.918938533, xx, alnorm();
+  double xstart = -9.0, pi2 = -0.918938533, xx;
   int i;
 
   xx = xstart;
@@ -71,15 +70,14 @@ void init (work)
   return;
 }
 
-double alnfac (j)
-  int j;
+double alnfac (int j)
 
 /*-Algorithm AS 177.2 Appl. Statist. (1982) Vol.31, No.2
  * Natural logarithm of factorial for non-negative argument
  */
 {
-  static double r[7] = {0.0, 0.0, 0.69314718056, 1.79175946923,
-  3.17805383035, 4.78749174278, 6.57925121101};
+  static double r[8] = {0.0, 0.0, 0.69314718056, 1.79175946923,
+  3.17805383035, 4.78749174278, 6.57925121101, 8.52516136107};
   double w, z;
 
   if (j == 1)
@@ -92,9 +90,7 @@ double alnfac (j)
     (((4.0 - 3.0 * z) * z - 14.0) * z + 420.0) / (5040.0 * w);
 }
 
-void nscor2 (s, n, n2, ifault)
-  double s[];
-  int n, n2, *ifault;
+void nscor2 (double s[], int n, int n2, int *ifault)
 
 /*-Algorithm AS 177.3 Appl. Statist. (1982) Vol.31, No.2
  * Approximation for Rankits
@@ -106,7 +102,7 @@ void nscor2 (s, n, n2, ifault)
   static double gam[4] = {0.474798, 0.469051, 0.208597, 0.259784};
   static double lam[4] = {0.282765, 0.304856, 0.407708, 0.414093};
   static double bb = -0.283833, d = -0.106136, b1 = 0.5641896;
-  double e1, e2, l1, correc(), ppnd16();
+  double e1, e2, l1;
   int i, k;
 
   *ifault = 3;
@@ -146,8 +142,7 @@ void nscor2 (s, n, n2, ifault)
   return;
 }
 
-double correc (i, n)
-  int i, n;
+double correc (int i, int n)
 
 /*-Algorithm AS 177.4 Appl. Statist. (1982) Vol.31, No.2
  * Calculates correction for tail area of noraml distribution

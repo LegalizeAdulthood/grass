@@ -1,8 +1,8 @@
+#include "cdhc.h"
+
 #include<math.h>
 #include<stdio.h>
-void wext (x, n, ssq, a, n2, eps, w, pw, ifault)
-  double x[], ssq, a[], eps, *w, *pw;
-  int n, n2, *ifault;
+void wext (double x[], int n, double ssq, double a[], int n2, double eps, double *w, double *pw, int *ifault)
 
 /*-Algorithm AS 181
  * by J.P. Royston, 1982.
@@ -53,7 +53,6 @@ void wext (x, n, ssq, a, n2, eps, w, pw, ifault)
     {0.0, 1.08439, 13.78661},
     {0.0, 0.0, -2.835295}
   };
-  double poly(), alnorm();
 
   *ifault = 1;
 
@@ -150,13 +149,11 @@ void wext (x, n, ssq, a, n2, eps, w, pw, ifault)
   }
 }
 
-void wcoef (a, n, n2, eps, ifault)
-  double a[], *eps;
-  int n, n2, *ifault;
+void wcoef (double a[], int n, int n2, double *eps, int *ifault)
 
 /*
  * Algorithm AS 181.1   Appl. Statist.  (1982) Vol. 31, No. 2
- * 
+ *
  * Obtain array A of weights for calculating W
  */
 {
@@ -166,7 +163,6 @@ void wcoef (a, n, n2, eps, ifault)
   static double rsqrt2 = 0.70710678;
   double a1star, a1sq, sastar, an;
   int j;
-  void nscor2();
 
   *ifault = 1;
   if (n <= 2)
@@ -231,13 +227,11 @@ void wcoef (a, n, n2, eps, ifault)
   return;
 }
 
-double poly (c, nord, x)
-  double c[], x;
-  int nord;
+double poly (double c[], int nord, double x)
 
 /*
  * Algorithm AS 181.2   Appl. Statist.  (1982) Vol. 31, No. 2
- * 
+ *
  * Calculates the algebraic polynomial of order nored-1 with array of
  * coefficients c.  Zero order coefficient is c(1)
  */
@@ -258,22 +252,20 @@ double poly (c, nord, x)
   return c[0] + p;
 }
 
-void wgp (x, n, ssq, gp, h, a, n2, eps, w, u, p, ifault)
-  double x[], a[], ssq, gp, h, *eps, w, u, p;
-  int n, n2, *ifault;
+void wgp (double x[], int n, double ssq, double gp, double h, double a[], int n2, double *eps, double *w, double *u, double *p, int *ifault)
 
 /*
  * AS R63 Appl. Statist. (1986) Vol. 35, No.2
- * 
+ *
  * A remark on AS 181
- * 
+ *
  * Calculates Sheppard corrected version of W test.
- * 
+ *
  * Auxiliary functions required: ALNORM = algorithm AS 66, and PPND =
  * algorithm AS 111 (or PPND7 from AS 241).
  */
 {
-  double zbar, zsd, an1, hh, alnorm(), ppnd16();
+  double zbar, zsd, an1, hh;
 
   zbar = 0.0;
   zsd = 1.0;
@@ -290,12 +282,12 @@ void wgp (x, n, ssq, gp, h, a, n2, eps, w, u, p, ifault)
     if (h > 1.5)
       return;
   }
-  wext (x, n, ssq, a, n2, eps, w, p, ifault);
+  wext (x, n, ssq, a, n2, *eps, w, p, ifault);
   if (*ifault != 0)
     return;
-  if (!(p > 0.0 && p < 1.0))
+  if (!(*p > 0.0 && *p < 1.0))
   {
-    u = 5.0 - 10.0 * p;
+    *u = 5.0 - 10.0 * *p;
       return;
   }
   if (gp > 0.0)
@@ -314,8 +306,8 @@ void wgp (x, n, ssq, gp, h, a, n2, eps, w, u, p, ifault)
     }
   }
   /* ppnd is AS 111 (Beasley and Springer, 1977) */
-  u = (-ppnd16 (p) - zbar) / zsd;
+  *u = (-ppnd16 (*p) - zbar) / zsd;
   /* alnorm is AS 66 (Hill, 1973) */
-  p = alnorm (u,1);
+  *p = alnorm (*u,1);
   return;
 }

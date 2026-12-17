@@ -1,3 +1,6 @@
+#include "cdhc.h"
+#include <memory>
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
@@ -5,19 +8,17 @@
 /*-
  * driver program for AS 181: Royston's extension of the Shapiro-Wilk
  * W statistic to n=2000
- * needs as181.c as177.c as241.c dcmp.c as66.c 
+ * needs as181.c as177.c as241.c dcmp.c as66.c
  */
 
-double *royston(x,n)
-double *x;
-int n;
+double *royston (double *x, int n)
 {
   static double y[2];
   double *a, eps, w, pw, mean=0, ssq=0, *xcopy;
-  int i, ifault, n2; 
-  int dcmp();
-  void wcoef (), wext();
+  int i, ifault, n2;
 
+  if (n < 3 || n > 2000)
+    return nullptr;
   n2=(int)floor((double)n/2);
 
 #ifndef lint
@@ -26,7 +27,9 @@ int n;
   if ((xcopy = (double *) malloc (n * sizeof (double))) == NULL)
     fprintf (stderr, "Memory error in shapiro_wilk\n"), exit (-1);
 #endif /* lint */
- 
+  const std::unique_ptr<double, decltype(&free)> coefficients(a, free);
+  const std::unique_ptr<double, decltype(&free)> samples(xcopy, free);
+
 
   for (i = 0; i < n; ++i)
   {
@@ -61,7 +64,5 @@ int n;
     return (double *) NULL;
   }
 
-  free(a);
-  free(xcopy);
   return y;
 }
