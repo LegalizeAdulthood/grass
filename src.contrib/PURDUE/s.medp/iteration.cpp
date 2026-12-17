@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-int 
+int
 iteration (int n)
 {
 

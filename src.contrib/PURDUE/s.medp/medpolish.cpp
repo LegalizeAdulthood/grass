@@ -4,11 +4,13 @@
 #include "gis.h"
 #include "polish.h"
 #include "local_proto.h"
+#include <algorithm>
+#include <vector>
 
-static double median ( double *, int);
-static int empty ( double);
+static double median(const double *values, int count);
+static int empty(double value);
 
-int 
+int
 median_polish (
     double ***y,
     double ***yold,
@@ -18,7 +20,7 @@ median_polish (
     int maxdepth,
     double thresh,	/* (p x q x maxdepth) gridded data. */
     int verbose
-) 
+)
 
 /*-The median polish algorithm, described in
  * @Book{ cressie91,
@@ -36,10 +38,9 @@ median_polish (
  */
 {
   int i, k, el, m, n;
-  double *tmparray, med;
-
-  n = (q > p) ? q : p;
-  tmparray = (double *) G_malloc (maxdepth * n * sizeof (double));
+  double med;
+  std::vector<double> storage(static_cast<size_t>(maxdepth) * std::max(p, q));
+  double *const tmparray = storage.data();
 
   n = 0;                        /* iteration counter */
 
@@ -72,7 +73,7 @@ median_polish (
         {
 	  qsort (tmparray, i, sizeof (double), dblcompare);
 	  med = median (tmparray, i);
-	
+
 	  for (el = 0; el < q; ++el) /* Subtract Median */
 	    for (m = 0; m < maxdepth; ++m)
 	      if (!empty (y[k][el][m]))
@@ -109,16 +110,16 @@ median_polish (
     n++;			/* increment iteration count */
     if(verbose)
       iteration(n);
-  } while (!converged (y, yold, k, el, maxdepth, thresh));
+  } while (n < 10000 && (n % 2 || !converged(y, yold, p + 1, q + 1, maxdepth, thresh)));
   *iter = n;
   if(verbose)
     fprintf (stderr, "\n");
 
-  return 0;
+  return n == 10000 && !converged(y, yold, p + 1, q + 1, maxdepth, thresh);
 }
 
 static double median (		/* returns the median of arr */
-  double arr[],			/* sorted array of doubles */
+  const double arr[],			/* sorted array of doubles */
   int n)			/* number of elements in array */
 {
   if (!(n % 2))			/* then there is an even number of elements
@@ -138,7 +139,8 @@ static double median (		/* returns the median of arr */
 /* this if the comparison function for the qsort */
 int dblcompare (const void *ii, const void *jj)
 {
-  const double *i = ii, *j = jj;
+  const double *i = static_cast<const double *>(ii);
+  const double *j = static_cast<const double *>(jj);
   if (*i - *j < 0)
     return -1;
   else if (*i - *j > 0)
@@ -163,7 +165,7 @@ int converged (double ***y, double ***yold, int p, int q, int d, double thresh)
   for (k = 0; k < p; ++k)
     for (el = 0; el < q; ++el)
       for (m = 0; m < d; ++m)
-	if (!empty(yold[k][el][0]) &&
+	if (!empty(yold[k][el][m]) &&
 	    fabs (y[k][el][m] - yold[k][el][m]) > fabs (thresh))
 	  return 0;
   return 1;

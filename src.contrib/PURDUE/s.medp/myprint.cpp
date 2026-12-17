@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include "polish.h"
-int 
+int
 myprint (double ***y, double ***yold)
 {
   int i, j;
