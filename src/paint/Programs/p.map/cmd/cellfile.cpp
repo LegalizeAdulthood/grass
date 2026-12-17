@@ -4,7 +4,7 @@
 #include "parms.h"
 #include "local_proto.h"
 
-int 
+int
 cellfile (char *name, char *mapset)
 {
     char fullname[100];

@@ -3,15 +3,15 @@ int allocate_pattern_array(void);
 /* builtin.c */
 int builtin_patterns(void);
 /* case.c */
-int lowercase(char *);
-int uppercase(char *);
+int lowercase(char *text);
+int uppercase(char *text);
 /* cat_color.c */
 int cat_color_num(int category);
 /* cellfile.c */
-int cellfile(char *, char *);
+int cellfile(char *name, char *mapset);
 /* chars.c */
 /* chk_scale.c */
-int check_scale(char *);
+int check_scale(char *text);
 /* color.c */
 int set_colormode(char *name);
 int build_color_tables(void);
@@ -25,7 +25,7 @@ int red_dither(unsigned char *value, int row, int column, int width);
 int grn_dither(unsigned char *value, int row, int column, int width);
 int blu_dither(unsigned char *value, int row, int column, int width);
 /* comment.c */
-int commentfile(char *);
+int commentfile(char *text);
 /* cont_move.c */
 int move_abs(int, int);
 int cont_abs(int, int);
@@ -68,7 +68,7 @@ int set_text_hwidth(int);
 int set_text_hcolor(int);
 int set_reasonable_text_size(void);
 /* error.c */
-int error(char *, char *, char *);
+int error(const char *key, const char *data, const char *message);
 /* font.c */
 char *fontfilename(char *, char *);
 int check_font(char *);
@@ -90,16 +90,16 @@ int graph_text(int *, int *, double, double, char *);
 /* header.c */
 int header(int, int, char *);
 /* input.c */
-int input(int, char *, char *[]);
+int input(int level, char *text, const char *const help[]);
 int gobble_input(void);
 /* input_pat.c */
-int input_pattern(char *);
+int input_pattern(char *name);
 /* key_data.c */
-int key_data(char *, char **, char **);
+int key_data(char *text, char **key, char **data);
 /* label.c */
-int record_label(char *, char *, char *);
+int record_label(char *east, char *north, char *text);
 /* lblfile.c */
-int labelfile(char *, char *);
+int labelfile(char *name, char *mapset);
 /* line_eq.c */
 int line_eq(int, int, int, int, int, int);
 /* line_style.c */
@@ -117,11 +117,11 @@ int map(struct Cell_head *);
 /* mask_vctrs.c */
 int mask_vectors(CELL *);
 /* parse_list.c */
-int parse_val_list(char *, DCELL **);
+int parse_val_list(char *text, DCELL **values);
 /* scale.c */
 int scale(struct Cell_head *, int, int, char *);
 int unscaled(struct Cell_head *, int, int);
-int print_session(FILE *);
+int print_session(FILE *output);
 int set_graphics(struct Cell_head *, int, int);
 /* trailer.c */
 int trailer(struct Cell_head *, int, char *);
@@ -146,23 +146,24 @@ int open_pattern_file(int file, int mode);
 int close_pattern_file(void);
 int unlink_pattern_file(void);
 /* plfile.c */
-int record_point(double, double);
-int record_line(double, double, double, double);
-int add_to_plfile(char *);
+int record_point(double east, double north);
+int record_line(double start_east, double start_north, double end_east, double end_north);
+int add_to_plfile(char *text);
 /* predef_pat.c */
 int read_predefined_patterns(void);
 /* scan_color.c */
 int scan_color(char *text, int *number, int *red, int *green, int *blue);
 /* scan_gis.c */
-int scan_gis(char *, char *, char *, char *, char *, char *, int);
+int scan_gis(const char *element, const char *description, const char *key, const char *data,
+             char *name, char *mapset, int gobble);
 /* scan_misc.c */
-int scan_easting(char *, double *);
-int scan_northing(char *, double *);
-int scan_resolution(char *, double *);
+int scan_easting(char *text, double *east);
+int scan_northing(char *text, double *north);
+int scan_resolution(char *text, double *resolution);
 /* scan_ref.c */
-int scan_ref(char *, int *, int *);
+int scan_ref(char *text, int *x, int *y);
 /* session.c */
-int add_to_session(int, char *);
+int add_to_session(int indent, char *text);
 int accept(void);
 int reject(void);
 /* set_color.c */
@@ -175,19 +176,19 @@ int set_all_patterns(void);
 /* set_width.c */
 int set_width(int);
 /* sitefile.c */
-int sitefile(char *, char *);
+int sitefile(char *name, char *mapset);
 /* sitesfile.c */
 /* title.c */
-int title(char *);
+int title(char *text);
 /* vectdot.c */
 int vect_type_is_dot(int);
 /* vectfile.c */
-int vectfile(char *, char *);
+int vectfile(char *name, char *mapset);
 /* vectr_info.c */
-int vector_info(int);
-int vector_info_lines(int);
+int vector_info(int index);
+int vector_info_lines(int index);
 /* windfile.c */
-int windfile(char *, char *);
+int windfile(char *name, char *mapset);
 /* window_cnv.c */
 int window_row(double);
 int window_col(double);
@@ -195,4 +196,4 @@ int window_col(double);
 int window_point(double, double);
 int window_line(double, double, double, double);
 /* yesno.c */
-int yesno(char *, char *);
+int yesno(char *key, char *text);

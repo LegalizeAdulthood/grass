@@ -2,7 +2,7 @@
 #include "parms.h"
 #include "local_proto.h"
 
-static char *help[] =
+static const char *const help[] =
 {
     "enter comments, line by line",
     ""

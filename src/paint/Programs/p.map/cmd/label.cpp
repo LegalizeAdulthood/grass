@@ -8,7 +8,7 @@
 #define EQ(x,y) (strcmp(x,y)==0)
 #define KEY(x) EQ(key,x)
 
-static char *help[]=
+static const char *const help[] =
 {
     "font        fontname",
     "color       color|none",
@@ -25,7 +25,7 @@ static char *help[]=
     ""
 };
 
-int 
+int
 record_label (char *east, char *north, char *text)
 {
     int r,g,b;
@@ -269,7 +269,7 @@ record_label (char *east, char *north, char *text)
 	fprintf (fd, "%d\n", border);
     else
 	fprintf (fd, "none\n");
-    
+
     fprintf (fd, "ref: ");
     switch (yref)
     {

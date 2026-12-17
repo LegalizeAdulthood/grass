@@ -17,7 +17,7 @@ int record_point (double e, double n)
     char *key, *data;
     int masked;
 
-    static char *help[]=
+    static const char *const help[] =
     {
 	"color  color",
 	"icon   iconfile",
@@ -84,17 +84,17 @@ int record_point (double e, double n)
     return 0;
 }
 
-int 
+int
 record_line (double e1, double n1, double e2, double n2)
 {
-    char buf[300];
+    char buf[1024];
     int color;
     int r,g,b;
     int width;
     int masked;
     char *key, *data;
 
-    static char *help[]=
+    static const char *const help[] =
     {
 	"color  color",
 	"width  #",
@@ -147,13 +147,13 @@ record_line (double e1, double n1, double e2, double n2)
     return 0;
 }
 
-int 
+int
 add_to_plfile (char *buf)
 {
     FILE *fd;
 
     if (parms.plfile == NULL)
-    {	
+    {
 	parms.plfile = G_tempfile();
 	fd = fopen (parms.plfile,"w");
     }

@@ -1,17 +1,18 @@
+#include <cstring>
 #include "gis.h"
 #include "misc.h"
 #include "local_proto.h"
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color  color",
     "width  #",
     ""
 };
 
-int 
+int
 windfile (char *name, char *mapset)
 {
     char fullname[100];

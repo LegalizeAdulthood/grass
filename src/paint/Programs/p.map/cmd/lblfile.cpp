@@ -2,7 +2,7 @@
 #include "labels.h"
 #include "local_proto.h"
 
-int 
+int
 labelfile (char *name, char *mapset)
 
 {

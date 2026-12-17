@@ -1,3 +1,4 @@
+#include <cstring>
 #include "gis.h"
 #include "fullwindow.h"
 

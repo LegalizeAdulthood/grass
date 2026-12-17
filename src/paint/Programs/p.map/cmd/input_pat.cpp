@@ -1,6 +1,6 @@
 #include "local_proto.h"
 
-static char *help[]=
+static const char *const help[] =
 {
     "enter pattern using blanks (or 0) and digits (1-9) to define pattern",
     "  or",

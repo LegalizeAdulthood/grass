@@ -1,3 +1,4 @@
+#include <cstring>
 #include "gis.h"
 #include "sites.h"
 #include "misc.h"
@@ -5,7 +6,7 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color color",
     "icon  iconfile",

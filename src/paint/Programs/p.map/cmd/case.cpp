@@ -1,4 +1,4 @@
-int lowercase (register char *s)
+int lowercase (char *s)
 {
     for ( ; *s; s++)
 	if (*s >= 'A' && *s <= 'Z')
@@ -7,7 +7,7 @@ int lowercase (register char *s)
     return 0;
 }
 
-int uppercase (register char *s)
+int uppercase (char *s)
 {
     for ( ; *s; s++)
 	if (*s >= 'a' && *s <= 'z')
