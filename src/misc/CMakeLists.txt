@@ -18,3 +18,4 @@ target_include_directories(grass-utm-stream
 target_folder(grass-utm-stream "Miscellaneous")
 add_subdirectory(m.ll2u)
 add_subdirectory(m.u2ll)
+add_subdirectory(m.datum.shift)
