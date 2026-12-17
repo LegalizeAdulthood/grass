@@ -425,6 +425,10 @@
 
 #define NC (char)0
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern int  ASCII           ;
 extern int  EBCDIC          ;
 extern char FT              ;
@@ -582,10 +586,6 @@ struct fm  {
             struct fm  *next        ;
             struct fm  *back        ;
            }; 
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 extern int a123toe(char *)                                                    ;
 extern int bak123fld(FILE *, int *)                                           ;

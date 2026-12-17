@@ -1,3 +1,5 @@
+#include <initializer_list>
+#include <string>
 #include "sdts-prototypes.h"
 
 /*****
@@ -99,6 +101,20 @@ DDSH  [KEY]        A     key code                external
 
 
 
+static std::string dictionary_payload(const char *module, int record,
+                                      std::initializer_list<const char *> fields)
+{
+    std::string payload = module;
+    payload += '\037';
+    payload += std::to_string(record);
+    for (const char *field : fields) {
+        payload += '\037';
+        if (field)
+            payload += field;
+    }
+    return payload;
+}
+
 int write_SDTS_dict_mods(struct Map_info *map, char *sdts_prefix, char *sdts_path, char *layer_name)
 {
 
@@ -124,8 +140,8 @@ int write_dddf_mod(struct Map_info *map, char *sdts_prefix, char *sdts_path, int
    FILE *fpout;
    char file_base[100];
     char name_str [100];
-    char tmp_str[200];
-	char i;
+    char record_number[32];
+	int i;
 
 	Mod[DDDF].rec_cnt = 0;
 
@@ -164,23 +180,21 @@ int write_dddf_mod(struct Map_info *map, char *sdts_prefix, char *sdts_path, int
 	       return (0);
         }
 
-		sprintf (tmp_str, "%6d", i);
-		write_data_fld (file_base, fpout, DDF_ID, LEAD_ID, tmp_str, RCID_LEN, 2);
+		snprintf(record_number, sizeof(record_number), "%6d", i);
+		write_data_fld (file_base, fpout, DDF_ID, LEAD_ID, record_number, RCID_LEN, 2);
 
-		sprintf (tmp_str, "%s\037%d\037%s\037%s\037%s\037%s\037%s\037%s",
-		   Mod[DDDF].name,
-		   i,
-		   Dddf[i].eora,
-		   Dddf[i].ealb,
-		   Dddf[i].srce,
-		   Dddf[i].dfin,
-		   Dddf[i].auth,
-		   Dddf[i].adsc);
+		std::string payload = dictionary_payload(Mod[DDDF].name, i,
+                   {Dddf[i].eora, Dddf[i].ealb, Dddf[i].srce, Dddf[i].dfin, Dddf[i].auth, Dddf[i].adsc});
+        if (payload.size() >= MAXSIZ) {
+            end123file(&fpout);
+            put_err_mess("SDTS dictionary record exceeds the FIPS 123 limit", 0);
+            return 0;
+        }
 
 		if (Dddf[i+1].rcid == 0)
-			write_data_fld (file_base, fpout, Mod[DDDF].name, LEAD_ID, tmp_str, strlen (tmp_str),4);
+			write_data_fld (file_base, fpout, Mod[DDDF].name, LEAD_ID, payload.data(), static_cast<long>(payload.size()),4);
 		else
-			write_data_fld (file_base, fpout, Mod[DDDF].name, LEAD_ID, tmp_str, strlen (tmp_str),3);
+			write_data_fld (file_base, fpout, Mod[DDDF].name, LEAD_ID, payload.data(), static_cast<long>(payload.size()),3);
 	    Mod[DDDF].rec_cnt++;
 	 }
 
@@ -206,8 +220,8 @@ int write_ddom_mod(struct Map_info *map, char *sdts_prefix, char *sdts_path, int
    FILE *fpout;
    char file_base[100];
     char name_str [100];
-    char tmp_str[200];
-	char i;
+    char record_number[32];
+	int i;
 
 	Mod[DDOM].rec_cnt = 0;
 
@@ -245,25 +259,21 @@ int write_ddom_mod(struct Map_info *map, char *sdts_prefix, char *sdts_path, int
 	       return (0);
         }
 
-		sprintf (tmp_str, "%6d", i);
-		write_data_fld (file_base, fpout, DDF_ID, LEAD_ID, tmp_str, RCID_LEN, 2);
+		snprintf(record_number, sizeof(record_number), "%6d", i);
+		write_data_fld (file_base, fpout, DDF_ID, LEAD_ID, record_number, RCID_LEN, 2);
 
-		sprintf (tmp_str, "%s\037%d\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s",
-		   Mod[mod_id].name,
-		   i,
-		   Ddom[i].atlb,
-		   Ddom[i].auth,
-		   Ddom[i].atyp,
-		   Ddom[i].advf,
-		   Ddom[i].admu,
-		   Ddom[i].rava,
-		   Ddom[i].dval,
-		   Ddom[i].dvdf );
+		std::string payload = dictionary_payload(Mod[mod_id].name, i,
+                   {Ddom[i].atlb, Ddom[i].auth, Ddom[i].atyp, Ddom[i].advf, Ddom[i].admu, Ddom[i].rava, Ddom[i].dval, Ddom[i].dvdf});
+        if (payload.size() >= MAXSIZ) {
+            end123file(&fpout);
+            put_err_mess("SDTS dictionary record exceeds the FIPS 123 limit", 0);
+            return 0;
+        }
 
 		if (Ddom[i+1].rcid == 0)
-			write_data_fld (file_base, fpout, Mod[DDOM].name, LEAD_ID, tmp_str, strlen (tmp_str), 4);
+			write_data_fld (file_base, fpout, Mod[DDOM].name, LEAD_ID, payload.data(), static_cast<long>(payload.size()), 4);
 		else
-			write_data_fld (file_base, fpout, Mod[DDOM].name, LEAD_ID, tmp_str, strlen (tmp_str), 3);
+			write_data_fld (file_base, fpout, Mod[DDOM].name, LEAD_ID, payload.data(), static_cast<long>(payload.size()), 3);
 
 	    Mod[DDOM].rec_cnt++;
 	 }
@@ -290,8 +300,8 @@ int write_ddsh_mod(struct Map_info *map, char *sdts_prefix, char *sdts_path, int
     FILE *fpout;
     char file_base[100];
     char name_str [100];
-    char tmp_str[200];
-	char i;
+    char record_number[32];
+	int i;
 
 	Mod[DDSH].rec_cnt = 0;
 
@@ -329,27 +339,21 @@ int write_ddsh_mod(struct Map_info *map, char *sdts_prefix, char *sdts_path, int
 	       return (0);
         }
 
-		sprintf (tmp_str, "%6d", i);
-		write_data_fld (file_base, fpout, DDF_ID, LEAD_ID, tmp_str, RCID_LEN, 2);
+		snprintf(record_number, sizeof(record_number), "%6d", i);
+		write_data_fld (file_base, fpout, DDF_ID, LEAD_ID, record_number, RCID_LEN, 2);
 
-		sprintf (tmp_str, "%s\037%d\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s",
-		   Mod[mod_id].name,
-		   i,
-		   Ddsh[i].name,
-		   Ddsh[i].type,
-		   Ddsh[i].etlb,
-		   Ddsh[i].euth,
-		   Ddsh[i].atlb,
-		   Ddsh[i].auth,
-		   Ddsh[i].fmt,
-		   Ddsh[i].unit,
-		   Ddsh[i].mxln,
-		   Ddsh[i].key);
+		std::string payload = dictionary_payload(Mod[mod_id].name, i,
+                   {Ddsh[i].name, Ddsh[i].type, Ddsh[i].etlb, Ddsh[i].euth, Ddsh[i].atlb, Ddsh[i].auth, Ddsh[i].fmt, Ddsh[i].unit, Ddsh[i].mxln, Ddsh[i].key});
+        if (payload.size() >= MAXSIZ) {
+            end123file(&fpout);
+            put_err_mess("SDTS dictionary record exceeds the FIPS 123 limit", 0);
+            return 0;
+        }
 
 		if (Ddsh[i+1].rcid == 0)
-			write_data_fld (file_base, fpout, Mod[mod_id].name, LEAD_ID, tmp_str, strlen (tmp_str), 4);
+			write_data_fld (file_base, fpout, Mod[mod_id].name, LEAD_ID, payload.data(), static_cast<long>(payload.size()), 4);
 		else
-			write_data_fld (file_base, fpout, Mod[mod_id].name, LEAD_ID, tmp_str, strlen (tmp_str), 3);
+			write_data_fld (file_base, fpout, Mod[mod_id].name, LEAD_ID, payload.data(), static_cast<long>(payload.size()), 3);
 	    Mod[DDSH].rec_cnt++;
 	 }
 

@@ -12,7 +12,7 @@
 #include "externs.h"
 #include "globals2.h"
 
-int *SDTS_poly_index;
+extern int *SDTS_poly_index;
 
 /*      SDTS Complete Chain Module Schema
 **      ---------------------------------

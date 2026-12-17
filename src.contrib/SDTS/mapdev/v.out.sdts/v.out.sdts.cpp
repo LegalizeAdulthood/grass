@@ -1,4 +1,6 @@
-/* 
+#include "sdts-prototypes.h"
+#include <filesystem>
+/*
 **  Last modified by David Stigberg 11/14/1994
 **
 **
@@ -19,24 +21,24 @@
 #define MAIN
 #include    <stdio.h>
 #include    <stdlib.h>
-#include    <unistd.h>
+
 #include    <sys/stat.h>
 #include    "gis.h"
 #include    "Vect.h"
-  
+
 #include    "stc123.h"
 #include    "defines.h"
 #include    "externs.h"
 #include    "globals.h"
 #include    "globals2.h"
-  
+
 /*
 #define DEBUG
 */
 
-int legal_SDTS_file_prefix();
-char * get_err_mess();
-double dig_unit_conversion ();
+
+
+
 
 int
 main (int argc, char *argv[])
@@ -46,20 +48,19 @@ main (int argc, char *argv[])
 	char sdts_path [300];
     char *mapset;
     char errmsg[200];
-    struct Option *old, *path, *new;
+    struct Option *old, *path, *output_option;
 	struct Flag *m_flag, *aline_flag;
 	int meta_flag;
-	struct stat info;
 
-    char *spheroid_list();
+
     int zone;
 	int ll_input;
     struct GModule *module;
-    
+
 
 /* Show advertising */
     G_gisinit(argv[0]) ;
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -80,7 +81,7 @@ main (int argc, char *argv[])
     old->multiple		= NO;
     old->gisprompt		= "old,dig,vector";
     old->description		= "vector input file";
-    
+
     path = G_define_option();
     path->key			= "path";
     path->type			= TYPE_STRING;
@@ -91,16 +92,16 @@ main (int argc, char *argv[])
 	*/
     path->description		= "path for SDTS output dataset";
 
-    new = G_define_option();
-    new->key			= "output";
-    new->type			= TYPE_STRING;
-    new->required		= YES;
-    new->multiple		= NO;
+    output_option = G_define_option();
+    output_option->key			= "output";
+    output_option->type			= TYPE_STRING;
+    output_option->required		= YES;
+    output_option->multiple		= NO;
 	/*
     new->gisprompt		= "new,sdts,sdts";
 	*/
-	new->checker		= legal_SDTS_file_prefix;
-    new->description		= "prefix for SDTS output files (4 upper-case chars and/or digits)";
+	output_option->checker		= legal_SDTS_file_prefix;
+    output_option->description		= "prefix for SDTS output files (4 upper-case chars and/or digits)";
 
 
     if (G_parser (argc, argv))
@@ -112,10 +113,10 @@ main (int argc, char *argv[])
 	if (legal_SDTS_file_prefix (new->answer) != 1)
 	{
 		sprintf (errmsg, "<%s> is not a legal SDTS file prefix; must be 4 upper-case characters and/or digits.\n", new->answer);
-	    G_fatal_error (errmsg);
+	    G_fatal_error("%s", errmsg);
 	}
 */
-    sdts_prefix = new->answer;
+    sdts_prefix = output_option->answer;
 
     if (!*dig_name  || !*sdts_prefix )
     {
@@ -124,53 +125,39 @@ main (int argc, char *argv[])
         exit (-1);
     }
 
-	if (path->answer)
-	{
-
-	   if ((stat (path->answer, &info) == 0)  && (S_ISDIR (info.st_mode) != 0)
-		   && (access (path->answer, W_OK) == 0) )
-	   {
-			sprintf (sdts_path, "%s/%s", path->answer, sdts_prefix);
-	   }
-	   else
-	   {
-		 sprintf (errmsg, "Invalid path specification: '%s'\n", path->answer);
-		 G_fatal_error (errmsg);
-	   }
-	}
-	else
-	{
-	   if (access (".", W_OK) == 0)
-		  sprintf (sdts_path, "./%s", sdts_prefix);
-       else
-		  G_fatal_error ("Cannot create SDTS output directory under current directory.\n");
-    }
-
-    mkdir (sdts_path, 0777);
+    const std::filesystem::path folder = path->answer ? path->answer : ".";
+    const std::filesystem::path output = folder / sdts_prefix;
+    std::error_code error;
+    if (!std::filesystem::is_directory(folder) ||
+        (!std::filesystem::create_directory(output, error) && error))
+        G_fatal_error("Cannot create SDTS output directory <%s>", output.string().c_str());
+    if (output.string().size() >= sizeof(sdts_path))
+        G_fatal_error("SDTS output path is too long");
+    strcpy(sdts_path, output.string().c_str());
 
 	strcpy (full_dig_name, dig_name);
 
     printf("\n\n   Export SDTS:\n\n") ;
 
-	
+
     if ((mapset = G_find_vector (dig_name, G_mapset())) == NULL)
     {
 		sprintf (errmsg, "Could not find Vector file <%s>\n", dig_name);
-		G_fatal_error (errmsg);
+		G_fatal_error("%s", errmsg);
     }
 
 	/*if map is found, make sure it's really in your own mapset*/
 	if (strcmp (mapset, G_mapset()) != 0)
 	{
 		sprintf (errmsg, "Currently, only files in your mapset can be exported.\n <%s> cannot be exported.\n", full_dig_name);
-		G_fatal_error (errmsg);
+		G_fatal_error("%s", errmsg);
 	}
 
 
 #ifndef NO_CONVERSION
 
 /*This code is left from an earlier version, when the TVP required data to be
-  in lat-lon.  the code here and elsewhere is left in case utm-lat-lon 
+  in lat-lon.  the code here and elsewhere is left in case utm-lat-lon
   conversion is desired/required at some future date.
 
   NO_CONVERSION is defined in defines.h
@@ -202,29 +189,19 @@ main (int argc, char *argv[])
 	   ll_input = 0;
 	   zone = 0;
 
-    export (dig_name, mapset, sdts_prefix, sdts_path, 
-		   ll_input,  zone, meta_flag); 
-	 
+    export_transfer (dig_name, mapset, sdts_prefix, sdts_path,
+		   ll_input,  zone, meta_flag);
+
 
     exit (0);
 }
 
 
-#ifdef DEBUG
-debugf (format, a, b, c, d, e, f, g, h, i, j, k, l)
-    char *format;
-    int a, b, c, d, e, f, g, h, i, j, k, l;
-{
-    fprintf (stderr, format, a, b, c, d, e, f, g, h, i, j, k, l);
-}
-#endif
 
 
 struct Map_info Map;
 
-int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
-    char *dig_name, *mapset, *sdts_prefix, *sdts_path;
-	int ll_input, zone, meta_flag;
+int export_transfer(char *dig_name, char *mapset, char *sdts_prefix, char *sdts_path, int ll_input, int zone, int meta_flag)
 {
 	char out_name1[250];
 	char out_name2[250];
@@ -253,18 +230,18 @@ int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
 
 	 get_metadata (&Map, meta_flag, dig_name, mapset);
 
-	 init_SDTS_proj_info (&Map);
+	 init_SDTS_proj_info ();
 
 
 /* Build now polygons from LINE-type lines, make sure every line has
-   left/right polygons attached to it */	
+   left/right polygons attached to it */
 
 	build_all_polygons (&Map);
 
 
-/* OBSOLETE: Build Universe polygon.  
+/* OBSOLETE: Build Universe polygon.
 
-	build_area_one (&Map); 
+	build_area_one (&Map);
 */
 
 	shuffle_dots (&Map);
@@ -289,8 +266,8 @@ int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
 		 fprintf (stderr, "\nFailed to process Planar Nodes. Continuing.\n");
 		 clear_err_mess ();
 		 failed_modules++;
-		 
-	} 
+
+	}
 
 /*LINES: BUILD COMPLETE CHAIN OUTPUT FILE*/
 
@@ -300,7 +277,7 @@ int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
 	strcpy (sdts_base2 + 4, "NE01.DDF");
 	sprintf (out_name2, "%s/%s", sdts_path, sdts_base2);
 
-	printf ("Writing Complete Chain and Entity Points Modules\n"); 
+	printf ("Writing Complete Chain and Entity Points Modules\n");
 
     if (!write_SDTS_le_and_ne (&Map, out_name1, sdts_base1, out_name2, sdts_base2, ll_input, zone))
 	{
@@ -308,7 +285,7 @@ int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
 		 fprintf (stderr, "\nFailed to process Lines and Entity Points. Continuing.\n");
 		 clear_err_mess ();
 		 failed_modules++;
-	} 
+	}
 
 
 /*AREA: BUILD AREA and Area-Point modules*/
@@ -319,14 +296,14 @@ int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
 	strcpy (sdts_base2 + 4, "NA01.DDF");
 	sprintf (out_name2, "%s/%s", sdts_path, sdts_base2);
 
-	printf ("Writing GT-Polygon and Area Point Modules\n"); 
+	printf ("Writing GT-Polygon and Area Point Modules\n");
     if (!write_SDTS_areas (&Map, out_name1, sdts_base1, out_name2, sdts_base2, ll_input, zone))
 	{
 		 fprintf (stderr, "Error: %s\n", get_err_mess());
 		 fprintf (stderr, "\nFailed to process Areas and Area Points. Continuing.\n");
 		 clear_err_mess ();
 		 failed_modules++;
-	} 
+	}
 
 
 /*AREA: BUILD Attribute Module*/
@@ -340,33 +317,33 @@ int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
 		 fprintf (stderr, "\nFailed to process AP01 attribute module. Continuing.\n");
 		 clear_err_mess ();
 		 failed_modules++;
-	}; 
+	};
 
     if (!write_SDTS_quality_mods (sdts_prefix, sdts_path, dig_name))
 	{
 		 fprintf (stderr, "\nFailed to process one or more Data Quality modules. Continuing.\n");
 		 clear_err_mess ();
 		 failed_modules++;
-	}; 
+	};
 
     if (!write_SDTS_dict_mods (&Map, sdts_prefix, sdts_path, dig_name))
 	{
 		 fprintf (stderr, "\nFailed to process dictionary modules. Continuing.\n");
 		 clear_err_mess ();
 		 failed_modules++;
-	}; 
+	};
 
     if (!write_SDTS_global_mods (&Map, sdts_prefix, sdts_path, dig_name, zone, ll_input))
 	{
 		 fprintf (stderr, "\nFailed to process global modules. Continuing.\n");
 		 failed_modules++;
-	}; 
+	};
 
     if (!write_SDTS_stat (&Map, sdts_prefix, sdts_path))
 	{
 		 fprintf (stderr, "\nFailed to process stats module. Continuing.\n");
 		 failed_modules++;
-	}; 
+	};
 
 
 
@@ -387,5 +364,3 @@ int export(dig_name, mapset, sdts_prefix, sdts_path, ll_input, zone, meta_flag )
 
 	return (1) ;
 }
-
-

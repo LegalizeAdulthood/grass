@@ -201,7 +201,7 @@ double sdts_isle_in_area(struct Map_info *map, P_ISLE *pi)
   P_NODE *pn;
   int choice = 0, area, i;
   double new_dist, cur_dist;
-  int got_one, first = 1, thesame;
+  int got_one = 0, first = 1, thesame;
 
   for (area = 1; area <= map->n_areas; area++, pa++)
     {
