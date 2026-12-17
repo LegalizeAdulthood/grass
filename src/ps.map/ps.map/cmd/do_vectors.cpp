@@ -32,8 +32,8 @@ int do_vectors (int after_masking)
 
 /*	Vect_set_open_level(1); */ /*commented due to line_cat*/
 /*	if (0 >= Vect_open_old(&Map, vector.name[n], vector.mapset[n])) */
-	if (2 >  Vect_open_old(&Map, vector.name[n], vector.mapset[n]))	
-	  /* changed to level 2 because of V2_ functions used in following functions, RB Jan 2000 */ 
+	if (2 >  Vect_open_old(&Map, vector.name[n], vector.mapset[n]))
+	  /* changed to level 2 because of V2_ functions used in following functions, RB Jan 2000 */
 	{
 	    char name[100];
 
@@ -43,8 +43,8 @@ int do_vectors (int after_masking)
 	}
 
 	if ( vector.area[n])	/* added for areas, RB Jan 2000 */
-	{	
-    	    PS_area_plot(&Map, n);
+	{
+            PS_area_plot(&Map, n);
 	}
 	else
 	{
@@ -52,10 +52,10 @@ int do_vectors (int after_masking)
 	    if (vector.hwidth[n] && vector.ref[n] == LINE_REF_CENTER)
 	    {
 		set_rgb_color(vector.hcolor[n]);
-		fprintf(PS.fp, "%.8f W\n",  
+		fprintf(PS.fp, "%.8f W\n",
 		   vector.width[n] + 2. * vector.hwidth[n]);
 		PS_vector_plot(&Map, n, LINE_DRAW_HIGHLITE);
-		Vect_rewind(&Map); 
+		Vect_rewind(&Map);
 	    }
 
 	    fprintf(PS.fp, "%.8f W\n", vector.width[n] );
@@ -66,15 +66,15 @@ int do_vectors (int after_masking)
 	    if (vector.linestyle[n] != NULL)
 	    {
 		G_strip(vector.linestyle[n]);
- 		ptr = vector.linestyle[n];
+                ptr = vector.linestyle[n];
 		while (*ptr && (*ptr < '1' || *ptr > '9'))
 		{
 		    lz++;
 		    ptr++;
 		}
-		if (lz) 
+		if (lz)
 		{
-	    	    sprintf(buf, "%d ", lz);
+                    sprintf(buf, "%d ", lz);
 		    strcat(dashes, buf);
 		}
 		while (*ptr)
@@ -85,18 +85,18 @@ int do_vectors (int after_masking)
 			dig++;
 			ptr++;
 		    }
-		    if (dig) 
+		    if (dig)
 		    {
 			sprintf(buf, "%d ", dig);
 			strcat(dashes, buf);
 		    }
 		    z = 0;
-	    	    while (*ptr && (*ptr < '1' || *ptr > '9'))
-	    	    {
+                    while (*ptr && (*ptr < '1' || *ptr > '9'))
+                    {
 			z++;
 			ptr++;
-	    	    }
-	    	    if (z) 
+                    }
+                    if (z)
 		    {
 			sprintf(buf, "%d ", z);
 			strcat(dashes, buf);
@@ -109,8 +109,8 @@ int do_vectors (int after_masking)
 	    vector.setdash[n] = G_store(dashes);
 	    PS_vector_plot(&Map, n, LINE_DRAW_LINE);
 	}
-    	
-	
+
+
 	Vect_close(&Map);
 	fprintf(PS.fp, "[] 0 setdash\n");
 	if (verbose > 1) fprintf (stdout,"\n");

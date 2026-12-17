@@ -11,7 +11,7 @@
 #include "vector.h"
 
 int PS_vector_plot (struct Map_info *P_map, int vec, int type)
-{   
+{
     struct line_pnts *Points, *nPoints, *pPoints;
     int i, k, np, line=0, cat, line_cat;
     double *xarray, *yarray, tol=0.1, width;
@@ -22,7 +22,7 @@ int PS_vector_plot (struct Map_info *P_map, int vec, int type)
     Points = Vect_new_line_struct();
 
     /* process only vectors in current window */
-    Vect_set_constraint_region(P_map, PS.w.north, PS.w.south, 
+    Vect_set_constraint_region(P_map, PS.w.north, PS.w.south,
 		PS.w.east, PS.w.west);
 
     tol /= PS.ew_to_x ; /* tolerance for parallel map units */
@@ -37,7 +37,7 @@ int PS_vector_plot (struct Map_info *P_map, int vec, int type)
 	line++;
 /*	if (0 > (ret = Vect_read_next_line(P_map, Points)))*/ /*line_cat*/
 	if (0 > (ret = V2_read_line(P_map, Points,line)))
-		
+
 	{
 	    if (ret == -1) G_warning("Read error in vector file\n");
 	    break;
@@ -48,16 +48,16 @@ int PS_vector_plot (struct Map_info *P_map, int vec, int type)
 	{
 		if(vector.cwidth[vec])
 		{
-		    if(cat == 0 ) /* don't draw zero width line */     
+		    if(cat == 0 ) /* don't draw zero width line */
 			continue;
-		
-		    if(type == LINE_DRAW_HIGHLITE ) 
-			width = cat * vector.cwidth[vec] + 2. * vector.hwidth[vec];   
+
+		    if(type == LINE_DRAW_HIGHLITE )
+			width = cat * vector.cwidth[vec] + 2. * vector.hwidth[vec];
 
 		    if(type == LINE_DRAW_LINE)
-			width = cat * vector.cwidth[vec];   
+			width = cat * vector.cwidth[vec];
 
-		    fprintf(PS.fp, "%.8f W\n", width);   
+		    fprintf(PS.fp, "%.8f W\n", width);
 		}
 
 		if ( vector.coffset[vec] != 0 || vector.offset[vec] != 0  )
@@ -66,14 +66,14 @@ int PS_vector_plot (struct Map_info *P_map, int vec, int type)
 			d = cat * vector.coffset[vec] / PS.ew_to_x ;
 		    else
 			d = vector.offset[vec] / PS.ew_to_x ;
-		    
+
 		    adjust_line ( Points ); /* LL projection */
 		    nPoints = parallel_line ( Points, d, tol);
 		    clean_parallel ( nPoints, Points, d );
 		    pPoints = nPoints;
 		}
-		
-		if ( vector.ref[vec] == LINE_REF_CENTER ) 
+
+		if ( vector.ref[vec] == LINE_REF_CENTER )
 		{
 		    np = pPoints->n_points;
 		    xarray = pPoints->x;
@@ -81,12 +81,12 @@ int PS_vector_plot (struct Map_info *P_map, int vec, int type)
 
 		    if ( pPoints->n_points > 1)
 		    {
-        		start_line(xarray[0], yarray[0]);
-	
+                        start_line(xarray[0], yarray[0]);
+
 			for (i = 0; i < np - 1; i++)
 			{
-	        	    sec_draw = 0;
-        		    G_plot_line(xarray[0], yarray[0], xarray[1], yarray[1]);
+                            sec_draw = 0;
+                            G_plot_line(xarray[0], yarray[0], xarray[1], yarray[1]);
 			    if (k == 2)
 			    {
 				fprintf(PS.fp, "\n");
@@ -104,8 +104,8 @@ int PS_vector_plot (struct Map_info *P_map, int vec, int type)
 		    }
 		} else {
 		    /* draw line as filled polygon between original line and parallel line (offset=width) */
-		    d = width / PS.ew_to_x; 
-    		    if ( vector.ref[vec] == LINE_REF_RIGHT ) d =- d;
+		    d = width / PS.ew_to_x;
+                    if ( vector.ref[vec] == LINE_REF_RIGHT ) d =- d;
 		    adjust_line ( Points ); /* LL projection */
 		    nPoints = parallel_line ( Points, d, tol);
 		    clean_parallel ( nPoints, Points, d );
@@ -127,4 +127,3 @@ int PS_vector_plot (struct Map_info *P_map, int vec, int type)
     fprintf(PS.fp, "\n");
     return 0;
 }
-

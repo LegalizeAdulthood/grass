@@ -132,7 +132,8 @@ int PS_vector_plot(struct Map_info *, int, int);
 int PS_area_plot(struct Map_info *, int);
 /* vect.c */
 struct line_pnts *parallel_line(struct line_pnts *, double, double);
-int adjust_line(struct line_pnts *);
+void adjust_line(struct line_pnts *points);
+void clean_parallel(struct line_pnts *points, struct line_pnts *original, double offset);
 void reverse_line(struct line_pnts *);
 int construct_path(struct line_pnts *, double, int);
 #endif

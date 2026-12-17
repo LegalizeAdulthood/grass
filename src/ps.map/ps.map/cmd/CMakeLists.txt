@@ -29,3 +29,7 @@ target_folder(grass-ps-map-page "Print")
 add_library(grass-ps-map-overlays OBJECT do_grid.cpp do_labels.cpp do_plfile.cpp do_psfiles.cpp do_sites.cpp eps.cpp getgrid.cpp)
 target_link_libraries(grass-ps-map-overlays PRIVATE grass-vect32 grass-dig-atts grass-gis)
 target_folder(grass-ps-map-overlays "Print")
+
+add_library(grass-ps-map-vectors OBJECT do_vectors.cpp ps_area.cpp ps_vector.cpp vect.cpp vlegend.cpp)
+target_link_libraries(grass-ps-map-vectors PRIVATE grass-vect32 grass-dig-atts grass-gis)
+target_folder(grass-ps-map-vectors "Print")
