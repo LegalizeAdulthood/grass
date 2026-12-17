@@ -83,6 +83,10 @@ site description
 line if the distance between them is greater than specified
 <B>dmax</B>.  (valid only when <B>-a</B> is used)
 
+<DT><B>-l</B>
+
+<DD>Outputs area label points and their vector categories.
+
 <DT><B>-d</B> 
 
 <DD>Write attribute as double instead of cat.
@@ -122,8 +126,8 @@ site data are to be extracted.
 
 Vector lines must be labeled.
 <p>
-If the flag <B>-i</B> is selected, a spline function is used to generate
-additional points along the line. To avoid the generating of lots of points
+If <B>-i</B> is selected, linear interpolation adds sites between
+existing vertices along the line. To avoid the generating of lots of points
 along contours, <B>dmax=</B> should be really large so that <B>v.to.sites</B>
 does not add any addtional sites to the data. On the other hand, if
 additional sites data are desired, <B>dmax=</B> should be smaller than the
