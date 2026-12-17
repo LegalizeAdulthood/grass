@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include "sdts_in.h"
 #include "defines.h"
@@ -5,16 +6,14 @@
 
 #define MAX_TABLE_NAME 64
 
-int
-make_db_scripts (db_path)
-     char *db_path;
+int make_db_scripts(char *db_path)
 {
   int i,j;
   struct db_table *p;
   char table_name[MAX_TABLE_NAME], *pp, *pq;
   char file_name [4*MAX_TABLE_NAME];
   FILE *fp_create, *fp_load;
-  
+
   strcpy (file_name, db_path);
   strcat (file_name, "/");
   strcat (file_name, CREATE_SCRIPT);
@@ -23,7 +22,7 @@ make_db_scripts (db_path)
       fprintf (stderr, "Error opening file %s for write\n", CREATE_SCRIPT);
       exit (-1);
     }
-   
+
   strcpy (file_name, db_path);
   strcat (file_name, "/");
   strcat (file_name, LOAD_SCRIPT);
@@ -47,7 +46,7 @@ make_db_scripts (db_path)
       while (*pp && *pp != '.')
 	      *pq++ = *pp++;
       *pq= '\0';
-      
+
       fprintf (fp_create, "create table %s ", table_name);
 
       fprintf (fp_load, "load from \"%s/%s\" ", db_path, p->db_ready_filename);
@@ -56,7 +55,7 @@ make_db_scripts (db_path)
 	{
 	case DBTYPE_OB_AT :
 	  fprintf (fp_create, "(\n\tobj_code char (20), \n\tattr_code char (20)\n);\n");
-	  fprintf (fp_create, "create index %s_1_ix on %s (obj_code); \n", table_name, table_name);  
+	  fprintf (fp_create, "create index %s_1_ix on %s (obj_code); \n", table_name, table_name);
 	  fprintf (fp_create, "create index %s_2_ix on %s (attr_code);\n\n", table_name, table_name);
 	  fprintf (fp_load, "delimiter  \"|\" \n");
 	  break;
@@ -93,11 +92,11 @@ make_db_scripts (db_path)
 	case DBTYPE_ATTR :
 	  fprintf (fp_create, "(\n\tattr_code char (20)");
 	  fprintf (fp_load, "delimiter \"|\" \n");
-	  
+
 	  for (j = 0 ; j < p->field_cnt ; j ++ )
 	    {
 	      struct attr_field *pf = &(p->fields[j]);
-	    
+
 	      if (pf->type == INTEGER || pf->type == REAL)
 		fprintf (fp_create, ",\n\t%s %s", pf->field, sql_type[pf->type]);
               else
@@ -115,13 +114,13 @@ make_db_scripts (db_path)
 	  for (j = 0 ; j < p->field_cnt ; j ++ )
 	    {
 	      struct attr_field *pf = &(p->fields[j]);
-	      
+
 	      if (pf->type == INTEGER || pf->type == REAL)
 		fprintf (fp_create, ",\n\t%s %s", pf->field, sql_type[pf->type]);
               else
 	        fprintf (fp_create, ",\n\t%s %s (%d)", pf->field, sql_type[pf->type], pf->size);
 	    }
-	  
+
 	  fprintf (fp_create, "\n);\n");
           fprintf (fp_create, "create unique index %s_ix on %s (attr_code);\n\n", table_name, table_name);
 
@@ -134,10 +133,10 @@ make_db_scripts (db_path)
 	  for (j = 0 ; j < p->field_cnt ; j++ )
 	    {
 	      struct attr_field *pf = &(p->fields[j]);
-	      
+
 	      fprintf (fp_create, ",\n\t%s %s (%d)", pf->field, sql_type[pf->type], pf->size);
 	    }
-	  
+
 	  fprintf (fp_create, "\n);\n");
           fprintf (fp_create, "create index %s_1_ix on %s (fid);\n", table_name, table_name);
           fprintf (fp_create, "create index %s_2_ix on %s (obj_code);\n", table_name, table_name);
@@ -157,4 +156,3 @@ make_db_scripts (db_path)
 
   return 0;
 }
-

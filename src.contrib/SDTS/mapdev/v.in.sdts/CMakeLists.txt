@@ -15,3 +15,13 @@ target_link_libraries(grass-sdts-in-geometry PRIVATE grass-fips123 grass-vect32 
 target_include_directories(grass-sdts-in-geometry PRIVATE "${PROJECT_SOURCE_DIR}/src/include/vect" "${PROJECT_BINARY_DIR}/include")
 target_compile_definitions(grass-sdts-in-geometry PRIVATE STIG)
 target_folder(grass-sdts-in-geometry "Contributed/SDTS")
+
+add_executable(grass-v-in-sdts scripts.cpp v.in.sdts.cpp)
+target_link_libraries(grass-v-in-sdts PRIVATE
+    grass-sdts-in-catalog grass-sdts-in-geometry grass-sdts-in-catalog grass-fips123 grass-vect32 grass-dig-atts grass-gis)
+target_include_directories(grass-v-in-sdts PRIVATE "${PROJECT_SOURCE_DIR}/src/include/vect" "${PROJECT_BINARY_DIR}/include")
+set_target_properties(grass-v-in-sdts PROPERTIES
+    OUTPUT_NAME v.in.sdts
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
+target_compile_definitions(grass-v-in-sdts PRIVATE STIG)
+target_folder(grass-v-in-sdts "Contributed/SDTS")

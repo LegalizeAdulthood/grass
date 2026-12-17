@@ -1,16 +1,18 @@
+#include "sdts-prototypes.h"
+#include <filesystem>
 /*
  * $Id$
  *
 ** v.in.sdts:
-** 
+**
 ** Usage:
 **  v.in.sdts [-il] catd=name [output=name] [dbpath=name] [domain=name]
 **    [map=name] [theme=name] [manifold=name]
-** 
+**
 ** Flags:
 **   -i   Information only mode
 **   -l   object link table only; no attribute tables
-** 
+**
 ** Parameters:
 **       catd   SDTS CATD filename
 **     output   vector output file
@@ -19,7 +21,7 @@
 **        map   name of the map that will be imported
 **      theme   name of the theme that will be imported
 **   manifold   name of the manifold that will be imported
-**  
+**
 */
 
 #include     <stdio.h>
@@ -35,7 +37,7 @@
 
 #define         SDTS            "sdts"
 #define         ATT             "dig_att"
-#define         MAX_OUTNAME     11 
+#define         MAX_OUTNAME     11
 
 extern char *Indomain_name, *Inmap_name, *Intheme_name, *Inagob_name;
 
@@ -45,7 +47,7 @@ short obj_link_only_flag;
 static char  *current_mapset ;
 static char  *gbase ;
 
-char *get_err_mess();
+
 
 int
 main (int argc, char *argv[])
@@ -53,14 +55,14 @@ main (int argc, char *argv[])
     char *catd_fname;
     char sdts_prefix[5];
     char *dig_name;
-    struct Option *old, *new, *dbpath;
+    struct Option *old, *output_option, *dbpath;
     struct Option *domain_opt, *map_opt, *theme_opt, *agob_opt;
     struct Flag *i_flag, *l_flag;
     short set_flag = 0;
     struct GModule *module;
 
     G_gisinit (argv[0]);
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -73,19 +75,19 @@ main (int argc, char *argv[])
     old->type            = TYPE_STRING;
     old->required        = YES;
     old->multiple        = NO;
-/*  It is not necessary that an SDTS transfer is under GRASS vector directory 
+/*  It is not necessary that an SDTS transfer is under GRASS vector directory
     old->gisprompt       = "old,sdts,catd";
 */
     old->description        = "SDTS CATD filename";
-    
 
-    new = G_define_option();
-    new->key            = "output";
-    new->type            = TYPE_STRING;
-    new->required        = NO;
-    new->multiple        = NO;
-    new->gisprompt        = "new,dig,vector";
-    new->description        = "vector output file (if not given: -i mode and no output written)";
+
+    output_option = G_define_option();
+    output_option->key            = "output";
+    output_option->type            = TYPE_STRING;
+    output_option->required        = NO;
+    output_option->multiple        = NO;
+    output_option->gisprompt        = "new,dig,vector";
+    output_option->description        = "vector output file (if not given: -i mode and no output written)";
 
     dbpath = G_define_option();
     dbpath->key            = "dbpath";
@@ -93,7 +95,7 @@ main (int argc, char *argv[])
     dbpath->required        = NO;
     dbpath->multiple        = NO;
     dbpath->description      = "output site for import SDTS attributes";
-    
+
     domain_opt = G_define_option();
     domain_opt->key            = "domain";
     domain_opt->type            = TYPE_STRING;
@@ -140,8 +142,20 @@ main (int argc, char *argv[])
 
 	obj_link_only_flag = l_flag->answer;
 
-    catd_fname  = old->answer;
-    if ((dig_name = new->answer) == NULL)
+    const std::filesystem::path catalog(old->answer);
+    const std::string catalog_name = catalog.filename().string();
+    if (catalog_name.size() != 12 || catalog_name.compare(4, 4, "CATD") != 0)
+        G_fatal_error("Input filename must be of the form xxxxCATD.xxx");
+    catd_fname = G_store(catalog_name.c_str());
+    if (dbpath->answer)
+        dbpath->answer = G_store(std::filesystem::absolute(dbpath->answer).string().c_str());
+    if (catalog.has_parent_path()) {
+        std::error_code error;
+        std::filesystem::current_path(catalog.parent_path(), error);
+        if (error)
+            G_fatal_error("Cannot open SDTS transfer directory: %s", error.message().c_str());
+    }
+    if ((dig_name = output_option->answer) == NULL)
       info_flag = 1;
     else if ((int)strlen (dig_name) > MAX_OUTNAME)
       {
@@ -179,21 +193,18 @@ main (int argc, char *argv[])
 
     /*verify sdts catd filename and file*/
 
-    if (strncmp (catd_fname + 4, "CATD", 4))
-       G_fatal_error ("Input filename must be of the form xxxxCATD.xxx");
-
     G_strncpy (sdts_prefix, catd_fname, 4);
 
 
    /*before importing a potentially object set, make sure dbpath is
    spelled right if it's specified*/
    if (dbpath->answer != NULL)
-	 if (access (dbpath->answer, 2))
+	 if (sdts_access(dbpath->answer, 2))
 	 {
 		sprintf ( Error_msg, "Cannot access dbpath <%s>\n", dbpath->answer);
-		G_fatal_error (Error_msg);
+		G_fatal_error("%s", Error_msg);
      }
-  
+
    /*this is a dummy value*/
    Level = 1;
    doit (dig_name, catd_fname, dbpath->answer, sdts_prefix);
@@ -203,11 +214,10 @@ main (int argc, char *argv[])
 }
 
 
-struct Sdts_manifold *alloc_Sdts_manifold_struct ();
-struct Sdts_catd *alloc_Sdts_catd_rec();
 
-doit(dig_name, catd_fname, dbpath, sdts_prefix)
-    char *dig_name, *catd_fname, *dbpath, *sdts_prefix;
+
+
+void doit(char *dig_name, char *catd_fname, char *dbpath, char *sdts_prefix)
 {
 	char cur_vectname[30];
     FILE *fp_att, *fopen();
@@ -230,7 +240,7 @@ doit(dig_name, catd_fname, dbpath, sdts_prefix)
 
 
     /*get SDTS CAT/DICTIONARY info*/
-    if (!do_CATD_module (catd_fname, &head, &S_info)) 
+    if (!do_CATD_module (catd_fname, &head, &S_info))
 	{
 	  fprintf (stderr, "Error: %s\n", get_err_mess());
       G_fatal_error ("Unable to process SDTS CATS file. Exiting");
@@ -297,7 +307,7 @@ during the import procedure, which is restricted to a single partition.
 	/* fprintf (stderr, "num manifolds = '%d', multilayer_flag = /%d/\n",
 	S_info.n_manifolds, Multilayer_flag);
 	*/
-	
+
     /*MANIFOLD PROCESSING LOOP*/
     for (i = 0; i < S_info.n_manifolds; i++)
       {
@@ -420,9 +430,9 @@ during the import procedure, which is restricted to a single partition.
 
     display_summary_info (&S_info, &S_globals, &global_mfold);
 
-	   
 
-	/*DEBUG*/ 
+
+	/*DEBUG*/
 	/*
 		display_globals (S_globals, &head);
 		display_attr_pnt_list ();
@@ -438,15 +448,12 @@ during the import procedure, which is restricted to a single partition.
 
 }
 
-do_CATD_module (catd_fname, head, S_info)
-    char *catd_fname;
-    struct dig_head *head;
-    struct Sdts_info *S_info;
+int do_CATD_module(char *catd_fname, struct dig_head *head, struct Sdts_info *S_info)
 {
     FILE *fp_catd;
     struct Sdts_catd *catd_ptr, *cur_catd_ptr;
     char ice[2], ccs[4];
-    long bytlen, int_level; 
+    long bytlen, int_level;
 	int status;
     char string[5000];
     char stag[5000];
@@ -471,11 +478,11 @@ do_CATD_module (catd_fname, head, S_info)
 
    /*while not EOF*/
 
-   start_record = 1; 
+   start_record = 1;
 
    while (status !=4)
      {
-        if (!read_data_sfld (catd_fname, fp_catd, tag, &leadid, string, &bytlen, &status)) 
+        if (!read_data_sfld (catd_fname, fp_catd, tag, &leadid, string, &bytlen, &status))
 		{
 		   end123file (&fp_catd);
 		   return (0);
@@ -506,7 +513,7 @@ do_CATD_module (catd_fname, head, S_info)
 			 return (0);
 		  }
 
-          cur_catd_ptr = catd_ptr + (S_info->n_files -1); 
+          cur_catd_ptr = catd_ptr + (S_info->n_files -1);
 
           strcpy (cur_catd_ptr->mod_name, string);
 	      cur_catd_ptr->mod_nrec = 0;
@@ -537,7 +544,7 @@ do_CATD_module (catd_fname, head, S_info)
 	   fprintf (stderr, "DESCR = '%s'   ", stag);
 	   fprintf (stderr, "mod name = %s file name = '%s' '%s' '%s'\n", cur_catd_ptr->mod_name, cur_catd_ptr->file_name, stat_fname, cats_fname);
        */
-	   
+
 	        /*PROCESS ATTRIBUTE AND COMPOSITE MODULES*/
 	      {
 		 if (strncmp (cur_catd_ptr->type, "Attribute P", 11) == 0 ||
@@ -588,21 +595,19 @@ do_CATD_module (catd_fname, head, S_info)
     return (1);
 }
 
-do_IDEN_module (cur_mfold, S_globals)
-    struct Sdts_manifold *cur_mfold;
-    struct Sdts_globals *S_globals;
+int do_IDEN_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals)
 {
    FILE *fp_iden;
    char filename[100];
    char ice[2], ccs[4];
-   long bytlen, int_level; 
+   long bytlen, int_level;
    int status;
    char string[5000];
    char stag[5000];
    char frmts[5000];
    char tag[10];
    char leadid;
-   
+
    strcpy (filename, cur_mfold->file_name[IDEN]);
 
    if (!open_sdts_rfile (filename, &int_level, ice, ccs, &fp_iden))
@@ -616,7 +621,7 @@ do_IDEN_module (cur_mfold, S_globals)
    /*while not EOF*/
    while (status !=4)
    {
-       if (!read_data_sfld (filename, fp_iden, tag, &leadid, string, &bytlen, &status)) 
+       if (!read_data_sfld (filename, fp_iden, tag, &leadid, string, &bytlen, &status))
 	   {
 		  end123file (&fp_iden);
 		  return (0);
@@ -639,7 +644,7 @@ do_IDEN_module (cur_mfold, S_globals)
        else if (strcmp (stag, "SCAL") == 0)
           S_globals->Iden_scal = atol (string);
 
-   
+
    }
 
    /*DEBUG*/
@@ -657,27 +662,25 @@ do_IDEN_module (cur_mfold, S_globals)
 
 }
 
-do_XREF_module (cur_mfold, S_globals)
-    struct Sdts_manifold *cur_mfold;
-    struct Sdts_globals *S_globals;
+int do_XREF_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals)
 {
    FILE *fpin;
    char filename[100];
    char ice[2], ccs[4];
-   long bytlen, int_level; 
+   long bytlen, int_level;
    int status;
    char string[5000];
    char stag[5000];
    char frmts[5000];
    char tag[10];
    char leadid;
-   
+
    strcpy (filename, cur_mfold->file_name[XREF]);
 
    if (!open_sdts_rfile (filename, &int_level, ice, ccs, &fpin))
 	   return (0);
 
-   if (!read_dd_rec (filename, fpin, string, &status)) 
+   if (!read_dd_rec (filename, fpin, string, &status))
    {
 	   end123file (&fpin);
 	   return (0);
@@ -686,7 +689,7 @@ do_XREF_module (cur_mfold, S_globals)
    /*while not EOF*/
    while (status !=4)
    {
-       if (!read_data_sfld (filename, fpin, tag, &leadid, string, &bytlen, &status)) 
+       if (!read_data_sfld (filename, fpin, tag, &leadid, string, &bytlen, &status))
 	   {
 		   end123file (&fpin);
 		   return (0);
@@ -702,7 +705,7 @@ do_XREF_module (cur_mfold, S_globals)
 
        if (strcmp (stag, "RSNM") == 0)
           G_strncpy (S_globals->Xref_rsnm, string, 4);
-	   /*this isn't adequate to handle state plane or UPS, which can have 
+	   /*this isn't adequate to handle state plane or UPS, which can have
 	   letters*/
        else if (strcmp (stag, "ZONE") == 0)
           S_globals->Xref_zone = atoi (string);
@@ -747,21 +750,19 @@ do_XREF_module (cur_mfold, S_globals)
 
 }
 
-check_projection (proj)
-   int proj;
+void check_projection(int proj)
 {
    int i;
    if ((i = G_projection ()) != proj)
      {
-       fprintf (stderr, "Warning: Current GRASS projection (%s) does not match SDTS data set projection (%s)\n", 
+       fprintf (stderr, "Warning: Current GRASS projection (%s) does not match SDTS data set projection (%s)\n",
 	  G_internal_projection_name (i), G_internal_projection_name (proj));
        fprintf (stderr, "Entering 'Information Only' mode\n");
        info_flag = 1;
      }
 }
 
-check_zone (zone)
-   int zone;
+void check_zone(int zone)
 {
    int i;
 
@@ -773,14 +774,12 @@ check_zone (zone)
      }
 }
 
-do_IREF_module (cur_mfold, S_globals)
-    struct Sdts_manifold *cur_mfold;
-    struct Sdts_globals *S_globals;
+int do_IREF_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals)
 {
    FILE *fp_iref;
    char filename[100];
    char ice[2], ccs[4];
-   long bytlen, int_level; 
+   long bytlen, int_level;
    int status;
    char string[5000];
    char stag[5000];
@@ -794,7 +793,7 @@ do_IREF_module (cur_mfold, S_globals)
 	   return (0);
 
 
-   if (!read_dd_rec (filename, fp_iref, string, &status)) 
+   if (!read_dd_rec (filename, fp_iref, string, &status))
    {
 	  end123file (&fp_iref);
 	  return (0);
@@ -803,7 +802,7 @@ do_IREF_module (cur_mfold, S_globals)
    /*while not EOF*/
    while (status !=4)
    {
-       if (!read_data_sfld (filename, fp_iref, tag, &leadid, string, &bytlen, &status)) 
+       if (!read_data_sfld (filename, fp_iref, tag, &leadid, string, &bytlen, &status))
 	   {
 		  end123file (&fp_iref);
 		  return (0);
@@ -833,7 +832,7 @@ do_IREF_module (cur_mfold, S_globals)
            S_globals->Iref_xhrs = atof (string);
        else if (strcmp (stag, "YHRS") == 0)
            S_globals->Iref_yhrs = atof (string);
-   
+
 
    }
 
@@ -844,9 +843,7 @@ do_IREF_module (cur_mfold, S_globals)
 
 }
 
-do_STAT_module ( stat_fname,  info )
-     char *stat_fname;
-     struct Sdts_info *info;
+int do_STAT_module(char *stat_fname, struct Sdts_info *info)
 {
    FILE *fp_stat;
    struct Sdts_catd *catd_ptr;
@@ -877,8 +874,8 @@ do_STAT_module ( stat_fname,  info )
 
    while (status != 4)
      {
-       
-        if (!read_data_sfld (stat_fname, fp_stat, tag, &leadid, string, &bytlen, &status)) 
+
+        if (!read_data_sfld (stat_fname, fp_stat, tag, &leadid, string, &bytlen, &status))
 		{
 		   end123file (&fp_stat);
 		   return (0);
@@ -915,10 +912,9 @@ do_STAT_module ( stat_fname,  info )
 
    return (1);
 }
-	  
 
-get_mod_index (name)
-  char *name;
+
+int get_mod_index(char *name)
 {
     int i;
     char tname[5];
@@ -943,14 +939,13 @@ get_mod_index (name)
     return (0);
 }
 
-display_files (S_info)
-  struct Sdts_info *S_info;
+void display_files(struct Sdts_info *S_info)
 {
    int i;
 
    for (i = 0; i < S_info->n_files; i++)
 
-	 fprintf (stderr, "#%d  %s %s %s\n", i, 
+	 fprintf (stderr, "#%d  %s %s %s\n", i,
 		S_info->S_catd[i].mod_name,
 		S_info->S_catd[i].type,
 		S_info->S_catd[i].file_name);
@@ -958,8 +953,7 @@ display_files (S_info)
 
 
 
-display_manifolds (S_info)
-  struct Sdts_info S_info;
+void display_manifolds(struct Sdts_info S_info)
 {
    int i;
 
@@ -972,8 +966,7 @@ display_manifolds (S_info)
    }
 }
 
-init_Sdts_globals (S_globals)
-   struct Sdts_globals *S_globals;
+void init_Sdts_globals(struct Sdts_globals *S_globals)
 {
       *(S_globals->Iden_titl) = '\0';
       *(S_globals->Iden_mpdt) = '\0';
@@ -991,9 +984,7 @@ init_Sdts_globals (S_globals)
       S_globals->Xref_zone = 0;
 }
 
-display_globals (S_globals, head)
-  struct Sdts_globals S_globals;
-  struct dig_head *head;
+void display_globals(struct Sdts_globals S_globals, struct dig_head *head)
 {
      fprintf (stderr, "titl %s\n", S_globals.Iden_titl);
      fprintf (stderr, "mpdt %s\n", S_globals.Iden_mpdt);
@@ -1016,17 +1007,12 @@ display_globals (S_globals, head)
 }
 
 
-make_dig_head (S_globals, sdts_prefix, bounds, head, cur_mfold)
-    struct Sdts_globals *S_globals;
-	char *sdts_prefix;
-	struct Bounds *bounds;
-	struct dig_head *head;
-	struct Sdts_manifold *cur_mfold;
+void make_dig_head(struct Sdts_globals *S_globals, char *sdts_prefix, struct Bounds *bounds, struct dig_head *head, struct Sdts_manifold *cur_mfold)
 {
     char tmpstr[200];
     double min, max, margin;
 
-	sprintf (tmpstr, "SDTS IMPORT: %s", sdts_prefix); 
+	sprintf (tmpstr, "SDTS IMPORT: %s", sdts_prefix);
     G_strncpy (head->organization, tmpstr, 29);
 	sprintf (tmpstr, "IDEN DCDT: %s", S_globals->Iden_dcdt);
 	G_strncpy (head->date, tmpstr, 19);
@@ -1035,7 +1021,7 @@ make_dig_head (S_globals, sdts_prefix, bounds, head, cur_mfold)
 	G_strncpy (head->source_date, S_globals->Iden_mpdt, 10);
 	if (Multilayer_flag)
 	{
-	   sprintf (tmpstr, "SDTS manifold: %s", cur_mfold->mfold_name); 
+	   sprintf (tmpstr, "SDTS manifold: %s", cur_mfold->mfold_name);
 	   G_strncpy (head->line_3, tmpstr, 72);
 	}
 	else
@@ -1081,4 +1067,3 @@ make_dig_head (S_globals, sdts_prefix, bounds, head, cur_mfold)
 	head->digit_thresh = 0.00;
 	head->map_thresh = 0.00;
 }
-

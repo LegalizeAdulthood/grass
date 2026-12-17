@@ -97,6 +97,7 @@ struct Sdts_manifold * get_manifold_entry(char * mfold_name, char *domain_name, 
 	    }
 	  }
     }
+    return nullptr;
 }
 
 struct Sdts_catd * find_module(char * mod_name, struct Sdts_info *info, char * compared_mod_name)
