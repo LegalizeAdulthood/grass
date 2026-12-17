@@ -2,14 +2,14 @@
 ****************************************************************************
 *
 * MODULE:       s.mask
-* 
+*
 * AUTHOR(S):    Eric G. Miller <egm2@jps.net>
-* 
+*
 * PURPOSE:      Filter a sites lists via a raster mask.  That is, the site
 *               must fall within the region, and it must fall within a
 *               non-NULL cell.  The region is the current region by default,
 *               but may use the raster's region via a flag.
-*               
+*
 * COPYRIGHT:    (C) 2002 by the GRASS Development Team
 *
 *               This program is free software under the GNU General Public
@@ -22,9 +22,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
+#include <memory>
+#include <stdexcept>
+#include <string>
 #include "gis.h"
 #include "site.h"
+#include "site_file.h"
 
 int
 main (int argc, char *argv[])
@@ -34,29 +37,22 @@ main (int argc, char *argv[])
     struct Option  *input, *output, *raster;
     char *mapset_in, *mapset_cur, *mapset_rast;
     char *errmsg;
-    char buff[512];
     struct Cell_head window;
-    FILE *ifpsites, *ofpsites;
     int  rastfd;
     int row, col;
     RASTER_MAP_TYPE maptype, sitetype;
-    void *rastbuf;
     void *vptr;
     size_t cellsize;
-    Site *theSite;
     int ndims, ndbls, nstrs;
-    Site_head theHead;
-    struct TimeStamp ts;
-    char   timestr[512] = "";
-    time_t ticks;
-    struct tm *theTime;
-    int stotal = 0, skept = 0; 
+    Site_head header{};
+    TimeStamp timestamp{};
+    int stotal = 0, skept = 0;
     int error;
-    
+
     G_gisinit(argv[0]);
 
     module                  = G_define_module();
-    module->description     = 
+    module->description     =
         "Filter sites using a raster mask";
 
     rflag                   = G_define_flag();
@@ -86,29 +82,26 @@ main (int argc, char *argv[])
 
     if (G_parser(argc,argv))
         exit (EXIT_FAILURE);
-    
+
     mapset_in   = G_find_file ("site_lists", input->answer, "");
     if (!mapset_in)
         G_fatal_error ("sites %s not found", input->answer);
-    
+
     if (G_legal_filename (output->answer) != 1)
         G_fatal_error ("bad output name %s", output->answer);
-    
+
     mapset_cur  = G_mapset();
     if (G_find_file ("site_lists", output->answer, mapset_cur))
         G_fatal_error ("output sites %s exists", output->answer);
-    
+
     mapset_rast = G_find_cell (raster->answer, "");
     if (!mapset_rast)
         G_fatal_error ("raster %s not found", raster->answer);
 
-    ifpsites = G_sites_open_old (input->answer, mapset_in);
+    const std::unique_ptr<FILE, decltype(&fclose)> ifpsites(
+        G_sites_open_old(input->answer, mapset_in), fclose);
     if (!ifpsites)
-        G_fatal_error ("opening %s", input->answer);
-
-    ofpsites = G_sites_open_new (output->answer);
-    if (!ofpsites)
-        G_fatal_error ("opening %s", output->answer);
+        G_fatal_error("opening %s", input->answer);
 
     if (rflag->answer)
     {
@@ -129,10 +122,11 @@ main (int argc, char *argv[])
         G_fatal_error ("opening raster %s", raster->answer);
 
     maptype = G_raster_map_type (raster->answer, mapset_rast);
-    rastbuf = G_allocate_raster_buf (maptype);
+    const std::unique_ptr<void, decltype(&G_free)> rastbuf(
+        G_allocate_raster_buf(maptype), G_free);
     cellsize = G_raster_size (maptype);
-    
-    switch (G_site_describe(ifpsites, &ndims, &sitetype, &nstrs, &ndbls))
+
+    switch (G_site_describe(ifpsites.get(), &ndims, &sitetype, &nstrs, &ndbls))
     {
         case 0:
             break;
@@ -147,62 +141,71 @@ main (int argc, char *argv[])
             break;
     }
 
-    theSite = G_site_new_struct (sitetype, ndims, nstrs, ndbls);
+    const std::unique_ptr<Site, decltype(&G_site_free_struct)> theSite(
+        G_site_new_struct(sitetype, ndims, nstrs, ndbls), G_site_free_struct);
     if (!theSite)
         G_fatal_error ("allocating sites structure");
 
-    G_site_get_head(ifpsites, &theHead);
-    theHead.name = output->answer;
-    sprintf (buff, "s.mask %s input=%s output=%s raster=%s",
-            (rflag->answer) ? "-r" : "",
-            input->answer,
-            output->answer,
-            raster->answer);
-    theHead.desc = buff;
-    if (!theHead.time)
+    G_site_get_head(ifpsites.get(), &header);
+    const std::unique_ptr<char, decltype(&G_free)> old_name(header.name, G_free);
+    const std::unique_ptr<char, decltype(&G_free)> old_description(header.desc, G_free);
+    const std::unique_ptr<char, decltype(&G_free)> form(header.form, G_free);
+    const std::unique_ptr<char, decltype(&G_free)> labels(header.labels, G_free);
+    const std::unique_ptr<char, decltype(&G_free)> time_string(header.stime, G_free);
+    const std::unique_ptr<TimeStamp, decltype(&G_free)> old_time(header.time, G_free);
+    std::string name(output->answer);
+    std::string description = std::string(rflag->answer ? "s.mask -r" : "s.mask") +
+        " input=" + input->answer + " output=" + name + " raster=" + raster->answer;
+    header.name = name.data();
+    header.desc = description.data();
+    if (!header.time)
     {
-        G_init_timestamp (&ts);
-        ticks = time (NULL);
-        theTime = localtime(&ticks);
-        if(!strftime (timestr, 512, "%d %b %Y %H:%M:%S %z", theTime))
-            timestr[0] = '\0';
-        fflush(stderr);
-        error = datetime_scan (&ts.dt[0], timestr);
-        ts.count = 1;
-        theHead.time = &ts;
+        DateTime now{};
+        datetime_get_local_time(&now);
+        G_set_timestamp(&timestamp, &now);
+        header.time = &timestamp;
     }
-    G_site_put_head (ofpsites, &theHead);
-    
-    /* process loop */
-    while ((error = G_site_get (ifpsites, theSite)) == 0)
+
+    try
     {
-        stotal++;
-        
-        if (G_site_in_region (theSite, &window))
+        SiteFile filtered(name);
+        if (G_site_put_head(filtered.stream(), &header) != 0)
+            throw std::runtime_error("Cannot write output sites header");
+        /* process loop */
+        while ((error = G_site_get(ifpsites.get(), theSite.get())) == 0)
         {
-            row = (int) G_northing_to_row (theSite->north, &window);
-            col = (int) G_easting_to_col (theSite->east, &window);
-            G_get_raster_row (rastfd, rastbuf, row, maptype);
-            vptr = G_incr_void_ptr (rastbuf, col * cellsize);
-            if (!G_is_null_value (vptr, maptype))
+            ++stotal;
+            if (!G_site_in_region(theSite.get(), &window))
+                continue;
+
+            row = static_cast<int>(G_northing_to_row(theSite->north, &window));
+            col = static_cast<int>(G_easting_to_col(theSite->east, &window));
+            if (row < 0 || row >= window.rows || col < 0 || col >= window.cols)
+                continue;
+
+            if (G_get_raster_row(rastfd, rastbuf.get(), row, maptype) < 0)
+                throw std::runtime_error("Cannot read mask raster row");
+            vptr = G_incr_void_ptr(rastbuf.get(), col * cellsize);
+            if (!G_is_null_value(vptr, maptype))
             {
-                skept++;
-                G_site_put (ofpsites, theSite);
+                ++skept;
+                if (G_site_put(filtered.stream(), theSite.get()) != 0)
+                    throw std::runtime_error("Cannot write filtered site");
             }
         }
-    }
-    
-    if (error != -1)
-    {
-        if (error == 1)
-            G_warning ("format mismatch found in input sites, "\
-                       "output may be incomplete");
-        else
-            G_warning ("severe error reading input sites, "\
-                       "output may be incomplete");
-    }
-    
-    fprintf (stdout, "Total: %d, Output: %d\n", stotal, skept);
 
-    return 0;
+        if (error != EOF || ferror(ifpsites.get()))
+            throw std::runtime_error("Cannot read input sites record");
+        filtered.publish();
+    }
+    catch (const std::exception &error_message)
+    {
+        G_close_cell(rastfd);
+        G_warning("%s", error_message.what());
+        return EXIT_FAILURE;
+    }
+
+    G_close_cell(rastfd);
+    fprintf(stdout, "Total: %d, Output: %d\n", stotal, skept);
+    return EXIT_SUCCESS;
 }
