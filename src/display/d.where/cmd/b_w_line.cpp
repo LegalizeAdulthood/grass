@@ -1,6 +1,7 @@
+#include <cstdlib>
 #include "raster.h"
 
-int 
+int
 black_and_white_line (int c1, int c2, int screen_x, int screen_y, int cur_screen_x, int cur_screen_y)
 {
     if(abs(screen_y-cur_screen_y) <= abs(screen_x-cur_screen_x))
@@ -34,7 +35,7 @@ black_and_white_line (int c1, int c2, int screen_x, int screen_y, int cur_screen
         R_move_abs(cur_screen_x+1, cur_screen_y) ;
         R_cont_abs(screen_x+1, screen_y) ;
     }
-    
+
     R_stabilize() ;
 
     return 0;

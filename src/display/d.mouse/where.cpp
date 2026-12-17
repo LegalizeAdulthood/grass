@@ -1,16 +1,21 @@
+#include <cstdlib>
+#include <cstring>
+#include "display.h"
+#include "raster.h"
+#include "local_proto.h"
 #include "gis.h"
 
-where (east0, north0, drag)
-    double east0, north0;
-    char *drag;
+void where(double east0, double north0, const char *drag)
 {
     char ebuf[50], nbuf[50];
-    int x, y ;
+    int x, y;
     int x0,y0 ;
     double east, north ;
     int button ;
 
     G_plot_where_xy (east0, north0, &x0, &y0);
+    x = x0;
+    y = y0;
 
     if (strcmp (drag, "box") == 0)
 	R_get_location_with_box(x0, y0, &x, &y, &button) ;

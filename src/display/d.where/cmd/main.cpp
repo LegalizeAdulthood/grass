@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstdlib>
 #include <string.h>
 #include "gis.h"
 #include "gprojects.h"
@@ -28,7 +30,7 @@ int main (int argc, char **argv)
     decimal = G_define_flag() ;
     decimal->key        = 'd' ;
     decimal->description= "Output lat/long in decimal degree";
-   
+
     latlong = G_define_flag() ;
     latlong->key        = 'l' ;
     latlong->description= "Output lat/long referenced to current ellipsoid";
@@ -37,8 +39,8 @@ int main (int argc, char **argv)
     wgs84->key        = 'w' ;
     wgs84->description= "Output lat/long referenced to WGS84 ellipsoid using datum\n"
                         "transformation parameters defined in current location if available";
-     
-     
+
+
     /* if (G_parser(argc,argv)) */
     if (argc > 1 && G_parser(argc,argv))
         exit(1);
@@ -49,15 +51,15 @@ int main (int argc, char **argv)
     if(decimal->answer && !(latlong->answer || wgs84->answer))
 	G_fatal_error("Please specify a lat/long ellipsoid with -l or -w");
 
-    if ( ((G_projection() == PROJECTION_LL) && wgs84->answer) || 
+    if ( ((G_projection() == PROJECTION_LL) && wgs84->answer) ||
 	 ((G_projection() != PROJECTION_LL) && (latlong->answer || wgs84->answer)) )
        have_spheroid = 1;
-   
+
     if(have_spheroid == 1)
     {
        struct Key_Value *in_proj_info, *in_unit_info;
        char buff[100], dum[100];
-       
+
        /* read current projection info */
        if ((in_proj_info = G_get_projinfo()) == NULL)
           G_fatal_error("Can't get projection info of current location");
@@ -67,7 +69,7 @@ int main (int argc, char **argv)
 
        if (pj_get_kv(&iproj, in_proj_info, in_unit_info) < 0)
           G_fatal_error("Can't get projection key values of current location");
-	
+
 
        if(!wgs84->answer)
        {
@@ -77,42 +79,42 @@ int main (int argc, char **argv)
 	  oproj.meters = 1.;
 	  sprintf(oproj.proj, "ll");
 	  if ((oproj.pj = pj_latlong_from_proj(iproj.pj)) == NULL)
-	     G_fatal_error("Unable to set up lat/long projection parameters");            
+	     G_fatal_error("Unable to set up lat/long projection parameters");
 
        }
        else
        {
           struct Key_Value *out_proj_info, *out_unit_info;
-	  
+
           out_proj_info = G_create_key_value();
           out_unit_info = G_create_key_value();
-       
+
           /* set output projection to lat/long */
           G_set_key_value("proj", "ll", out_proj_info);
-	  
+
 	  /* Check that datumparams are defined for this location (otherwise
-	   * the WGS84 values would be meaningless), and if they are set the 
+	   * the WGS84 values would be meaningless), and if they are set the
 	   * output datum to WGS84 */
 	  if( G_get_datumparams_from_projinfo(in_proj_info, buff, dum) < 0 )
 	      G_fatal_error("WGS84 output not possible as this location does not contain\n"
 			    "datum transformation parameters. Try running g.setproj.");
 	  else
 	      G_set_key_value("datum", "wgs84", out_proj_info);
-	  
+
           G_set_key_value("unit", "degree", out_unit_info);
           G_set_key_value("units", "degrees", out_unit_info);
           G_set_key_value("meters", "1.0", out_unit_info);
-       
+
           if (pj_get_kv(&oproj, out_proj_info, out_unit_info) < 0)
              G_fatal_error("Unable to set up lat/long projection parameters");
-	  
+
           G_free_key_value( out_proj_info );
           G_free_key_value( out_unit_info );
        }
-       		
+
        G_free_key_value( in_proj_info );
        G_free_key_value( in_unit_info );
-       
+
     }
 
     if (R_open_driver() != 0)

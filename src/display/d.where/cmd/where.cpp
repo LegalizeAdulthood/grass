@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis_terminal.h"
 #include <string.h>
 #include "gis.h"
 #include "gprojects.h"
@@ -60,14 +60,14 @@ int where_am_i (int once, int have_spheroid, int decimal, int wgs84)
 
 		        if( pj_do_proj(&lon, &lat, &iproj, &oproj) < 0 )
 		           G_fatal_error("Error in pj_do_proj()");
-		   
+
 		        if (decimal)
 		        {
 		           G_format_easting  (lon,  buf1, 0);
 		           G_format_northing (lat, buf2, 0);
 		        }
 		        else
-		        {		       
+		        {
 			   G_lon_format (lon, buf1);
 		           G_lat_format (lat, buf2);
 		        }
@@ -108,7 +108,7 @@ int where_am_i (int once, int have_spheroid, int decimal, int wgs84)
 static int show (char *buf,int once,int have_spheroid,int wgs84)
 {
 	fprintf (stdout,"%s\n", buf);
-	if (!isatty(1))
+	if (!gis_isatty(1))
 		fprintf (stderr,"%s\n", buf);
 
 	if ( nlines >= 21 )

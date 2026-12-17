@@ -1,8 +1,12 @@
+#include <cstdlib>
+#include <cstring>
+#include "display.h"
+#include "raster.h"
+#include "local_proto.h"
+#include <cstdlib>
 #include "gis.h"
 
-main(argc, argv)
-    int argc ;
-    char **argv ;
+int main(int argc, char **argv)
 {
     struct Option *anchor, *drag;
     double east0,north0;
@@ -15,6 +19,7 @@ main(argc, argv)
     anchor->key_desc = "east,north";
     anchor->type = TYPE_STRING;
     anchor->required = NO;
+    anchor->multiple = YES;
     anchor->description = "Anchor Point";
 
     drag = G_define_option();
@@ -32,6 +37,8 @@ main(argc, argv)
     }
     if (anchor->answer)
     {
+        if (!anchor->answers || !anchor->answers[0] || !anchor->answers[1] || anchor->answers[2])
+            G_fatal_error("Anchor requires an easting and a northing");
 
 	if (!G_scan_easting (anchor->answers[0], &east0, G_projection()))
 	{
