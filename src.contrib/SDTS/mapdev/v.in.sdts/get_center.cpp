@@ -1,16 +1,15 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include "gis.h"
 #include "Vect.h"
 
-double fabs ();
 
-get_line_center (x, y, Points)
-    double *x, *y;
-    struct line_pnts *Points;
+
+int get_line_center(double *x, double *y, struct line_pnts *Points)
 {
-    register int i;
-    register int n_points;
-    register double *ux, *uy;
+    int i;
+    int n_points;
+    double *ux, *uy;
     double dist;		/* running total of line length */
     double half_dist;		/* half total line length */
     double len;			/* tmp length of current line seg */
@@ -28,7 +27,7 @@ get_line_center (x, y, Points)
 	*y = Points->y[0];
 	return (0);
     }
-	
+
     dist = 0.0;
     /* get total dist */
     for (i = 1 ; i < n_points ; i++)

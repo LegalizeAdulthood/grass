@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*#include <dig_atts.h>*/
 #include     <stdio.h>
 #include     <stdlib.h>
@@ -20,12 +21,7 @@ process PC module AFTER NA module, if NA module is present.
 
 *************/
 
-int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
-     struct Sdts_manifold *cur_mfold;
-     struct Sdts_globals *S_globals;
-     struct Bounds *bounds;
-     struct Map_info *Map;
-     struct line_pnts *Points;
+int do_PC_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals, struct Bounds *bounds, struct Map_info *Map, struct line_pnts *Points)
 {
   FILE *fpin;
   char ice[2], ccs[4];
@@ -38,7 +34,7 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
   int status;
   long bytlen;
   long int_level;
-  
+
   long rec_num = 0;
   double att_x, att_y;
   char modn[10];
@@ -47,13 +43,13 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
   char atid_code[20];
   int first_rec;
   int atid_count, att_flag;
-   
+
 
   strcpy (modn, cur_mfold->mod_name[PCxx]);
   /*
-    strcpy (filename, G_tolcase (cur_mfold->file_name[PCxx]));  
+    strcpy (filename, G_tolcase (cur_mfold->file_name[PCxx]));
     */
-  strcpy (filename, cur_mfold->file_name[PCxx]);  
+  strcpy (filename, cur_mfold->file_name[PCxx]);
 
   if (!(cur_mfold->mod_nrec[PCxx]))
   {
@@ -66,27 +62,27 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
 	  return (0);
 
   /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
-  if (!read_dd_rec (filename, fpin, string, &status)) 
+  if (!read_dd_rec (filename, fpin, string, &status))
   {
 	end123file (&fpin);
 	return (0);
   }
 
-   
+
   /* INITIALIZE READ STATUS TO OUT OF BOUNDS */
   status = -1;
   first_rec = 1;
   att_flag = 0;
   atid_count = 0;
 
-   
+
   /*===================DATA SECTION========================*/
 
   /* WHILE NOT END OF INPUT FILE DO */
   while (status != 4) {
 
     /* CALL RD123SFLD() TO READ SUBFIELD */
-    if(!read_data_sfld (filename, fpin,tag,&leadid,string,&bytlen,&status)) 
+    if(!read_data_sfld (filename, fpin,tag,&leadid,string,&bytlen,&status))
 	{
 	    end123file (&fpin);
 	    return (0);
@@ -99,7 +95,7 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
     }
 
     if (strcmp (tag, "0001") == 0) {
-      rec_num++;    
+      rec_num++;
       if (first_rec)
 	     first_rec = 0;
       else
@@ -112,12 +108,12 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
 
 		 if (att_flag || find_objs_in_ff_elem_list (pc_code))
 		 {
-		   if (!get_xy_from_area_pnt_list (pc_code, &att_x, &att_y)) 
+		   if (!get_xy_from_area_pnt_list (pc_code, &att_x, &att_y))
 		   {
 			   if (atoi(pc_code + 5) != 1)/*bypass Universe polygon*/
 			   {
 				   sprintf (Error_msg, "No area_point for attributed area '%s' found\n", pc_code);
-				   G_warning (Error_msg);
+				   G_warning("%s", Error_msg);
 			   }
 		   }
 		   else
@@ -135,7 +131,7 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
 		}
 	  }
     }
-    else if (strcmp (tag, "POLY") == 0) 
+    else if (strcmp (tag, "POLY") == 0)
       {
 	if (strcmp (descr, "RCID") == 0)
 	  {
@@ -179,12 +175,12 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
 
    if (att_flag || find_objs_in_ff_elem_list (pc_code))
    {
-	   if (!get_xy_from_area_pnt_list (pc_code, &att_x, &att_y)) 
+	   if (!get_xy_from_area_pnt_list (pc_code, &att_x, &att_y))
 	   {
 		   if (atoi(pc_code + 5) != 1)/*bypass Universe polygon*/
 		   {
 		   sprintf (Error_msg, "No area_point for attributed area '%s' found\n", pc_code);
-		   G_warning (Error_msg);
+		   G_warning("%s", Error_msg);
 		   }
 	   }
 	   else
@@ -192,12 +188,12 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
 	       cur_mfold->n_attr_objs++;
 		   if (att_flag)
 	       {
-			  build_attr_structs_from_tmp_list 
+			  build_attr_structs_from_tmp_list
 				(pc_code, AREA, atid_count, att_x, att_y);
 				  att_flag = 0;
 		   }
 		   else
-				  build__attr_structs 
+				  build__attr_structs
 					(pc_code, (char *) NULL,  AREA, att_x, att_y);
 	   }
 	   atid_count = 0;
@@ -207,9 +203,8 @@ int do_PC_module (cur_mfold, S_globals, bounds, Map, Points )
   /* CALL END123FILE() FOR INPUT FILE */
   if (!end_sdts_rfile(filename, &fpin))
     return (0);
-   
+
   cur_mfold->n_polygons = rec_num -1; /* -1 to skip universe polygon*/
-  
+
   return (1);
 }
-

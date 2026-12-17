@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include "sdts_in.h"
 /*#include <dig_atts.h>*/
 #include <stdio.h>
@@ -31,13 +32,7 @@ Therefore, PC module(s) MUST be processed AFTER NA modules!
 
 **/
 
-int do_NA_module (cur_mfold, S_globals, bounds, Map, Points, Obj_num)
-     struct Sdts_manifold *cur_mfold;
-     struct Sdts_globals *S_globals;
-     struct Bounds *bounds;
-     struct Map_info *Map;
-     struct line_pnts *Points;
-     int *Obj_num;
+int do_NA_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals, struct Bounds *bounds, struct Map_info *Map, struct line_pnts *Points, int *Obj_num)
 {
 
    FILE *fpin;
@@ -67,33 +62,33 @@ int do_NA_module (cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 
    if (cur_mfold->mod_name[NAxx] == 0  || cur_mfold->mod_nrec[NAxx] == 0)
    {
- 	 noNA_flag = 1;
+         noNA_flag = 1;
      return (1);
    }
 
   strcpy (modn, cur_mfold->mod_name[NAxx]);
-  strcpy (filename, cur_mfold->file_name[NAxx]);  
+  strcpy (filename, cur_mfold->file_name[NAxx]);
 
   fprintf (stderr, "Processing NA module: %s ", filename);
-   
+
   if (!open_sdts_rfile (filename, &int_level, ice, ccs, &fpin))
     {
 	  fprintf (stderr, "\n");
       sprintf (Error_msg, "Can't open SDTS NA-area point file: %s.\n Area points will be generated.", filename);
-      G_warning (Error_msg);
+      G_warning("%s", Error_msg);
 	  noNA_flag = 1;
 	  return 0;
     }
-   
+
   /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
-  if (!read_dd_rec(filename, fpin,string,&status)) 
+  if (!read_dd_rec(filename, fpin,string,&status))
   {
 	  noNA_flag = 1;
 	  end123file (&fpin);
 	  return (0);
   }
 
-   
+
   /* INITIALIZE READ STATUS TO OUT OF BOUNDS */
   status = -1;
 
@@ -131,12 +126,12 @@ int do_NA_module (cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 	  {
           add_area_pnt_to_list (na_code, arid_code, NA.x, NA.y);
 	  }
-      rec_num++;    
+      rec_num++;
       (*Obj_num)++;
       NA.att_num = *Obj_num;
 	  got_sadr = 0;
     }
-    else if (strcmp (tag, "PNTS") == 0) 
+    else if (strcmp (tag, "PNTS") == 0)
     {
 	     if (strcmp (descr, "RCID") == 0)
 	     {
@@ -165,8 +160,8 @@ int do_NA_module (cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 	     else if (strcmp (descr, "RCID") == 0 || strcmp (descr, "!RCID") == 0)
 		 {
 	         sprintf (arid_code, "%s#%s", arid_prefix, G_squeeze (string));
-         } 
-	
+         }
+
     }
     else if (strcmp (tag, "SADR") == 0)
     {
@@ -205,14 +200,14 @@ int do_NA_module (cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 
   if (got_sadr)
 	  add_area_pnt_to_list (na_code, arid_code, NA.x, NA.y);
-   
-	
+
+
   /* CALL END123FILE() FOR INPUT FILE */
   if (!end_sdts_rfile (filename, &fpin))
   {
- 	 noNA_flag = 1;
+         noNA_flag = 1;
      return (0);
-  } 
+  }
   /* STOP/EXIT */
 /*debug*/
 /*
@@ -222,4 +217,3 @@ fprintf (stderr, "leaving NA module\n");
 
   return (1);
 }
-

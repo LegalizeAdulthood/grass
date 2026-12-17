@@ -6,3 +6,12 @@ target_link_libraries(grass-sdts-in-catalog PRIVATE grass-fips123 grass-vect32 g
 target_include_directories(grass-sdts-in-catalog PRIVATE "${PROJECT_SOURCE_DIR}/src/include/vect" "${PROJECT_BINARY_DIR}/include")
 target_compile_definitions(grass-sdts-in-catalog PRIVATE STIG)
 target_folder(grass-sdts-in-catalog "Contributed/SDTS")
+
+add_library(grass-sdts-in-geometry STATIC
+    planar_nodes.cpp entity_pnts.cpp lines.cpp min_max.cpp
+    rw_bdig.cpp polygon.cpp area_point.cpp composites.cpp
+    get_center.cpp boundary.cpp mk_area_pnt.cpp)
+target_link_libraries(grass-sdts-in-geometry PRIVATE grass-fips123 grass-vect32 grass-dig-atts grass-gis)
+target_include_directories(grass-sdts-in-geometry PRIVATE "${PROJECT_SOURCE_DIR}/src/include/vect" "${PROJECT_BINARY_DIR}/include")
+target_compile_definitions(grass-sdts-in-geometry PRIVATE STIG)
+target_folder(grass-sdts-in-geometry "Contributed/SDTS")

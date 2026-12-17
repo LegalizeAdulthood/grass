@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -37,12 +38,9 @@ init_areapoint ()
 }
 
 
-int
-compute_areapoint ( le, cnt  )
-     struct Sdts_LE *le;
-     int cnt;
+int compute_areapoint(struct Sdts_LE *le, int cnt)
 {
-  register double *px, *py;
+  double *px, *py;
   double hi, lo;
   struct poly_point *ppl, *ppr;
   int i;
@@ -50,7 +48,7 @@ compute_areapoint ( le, cnt  )
   if (max_poly_num < le->pidl || max_poly_num < le->pidr)
     {
       int tmp;
-      
+
       tmp = le->pidl>le->pidr ? le->pidl: le->pidr;
       if (max_poly_num == 0)
 	{
@@ -80,10 +78,10 @@ compute_areapoint ( le, cnt  )
   ppr = le->pidr > 0 ? &poly_list [le->pidr-1] : 0;
 
   if (ppl && !ppl->id[0])
-    sprintf (ppl->id, "%s_%d", le->pidl_modn, le->pidl); 
+    sprintf (ppl->id, "%s_%d", le->pidl_modn, le->pidl);
 
   if (ppr && !ppr->id[0])
-    sprintf (ppr->id, "%s_%d", le->pidr_modn, le->pidr); 
+    sprintf (ppr->id, "%s_%d", le->pidr_modn, le->pidr);
 
   px = le->X;
   py = le->Y;
@@ -129,14 +127,14 @@ compute_areapoint ( le, cnt  )
       if (ppr && !ppr->sectY)
 	ppr->sectY = (lo + hi) / 2.0;
     }
-  
+
   px = le->X;
   py = le->Y;
-  
+
   for (i = 1 ; i < cnt ; i++ )
     {
 
-      register double a, b, c, d;
+      double a, b, c, d;
 
       a = py[i - 1];
       b = py[i];
@@ -151,7 +149,7 @@ compute_areapoint ( le, cnt  )
 	{
 	  double perc;
           double att_x, att_y;
- 
+
 	  if (ppl->sectY == a)
 	    {
 	       att_x = c;
@@ -166,12 +164,12 @@ compute_areapoint ( le, cnt  )
 	    {
 	       perc = (ppl->sectY - a) / (b - a);
 	       att_x = perc * (d - c) + c;
-	       if (a > b)	/*  downwards */ 
+	       if (a > b)	/*  downwards */
 	         att_y = ppl->sectY;
                else		/* upwards */
 		 att_y = - ppl->sectY;
             }
-          
+
 	  if (!ppl->inter)
 	    {
 	      ppl->inter = Vect_new_line_struct ();
@@ -181,14 +179,14 @@ compute_areapoint ( le, cnt  )
 	    return -1;
 
 	}
-	
+
       if (ppr && ((a > b && ppr->sectY >= b && ppr->sectY <= a) ||
 	  (a < b && ppr->sectY <= b && ppr->sectY >= a)))
 	/* this line (a,c)-(b,d) has a intersection with line Y = ppr->sectY */
 	{
 	  double perc = (ppr->sectY - a) / (b - a);
 	  double att_x, att_y;
-        
+
 	  if (ppr->sectY == a)
 	    {
 	       att_x = c;
@@ -226,13 +224,11 @@ compute_areapoint ( le, cnt  )
 
 /*compare function modified to use void * parameters instead of struct * */
 
-static int
-comp_pnts (ci, cj)
-     void  *ci, *cj;
+static int comp_pnts(const void *ci, const void *cj)
 {
   /*this:*/
-  struct pnts *i =  (struct pnts *) ci;
-  struct pnts *j =  (struct pnts *) cj;
+  const struct pnts *i = static_cast<const struct pnts *>(ci);
+  const struct pnts *j = static_cast<const struct pnts *>(cj);
 
   if (i->x < j->x)
     return -1;
@@ -245,9 +241,7 @@ comp_pnts (ci, cj)
 
 #ifdef FOO /*the original compare function for qsort*/
 
-static int
-comp_pnts (i, j)
-     struct pnts *i, *j;
+static int comp_pnts(struct pnts *i, struct pnts *j)
 {
   if (i->x < j->x)
     return -1;
@@ -264,7 +258,7 @@ int
 setup_areapoint ()
 {
   double sectX, max;
-  int maxpos, i, j, comp_pnts();
+  int maxpos, i, j;
   struct pnts  *order_pnts;
 
 #if DEBUG
@@ -278,7 +272,7 @@ setup_areapoint ()
 
   for ( i = 0 ; i < max_poly_num && poly_list[i].inter ; i ++)
     {
-      register struct poly_point *pp = &poly_list[i];
+      struct poly_point *pp = &poly_list[i];
 
       if (pp->inter->n_points < 2)
 	/* Only find one intersection which should not happen */
@@ -299,7 +293,7 @@ setup_areapoint ()
 	maxpos = 0;
       else if (order_pnts[pp->inter->n_points-1].y)
 	maxpos = pp->inter->n_points - 2;
-      else 
+      else
 	{
 	  for ( j = 1; j < pp->inter->n_points - 1 ; j ++)
             {
@@ -339,7 +333,7 @@ setup_areapoint ()
 	      max = diff;
 	      maxpos = j;
 	    }
-           
+
 	}
 
       if (max == 0.0)

@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 
 #include     <stdio.h>
 #include     <signal.h>
@@ -9,10 +10,7 @@
 
 
 
-int get_boundary (cur_mfold, S_globals, bounds)
-    struct Sdts_manifold *cur_mfold;
-    struct Sdts_globals *S_globals;
-    struct Bounds *bounds;
+int get_boundary(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals, struct Bounds *bounds)
 {
    FILE *ne_file, *le_file;
    char ice[2], ccs[4];
@@ -31,7 +29,7 @@ int get_boundary (cur_mfold, S_globals, bounds)
    char modn[10];
    int first_x, first_y;
 
- 
+
 
    /*initialize first_time to yes*/
    first_x = first_y = 1;
@@ -39,23 +37,23 @@ int get_boundary (cur_mfold, S_globals, bounds)
    if (cur_mfold->mod_name[NExx] != 0 && cur_mfold->mod_nrec[NExx] != 0)
    {
         strcpy (modn, cur_mfold->mod_name[NExx]);
-        strcpy (filename, cur_mfold->file_name[NExx]);  
+        strcpy (filename, cur_mfold->file_name[NExx]);
 
-   
+
    if (!open_sdts_rfile (filename,  &int_level, ice, ccs, &ne_file))
    {
        sprintf (Error_msg, "Can't open SDTS NE-entity point file: %s\n", filename);
-       G_fatal_error (Error_msg);
-   }
-   
-   /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
-   if (!read_dd_rec(filename, ne_file,string,&status)) 
-   {
-       sprintf (Error_msg, "Unable to read DDR for NO-planar node. status = %d\n", status);
-       G_fatal_error (Error_msg);
+       G_fatal_error("%s", Error_msg);
    }
 
-   
+   /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
+   if (!read_dd_rec(filename, ne_file,string,&status))
+   {
+       sprintf (Error_msg, "Unable to read DDR for NO-planar node. status = %d\n", status);
+       G_fatal_error("%s", Error_msg);
+   }
+
+
    /* INITIALIZE READ STATUS TO OUT OF BOUNDS */
    status = -1;
 
@@ -66,16 +64,16 @@ int get_boundary (cur_mfold, S_globals, bounds)
 	   /* CALL RD123SFLD() TO READ SUBFIELD */
 	   if(!read_data_sfld (filename, ne_file,tag,&leadid,string,&bytlen,&status)) {
           sprintf (Error_msg, "Unable to read DR subfield: status = %d\n", status);
-          G_fatal_error (Error_msg);
+          G_fatal_error("%s", Error_msg);
        }
 
        if (!check_data_sfld (filename, ne_file,tag,descr,frmts)){
           sprintf (Error_msg, "Unable to retrieve input DR subfield description\n");
-          G_fatal_error (Error_msg);
+          G_fatal_error("%s", Error_msg);
        }
 
        if (strcmp (tag, "0001") == 0) {
-                rec_num++;    
+                rec_num++;
 		}
 	   else if (strcmp (tag, "SADR") == 0)
 	   {
@@ -88,7 +86,7 @@ int get_boundary (cur_mfold, S_globals, bounds)
 			 first_x = 0;
 			 bounds->min_x = bounds->max_x = coord_x;
 		       }
-		     else	
+		     else
 		       {
 		         bounds->min_x = bounds->min_x > coord_x ? coord_x : bounds->min_x;
 		         bounds->max_x = bounds->max_x < coord_x ? coord_x : bounds->max_x;
@@ -111,7 +109,7 @@ int get_boundary (cur_mfold, S_globals, bounds)
 	   }
 
       }
-   
+
 /*write last record*/
 
 	   /* CALL END123FILE() FOR INPUT FILE */
@@ -127,23 +125,23 @@ int get_boundary (cur_mfold, S_globals, bounds)
 
    strcpy (modn, cur_mfold->mod_name[LExx]);
    /*
-   strcpy (filename, G_tolcase (cur_mfold->file_name[LExx]));  
+   strcpy (filename, G_tolcase (cur_mfold->file_name[LExx]));
    */
-   strcpy (filename, cur_mfold->file_name[LExx]);  
+   strcpy (filename, cur_mfold->file_name[LExx]);
 
 
     if (!open_sdts_rfile (filename, &int_level, ice, ccs, &le_file))
     {
        sprintf (Error_msg, "Can't open SDTS LE - line file: %s\n", filename);
-       G_fatal_error (Error_msg);
+       G_fatal_error("%s", Error_msg);
     }
    /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
    if (!read_dd_rec (filename, le_file,string,&status)) {
        sprintf (Error_msg, "Unable to read DDR for LE-line module. status = %d\n", status);
-       G_fatal_error (Error_msg);
+       G_fatal_error("%s", Error_msg);
    }
 
-   
+
    /* INITIALIZE READ STATUS TO OUT OF BOUNDS */
    status = -1;
 
@@ -153,16 +151,16 @@ int get_boundary (cur_mfold, S_globals, bounds)
    while (status != 4) {
 
 	   /* CALL RD123SFLD() TO READ SUBFIELD */
-	   if(!read_data_sfld (filename, le_file,tag,&leadid,string,&bytlen,&status)) 
+	   if(!read_data_sfld (filename, le_file,tag,&leadid,string,&bytlen,&status))
 	   {
           sprintf (Error_msg, "Unable to read DR subfield: status = %d\n", status);
-          G_fatal_error (Error_msg);
+          G_fatal_error("%s", Error_msg);
        }
 
        if (!check_data_sfld (filename, le_file,tag,descr,frmts))
 	   {
           sprintf (Error_msg, "Unable to retrieve input DR subfield description\n");
-          G_fatal_error (Error_msg);
+          G_fatal_error("%s", Error_msg);
        }
 		  /*DEBUG*/
 		  /*
@@ -213,10 +211,9 @@ int get_boundary (cur_mfold, S_globals, bounds)
 		  exit(1);
 	   }
    }
-   
 
-   
+
+
    /* STOP/EXIT */
    return(1);
 }
-   

@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include     <stdio.h>
 #include     <signal.h>
 #include     "sdts_in.h"
@@ -17,12 +18,12 @@ char *le_tags [] = {
 
 
 /*********************
- 
+
  processing of NODES:
 
    for now, only process NODES that have attributes, and import them
    as lines of type DOT
-   eventually, this code will change when GRASS structures change to 
+   eventually, this code will change when GRASS structures change to
    accomodate attributed nodes
    check each node
    if the NODE is attributed
@@ -32,13 +33,7 @@ char *le_tags [] = {
 	  skip
 *********************/
 
-int do_NO_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
-	struct Sdts_manifold *cur_mfold;
-	struct Sdts_globals *S_globals;
-	struct Bounds *bounds;
-	struct Map_info *Map;
-	struct line_pnts *Points;
-	int *Obj_num;
+int do_NO_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals, struct Bounds *bounds, struct Map_info *Map, struct line_pnts *Points, int *Obj_num)
 {
    FILE *fp_no;
    char ice[2], ccs[4];
@@ -63,26 +58,26 @@ int do_NO_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
    char atid_label[20];
    int atid_count, att_flag;
 
-   
+
    if (cur_mfold->mod_nrec[NOxx] == 0)
    {
 	   put_err_mess ("Required module (NO) not found.", 0);
        return 0;
    }
    strcpy (modn, cur_mfold->mod_name[NOxx]);
-   strcpy (filename, cur_mfold->file_name[NOxx]);  
+   strcpy (filename, cur_mfold->file_name[NOxx]);
 
 	fprintf (stderr, "Processing NO Module: %s ", filename);
     if (!open_sdts_rfile (filename, &int_level, ice, ccs, &fp_no))
 	   return (0);
-   
+
    /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
    if (!read_dd_rec (filename, fp_no, string, &status)) {
 	   end123file (&fp_no);
 	   return (0);
    }
 
-   
+
    /* INITIALIZE READ STATUS TO OUT OF BOUNDS */
    status = -1;
    got_sadr = 0;
@@ -96,7 +91,7 @@ int do_NO_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
    while (status != 4) {
 
 	   /* CALL RD123SFLD() TO READ SUBFIELD */
-	   if(!read_data_sfld (filename,fp_no,tag,&leadid,string,&bytlen,&status)) 
+	   if(!read_data_sfld (filename,fp_no,tag,&leadid,string,&bytlen,&status))
 	   {
 	      end123file (&fp_no);
 	      return (0);
@@ -115,7 +110,7 @@ int do_NO_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 		  */
 
        if (strcmp (tag, "0001") == 0) {
-            rec_num++;    
+            rec_num++;
 			/*DEBUG*/
 #ifdef TEST_VER
 			if (rec_num % 100 == 0)
@@ -143,7 +138,7 @@ int do_NO_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 				  att_flag = 0;
 				  atid_count = 0;
 			   }
-			   else 
+			   else
 			   {
 				   if (find_objs_in_ff_elem_list (obj_code))
 				   {
@@ -158,7 +153,7 @@ int do_NO_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 			   }
 			}
        }
-	   else if (strcmp (tag, "PNTS") == 0) 
+	   else if (strcmp (tag, "PNTS") == 0)
 	   {
 		  if (strcmp (descr, "RCID") == 0)
 		  {
@@ -226,7 +221,7 @@ end:
 		 dig_write_point (Map, Points, &(Node.x), &(Node.y), DOT);
 	     cur_mfold->n_attr_nodes++;
 	 }
-	 else 
+	 else
 	 {
 	   if (find_objs_in_ff_elem_list (obj_code))
 	   {
@@ -245,10 +240,9 @@ end:
    /* CALL END123FILE() FOR INPUT FILE */
    if (!end_sdts_rfile (filename, &fp_no))
       return (0);
-   
+
    cur_mfold->n_attr_objs += cur_mfold->n_attr_nodes;
 
-   
+
    return (1);
 }
-

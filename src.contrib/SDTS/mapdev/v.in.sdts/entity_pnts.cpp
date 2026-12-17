@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 
 #include     <stdio.h>
 #include     <stdlib.h>
@@ -9,13 +10,7 @@
 #include  "sdts_globals.h"
 
 
-int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
-    struct Sdts_manifold *cur_mfold;
-    struct Sdts_globals *S_globals;
-    struct Bounds *bounds;
-	struct Map_info *Map;
-	struct line_pnts *Points;
-	int *Obj_num;
+int do_NE_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *S_globals, struct Bounds *bounds, struct Map_info *Map, struct line_pnts *Points, int *Obj_num)
 {
    FILE *fpin;
    char ice[2], ccs[4];
@@ -48,22 +43,22 @@ int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
      return (1);
    }
    strcpy (modn, cur_mfold->mod_name[NExx]);
-   strcpy (filename, cur_mfold->file_name[NExx]);  
+   strcpy (filename, cur_mfold->file_name[NExx]);
 
    fprintf (stderr, "Processing NE Module: %s ", filename);
 
-   
+
     if (!open_sdts_rfile (filename, &int_level, ice, ccs, &fpin))
 	   return (0);
-   
+
    /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
-   if (!read_dd_rec (filename, fpin, string, &status)) 
+   if (!read_dd_rec (filename, fpin, string, &status))
    {
 	   end123file (&fpin);
 	   return (0);
    }
 
-   
+
    /* INITIALIZE READ STATUS TO OUT OF BOUNDS */
    status = -1;
    first_rec = 1;
@@ -76,7 +71,7 @@ int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
    while (status != 4) {
 
 	   /* CALL RD123SFLD() TO READ SUBFIELD */
-	   if(!read_data_sfld (filename, fpin,tag,&leadid,string,&bytlen,&status)) 
+	   if(!read_data_sfld (filename, fpin,tag,&leadid,string,&bytlen,&status))
 	   {
 		   end123file (&fpin);
 		   return (0);
@@ -94,12 +89,12 @@ int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 		  */
 
        if (strcmp (tag, "0001") == 0) {
-            rec_num++;    
+            rec_num++;
 			(*Obj_num)++;
 			NE.att_num = *Obj_num;
 
 #ifdef TEST_VER
-				/*DEBUG*/ 
+				/*DEBUG*/
 				if (rec_num % 50 == 0)
 				  goto end;
 #endif /*TEST_VER*/
@@ -111,13 +106,13 @@ int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
                if (rec_num % 100 == 0)
                   fprintf(stderr,". ",  rec_num);
 				       /*write out previous record here*/
-				  dig_write_point (Map, Points,  &(NE.x), &(NE.y), DOT); 
+				  dig_write_point (Map, Points,  &(NE.x), &(NE.y), DOT);
 
 				  cur_mfold->n_entity_pnts++;
 
 				  if (att_flag) /*write out the attribute*/
 				  {
-			            build_attr_structs_from_tmp_list 
+			            build_attr_structs_from_tmp_list
 						   (obj_code, DOT, atid_count, NE.x, NE.y);
 						att_flag = 0;
 						atid_count = 0;
@@ -134,7 +129,7 @@ int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 					}
              }
        }
-	   else if (strcmp (tag, "PNTS") == 0) 
+	   else if (strcmp (tag, "PNTS") == 0)
 	   {
 		  if (strcmp (descr, "RCID") == 0)
 		  {
@@ -182,10 +177,10 @@ int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 	   }
 
    }
-   
+
 	/*write last record*/
 	  /*write out previous record here*/
-   dig_write_point (Map, Points,  &(NE.x), &(NE.y), DOT); 
+   dig_write_point (Map, Points,  &(NE.x), &(NE.y), DOT);
 
    cur_mfold->n_entity_pnts++;
 
@@ -206,7 +201,7 @@ int do_NE_module(cur_mfold, S_globals, bounds, Map, Points, Obj_num)
 			cur_mfold->n_attr_objs++;
 	  }
 
-	/*DEBUG*/ 
+	/*DEBUG*/
 	/*fprintf (stderr, "min x %ld \n", bounds->min_x);
 	  fprintf (stderr, "max x %ld \n", bounds->max_x);
 	  fprintf (stderr, "min y %ld \n", bounds->min_y);
@@ -218,10 +213,9 @@ end:
    /* CALL END123FILE() FOR INPUT FILE */
    if (!end_sdts_rfile (filename, &fpin))
       return (0);
-   
-   
+
+
    fprintf (stderr, "\n");
 
    return (1);
 }
-

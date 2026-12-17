@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*  @ (#)rw_bdig.c	2.1  6/26/87  */
 /*  -dpg  */
 #include <stdio.h>
@@ -9,13 +10,7 @@
 
 /* dig_write_line ()  write a line to bdig file.  */
 
-dig_write_line (Map, Points, x, y, n_coors, type)
-	struct Map_info *Map;
-	struct line_pnts *Points;
-    double *x ;
-    double *y ;
-    int n_coors;
-    int type;
+void dig_write_line(struct Map_info *Map, struct line_pnts *Points, double *x, double *y, int n_coors, int type)
 {
 
 	/* old
@@ -26,19 +21,15 @@ dig_write_line (Map, Points, x, y, n_coors, type)
     if (0 > Vect_copy_xy_to_pnts (Points, x, y, n_coors))
         G_fatal_error ("Out of memory");
 
-    Vect_write_line (Map, type, Points);
+    if (Vect_write_line(Map, type, Points) < 0)
+        G_fatal_error("Cannot write SDTS feature");
 
 }
 
 /* dig_write_point ()  create a digit Point line from a single x, y and write
 *  it to bdig file.  */
 
-dig_write_point (Map, Points, x, y, type)
-    struct Map_info  *Map;
-    struct line_pnts *Points;
-    double *x ;
-    double *y ;
-    int type;
+void dig_write_point(struct Map_info *Map, struct line_pnts *Points, double *x, double *y, int type)
 {
 
     int  n_coors ;
@@ -56,31 +47,29 @@ dig_write_point (Map, Points, x, y, type)
     if (0 > Vect_copy_xy_to_pnts (Points, xa, ya, n_coors))
         G_fatal_error ("Out of memory");
 
-    Vect_write_line (Map, type, Points);
+    if (Vect_write_line(Map, type, Points) < 0)
+        G_fatal_error("Cannot write SDTS feature");
 }
 
-/* breakout_xy() takes an array of x,y coordinates and  
+/* breakout_xy() takes an array of x,y coordinates and
 *  these are used to avoid allocation of memory everytime  */
 static  double *xarray ;
 static  double *yarray ;
 static  int  n_points = 0 ;
 
-breakout_xy ( coors, n_coors, x, y)
-    double *coors;
-    int n_coors;
-    double **x,  **y;
+int breakout_xy(double *coors, int n_coors, double **x, double **y)
 {
-    register int fromcnt, tocnt;
+    int fromcnt, tocnt;
 
     if ( n_points < n_coors )
     {
-    	if (( xarray = (double *) G_malloc (n_coors * sizeof (double))) == NULL)
+        if (( xarray = (double *) G_malloc (n_coors * sizeof (double))) == NULL)
 		G_fatal_error ("G_malloc failed\n");
-    	if (( yarray = (double *) G_malloc (n_coors * sizeof (double))) == NULL)
-    	{
-		free (*xarray);
+        if (( yarray = (double *) G_malloc (n_coors * sizeof (double))) == NULL)
+        {
+		G_free(xarray);
 		G_fatal_error ("G_malloc failed\n");
-    	}
+        }
 	n_points = n_coors ;
     }
 
@@ -100,4 +89,3 @@ breakout_xy ( coors, n_coors, x, y)
 
     return (0);
 }
-

@@ -1,11 +1,11 @@
+#include "sdts-prototypes.h"
 #include     <stdio.h>
 #include     "gis.h"
 #include     "sdts_in.h"
 #include     <stc123.h>
 #include  "sdts_globals.h"
 
-do_composites (Att_FF_info)
-   struct att_ff_info *Att_FF_info;
+int do_composites(struct att_ff_info *Att_FF_info)
 {
    FILE *fpin;
    char filename[100];
@@ -31,7 +31,7 @@ do_composites (Att_FF_info)
    if (Att_FF_info->n_ff_files == 0)
    {
 	   FF_flag = 0;
-	   return;
+	   return 1;
    }
 
    for (i = 0; i < Att_FF_info->n_ff_files; i++)
@@ -46,7 +46,7 @@ do_composites (Att_FF_info)
 	   if (!open_sdts_rfile (filename, &int_level, ice, ccs, &fpin))
 			 return (0);
 		  /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
-	   if (!read_dd_rec(filename, fpin,string,&status)) 
+	   if (!read_dd_rec(filename, fpin,string,&status))
 	   {
 			end123file (&fpin);
 			return (0);
@@ -59,18 +59,18 @@ do_composites (Att_FF_info)
 	   rec_num = 0;
 
 /*==================DATA SECTION============*/
-   
+
 	   while (status !=4) {
 
        /* CALL RD123SFLD() TO READ SUBFIELD */
-       if(!read_data_sfld(filename, fpin,tag,&leadid,string,&bytlen,&status)) 
+       if(!read_data_sfld(filename, fpin,tag,&leadid,string,&bytlen,&status))
 	   {
 		  /*this is a hack to get around TIGER ff files with no records*/
 		  if (first_rec)
 		  {
 			fprintf (stderr, "\n");
             sprintf (Error_msg, "Unable to read first DR subfield in file: status = %d. Continuing with next file.\n", status);
-			G_warning (Error_msg);
+			G_warning("%s", Error_msg);
 		    goto end;
 		  }
 		  else
@@ -149,7 +149,7 @@ end:
 	  return (0);
 
    fprintf (stderr, "\n");
-   
+
    }
 
    if (rec_num)
