@@ -873,8 +873,20 @@ int Get_location_with_pointer(int *x, int *y, int *button)
     Respond();
     Gqloc location = {};
     Gpointerbutton trigger = GPOINTER_NONE;
-    if (greqlocbutton(workstation, 1, &location, &trigger) != GERROR_NONE ||
-        location.status != GOK)
+    const Gint result = greqlocbutton(workstation, 1, &location, &trigger);
+#if defined(GKS_X11) && defined(USE_G_SOCKS)
+    if (workstation_type == GWSTYPE_X11)
+    {
+        Do_work(1);
+        Gx11handles current = {};
+        if (!monitor_shutdown_requested() && (!inquire_x11(current) || !current.window))
+        {
+            x11 = {};
+            monitor_request_shutdown();
+        }
+    }
+#endif
+    if (result != GERROR_NONE || location.status != GOK)
         return 0;
 
     const Gpoint pixel = coordinates.screen(location.loc);

@@ -246,7 +246,7 @@
          }
          while (window != None)
          {
-@@ -805,11 +808,14 @@
+@@ -805,16 +808,30 @@
                  {
                      break;
                  }
@@ -263,7 +263,23 @@
                  return displayPositionEvent(event.xbutton.x, event.xbutton.y);
              case MotionNotify:
                  if (!pressureAxis || event.xmotion.send_event)
-@@ -876,9 +882,10 @@
+                 {
+                     return displayPositionEvent(event.xmotion.x, event.xmotion.y);
++                }
++                break;
++            case ClientMessage:
++                if (event.xclient.format == 32 &&
++                    event.xclient.message_type == XInternAtom(display.get(), "WM_PROTOCOLS", True) &&
++                    static_cast<Atom>(event.xclient.data.l[0]) ==
++                        XInternAtom(display.get(), "WM_DELETE_WINDOW", True))
++                {
++                    // Return the close notification to the workstation owner.
++                    XPutBackEvent(display.get(), &event);
++                    return {InputEventKind::Closed, {}};
+                 }
+                 break;
+             case FocusOut:
+@@ -876,9 +893,10 @@
      void end() override
      {
          requestingInput = false;
@@ -275,7 +291,7 @@
          syncInputSubscription();
      }
  
-@@ -1616,12 +1623,15 @@
+@@ -1616,12 +1634,15 @@
          {
              return std::nullopt;
          }
@@ -294,7 +310,7 @@
          gks::InputEvent event = displayPositionEvent(pointer.event_x, pointer.event_y);
          if (pointer.sourceid == pressureAxis->device)
          {
-@@ -1632,6 +1642,21 @@
+@@ -1632,6 +1653,21 @@
              event.pressure = lastPenPressure;
          }
          return event;
@@ -316,7 +332,7 @@
      }
  
      void pollEvents()
-@@ -1694,7 +1719,7 @@
+@@ -1694,7 +1730,7 @@
                  selectPen(false);
                  XSelectInput(display.get(), window, *requestEventMask);
                  requestEventMask.reset();
@@ -325,7 +341,7 @@
              }
              if (echo && inputCursor == None)
              {
-@@ -1726,7 +1751,8 @@
+@@ -1726,7 +1762,8 @@
      std::optional<long> requestEventMask;
      std::optional<std::string> savedTitle;
      Cursor inputCursor = None;

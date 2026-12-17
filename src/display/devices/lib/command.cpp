@@ -209,6 +209,8 @@ process_command(int c)
 	REC(&x, sizeof x);
 	REC(&y, sizeof y);
 	Get_location_with_box(t, b, &x, &y, &button);
+	if (monitor_shutdown_requested())
+	    return 2;
 	SEND(&x, sizeof x);
 	SEND(&y, sizeof y);
 	SEND(&button, sizeof button);
@@ -219,6 +221,8 @@ process_command(int c)
 	REC(&x, sizeof x);
 	REC(&y, sizeof y);
 	Get_location_with_line(t, b, &x, &y, &button);
+	if (monitor_shutdown_requested())
+	    return 2;
 	SEND(&x, sizeof x);
 	SEND(&y, sizeof y);
 	SEND(&button, sizeof button);
@@ -228,6 +232,8 @@ process_command(int c)
 	REC(&y, sizeof y);
 	REC(&button, sizeof button);
 	Get_location_with_pointer(&x, &y, &button);
+	if (monitor_shutdown_requested())
+	    return 2;
 	SEND(&x, sizeof x);
 	SEND(&y, sizeof y);
 	SEND(&button, sizeof button);
