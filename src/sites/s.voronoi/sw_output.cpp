@@ -13,7 +13,7 @@ double pxmin, pxmax, pymin, pymax, cradius;
 int out_bisector (struct Edge *e)
 {
 if(triangulate & plot &!debug)
-	line(e->reg[0]->coord.x, e->reg[0]->coord.y, 
+	line(e->reg[0]->coord.x, e->reg[0]->coord.y,
 	     e->reg[1]->coord.x, e->reg[1]->coord.y);
 if(!triangulate & !plot &!debug)
 	fprintf (stdout,"l %.*g %.*g %.*g \n", DBL_DIG, e->a, DBL_DIG, e->b, DBL_DIG, e->c);
@@ -25,10 +25,10 @@ if(debug)
 }
 
 
-int 
+int
 out_ep (struct Edge *e)
 {
-if(!triangulate & plot) 
+if(!triangulate & plot)
 	clip_line(e);
 if(!triangulate & !plot)
 {	fprintf (stdout,"e %d", e->edgenbr);
@@ -39,7 +39,7 @@ if(!triangulate & !plot)
 return 0;
 }
 
-int 
+int
 out_vertex (struct Site *v)
 {
 if(!triangulate & !plot &!debug)
@@ -51,7 +51,7 @@ return 0;
 }
 
 
-int 
+int
 out_site (struct Site *s)
 {
 if(!triangulate & plot & !debug)
@@ -65,13 +65,13 @@ return 0;
 }
 
 
-int 
+int
 out_triple (struct Site *s1, struct Site *s2, struct Site *s3)
 {
 if(triangulate & !plot &!debug)
 	fprintf (stdout,"%d %d %d\n", s1->sitenbr, s2->sitenbr, s3->sitenbr);
 if(debug)
-	fprintf (stdout,"circle through left=%d right=%d bottom=%d\n", 
+	fprintf (stdout,"circle through left=%d right=%d bottom=%d\n",
 		s1->sitenbr, s2->sitenbr, s3->sitenbr);
 
 return 0;
@@ -98,7 +98,7 @@ return 0;
 }
 
 
-int 
+int
 clip_line (struct Edge *e)
 {
 struct Site *s1, *s2;
@@ -108,7 +108,7 @@ double x1,x2,y1,y2;
 	{	s1 = e -> ep[1];
 		s2 = e -> ep[0];
 	}
-	else 
+	else
 	{	s1 = e -> ep[0];
 		s2 = e -> ep[1];
 	};
@@ -121,7 +121,7 @@ double x1,x2,y1,y2;
 		if(y1>pymax) return -1;
 		x1 = e -> c - e -> b * y1;
 		y2 = pymax;
-		if (s2!=(struct Site *)NULL && s2->coord.y < pymax) 
+		if (s2!=(struct Site *)NULL && s2->coord.y < pymax)
 			y2 = s2->coord.y;
 		if(y2<pymin) return(0);
 		x2 = e -> c - e -> b * y2;
@@ -138,12 +138,12 @@ double x1,x2,y1,y2;
 	else
 	{
 		x1 = pxmin;
-		if (s1!=(struct Site *)NULL && s1->coord.x > pxmin) 
+		if (s1!=(struct Site *)NULL && s1->coord.x > pxmin)
 			x1 = s1->coord.x;
 		if(x1>pxmax) return(0);
 		y1 = e -> c - e -> a * x1;
 		x2 = pxmax;
-		if (s2!=(struct Site *)NULL && s2->coord.x < pxmax) 
+		if (s2!=(struct Site *)NULL && s2->coord.x < pxmax)
 			x2 = s2->coord.x;
 		if(x2<pxmin) return(0);
 		y2 = e -> c - e -> a * x2;
@@ -157,7 +157,7 @@ double x1,x2,y1,y2;
 		if(y2<pymin)
 		{	y2 = pymin; x2 = (e -> c - y2)/e -> a;};
 	};
-	
+
 	line(x1,y1,x2,y2);
 
 	return 0;

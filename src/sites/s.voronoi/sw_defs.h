@@ -79,17 +79,12 @@ int PQempty(void);
 struct Point PQ_min(void);
 struct Halfedge *PQextractmin(void);
 int PQinitialize(void);
-/* sw_main.c */
-int scomp(const void *left, const void *right);
-struct Site *nextone(void);
-int readsites(void);
-struct Site *readone(void);
 /* sw_memory.cpp */
 int freeinit(Freelist *list, int size);
 char *getfree(Freelist *list);
 int makefree(Freenode *node, Freelist *list);
 char *myalloc(std::size_t size);
-/* sw_output.c */
+/* sw_output.cpp */
 int openpl(void);
 int line(int x_start, int y_start, int x_end, int y_end);
 int circle(int x, int y, int radius);
