@@ -66,22 +66,22 @@ int main (int argc, char *argv[])
 	if(parm.coor->answers[0] == NULL)
 	    G_fatal_error("No coordinates given");
 
-        if (!G_scan_easting (parm.coor->answers[0], &lon1, G_projection())) 
+        if (!G_scan_easting (parm.coor->answers[0], &lon1, G_projection()))
 	{
 	    G_usage();
 	    G_fatal_error ("%s - illegal longitude", parm.coor->answers[0]);
 	}
-        if (!G_scan_northing (parm.coor->answers[1], &lat1, G_projection())) 
+        if (!G_scan_northing (parm.coor->answers[1], &lat1, G_projection()))
 	{
 	    G_usage();
 	    G_fatal_error ("%s - illegal longitude", parm.coor->answers[1]);
 	}
-        if (!G_scan_easting (parm.coor->answers[2], &lon2, G_projection())) 
+        if (!G_scan_easting (parm.coor->answers[2], &lon2, G_projection()))
 	{
 	    G_usage();
 	    G_fatal_error ("%s - illegal longitude", parm.coor->answers[2]);
 	}
-        if (!G_scan_northing (parm.coor->answers[3], &lat2, G_projection())) 
+        if (!G_scan_northing (parm.coor->answers[3], &lat2, G_projection()))
 	{
 	    G_usage();
 	    G_fatal_error ("%s - illegal longitude", parm.coor->answers[3]);
@@ -120,4 +120,3 @@ int main (int argc, char *argv[])
     R_close_driver();
     exit(0);
 }
-

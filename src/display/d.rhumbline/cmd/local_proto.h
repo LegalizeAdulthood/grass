@@ -1,5 +1,6 @@
 /* mouse.c */
-int mouse(int, int);
+int mouse(int line_color, int text_color);
 /* plot.c */
 int setup_plot(void);
-int plot(double, double, double, double, int, int);
+int plot(double lon1, double lat1, double lon2, double lat2,
+         int line_color, int text_color);

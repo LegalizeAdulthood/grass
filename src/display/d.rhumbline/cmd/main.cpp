@@ -1,4 +1,4 @@
-/* TODO: implement G_rhumbline_distance() in libgis 
+/* TODO: implement G_rhumbline_distance() in libgis
  */
 
 #include <stdlib.h>
@@ -60,8 +60,9 @@ int main (int argc, char *argv[])
 	use_mouse = 1;
 	if (parm.coor->answer)
 	{
-		if(parm.coor->answers[0] == NULL)
-			G_fatal_error("No coordinates given");
+		if (!parm.coor->answers || !parm.coor->answers[0] || !parm.coor->answers[1] ||
+            !parm.coor->answers[2] || !parm.coor->answers[3] || parm.coor->answers[4])
+            G_fatal_error("Specify four coordinates as lon1,lat1,lon2,lat2");
 
 		if (!G_scan_easting (parm.coor->answers[0], &lon1, G_projection()))
 		{
@@ -72,7 +73,7 @@ int main (int argc, char *argv[])
 		{
 			G_usage();
 			G_fatal_error ("%s - illegal longitude", parm.coor->answers[1]);
-			
+
 		}
 		if (!G_scan_easting (parm.coor->answers[2], &lon2, G_projection()))
 		{
@@ -119,4 +120,3 @@ int main (int argc, char *argv[])
 	R_close_driver();
 	exit(0);
 }
-

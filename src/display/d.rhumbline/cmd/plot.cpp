@@ -43,7 +43,7 @@ int setup_plot (void)
     return 0;
 }
 
-int 
+int
 plot (double lon1, double lat1, double lon2, double lat2, int line_color, int text_color)
 {
     int text_x, text_y;

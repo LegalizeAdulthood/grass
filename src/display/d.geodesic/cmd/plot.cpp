@@ -16,7 +16,7 @@ static int geodesic(int);
 static int move(int,int);
 static int cont(int,int);
 
-int 
+int
 setup_plot (void)
 {
     double a,e2;
@@ -44,7 +44,7 @@ setup_plot (void)
     return 0;
 }
 
-int 
+int
 plot (double lon1, double lat1, double lon2, double lat2, int line_color, int text_color)
 {
     double distance;
@@ -130,7 +130,7 @@ static int geodesic(int x)
     return 0;
 }
 
-static int 
+static int
 get_text_x (void)
 {
     int n;
