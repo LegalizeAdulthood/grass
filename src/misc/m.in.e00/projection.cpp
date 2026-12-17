@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <unistd.h>
 #include <string.h>
 #include <math.h>
 
@@ -32,4 +31,3 @@ void getproj( void)
     if (debug > 2)
 	fprintf( fdlog, "Scale used = %f\n", scale);
 }
-

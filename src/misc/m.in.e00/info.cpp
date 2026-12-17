@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
 #include <math.h>
 #include "gis.h"
@@ -42,7 +41,7 @@ struct idstr
 	char *str;
 };
 
-FILE *fde00;
+extern FILE *fde00;
 struct Item {
     char fname[18];		/* name of item			   */
     int fpos;			/* position in data line	   */
@@ -108,7 +107,7 @@ void insert_pair(int id, char *label, struct idstr **pairs, int n)
 
 	l=(struct idstr *)G_malloc(sizeof(struct idstr));
 	l->id=id;
-	l->str=G_malloc(1+strlen(label));
+	l->str=static_cast<char *>(G_malloc(1+strlen(label)));
 	strcpy(l->str,label);
 
 	for(i=0; i<n && pairs[i] && pairs[i]->id<id; i++);
@@ -128,7 +127,7 @@ void insert_pair(int id, char *label, struct idstr **pairs, int n)
 	return;
 }
 
-/* check a given item name to see if it's on the optional list of 
+/* check a given item name to see if it's on the optional list of
    requested items */
 int itemOK(char *item, char **itemlist)
 {
@@ -154,27 +153,27 @@ void getinfoline( char *s,  int size)
     l = 0;
     read_e00_line( s);
     while( l < size) {
-	if (*p =='\r' || *p == '\n' || *p == 0) 
+	if (*p =='\r' || *p == '\n' || *p == 0)
         { /* if we're at the end of the input line */
-	    while ((l%80 || p == s) && l < size) 
+	    while ((l%80 || p == s) && l < size)
             { /* overwrite with ' ' to multiple of 80 characters */
 		l++;
 		*p++ = ' ';
 	    }
 	    if (l == size)
 		break;
-	    else 
+	    else
             { /* read the next input line */
 		read_e00_line( p);
-		if (*p =='\r' || *p == '\n' || *p == 0) 
+		if (*p =='\r' || *p == '\n' || *p == 0)
                 { /* if empty line */
 		    l++;
 		    *p++ = ' ';
 		    *p = 0;
 		}
 	    }
-	} 
-        else 
+	}
+        else
         {
 	    l++;
 	    p++;
@@ -190,14 +189,14 @@ void igntbl( struct Info info)
     char *infoline;
     int i;
 
-    infoline = G_malloc( info.length + 3);
+    infoline = static_cast<char *>(G_malloc( info.length + 3));
     if (debug > 2)
 	fprintf( fdlog, "------------ Start of table %s (ignored) \n",
 		info.tname);
     for (i = 0; i < info.ndr; i++) {
 	getinfoline( infoline, info.length);
 	if (debug > 5)
-	    fprintf( fdlog, "%s (%ld)\n", infoline, strlen( infoline));
+	    fprintf( fdlog, "%s (%zu)\n", infoline, strlen( infoline));
     }
     if (debug > 2)
 	fprintf( fdlog, "End of table %s -------------\n", info.tname);
@@ -228,7 +227,7 @@ void getbnd( struct Info info, int flag_write)
 
 	/* We assume here that xmin,...ymax are always in same order ! */
 
-    infoline = G_malloc( info.length + 3);
+    infoline = static_cast<char *>(G_malloc( info.length + 3));
     getinfoline( infoline, info.length);
     sscanf( infoline, "%lf%lf%lf%lf", &xmin, &ymin, &xmax, &ymax);
 
@@ -281,7 +280,7 @@ void get_info_att( char *name, struct Info info, char **itemlist, int ncatmin, i
     }
 
     fileposition=ftell(fde00);
-    infoline=G_malloc(3+info.length);
+    infoline=static_cast<char *>(G_malloc(3+info.length));
 
 /* Repeat for each item (column) in the table */
     for (i = ncatmin; i < info.uitems; i++) {
@@ -307,7 +306,7 @@ void get_info_att( char *name, struct Info info, char **itemlist, int ncatmin, i
         for (l = 0; l < info.ndr; l++) {
 
 /* read the data record */
-    	    getinfoline( infoline, info.length);
+            getinfoline( infoline, info.length);
 
 /* determine the record id.  Used as cat # for all data in the record */
 	    strncpy( label, &infoline[info.item[ncatmin-1-usecovnum].fpos],
@@ -331,11 +330,11 @@ void get_info_att( char *name, struct Info info, char **itemlist, int ncatmin, i
 		   fprintf( fdlog, "\t%s", label);
 	}
 	if (debug > 6)
-	    fprintf( fdlog, "\n"); 
+	    fprintf( fdlog, "\n");
         if (debug > 2)
 	    fprintf( stderr, "\n");
 
-/* set the category ranges into the cats structure 
+/* set the category ranges into the cats structure
 	*label=0;
 	cnt=0;
 	for(l=0;l<info.ndr;l++)
@@ -488,7 +487,7 @@ int getinfo( char *name, char **itemlist, int cat_management, int flag_write)
 	else
 	    gdbtbl( name, info, itemlist, 0, flag_write);	/* non graphic tables */
 
-/* free the info items list.  RM moved this from after the 
+/* free the info items list.  RM moved this from after the
    do...while loop */
         G_free( info.item);
 

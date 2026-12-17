@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <unistd.h>
 #include <string.h>
 #include <math.h>
 #include "gis.h"
@@ -25,10 +24,10 @@ void getlabels( char *name, int cover_type, int prec)
 
     char line[84];              /* line buffer for reading  */
     char type;			/* 'A' (area) or 'L' (line) */
-    extern FILE *G_fopen_new( char*, char*);
-    extern FILE *G_fopen_append( char*, char*);
-    extern char *G_find_file( char*, char*, char*);
-    extern char *G_mapset();
+
+
+
+
 
     if (cover_type == LINE)
 	type = 'L';

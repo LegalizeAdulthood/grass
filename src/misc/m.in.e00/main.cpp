@@ -1,6 +1,8 @@
+#include <filesystem>
+#include <string>
+#include "run_command.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -31,7 +33,7 @@ int debug = 0;			/* debug level (verbosity) */
 FILE *fde00, *fdlog;		/* input and log file descriptors */
 
 int compressed;			/* 1 if e00 file is compressed, 0 else */
-int current_position;		/* Where are we in input file ? */
+long current_position;		/* Where are we in input file ? */
 int usecovnum = 1;		/* set to 1 if we want link table by COVER# */
 				/* (must be 0 for raster) */
 double scale = 1.0;
@@ -44,7 +46,7 @@ extern void getproj( void);
 extern void getsites( char*, int);
 extern void getlabels( char*, int, int);
 
-int main( int argc, char *argv[]) 
+int main( int argc, char *argv[])
 {
     extern void skip_arc( int);
     extern void skip_dat( void);
@@ -61,14 +63,14 @@ int main( int argc, char *argv[])
 	 offset_arc = 0,
 	 offset_lab = 0,        /* offset and precision of grid */
 	 offset_pal = 0;        /* values and coordinates for   */
-    int  prec_grd, prec_arc,    /* each section in e00 file :   */
-	 prec_lab, prec_pal;    /* 0 = float, 1 = double        */
+    int  prec_grd = 0, prec_arc = 0,    /* each section in e00 file :   */
+	 prec_lab = 0, prec_pal = 0;    /* 0 = float, 1 = double        */
     int cover_type;     	/* type of coverage (line, point, area) */
     int cover = 0;      	/* 1 if AAT, 2 if PAT, 3 if both        */
     int cat_management = 0;	/* 0 : as many dig_cat files as attributes */
-    				/* 1 : point coverage (no dig_cat file)... */
-    				/* 2 : use an unique dig_cat file for atts */
-    				/* 3 : we use a database for cats (todo)   */
+                                /* 1 : point coverage (no dig_cat file)... */
+                                /* 2 : use an unique dig_cat file for atts */
+                                /* 3 : we use a database for cats (todo)   */
 
     int i;			/* count the number of command line items */
     int nitems;			/* count the total number of items */
@@ -149,14 +151,14 @@ int main( int argc, char *argv[])
 
     flag.support = G_define_flag();
     flag.support->key = 's';
-    flag.support->description = "Automatically run \"v.support\" on newly created vector file."; 
+    flag.support->description = "Automatically run \"v.support\" on newly created vector file.";
 
 
     /* get options and test their validity */
 
     if (G_parser(argc, argv))
 	exit(-1);
-    
+
     infile = parm.input->answer;
     newmapset = parm.mapset->answer;
 
@@ -164,9 +166,9 @@ int main( int argc, char *argv[])
     if (parm.logfile->answer == NULL)
 	fdlog = stderr;
     else
-	if ((fdlog = fopen( parm.logfile->answer, "w")) == NULL) {    
+	if ((fdlog = fopen( parm.logfile->answer, "w")) == NULL) {
 	    sprintf (msg, "Cannot open log file \"%s\"", parm.logfile->answer);
-	    G_fatal_error( msg);
+	    G_fatal_error("%s", msg);
 	}
     switch (parm.action->answer[0]){
 	case 'a': if (parm.action->answer[1] == 'l')
@@ -203,7 +205,7 @@ int main( int argc, char *argv[])
                 {
                     if(nitems)
                        itemlist=(char **)G_realloc(itemlist,(nitems+1)*sizeof(char *));
-                    itemlist[nitems]=G_malloc(1+strlen(buf));
+                    itemlist[nitems]=static_cast<char *>(G_malloc(1+strlen(buf)));
                     strcpy(itemlist[nitems],buf);
 		    G_tolcase(itemlist[nitems]);
                     nitems++;
@@ -213,14 +215,14 @@ int main( int argc, char *argv[])
             {
                 if(nitems)
                    itemlist=(char **)G_realloc(itemlist,(nitems+1)*sizeof(char *));
-                itemlist[nitems]=G_malloc(1+strlen(parm.items->answers[i]));
+                itemlist[nitems]=static_cast<char *>(G_malloc(1+strlen(parm.items->answers[i])));
                 strcpy(itemlist[nitems],parm.items->answers[i]);
                 G_tolcase(itemlist[nitems]);
                 nitems++;
             }
         }
-        itemlist=G_realloc(itemlist,(nitems+1)*sizeof(char *));
-        itemlist[nitems]=G_malloc(1);
+        itemlist=static_cast<char **>(G_realloc(itemlist,(nitems+1)*sizeof(char *)));
+        itemlist[nitems]=static_cast<char *>(G_malloc(1));
         *itemlist[nitems]=0;
     }
 
@@ -230,13 +232,13 @@ int main( int argc, char *argv[])
     if (fde00 == NULL)
     {
 	sprintf (msg, "%s - not found\n", infile);
-	G_fatal_error (msg);
+	G_fatal_error("%s", msg);
     }
 
     fgets( line, 84, fde00);
     if (strncmp( line, "EXP", 3)) {
 	sprintf( msg, "\"%s\" is not an Arc-Info Export file !\n", infile);
-	G_fatal_error (msg);
+	G_fatal_error("%s", msg);
     }
     switch (line[5]) {
 	case '0': compressed = 0;
@@ -245,7 +247,7 @@ int main( int argc, char *argv[])
 		  break;
 	default:  sprintf( msg, "Cannot handle \"%s\" : type %c\n", infile,
 			line[5]);
-		  G_fatal_error (msg);
+		  G_fatal_error("%s", msg);
     }
 
     if (debug)
@@ -256,17 +258,20 @@ int main( int argc, char *argv[])
     if (newmapset != NULL) {
 	if (G_legal_filename( newmapset) < 0) {
 	    sprintf (msg, "MAPSET <%s> - illegal name\n", newmapset);
-	    G_fatal_error( msg);
+	    G_fatal_error("%s", msg);
 	}
 	if (todo == ANALYSE)
 	    fprintf( fdlog, "Mapset %s not created (analyse only)\n", newmapset);
-	else {    
-	    sprintf( msg, "%s/%s", G_location_path(), newmapset);
-	    if (access( msg, F_OK) == -1)
-		if (mkdir( msg, 0755) == -1) {
-		    sprintf( msg, "Cannot create MAPSET %s", newmapset);
-		    G_fatal_error( msg);
-		}
+	else {
+        const std::filesystem::path path =
+            std::filesystem::path(G_location_path()) / newmapset;
+        std::error_code problem;
+        if (!std::filesystem::is_directory(path, problem))
+        {
+            problem.clear();
+            if (!std::filesystem::create_directory(path, problem))
+                G_fatal_error("Cannot create MAPSET %s", newmapset);
+        }
 	    G_setenv_in_memory( "MAPSET", newmapset);
 	    if (debug > 2)
 		fprintf( fdlog, "Mapset \"%s\" created for import\n", G_mapset());
@@ -282,13 +287,13 @@ int main( int argc, char *argv[])
 	    p = infile;
 	else
 	    p++;		/* we don't need complete path */
-	strcpy( name, p);
+	snprintf(name, sizeof(name), "%s", std::filesystem::path(p).filename().string().c_str());
 	p = strchr( name, '.');	/* strip .e00 at end of name */
 	if (p && p != name)
 	    *p = 0;
     } else {
 	*p-- = 0;
-	while ((*p == '_') || isalnum( *p))
+	while (p >= line && (*p == '_' || isalnum(static_cast<unsigned char>(*p))))
 	    p--;
 	p++; q = name;
 	while (*p)
@@ -365,13 +370,13 @@ int main( int argc, char *argv[])
 		else {
 	/* If we have only offset_lab != 0, it's a point coverage.  Don't */
 	/* create a dig_cat file, but keep attributes for site file       */
-	    	     if (offset_lab != 0 && offset_arc == 0 && offset_pal == 0)
+                     if (offset_lab != 0 && offset_arc == 0 && offset_pal == 0)
 			cat_management = 1;
-	    	     else {
+                     else {
 			if (flag.table->answer)
-        		    cat_management = 2;
-    			if (flag.db->answer)
-    			    cat_management = 3;
+                            cat_management = 2;
+                        if (flag.db->answer)
+                            cat_management = 3;
 		    }
 		    cover = getinfo( name, itemlist, cat_management, 1 + (newmapset != NULL));
 		}
@@ -509,13 +514,16 @@ int main( int argc, char *argv[])
     }
     if (debug)
 	fprintf( fdlog, "Import of %s complete\n", name);
-    
+
    /* If "-s" flag is passed as argument then run "v.support" on  */
    /* newly created vector file (output). Only for lines or areas */
    if (cover_type != DOT && flag.support->answer)
     {
-     sprintf(buf,"%s/bin/v.support map=%s", G_gisbase(), name);
-     G_system(buf);
+     const std::string utility = (std::filesystem::path(G_gisbase()) /
+                                  GRASS_E00_COMMAND_DIRECTORY /
+                                  ("v.support" GRASS_EXECUTABLE_SUFFIX)).string();
+     if (run_command(utility, {utility, std::string("map=") + name, "option=build"}) != 0)
+         G_fatal_error("Cannot build vector topology for %s", name);
      fprintf(stderr, "Done .\n");
     }
 
@@ -524,7 +532,7 @@ int main( int argc, char *argv[])
 
 /* ignoring input data up to the line beginning with the argument string */
 
-void ignore( char *end, int flag)
+void ignore(const char *end, int flag)
 {
     /* flag   {0,1}  indicate whether to print debug messages */
     int l;

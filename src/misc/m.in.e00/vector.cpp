@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <unistd.h>
 #include <string.h>
 
 #include "gis.h"
@@ -32,10 +31,9 @@ int getarcs( char *name, int cover_type, int prec)
     long offset;
     FILE *f = NULL;
 
-    extern FILE *G_fopen_new( char*, char*);
-    extern FILE *G_fopen_append( char*, char*);
-    extern char *G_find_file( char*, char*, char*);
-    extern char *G_mapset();
+
+
+
 
     for (j=0;;j++) {
 	read_e00_line( line);
@@ -146,4 +144,3 @@ int getarcs( char *name, int cover_type, int prec)
     fclose( f);
     return cover_type;
 }
-
