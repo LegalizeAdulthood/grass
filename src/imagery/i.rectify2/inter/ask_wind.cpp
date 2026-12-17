@@ -1,8 +1,12 @@
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+
 #include "gis.h"
 #include "vask.h"
 
-static int visually_equal (double,double);
-static int round (double *);
+static int visually_equal(double first, double second);
+static int round_edge(double *edge);
 
 int ask_window (struct Cell_head *window)
 {
@@ -13,12 +17,12 @@ int ask_window (struct Cell_head *window)
 
 
 
-    round (&window->north);
-    round (&window->south);
-    round (&window->west);
-    round (&window->east);
-    round (&window->ew_res);
-    round (&window->ns_res);
+    round_edge (&window->north);
+    round_edge (&window->south);
+    round_edge (&window->west);
+    round_edge (&window->east);
+    round_edge (&window->ew_res);
+    round_edge (&window->ns_res);
     G_copy (&minimal, window, sizeof (minimal));
 
     window->rows  = 0 ;
@@ -65,38 +69,38 @@ V_line (20, "(Minimal region is just large enough to hold entire image)");
     V_const (&minimal.east , 'd',  9, 66, 11) ;
     V_const (&minimal.ew_res,'d', 17, 19,  7) ;
     V_const (&minimal.ns_res,'d', 18, 19,  7) ;
-  
+
     V_intrpt_ok();
     if(!V_call())
-	exit(1);
+        exit(1);
 
-    round (&window->north);
-    round (&window->south);
-    round (&window->east);
-    round (&window->west);
-    round (&window->ew_res);
-    round (&window->ns_res);
+    round_edge (&window->north);
+    round_edge (&window->south);
+    round_edge (&window->east);
+    round_edge (&window->west);
+    round_edge (&window->ew_res);
+    round_edge (&window->ns_res);
 
     if ( (window->ns_res <= 0 ) || (window->ew_res <= 0) )
     {
         fprintf(stderr, "Illegal resolution value(s)\n") ;
-	ok = 0;
+        ok = 0;
     }
     if (window->north <= window->south)
     {
-	fprintf (stderr, "North must be larger than south\n");
-	ok = 0;
+        fprintf (stderr, "North must be larger than south\n");
+        ok = 0;
     }
     if (window->east <= window->west)
     {
-	fprintf (stderr, "East must be larger than west\n");
-	ok = 0;
+        fprintf (stderr, "East must be larger than west\n");
+        ok = 0;
     }
     if (!ok)
     {
-	fprintf (stderr, "hit RETURN -->");
-	G_gets(buff);
-	continue;
+        fprintf (stderr, "hit RETURN -->");
+        G_gets(buff);
+        continue;
     }
 
 /* if the north-south is not multiple of the resolution,
@@ -104,13 +108,13 @@ V_line (20, "(Minimal region is just large enough to hold entire image)");
  */
     south = window->south;
     window->rows = (window->north - window->south + window->ns_res/2)
-			/ window->ns_res;
+                        / window->ns_res;
     window->south = window->north - window->rows * window->ns_res;
 
 /* do the same for the west */
     west = window->west ;
     window->cols = (window->east - window->west + window->ew_res/2)
-			/ window->ew_res;
+                        / window->ew_res;
     window->west = window->east - window->cols * window->ew_res;
 
     fprintf(stderr, "\n\n") ;
@@ -140,23 +144,23 @@ V_line (20, "(Minimal region is just large enough to hold entire image)");
     ok = 1;
     if (window->north > minimal.north)
     {
-	fprintf (stderr, "warning - north falls outside the minimal region\n");
-	ok = 0;
+        fprintf (stderr, "warning - north falls outside the minimal region\n");
+        ok = 0;
     }
     if (window->south < minimal.south)
     {
-	fprintf (stderr, "warning - south falls outside the minimal region\n");
-	ok = 0;
+        fprintf (stderr, "warning - south falls outside the minimal region\n");
+        ok = 0;
     }
     if (window->east > minimal.east)
     {
-	fprintf (stderr, "warning - east falls outside the minimal region\n");
-	ok = 0;
+        fprintf (stderr, "warning - east falls outside the minimal region\n");
+        ok = 0;
     }
     if (window->west < minimal.west)
     {
-	fprintf (stderr, "warning - west falls outside the minimal region\n");
-	ok = 0;
+        fprintf (stderr, "warning - west falls outside the minimal region\n");
+        ok = 0;
     }
 
     ok = G_yes("\nDo you accept this region? ", ok);
@@ -171,16 +175,16 @@ static int visually_equal (double x,double y)
 
     if (x == y) return 1;
 
-    sprintf (xs, "%.2f", x);
-    sprintf (ys, "%.2f", y);
+    snprintf(xs, sizeof(xs), "%.2f", x);
+    snprintf(ys, sizeof(ys), "%.2f", y);
 
     return strcmp (xs, ys) == 0;
 }
 
-static int round (double *x)
+static int round_edge (double *x)
 {
     char xs[40];
-    sprintf (xs, "%.2f", *x);
+    snprintf(xs, sizeof(xs), "%.2f", *x);
     sscanf (xs, "%lf", x);
 
     return 0;

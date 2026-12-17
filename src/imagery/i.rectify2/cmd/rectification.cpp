@@ -18,60 +18,50 @@
 #include "rectification.h"
 #include "crs.h"
 
+TargetLocation::TargetLocation(char *group)
+{
+    char location[1024], mapset[1024];
+    if (!I_get_target(group, location, mapset))
+        throw std::runtime_error("Set the imagery target with i.target");
+
+    G_create_alt_env();
+    select(true);
+    try
+    {
+        G_setenv_in_memory("LOCATION_NAME", location);
+        if (G_mapset_permissions(mapset) <= 0)
+            throw std::runtime_error("Cannot write to the target mapset");
+        G_setenv_in_memory("MAPSET", mapset);
+        char wind[] = "WIND";
+        const std::unique_ptr<char, decltype(&G_free)> error(
+            G_internal_get_window(&window, nullptr, wind, mapset), G_free);
+        if (error)
+            throw std::runtime_error(std::string("Cannot read the target region: ") + error.get());
+    }
+    catch (...)
+    {
+        select(false);
+        throw;
+    }
+    select(false);
+}
+
+TargetLocation::~TargetLocation() { select(false); }
+
+void TargetLocation::select(bool target)
+{
+    if (target_active != target)
+    {
+        G_switch_env();
+        target_active = target;
+    }
+}
+
+
 namespace
 {
 using File = std::unique_ptr<FILE, decltype(&fclose)>;
 using Buffer = std::unique_ptr<void, decltype(&G_free)>;
-
-class TargetLocation
-{
-public:
-    explicit TargetLocation(char *group)
-    {
-        char location[1024], mapset[1024];
-        if (!I_get_target(group, location, mapset))
-            throw std::runtime_error("Set the imagery target with i.target");
-
-        G_create_alt_env();
-        select(true);
-        try
-        {
-            G_setenv_in_memory("LOCATION_NAME", location);
-            if (G_mapset_permissions(mapset) <= 0)
-                throw std::runtime_error("Cannot write to the target mapset");
-            G_setenv_in_memory("MAPSET", mapset);
-            char wind[] = "WIND";
-            const std::unique_ptr<char, decltype(&G_free)> error(
-                G_internal_get_window(&window, nullptr, wind, mapset), G_free);
-            if (error)
-                throw std::runtime_error(std::string("Cannot read the target region: ") + error.get());
-        }
-        catch (...)
-        {
-            select(false);
-            throw;
-        }
-        select(false);
-    }
-
-    ~TargetLocation() { select(false); }
-    TargetLocation(const TargetLocation &) = delete;
-    TargetLocation &operator=(const TargetLocation &) = delete;
-
-    void select(bool target)
-    {
-        if (target_active != target)
-        {
-            G_switch_env();
-            target_active = target;
-        }
-    }
-
-    Cell_head window{};
-
-private:
-    bool target_active = false;
-};
 
 struct Transformation
 {
@@ -311,13 +301,27 @@ void rectify_raster(const Ref &group, int index, std::string output,
 }
 }
 
-void rectify_group(char *group_name, int order, const Ref &group,
-                   const std::vector<RectificationOutput> &outputs, bool current)
+void rectify_group(TargetLocation &target, char *group_name, int order, const Ref &group,
+                   const std::vector<RectificationOutput> &outputs, bool current,
+                   int reference, RectificationWindowEditor edit)
 {
     Transformation transform = fit_transform(group_name, order);
-    TargetLocation target(group_name);
+    if (outputs.empty())
+        return;
     if (!current)
-        fit_window(get_source(group, outputs.front().raster), target.window, transform);
+    {
+        if (reference < 0)
+            reference = outputs.front().raster;
+        fit_window(get_source(group, reference), target.window, transform);
+        if (edit && edit(target.window))
+        {
+            target.select(true);
+            if (G_put_window(&target.window) < 0)
+                throw std::runtime_error("Cannot save the target region");
+            target.select(false);
+            fprintf(stderr, "Saved the target region\n");
+        }
+    }
 
     /* Resample in the source location, then publish in the target location. */
     for (const RectificationOutput &output : outputs)

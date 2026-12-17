@@ -107,7 +107,8 @@ int main(int argc, char **argv)
                 throw std::runtime_error("Multiple source rasters would have the same output: " + name);
             outputs.push_back({index, name});
         }
-        rectify_group(group->answer, degree, imagery, outputs, current->answer);
+        TargetLocation target(group->answer);
+        rectify_group(target, group->answer, degree, imagery, outputs, current->answer);
         return EXIT_SUCCESS;
     }
     catch (const std::exception &error)
