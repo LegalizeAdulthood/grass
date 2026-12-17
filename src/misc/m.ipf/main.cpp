@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*-
  * m.ipf - iterative marginal fitting and smoothing of zero counts
  * Copyright (C) 1994. James Darrell McCauley.
@@ -25,14 +26,13 @@
 #include "version.h"
 #include <math.h>
 #include "gis.h"
+#include "ipf.h"
 
-int main (argc, argv)
-  char **argv;
-  int argc;
+int main(int argc, char **argv)
 {
   int i, j, n, pn, **matrix;
   char format[32], *input;
-  double stop, **smoothed, **normalized, **ipf(), **elimzero();
+  double stop, **smoothed, **normalized;
   FILE *fd;
 
   struct GModule *module;
@@ -47,7 +47,7 @@ int main (argc, argv)
 
   G_gisinit (argv[0]);
 
-  	module = G_define_module();
+        module = G_define_module();
 	module->description =
 		"Iterative proportional fitting for error matrices.";
 
@@ -100,7 +100,7 @@ int main (argc, argv)
     fd = stdin;
 
   if (parm.format->answer)
-    sprintf (format, "%s ", parm.format->answer);
+    snprintf(format, sizeof(format), "%s ", parm.format->answer);
   else
     G_strcpy (format, "%7.3f ");
 
@@ -112,7 +112,7 @@ int main (argc, argv)
 
   /* get busy */
 
-  if (fscanf (fd, "%d\n", &n) != 1)
+  if (fscanf(fd, "%d", &n) != 1 || n <= 0)
     G_fatal_error ("Error reading contingency table size");
   if ((matrix = (int **) G_malloc (n * sizeof (int *))) == NULL)
     G_fatal_error ("main: problems allocating memory 1");
@@ -128,12 +128,12 @@ int main (argc, argv)
 
   for (i = 0; i < n; ++i)
     for (j = 0; j < n; ++j)
-      if (fscanf (fd, "%d\n", &matrix[i][j]) != 1)
+      if (fscanf(fd, "%d", &matrix[i][j]) != 1 || matrix[i][j] < 0)
 	G_fatal_error ("Error reading contingency table");
 
   smoothed = elimzero (n, matrix);
 
-  if (flag.dozero->answer!=0) 
+  if (flag.dozero->answer!=0)
   {
     for (i = 0; i < pn; ++i)
     {
@@ -151,5 +151,17 @@ int main (argc, argv)
       printf (format, normalized[i][j]);
     printf ("\n");
   }
+  if (fd != stdin)
+    fclose(fd);
+  for (i = 0; i < n; ++i)
+    G_free(matrix[i]);
+  for (i = 0; i <= n; ++i)
+  {
+    G_free(smoothed[i]);
+    free(normalized[i]);
+  }
+  G_free(matrix);
+  G_free(smoothed);
+  free(normalized);
   return 0;
 }

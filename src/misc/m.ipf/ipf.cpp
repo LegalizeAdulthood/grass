@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*
  * Copyright (C) 1994. James Darrell McCauley.  (darrell@mccauley-usa.com)
  * 	                                        http://mccauley-usa.com/
@@ -8,10 +9,11 @@
 
 #include<math.h>
 #include"gis.h"
+#include "ipf.h"
 
-double **ipf (n, m, stop, showstop)
-  int n,showstop;
-  double **m, stop;
+static int do_i_stop(double stop, int iteration, double delta, int showstop);
+
+double **ipf(int n, double **m, double stop, int showstop)
 {
   int i, j, iteration = 0;
   double **normalized, tmp = 999.0, delta = -1.0;
@@ -78,22 +80,20 @@ double **ipf (n, m, stop, showstop)
       normalized[i][n] += normalized[i][j];
       normalized[n][j] += normalized[i][j];
     }
-    normalized[n][n] += normalized[i][j];
+    normalized[n][n] += normalized[i][n];
   }
 
   return normalized;
 }
 
-int do_i_stop (stop, iteration, delta,showstop)
-  double stop, delta;
-  int iteration,showstop;
+static int do_i_stop(double stop, int iteration, double delta, int showstop)
 {
   if ((double) iteration >= floor (stop) ||
       stop - floor (stop) > delta)
   {
     if (showstop)
       fprintf (stderr,
-               "stopped after %d iterations, delta = %g\n\n", 
+               "stopped after %d iterations, delta = %g\n\n",
                iteration, delta);
     return 0;
   }

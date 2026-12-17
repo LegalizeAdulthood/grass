@@ -1,3 +1,4 @@
+#include <cstdlib>
 /*
  * Copyright (C) 1994. James Darrell McCauley.  (darrell@mccauley-usa.com)
  * 	                                        http://mccauley-usa.com/
@@ -8,9 +9,8 @@
 
 #include<math.h>
 #include"gis.h"
-double **elimzero ( n,m)
-int n; 
-int **m;
+#include "ipf.h"
+double **elimzero(int n, int **m)
 {
   double **expectedvalue, tmp, k = 0.0;
   int nsamples = 0, i, j;
@@ -28,7 +28,7 @@ int **m;
     for (j = 0; j <= n; ++j)
       expectedvalue[i][j] = 0;
   /*-
-   *         First calculate sum (N=sum_{i,j} X_{i,j}), 
+   *         First calculate sum (N=sum_{i,j} X_{i,j}),
    *         sum of squares (N=sum_{i,j} X_{i,j}^2), and
    *         marginals (X_{i,\cdot}, X_{\cdot,j})
    */
@@ -45,7 +45,7 @@ int **m;
   }
 
   /*-
-   *        N * lambda_{i,j} 
+   *        N * lambda_{i,j}
    */
   for (i = 0; i < n; ++i)
     for (j = 0; j < n; ++j)
@@ -57,7 +57,7 @@ int **m;
       k += (expectedvalue[i][j] - m[i][j]) *
 	(expectedvalue[i][j] - m[i][j]);
   k = (double)(nsamples * nsamples - sumsq) / k;
- 
+
   /* the following save a few computations */
   tmp = (double) nsamples / (nsamples + k);
   k /= (double) nsamples; /* the ratio k/N */
@@ -85,4 +85,3 @@ int **m;
 
   return expectedvalue;
 }
-
