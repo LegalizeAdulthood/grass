@@ -85,8 +85,9 @@ static bool stage_parent_reference(char *name, char *mapset, const char *replace
                                    std::vector<ManageFileTransfer> &files)
 {
     char parent[256], owner[256];
-    if (G_is_reclass(name, mapset, parent, owner) != 1)
-        return true;
+    const int kind = G_is_reclass(name, mapset, parent, owner);
+    if (kind <= 0)
+        return kind == 0;
     if (G_legal_filename(parent) < 0 || G_legal_filename(owner) < 0)
         return false;
     const fs::path references = location / owner / "cell_misc" / parent / "reclassed_to";
@@ -144,7 +145,13 @@ int do_rename(int index, char *name, char *replacement)
     if (raster)
     {
         char **children = nullptr;
-        if (G_is_reclassed_to(name, mapset, nullptr, &children) > 0)
+        const fs::path references = directory / "cell_misc" / name / "reclassed_to";
+        const bool has_references = fs::exists(references, error);
+        ready = !error;
+        const int count = has_references ? G_is_reclassed_to(name, mapset, nullptr, &children) : 0;
+        if (count < 0)
+            ready = false;
+        if (count > 0)
         {
             fprintf(stderr, "Renaming in reclassed map%s...\n", children[1] ? "s" : "");
             for (char **child = children; *child; ++child)
