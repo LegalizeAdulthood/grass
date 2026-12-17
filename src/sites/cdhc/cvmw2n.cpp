@@ -1,14 +1,14 @@
+#include "cdhc.h"
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
 
-double *cramer_von_mises (x, n)
-  double *x;
-  int n;
+double *cramer_von_mises (double *x, int n)
 {
-  int i, dcmp();
+  int i;
   static double y[2];
-  double mean = 0.0, sdx = 0.0, fx, sqrt2, *xcopy, normp();
+  double mean = 0.0, sdx = 0.0, fx, sqrt2, *xcopy;
 
   sqrt2 = sqrt ((double) 2.0);
   y[1] = 0.0;

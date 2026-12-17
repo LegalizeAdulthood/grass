@@ -1,15 +1,15 @@
+#include "cdhc.h"
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
 
-double *dmax (x, n)
-  double *x;
-  int n;
+double *dmax (double *x, int n)
 {
   static double y[2];
   double *xcopy, sqrt2, sqrtn, mean = 0.0, sdx = 0.0, fx;
-  double dp, dp_max, dm, dm_max, normp();
-  int i, dcmp();
+  double dp, dp_max, dm, dm_max;
+  int i;
 
   if ((xcopy = (double *) malloc (n * sizeof (double))) == NULL)
     fprintf (stderr, "Memory error in dmax\n"), exit (-1);

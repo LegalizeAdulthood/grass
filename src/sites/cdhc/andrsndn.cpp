@@ -1,14 +1,14 @@
+#include "cdhc.h"
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
 
-double *anderson_darling (x, n)
-  double *x;
-  int n;
+double *anderson_darling (double *x, int n)
 {
-  int i, dcmp();
+  int i;
   static double y[2];
-  double sqrt2, mean = 0.0, sdx=0.0,*xcopy, fx, normp();
+  double sqrt2, mean = 0.0, sdx=0.0,*xcopy, fx;
 
   if ((xcopy = (double *) malloc (n * sizeof (double))) == NULL)
     fprintf (stderr, "Memory error in anderson_darling\n"), exit (-1);

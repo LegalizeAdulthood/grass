@@ -1,21 +1,21 @@
+#include "cdhc.h"
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
 
-double *watson_u2 (x, n)
-  double *x;
-  int n;
+double *watson_u2 (double *x, int n)
 {
-  double *xcopy, mean = 0.0, sdx = 0.0, sqrt2, zbar = 0.0; 
-  double fn2, fx, sum4 = 0.0, normp();
+  double *xcopy, mean = 0.0, sdx = 0.0, sqrt2, zbar = 0.0;
+  double fn2, fx, sum4 = 0.0;
   static double y[2];
-  int i, dcmp();
+  int i;
 
   sqrt2 = sqrt ((double) 2.0);
 
   if ((xcopy = (double *) malloc (n * sizeof (double))) == NULL)
     fprintf (stderr, "Memory error in anderson_darling\n"), exit (-1);
- 
+
   for (i = 0; i < n; ++i)
   {
     xcopy[i] = x[i];

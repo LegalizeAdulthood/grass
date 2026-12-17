@@ -9,3 +9,13 @@ target_sources(grass-sites-cdhc PRIVATE
     dagstndn.cpp
     kotz.cpp
 )
+target_sources(grass-sites-cdhc PRIVATE
+    dmax.cpp
+    kuiprsvn.cpp
+    watsonun.cpp
+    durbins.cpp
+    andrsndn.cpp
+    cvmw2n.cpp
+    ksn.cpp
+    chisqn.cpp
+)
