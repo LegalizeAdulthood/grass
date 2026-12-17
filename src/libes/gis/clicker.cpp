@@ -1,18 +1,19 @@
 /*-
  * G_clicker()
- * 
+ *
  * Print a clock hand (one of '|', '/', '-', '\') to stderr.
  * Used in place of G_percent for unknown number of iterations
- * 
+ *
  */
 #include <stdio.h>
+#include "gis.h"
 
 static int G_clicker_prev = 0;
 
 int G_clicker (void)
 {
   int x;
-  static char clicks[]="|/-\\"; 
+  static char clicks[]="|/-\\";
 
   if (G_clicker_prev == -1 || G_clicker_prev == 3)
     x = 0;
