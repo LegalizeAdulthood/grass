@@ -7,3 +7,7 @@ add_subdirectory(s.in.ascii)
 add_subdirectory(s.to.rast)
 add_subdirectory(s.info)
 add_subdirectory(s.univar)
+
+if(GRASS_BUILD_VECTOR_SHAPE)
+    add_subdirectory(s.in.dbf)
+endif()

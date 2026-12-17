@@ -4,7 +4,22 @@
 #include <cstdio>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
+#include <variant>
+#include <vector>
+
+#include "gis.h"
+
+struct ImportedSite
+{
+    double east;
+    double north;
+    std::optional<double> height;
+    std::variant<std::monostate, CELL, FCELL> category;
+    std::vector<double> numbers;
+    std::vector<std::string> text;
+};
 
 class SiteFile
 {
@@ -17,6 +32,8 @@ public:
 
     const std::string &name() const { return name_; }
     FILE *stream() const { return file_.get(); }
+    void write_header(std::string description, TimeStamp *timestamp);
+    void write(const ImportedSite &site);
     void publish();
 
 private:
