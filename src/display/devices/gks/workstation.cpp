@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <vector>
 #include <gks/gks.h>
 #include <gks/gkserror.h>
 #include <gks/hershey_fonts.h>
@@ -251,6 +252,31 @@ int draw_line(int x1, int y1, int x2, int y2)
     return gpolyline(2, points);
 }
 int Polygon_abs(int *x, int *y, int count) { return 0; }
+int Polyline_abs(int *x, int *y, int count)
+{
+    if (count <= 0)
+        return 0;
+    Move_abs(x[count - 1], y[count - 1]);
+    if (count < 2 || !coordinates.drawable)
+        return 0;
+    std::vector<Gpoint> points;
+    points.reserve(count);
+    for (int i = 0; i < count; ++i)
+        points.push_back(coordinates.world(x[i], y[i]));
+    return gpolyline(count, points.data());
+}
+
+int Polyline_rel(int *x, int *y, int count)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        Move_rel(x[i], y[i]);
+        x[i] = cur_x;
+        y[i] = cur_y;
+    }
+    return Polyline_abs(x, y, count);
+}
+
 int Get_location_with_box(int cx, int cy, int *x, int *y, int *button) { return 0; }
 int Get_location_with_line(int cx, int cy, int *x, int *y, int *button) { return 0; }
 int Get_location_with_pointer(int *x, int *y, int *button) { return 0; }
