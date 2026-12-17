@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -280,7 +281,7 @@ int Graph_Set(int argc, char *argv[])
     aspects.fl_inter = GINDIVIDUAL;
     if (gsetasf(&aspects) || gsetmarkertype(GMK_DOT) || gsetfillstyle(GSOLID) ||
         !coordinates.configure() || !init_palette() || color(BLACK) ||
-        !init_frame() || Font_get(font))
+        !init_frame() || Font_get(font) || Text_size(12, 12))
     {
         Graph_Close();
         return -1;
@@ -333,8 +334,72 @@ int Font_get(char *filename)
     if (ginqasf(&aspects) != GERROR_NONE)
         return 1;
     aspects.tx_fp = GINDIVIDUAL;
+    aspects.tx_exp = GINDIVIDUAL;
     Gtxfp font = {GTXF_HERSHEY_FUTURAL, GP_STROKE};
-    return gsetasf(&aspects) || gsettextfontprec(&font) ? 1 : 0;
+    Gtxalign alignment = {GAH_LEFT, GAV_BASE};
+    return gsetasf(&aspects) || gsettextfontprec(&font) ||
+        gsettextalign(&alignment) ? 1 : 0;
+}
+
+int Text_size(int width, int height)
+{
+    text_size_x = width;
+    text_size_y = height;
+    if (width <= 0 || height <= 0)
+        return 0;
+    return gsetcharheight(static_cast<Gfloat>(height)) ||
+        gsetcharexpan(static_cast<Gfloat>(width) / height) ? 1 : 0;
+}
+
+int Text_rotation(double degrees)
+{
+    text_rotation = degrees;
+    constexpr double radians_per_degree = 0.017453292519943295;
+    const double angle = degrees * radians_per_degree;
+    Gpoint up = {static_cast<Gfloat>(-std::sin(angle)), static_cast<Gfloat>(std::cos(angle))};
+    return gsetcharup(&up);
+}
+
+int Text(char *text)
+{
+    if (!*text || !coordinates.drawable || text_size_x <= 0 || text_size_y <= 0)
+        return 0;
+    Gpoint position = coordinates.world(cur_x, cur_y);
+    return gtext(&position, text);
+}
+
+int Get_text_box(char *text, int *top, int *bottom, int *left, int *right)
+{
+    *top = *bottom = cur_y;
+    *left = *right = cur_x;
+    if (!*text || text_size_x <= 0 || text_size_y <= 0)
+        return 0;
+    Gpoint position = coordinates.world(cur_x, cur_y);
+    Gextent extent = {};
+    const int status = ginqtextextent(workstation, &position, text, &extent);
+    if (status != GERROR_NONE)
+        return status;
+
+    const Gpoint corners[] = {extent.corner_1, extent.corner_2,
+                              extent.corner_3, extent.corner_4};
+    const Gpoint first = coordinates.screen(corners[0]);
+    Gfloat xmin = first.x;
+    Gfloat xmax = first.x;
+    Gfloat ymin = first.y;
+    Gfloat ymax = first.y;
+    for (const Gpoint &corner : corners)
+    {
+        const Gpoint point = coordinates.screen(corner);
+        xmin = std::min(xmin, point.x);
+        xmax = std::max(xmax, point.x);
+        ymin = std::min(ymin, point.y);
+        ymax = std::max(ymax, point.y);
+    }
+    *top = static_cast<int>(std::floor(ymin));
+    *bottom = static_cast<int>(std::ceil(ymax));
+    *left = static_cast<int>(std::floor(xmin));
+    *right = static_cast<int>(std::ceil(xmax));
+    return 0;
 }
 
 int Color_table_fixed()
