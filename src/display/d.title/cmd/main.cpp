@@ -72,8 +72,12 @@ int main (int argc, char **argv)
 	if (G_parser(argc, argv))
 		exit(-1);
 
-	strcpy(map_name, opt1->answer) ;
+	if (strlen(opt1->answer) >= sizeof(map_name))
+		G_fatal_error("Raster name is too long");
+	strcpy(map_name, opt1->answer);
 
+	if (strlen(opt2->answer) >= sizeof(color))
+		G_fatal_error("Color name is too long");
 	strcpy(color, opt2->answer);
 
 	if (opt3->answer != NULL)
@@ -88,19 +92,19 @@ int main (int argc, char **argv)
 	mapset = G_find_cell (map_name, "") ;
 	if (mapset == NULL)
 	{
-		sprintf(buff,"Cellfile [%s] not available", map_name);
-		G_fatal_error(buff) ;
+		snprintf(buff, sizeof(buff),"Cellfile [%s] not available", map_name);
+		G_fatal_error("%s", buff) ;
 	}
 	if (G_get_cellhd(map_name, mapset, &window) == -1)
 	{
-		sprintf(buff,"Cell head file for [%s] not available", map_name) ;
-		G_fatal_error(buff) ;
+		snprintf(buff, sizeof(buff),"Cell head file for [%s] not available", map_name) ;
+		G_fatal_error("%s", buff) ;
 	}
 
 	if (G_read_cats(map_name, mapset, &cats) == -1)
 	{
-		sprintf(buff,"Category file for [%s] not available", map_name) ;
-		G_fatal_error(buff) ;
+		snprintf(buff, sizeof(buff),"Category file for [%s] not available", map_name) ;
+		G_fatal_error("%s", buff) ;
 	}
 	if (type == NORMAL)
 		normal(mapset, &window, &cats) ;

@@ -1,4 +1,2 @@
-/* fancy.c */
-int fancy(char *, struct Cell_head *, struct Categories *);
-/* normal.c */
-int normal(char *, struct Cell_head *, struct Categories *);
+int fancy(char *mapset, struct Cell_head *window, struct Categories *cats);
+int normal(char *mapset, struct Cell_head *window, struct Categories *cats);

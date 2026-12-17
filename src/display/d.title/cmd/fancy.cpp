@@ -19,7 +19,7 @@ int fancy(char *mapset,
 	fprintf (stdout, "West:  %10.2f  East:  %10.2f\n",
 		window->west, window->east) ;
 	fprintf (stdout, "Resolution: n-s: %7.2f  e-w: %7.2f\n",
-		window->ns_res, window->ns_res) ;
+		window->ns_res, window->ew_res) ;
 
 	return 0;
 }
