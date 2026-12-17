@@ -1,1 +1,2 @@
 add_subdirectory(v.in.sdts)
+add_subdirectory(v.out.sdts)

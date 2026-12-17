@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include "stc123.h"
 
@@ -7,17 +8,13 @@
 ** routines in this file are wrappers for calls to fips library write routines
 **
 ** most of them fill the error message buffer on failure via put_err_mess ().
-** subsequent calls to get_err_stat () can retrieve the message 
+** subsequent calls to get_err_stat () can retrieve the message
 ** and error condition
 **
 ** last modified by David Stigberg 11/14/94
 */
 
-Open_sdtsfile (sdts_path, file_name, fp, mode)
-   char *sdts_path;
-   char *file_name;
-   FILE **fp;
-   char mode;
+int Open_sdtsfile(char *sdts_path, char *file_name, FILE **fp, char mode)
 {
    char full_name[250];
 
@@ -26,10 +23,7 @@ Open_sdtsfile (sdts_path, file_name, fp, mode)
    return (open_sdtsfile (full_name, fp, mode));
 }
 
-open_sdtsfile (out_name, fp, mode)
-   char *out_name;
-   FILE **fp;
-   char mode;
+int open_sdtsfile(char *out_name, FILE **fp, char mode)
 {
    long int_level;
    char ccs[4];
@@ -51,9 +45,7 @@ open_sdtsfile (out_name, fp, mode)
 
 }
 
-end_sdtsfile (filename, fp)
-   char *filename;
-   FILE **fp;
+int end_sdtsfile(char *filename, FILE **fp)
 {
    char err_mess[200];
 
@@ -73,9 +65,7 @@ end_sdtsfile (filename, fp)
 #define CONTROL_ONE "0100;&"
 
 
-begin_sdts_ddr (filename, fpout)
-   char *filename;
-   FILE *fpout;
+int begin_sdts_ddr(char *filename, FILE *fpout)
 {
 	char cstrng [5000];
 	char tag [10];
@@ -120,9 +110,7 @@ begin_sdts_ddr (filename, fpout)
 
 }
 
-begin_data_rec (filename, fpout)
-  char *filename;
-  FILE *fpout;
+int begin_data_rec(char *filename, FILE *fpout)
 {
 	 char err_mess[200];
 
@@ -136,9 +124,7 @@ begin_data_rec (filename, fpout)
 	 return (1);
 }
 
-end_data_rec (filename, fpout)
-  char *filename;
-  FILE *fpout;
+int end_data_rec(char *filename, FILE *fpout)
 {
 	 char err_mess[200];
 
@@ -152,9 +138,7 @@ end_data_rec (filename, fpout)
 	 return (1);
 }
 
-end_dd_rec (filename, fpout)
-  char *filename;
-  FILE *fpout;
+int end_dd_rec(char *filename, FILE *fpout)
 {
 	 char err_mess[200];
 
@@ -168,8 +152,7 @@ end_dd_rec (filename, fpout)
 	 return (1);
 }
 
-build_ddr_fldstr (ddr_str, name_str, label_str, fmt_str)
-   char *ddr_str, *name_str, *label_str, *fmt_str;
+void build_ddr_fldstr(char *ddr_str, char *name_str, char *label_str, char *fmt_str)
 {
    *ddr_str = NC;
 
@@ -182,11 +165,7 @@ build_ddr_fldstr (ddr_str, name_str, label_str, fmt_str)
    return;
 }
 
-write_dd_fld (filename, fpout, tag, name_str, label_str, fmt_str, option)
-   char *filename;
-   FILE *fpout;
-   char *tag, *name_str, *label_str, *fmt_str;
-   int option;
+int write_dd_fld(char *filename, FILE *fpout, char *tag, char *name_str, char *label_str, char *fmt_str, int option)
 {
    char err_mess [200];
    char ddr_str [500];
@@ -210,20 +189,13 @@ write_dd_fld (filename, fpout, tag, name_str, label_str, fmt_str, option)
 
 }
 
-write_data_fld (filename, fpout, tag, leadid, wr_str, str_len, option )
-   char *filename;
-   FILE *fpout;
-   char *tag;
-   char leadid;
-   char *wr_str;
-   long str_len;
-   int option;
+int write_data_fld(char *filename, FILE *fpout, char *tag, char leadid, char *wr_str, long str_len, int option)
 {
 	char err_mess[200];
 
     if (!wr123fld (fpout, tag, leadid, wr_str, str_len, option))
 	{
-	   sprintf 
+	   sprintf
 		 (err_mess, "Could not write FIPS 123 Data Field for %s.", filename);
 	   put_err_mess (err_mess, 0);
 	   return (0);

@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*
 **
 ** control.c
@@ -20,15 +21,12 @@
 #define DDDF_ATTR_NUM_TYPE  3
 #define DDDF_ATTR_LABEL_TYPE 4
 
-char * get_cats_maxlen ();
 
-get_metadata (map, meta_flag, dig_name, mapset)
-   struct Map_info *map;
-   int meta_flag;
-   char *dig_name, *mapset;
+
+void get_metadata(struct Map_info *map, int meta_flag, char *dig_name, char *mapset)
 {
 
-   FILE *fpin, *fopen();
+   FILE *fpin;
    char errmsg[200];
    char meta_filename[200];
 
@@ -40,11 +38,11 @@ get_metadata (map, meta_flag, dig_name, mapset)
    /*get metadata from user's metafile, if it exists*/
    if (meta_flag)
    {
-   if (access (meta_filename, 0) == 0)
+   if (sdts_access(meta_filename, 0) == 0)
    {
 	   if ((fpin =  fopen (meta_filename, "r")) == NULL) {
 		   sprintf (errmsg, "Unable to read metafile:\n <%s>\n", meta_filename);
-		   G_fatal_error (errmsg);
+		   G_fatal_error("%s", errmsg);
 	   }
        read_metadata_from_user_metafile (fpin);
 	   fclose (fpin);
@@ -52,15 +50,15 @@ get_metadata (map, meta_flag, dig_name, mapset)
    else
    {
 	   sprintf (errmsg, "Unable to access metafile:\n <%s>\n", meta_filename);
-	   G_fatal_error (errmsg);
+	   G_fatal_error("%s", errmsg);
    }
    }
 
  /*if these were not defined in user's metafile, copy defaults*/
 
-   if (! (*Iden_titl)) 
+   if (! (*Iden_titl))
 	   strcpy (Iden_titl, map->head.map_name);
-   if (! (*Iden_comt)) 
+   if (! (*Iden_comt))
 	   strcpy (Iden_comt, IDEN_COMT);
    /* revision: since HDAT is optional field, only use if supplied by user */
    /*
@@ -72,8 +70,7 @@ get_metadata (map, meta_flag, dig_name, mapset)
 
 }
 
-read_metadata_from_user_metafile (fpin)
-	FILE *fpin;
+void read_metadata_from_user_metafile(FILE *fpin)
 {
     char buf[BUFSIZ];
 	char multibuf[5000], tmp_multibuf[200];
@@ -249,25 +246,15 @@ read_metadata_from_user_metafile (fpin)
 char *
 get_IDEN_DCDT ()
 {
-  long clock;
-  struct tm *local;
-  char *date;
+    const std::time_t clock = std::time(nullptr);
+    const struct tm *local = std::localtime(&clock);
+    char date[9];
+    if (!local || !std::strftime(date, sizeof(date), "%Y%m%d", local))
+        G_fatal_error("Cannot format the SDTS creation date");
+    return G_store(date);
+}
 
-  struct tm *localtime();
-
-  date = malloc ( sizeof (char) * 10 );
-
-  time (&clock);
-  local = localtime (&clock);
-
-  sprintf (date, "%4d%02d%02d",local->tm_year + 1900, local->tm_mon + 1, local->tm_mday);
-
-  return (date);
-}  
-
-char *
-get_IDEN_DAST (map)
-  struct Map_info *map;
+char * get_IDEN_DAST(struct Map_info *map)
 {
    char dast_str[200];
 
@@ -276,14 +263,13 @@ get_IDEN_DAST (map)
    return (G_store(dast_str));
 }
 
-get_grass_dddf_entry (tag, label, buf)
-  char *tag, *label, *buf;
+void get_grass_dddf_entry(char *tag, char *label, char *buf)
 {
 	int i, len;
 	char *p;
 
 	 len = strlen (buf) - strlen (tag);
-	 p = G_malloc (len + 1);
+	 p = static_cast<char *>(G_malloc (len + 1));
 	 G_strncpy (p, buf +  strlen (tag), len);
 	 p[len] = '\0';
 
@@ -291,19 +277,18 @@ get_grass_dddf_entry (tag, label, buf)
      for (i = 1; Dddf[i].rcid != 0; i++)
        if (strcmp (Dddf[i].ealb, label) == 0)
 	   {
-		   Dddf[i].dfin = p; 
+		   Dddf[i].dfin = p;
            return;
        }
 }
 
-get_grass_ddsh_entry (tag, label, buf)
-  char *tag, *label, *buf;
+void get_grass_ddsh_entry(char *tag, char *label, char *buf)
 {
 	int i, len;
 	char *p;
 
 	 len = strlen (buf) - strlen (tag);
-	 p = G_malloc (len + 1);
+	 p = static_cast<char *>(G_malloc (len + 1));
 	 G_strncpy (p, buf +  strlen (tag), len);
 	 p[len] = '\0';
 
@@ -311,17 +296,15 @@ get_grass_ddsh_entry (tag, label, buf)
      for (i = 1; Ddsh[i].rcid != 0; i++)
        if (strcmp (Ddsh[i].atlb, label) == 0)
 	   {
-		   Ddsh[i].etlb = p; 
+		   Ddsh[i].etlb = p;
            return;
        }
 }
 
-get_generated_dd_entries (map, dig_name, mapset)
-   struct Map_info *map;
-   char *dig_name, *mapset;
+void get_generated_dd_entries(struct Map_info *map, char *dig_name, char *mapset)
 {
    P_ATT *Att;
-   register int i;
+   int i;
    int first_time = 1;
    int min = 0;
    int max = 0;
@@ -346,18 +329,18 @@ get_generated_dd_entries (map, dig_name, mapset)
    }
 
    /*ddom: ATTR_NUM MIN and MAX*/
-   pmin = G_malloc (14);
+   pmin = static_cast<char *>(G_malloc (14));
    sprintf (pmin, "%d", min);
-   pmax = G_malloc (14);
+   pmax = static_cast<char *>(G_malloc (14));
    sprintf (pmax, "%d", max);
 
    /*ddsh: ATTR_NUM MXLN*/
    maxlen = strlen (pmax);
-   pmaxlen = G_malloc (4);
+   pmaxlen = static_cast<char *>(G_malloc (4));
    sprintf (pmaxlen, "%d", maxlen);
 
    /*ddsh: OTHER_INFO MXLN*/
-   pline_3_len = G_malloc (3);;
+   pline_3_len = static_cast<char *>(G_malloc (3));;
    if (map->head.Version_Major > 3)
 	   maxlen = NEW_LINE_3_SIZE - 1;
    else
@@ -366,60 +349,57 @@ get_generated_dd_entries (map, dig_name, mapset)
 
   /*ddsh: default entity label = dig_name */
    maxlen = strlen (dig_name);
-   x_etlb_for_attrib = G_malloc (maxlen + 1);
+   x_etlb_for_attrib = static_cast<char *>(G_malloc (maxlen + 1));
    strcpy (x_etlb_for_attrib, dig_name);
-    
+
    for (i = 1; Ddom[i].rcid != 0; i++)
        if (strcmp (Ddom[i].atlb, "ATTR_NUM") == 0)
 	   {
 		   if (strcmp (Ddom[i].rava, "MIN") == 0)
-		       Ddom[i].dval = pmin; 
+		       Ddom[i].dval = pmin;
 		   else if (strcmp (Ddom[i].rava, "MAX") == 0)
-		       Ddom[i].dval = pmax; 
+		       Ddom[i].dval = pmax;
        }
 
    for (i = 1; Ddsh[i].rcid != 0; i++)
    {
        if (strcmp (Ddsh[i].atlb, "ATTR_NUM") == 0)
 	   {
-		   Ddsh[i].mxln = pmaxlen; 
+		   Ddsh[i].mxln = pmaxlen;
 		   /*if etlb hasn't already been supplied from metafile*/
 		   if (! *Ddsh[i].etlb)
-			   Ddsh[i].etlb = x_etlb_for_attrib; 
+			   Ddsh[i].etlb = x_etlb_for_attrib;
 	   }
        if (strcmp (Ddsh[i].atlb, "OTHER_INFO") == 0)
-		   Ddsh[i].mxln = pline_3_len; 
+		   Ddsh[i].mxln = pline_3_len;
        if (strcmp (Ddsh[i].atlb, "ATTR_LABEL") == 0)
 	   {
 		   Ddsh[i].mxln = get_cats_maxlen (map, dig_name, mapset);
 		   /*if etlb hasn't already been supplied from metafile*/
 		   if (! *Ddsh[i].etlb )
-			   Ddsh[i].etlb = x_etlb_for_attrib; 
+			   Ddsh[i].etlb = x_etlb_for_attrib;
 	   }
    }
 }
 
-char *
-get_cats_maxlen (map, dig_name, mapset)
-   struct Map_info *map;
-   char *dig_name, *mapset;
+char * get_cats_maxlen(struct Map_info *map, char *dig_name, char *mapset)
 {
     struct Categories cats;
     P_ATT *Att;
 	int cat_stat, i, maxlen, tmplen;
 	char *pmaxlen;
 
-	pmaxlen = G_malloc (5);
+	pmaxlen = static_cast<char *>(G_malloc (5));
 
 	cat_stat = get_cats_struct (dig_name, mapset, &cats);
 
 	if (cat_stat < 0)
 	{
 	  strcpy (pmaxlen, "");
-	  return (pmaxlen); 
+	  return (pmaxlen);
     }
 
-	
+
    maxlen = 0;
 
    for (i = 1; i <= map->n_atts; i++)
@@ -433,9 +413,7 @@ get_cats_maxlen (map, dig_name, mapset)
 }
 
 
-process_multi_line_metadata_entry (buf, type)
-  char *buf;
-  int type;
+void process_multi_line_metadata_entry(char *buf, int type)
 {
 
    switch (type)

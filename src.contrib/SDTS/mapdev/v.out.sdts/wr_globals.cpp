@@ -1,6 +1,7 @@
+#include "sdts-prototypes.h"
 /*
 *
-*  global module descriptions 
+*  global module descriptions
 *  updated Aug 23, 1994. should be accurate:
 *========================================================================
 *  IDEN: Identification Module 1 required
@@ -11,15 +12,15 @@
 * fld  subfld req  len  type contents                                 source
 *  source legend:
 *    Profile = content defined by SDTS generally or the TVP specifically,
-*	Generated =  defined within or product of simple counting or generation 
+*	Generated =  defined within or product of simple counting or generation
 *	             by v.out.sdts.
 *    GRASS =      extracted from GRASS data or metadata
 *	Profile/GRASS = selection from Profile-defined choices based on GRASS data
-*	user-supplied = extermal to GRASS, supplied by user through v.sdts.meta 
+*	user-supplied = extermal to GRASS, supplied by user through v.sdts.meta
 *				   or other external means
 *    v.sdts.meta = indicates user-supplied item able to be supplied via
 *				  v.sdts.meta
-*  references to IDEN_TITL, in "contents" seftion are to metadata file tags 
+*  references to IDEN_TITL, in "contents" seftion are to metadata file tags
 *  produced by v.sdts.meta.
 *
 *			 S=SDTS
@@ -27,49 +28,49 @@
 *			 O = optional
 *			 const = constant hard-coded in encoder define
 *------------------------------------------------------------------------
-* Iden. Mod. name        "IDEN"                                   Profile   
-*   "   Record ID        "1"                                      generated 
+* Iden. Mod. name        "IDEN"                                   Profile
+*   "   Record ID        "1"                                      generated
 *       STandard ID      "SPATIAL DATA TRANSFER STANDARD"         Profile
 *       Standard Version "1992 AUGUST 28"
-*       Profile ID       "SDTS TOPOLOGICAL VECTOR PROFILE"        Profile  
+*       Profile ID       "SDTS TOPOLOGICAL VECTOR PROFILE"        Profile
 *       Profile Version  "VERSION 1.0 JUNE 10,1994"                Profile
 *       Profile Doc. Ref."FIPS 173-1 PART 4"                       Profile
 *
-*       Title            default = MAP NAME from GRASS             GRASS unless 
+*       Title            default = MAP NAME from GRASS             GRASS unless
 *						       dig header;                        user-supplied
 *							                                      (v.sdts.meta)
 *
 *       Data Structure   "GRASS vector <version> format-transfer   Profile
 *						includes  entity points and area points   and GRASS
-*                        with pointers to enclosing GT-polygons" 
+*                        with pointers to enclosing GT-polygons"
 *                        + GRASS version number from dig header
 *
 *       Map Date         map date (equiv. to GRASS dig header      user-supplied
 *						(MAP DATE))
 *						must be YYYYMMDD or YYYY format,           (v.sdts.meta)
-*					    therefore must be user-supplied; 
+*					    therefore must be user-supplied;
 *
 *       Data Set Creation system date function call                generated
 *       Date
 *
-*       SCAL             GRASS dig header MAP SCALE)               GRASS 
+*       SCAL             GRASS dig header MAP SCALE)               GRASS
 *
-*       Comment                  
-*						  default = "see AP00 module for other    generated 
+*       Comment
+*						  default = "see AP00 module for other    generated
 *						  ID info";                               unless user-
-*						                                          supplied 
+*						                                          supplied
 *                                                                  (v.sdts.meta)
 *
 * Conf  Composites        "N"                                     generated
-*       Vector Geometry Only   "N"                                Profile  
-*       Vector Topology   "Y"                                     Profile  
-*       Raster            "N"                                     Profile  
-*       Ext. Spatial Ref. "1" (means geo or utm/ups or state p)   Profile      
-*       Feature Level     "4" (means "non-SDTS")                  generated 
-*						  ( 1, 2, 3, or 4)                       
+*       Vector Geometry Only   "N"                                Profile
+*       Vector Topology   "Y"                                     Profile
+*       Raster            "N"                                     Profile
+*       Ext. Spatial Ref. "1" (means geo or utm/ups or state p)   Profile
+*       Feature Level     "4" (means "non-SDTS")                  generated
+*						  ( 1, 2, 3, or 4)
 *
-* Attribute ID Module name global attribute module name  "AP00"     generated 
-*             Record ID   global attr. record number               generated 
+* Attribute ID Module name global attribute module name  "AP00"     generated
+*             Record ID   global attr. record number               generated
 *
 *
 *========================================================================
@@ -85,7 +86,7 @@
 * CATD  Type          primary field name from module referenced   Profile
 * CATD  File          file name (user-supplied prefix + reference user-supplied
 *					 module name + ".ddf"MODN+.ddf)             (v.out.sdts cmd
-*                                                                 line)		
+*                                                                 line)
 *
 *========================================================================
 *CATX: Catalog/Xreference Module
@@ -115,7 +116,7 @@
 * CATS  Map        title from MYNAME file in PERMANENT mapset     GRASS
 * CATS  Theme            user-suplied map layer name command line user-supplied
 *														 (v.out.sdts cmd line)
-* CATS Aggregate Object    NULL                             
+* CATS Aggregate Object    NULL
 * CATS Agregate Obj. Type   "GT"                                  Profile
 *
 *
@@ -126,7 +127,7 @@
 *
 * fld  subfld req len  type         contents                        source
 *-------------------------------------------------------------------------
-* IREF  Module Name        "IREF"                                  Profile 
+* IREF  Module Name        "IREF"                                  Profile
 * IREF  Record ID6        defined by order in module              generated
 * IREF  Spatial Addr. Type"2-TUPLE"                               Profile/GRASS
 * IREF  X Component Label "LONGITUDE" or "EASTING"                Profile/GRASS
@@ -153,7 +154,7 @@
 *
 * fld  subfld req len  type         contents                        source
 *-------------------------------------------------------------------------
-* XREF   Module Name     A  "XREF"                                 Profile 
+* XREF   Module Name     A  "XREF"                                 Profile
 * XREF   Record ID 6     I  "1"                                    generated
 * XREF   Reference Sys Name "GEO"  or "SPCS" or "UTM" or "UPS"     Profile/GRASS
 * XREF   Horizontal Datum   default: NULL, unless supplied from   user-supplied
@@ -167,9 +168,9 @@
 *
 * fld  subfld  req len  type         contents                        source
 *-------------------------------------------------------------------------
-* SPDM   Module Name4     A  "SPDM"                                  Profile 
-* SPDM   Record ID  6     I   "1"                                   generated 
-* SPDM   Spatial Domain Type  MINMAX                                 Profile 
+* SPDM   Module Name4     A  "SPDM"                                  Profile
+* SPDM   Record ID  6     I   "1"                                   generated
+* SPDM   Spatial Domain Type  MINMAX                                 Profile
 * SPDM   Domain Spat. Addr. Type  INTERNAL                           Profile
 * SPDM   Domain Spatial Addr. W,E,S, N Edge entries from GRASS dig   GRASS
 *						 file header
@@ -184,16 +185,11 @@
 #include "globals2.h"
 #include "stc123.h"
 
-char * get_IDEN_DCDT();
-char * get_IDEN_DAST();
-char * get_err_mess();
 
-write_SDTS_global_mods (map, sdts_prefix, sdts_path, layer_name, zone, ll_input)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-  char *layer_name;
-  int zone, ll_input;
+
+
+
+int write_SDTS_global_mods(struct Map_info *map, char *sdts_prefix, char *sdts_path, char *layer_name, int zone, int ll_input)
 {
 
 	int stat = 1;
@@ -238,11 +234,7 @@ write_SDTS_global_mods (map, sdts_prefix, sdts_path, layer_name, zone, ll_input)
 	return (stat);
 }
 
-write_SDTS_iden (map, sdts_prefix, sdts_path)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-
+int write_SDTS_iden(struct Map_info *map, char *sdts_prefix, char *sdts_path)
 {
     char iden_base [30];
 	char id1_str [500];
@@ -291,7 +283,7 @@ write_SDTS_iden (map, sdts_prefix, sdts_path)
 
 		 sprintf (rcid_str, "%6d", 1);
 		 sprintf (id1_str, "%4s\037%6d\037%s\037%s\037%s\037%s\037%s",
-		   Mod[IDEN].name, 
+		   Mod[IDEN].name,
 		   1,
 		   IDEN_STID,
 		   IDEN_STVS,
@@ -302,11 +294,11 @@ write_SDTS_iden (map, sdts_prefix, sdts_path)
 /*DEBUG*//* fprintf (stderr, "id1_str= '%s'\n", id1_str); */
 
 		 sprintf (id2_str, "\037%s\037%s\037%s\037%s\037%i\037%s",
-		   Iden_titl, 
+		   Iden_titl,
 		   get_IDEN_DAST (map),
-		   Iden_mpdt, 
-		   get_IDEN_DCDT (), 
-		   map->head.orig_scale, 
+		   Iden_mpdt,
+		   get_IDEN_DCDT (),
+		   map->head.orig_scale,
 		   Iden_comt );
 
 /*DEBUG*//* fprintf (stderr, "id2_str= '%s\n", id2_str); */
@@ -321,12 +313,12 @@ write_SDTS_iden (map, sdts_prefix, sdts_path)
 		   "Y",
 		   "N" ,
 			1,
-			4); 
+			4);
 
 		 sprintf (atid_str, "%s\037%d",
 		   "AP00",  1);
 
-		 write_data_fld (iden_base, fpout, DDF_ID, LEAD_ID, rcid_str, RCID_LEN, 2); 
+		 write_data_fld (iden_base, fpout, DDF_ID, LEAD_ID, rcid_str, RCID_LEN, 2);
 
 		 write_data_fld (iden_base, fpout, "IDEN", LEAD_ID, iden_str, strlen (iden_str), 6);
 		 write_data_fld (iden_base, fpout, "CONF", LEAD_ID, conf_str, strlen (conf_str), 6);
@@ -350,11 +342,7 @@ write_SDTS_iden (map, sdts_prefix, sdts_path)
 	}
 }
 
-write_SDTS_iref (map, sdts_prefix, sdts_path)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-
+int write_SDTS_iref(struct Map_info *map, char *sdts_prefix, char *sdts_path)
 {
     char iref_base [30];
 	char ir1_str [450];
@@ -400,7 +388,7 @@ write_SDTS_iref (map, sdts_prefix, sdts_path)
 
 	sprintf (ir1_str, "%s\037%d\037%s\037%s\037%s\037%s\037",
 	       Mod[IREF].name,
-		   1, 
+		   1,
 		   IREF_SATP,
 		   Iref_Xlbl,
 		   Iref_Ylbl,
@@ -416,7 +404,7 @@ write_SDTS_iref (map, sdts_prefix, sdts_path)
 	 sprintf (iref_str, "%s%s", ir1_str, ir2_str);
 
 
-	 write_data_fld (iref_base, fpout, DDF_ID, LEAD_ID, rcid_str, RCID_LEN, 2); 
+	 write_data_fld (iref_base, fpout, DDF_ID, LEAD_ID, rcid_str, RCID_LEN, 2);
 
 	 write_data_fld (iref_base, fpout, "IREF", LEAD_ID, iref_str, strlen (iref_str), 4);
 
@@ -438,11 +426,7 @@ write_SDTS_iref (map, sdts_prefix, sdts_path)
 	}
 }
 
-write_SDTS_xref (map, sdts_prefix, sdts_path)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-
+int write_SDTS_xref(struct Map_info *map, char *sdts_prefix, char *sdts_path)
 {
     char xref_base [30];
 	char xref_str [500];
@@ -472,7 +456,7 @@ write_SDTS_xref (map, sdts_prefix, sdts_path)
 	    end123file(&fpout);
 		return (0);
 	}
-    
+
 	if (!end_dd_rec(xref_base, fpout))
 	{
 	    end123file(&fpout);
@@ -494,7 +478,7 @@ write_SDTS_xref (map, sdts_prefix, sdts_path)
 		   Zone_str);
 
 
-   write_data_fld (xref_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2); 
+   write_data_fld (xref_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2);
 
    write_data_fld (xref_base, fpout, "XREF", LEAD_ID_R, xref_str, strlen (xref_str), 4);
 
@@ -516,11 +500,7 @@ write_SDTS_xref (map, sdts_prefix, sdts_path)
 	}
 }
 
-write_SDTS_spdm (map, sdts_prefix, sdts_path)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-
+int write_SDTS_spdm(struct Map_info *map, char *sdts_prefix, char *sdts_path)
 {
     char spdm_base [30];
 	char spdm_str [500];
@@ -569,7 +549,7 @@ write_SDTS_spdm (map, sdts_prefix, sdts_path)
 		   SPDM_DSTP);
 
 
-	 write_data_fld (spdm_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2); 
+	 write_data_fld (spdm_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2);
 
 	 write_data_fld (spdm_base, fpout, "SPDM", LEAD_ID_R, spdm_str, strlen (spdm_str), 6);
 
@@ -594,11 +574,7 @@ write_SDTS_spdm (map, sdts_prefix, sdts_path)
 	}
 }
 
-write_SDTS_catd (map, sdts_prefix, sdts_path)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-
+int write_SDTS_catd(struct Map_info *map, char *sdts_prefix, char *sdts_path)
 {
     char catd_base [30];
     char rcid_str[250];
@@ -671,7 +647,7 @@ write_SDTS_catd (map, sdts_prefix, sdts_path)
 		   Mod[i].type,
 		   file_str);
 
-		write_data_fld (catd_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2); 
+		write_data_fld (catd_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2);
 
 		if (Mod[i+1].name == NULL)
 			write_data_fld (catd_base, fpout, Mod[CATD].name, LEAD_ID_R, rec_str, strlen (rec_str), 4);
@@ -697,11 +673,7 @@ write_SDTS_catd (map, sdts_prefix, sdts_path)
 	}
 }
 
-write_SDTS_catx (map, sdts_prefix, sdts_path)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-
+int write_SDTS_catx(struct Map_info *map, char *sdts_prefix, char *sdts_path)
 {
     char catx_base [30];
     char rcid_str[250];
@@ -760,9 +732,9 @@ write_SDTS_catx (map, sdts_prefix, sdts_path)
 			   Mod[Mod[i].xref[j]].name,
 			   Mod[Mod[i].xref[j]].type);
 
-			write_data_fld (catx_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2); 
+			write_data_fld (catx_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2);
 
-			if ((Mod[i+1].name == NULL) && (Mod[i].xref[j+1] == 0))  
+			if ((Mod[i+1].name == NULL) && (Mod[i].xref[j+1] == 0))
 				write_data_fld (catx_base, fpout, Mod[CATX].name, LEAD_ID_R, rec_str, strlen (rec_str), 4);
 			else
 				write_data_fld (catx_base, fpout, Mod[CATX].name, LEAD_ID_R, rec_str, strlen (rec_str), 3);
@@ -788,11 +760,7 @@ write_SDTS_catx (map, sdts_prefix, sdts_path)
 
 }
 
-write_SDTS_cats (map, sdts_prefix, sdts_path, layer_name)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-  char *layer_name;
+int write_SDTS_cats(struct Map_info *map, char *sdts_prefix, char *sdts_path, char *layer_name)
 {
     char cats_base [30];
     char rcid_str[250];
@@ -833,11 +801,11 @@ write_SDTS_cats (map, sdts_prefix, sdts_path, layer_name)
 
 	 for (i = 1; Mod[i].name != NULL; i++)
 	 {
-           if ( !Mod[i].rec_cnt )  
+           if ( !Mod[i].rec_cnt )
                if  ( !strncmp (Mod[i].name, "NE", 2)
                 || !strncmp (Mod[i].name, "NA", 2)
                 || !strncmp (Mod[i].name, "NP", 2)
-                || !strncmp (Mod[i].name, "NL", 2) ) 
+                || !strncmp (Mod[i].name, "NL", 2) )
                continue; /*skip over empty object modules*/
 
 			 if (!begin_data_rec (cats_base, fpout))
@@ -858,9 +826,9 @@ write_SDTS_cats (map, sdts_prefix, sdts_path, layer_name)
 			   "", /*for missing AGOB */
 			   "GT");
 
-			write_data_fld (cats_base, fpout, DDF_ID, LEAD_ID, rcid_str, RCID_LEN, 2); 
+			write_data_fld (cats_base, fpout, DDF_ID, LEAD_ID, rcid_str, RCID_LEN, 2);
 
-			if (Mod[i+1].name == NULL)  
+			if (Mod[i+1].name == NULL)
 				write_data_fld (cats_base, fpout, Mod[CATS].name, LEAD_ID, rec_str, strlen (rec_str), 4);
 			else
 				write_data_fld (cats_base, fpout, Mod[CATS].name, LEAD_ID, rec_str, strlen (rec_str), 3);
@@ -884,11 +852,7 @@ write_SDTS_cats (map, sdts_prefix, sdts_path, layer_name)
 	}
 }
 
-write_SDTS_stat (map, sdts_prefix, sdts_path)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-
+int write_SDTS_stat(struct Map_info *map, char *sdts_prefix, char *sdts_path)
 {
     char stat_base [30];
     char rcid_str[250];
@@ -931,7 +895,7 @@ write_SDTS_stat (map, sdts_prefix, sdts_path)
 		return (0);
     }
 
-	 /* before creating record strings, get rec_cnt for STATs module*/ 
+	 /* before creating record strings, get rec_cnt for STATs module*/
 	 for (i = 1; Mod[i].name != NULL; i++)
 	 {
 		 if (Mod[i].rec_cnt > 0) /*don't count empty modules*/
@@ -962,7 +926,7 @@ write_SDTS_stat (map, sdts_prefix, sdts_path)
 		   Mod[i].rec_cnt,
 		   Mod[i].sadr_cnt);
 
-		write_data_fld (stat_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2); 
+		write_data_fld (stat_base, fpout, DDF_ID, LEAD_ID_R, rcid_str, RCID_LEN, 2);
 
 		if (Mod[i+1].name == NULL)
 			write_data_fld (stat_base, fpout, Mod[STAT].name, LEAD_ID_R, rec_str, strlen (rec_str), 4);
@@ -987,13 +951,8 @@ write_SDTS_stat (map, sdts_prefix, sdts_path)
 		return (0);
 	}
 }
-	
-write_SDTS_global_atts (map, sdts_prefix, sdts_path, zone, ll_input)
-  struct Map_info *map;
-  char *sdts_prefix;
-  char *sdts_path;
-  int zone, ll_input;
 
+int write_SDTS_global_atts(struct Map_info *map, char *sdts_prefix, char *sdts_path, int zone, int ll_input)
 {
     char gl_atts_base [30];
     char tmp_str[250];
@@ -1039,7 +998,7 @@ write_SDTS_global_atts (map, sdts_prefix, sdts_path, zone, ll_input)
 	}
 
 	 sprintf (tmp_str, "%6d", 1);
-	 write_data_fld (gl_atts_base, fpout, DDF_ID, LEAD_ID, tmp_str, RCID_LEN, 2); 
+	 write_data_fld (gl_atts_base, fpout, DDF_ID, LEAD_ID, tmp_str, RCID_LEN, 2);
 
 	 sprintf (tmp_str, "%4s\037%6d", Mod[AP00].name,  1);
 	 write_data_fld (gl_atts_base, fpout, "ATPR", LEAD_ID, tmp_str, (long) strlen (tmp_str), 6);
@@ -1109,17 +1068,14 @@ write_SDTS_global_atts (map, sdts_prefix, sdts_path, zone, ll_input)
 	    return (1);
      else
 	 {
-	 	Mod[AP00].rec_cnt = 0;
+                Mod[AP00].rec_cnt = 0;
 		return (0);
 	 }
 }
 
 
 
-write_SDTS_quality_mods (sdts_prefix, sdts_path, layer_name)
-  char *sdts_prefix;
-  char *sdts_path;
-  char *layer_name;
+int write_SDTS_quality_mods(char *sdts_prefix, char *sdts_path, char *layer_name)
 {
 
 	int stat = 1;
@@ -1173,8 +1129,6 @@ write_SDTS_quality_mods (sdts_prefix, sdts_path, layer_name)
 	}
 	else
 	   Mod[DQCG].rec_cnt = 1;
-	
+
 	return (stat);
 }
-
-

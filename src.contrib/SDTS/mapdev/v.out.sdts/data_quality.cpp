@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include "stc123.h"
 #include "defines.h"
@@ -7,12 +8,7 @@
 #define BUF_MAX 500
 char buf[BUF_MAX+2], rec_buf[2*BUF_MAX];
 
-int
-write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
-  char *sdts_prefix;
-  char *sdts_path;
-  int mod_id;
-  char *current_layer;
+int write_quality_mod(char *sdts_prefix, char *sdts_path, int mod_id, char *current_layer)
 {
     FILE *fp_dq_src;
     FILE *fp_dq;
@@ -23,7 +19,7 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
     char cur_dq_file [30];
     int cnt, rec_num;
     char *p, *q;
-  
+
 /*intialize record count for the module*/
     Mod[mod_id].rec_cnt = 0;
 
@@ -63,7 +59,7 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
       return (0);
 	  break;
     }
-  
+
   if ((int)strlen (current_layer) > MAX_FILENAME)
     current_layer [MAX_FILENAME] = 0;
 
@@ -96,7 +92,7 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
 	   end123file (&fp_dq);
 	   return (0);
   }
- 
+
   /* Read DQ data from fp_dq_src, and put each paragraph into separate
      DQ records */
 
@@ -113,7 +109,7 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
         for (p = q = buf; p<&buf[cnt] ; p++)
 	    {
 	       if ((cr_flag && *(p) == '\t') ||
-	         (cr_flag && *(p) == '\n') || (cr_flag >1 && *(p) == ' '))	
+	         (cr_flag && *(p) == '\n') || (cr_flag >1 && *(p) == ' '))
 
 	       /* The end of a paragraph */
            {
@@ -125,7 +121,7 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
 
 	          if (!begin_data_rec (out_fname, fp_dq))
 		      {
-			   	  end123file (&fp_dq);
+                                  end123file (&fp_dq);
 				  return (0);
 		      }
 
@@ -190,7 +186,7 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
         /* Put the remaining chars in buf into rec_buf */
         if (q<p)
 	      strcat (rec_buf, q);
-	
+
      }
 
     /* Write out the possible last record */
@@ -198,17 +194,17 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
      {
          char tmp_buf [10];
          int  len;
-     
+
          len = strlen (rec_buf);
 /*
       rec_buf[len] = FT_EXPORT; rec_buf[len + 1] = 0;
-      len ++; 
+      len ++;
 */
- 	     if (!begin_data_rec (out_fname, fp_dq))
+             if (!begin_data_rec (out_fname, fp_dq))
 	     {
 		    end123file (&fp_dq);
             Mod[mod_id].rec_cnt = 0;
-	   	    return (0);
+                    return (0);
 	     }
          sprintf (tmp_buf, "%6d", rec_num);
 
@@ -229,12 +225,10 @@ write_quality_mod (sdts_prefix,  sdts_path, mod_id, current_layer)
       {
           Mod[mod_id].rec_cnt = rec_num;
           return (1);
-      } 
+      }
       else
       {
           Mod[mod_id].rec_cnt = 0;
           return (0);
-      } 
+      }
 }
-
-

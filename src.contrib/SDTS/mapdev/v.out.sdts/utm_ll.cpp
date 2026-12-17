@@ -1,16 +1,18 @@
+#include "sdts-prototypes.h"
 #include "gis.h"
 
 char *
 spheroid_list()
 {
     int len,n;
-    char *list, *G_ellipsoid_name();
+    char *list;
     char *name;
 
-    len=0;
+    len=1;
     for (n=0; name = G_ellipsoid_name(n); n++)
 	len += strlen(name)+1;
-    list = G_malloc(len);
+    list = static_cast<char *>(G_malloc(len));
+    *list = '\0';
     for (n=0; name = G_ellipsoid_name(n); n++)
     {
 	if (n) strcat (list, ",");
@@ -21,10 +23,8 @@ spheroid_list()
 }
 
 
-setup_ll_conv (zone_answer, spheroid_answer, spheroid_key, s_flag)
-   char *zone_answer, *spheroid_answer, *spheroid_key;
-   char s_flag;
-{ 
+int setup_ll_conv(char *zone_answer, char *spheroid_answer, char *spheroid_key, char s_flag)
+{
 	int zone;
 	double a, e;
 
@@ -67,10 +67,7 @@ setup_ll_conv (zone_answer, spheroid_answer, spheroid_key, s_flag)
 }
 #define LL_FACTOR   1000000 /*thus SDTS scale factor = .000001*/
 
-utm_to_ll (east, north, int_lat, int_lon, zone )
-    double east, north;
-	long *int_lat, *int_lon;
-	int zone;
+void utm_to_ll(double east, double north, long *int_lat, long *int_lon, int zone)
 {
 
 	char *error;
@@ -89,7 +86,7 @@ utm_to_ll (east, north, int_lat, int_lon, zone )
 	if (error)
 	   fprintf (stderr, "%s\n", error);
 
-/*fprintf (stderr, "north = %lfeast = %lf lat = %lf lon = %lf\n", 
+/*fprintf (stderr, "north = %lfeast = %lf lat = %lf lon = %lf\n",
 		 north, east, lat, lon); */
 
 	lat /= 3600.0; /* convert arc seconds to degrees */

@@ -1,0 +1,7 @@
+add_library(grass-sdts-out-metadata STATIC
+    spatial_ref.cpp errors.cpp utm_ll.cpp wr_fips123.cpp
+    wr_globals.cpp wr_dict_mods.cpp control.cpp legal_names.cpp
+    data_quality.cpp)
+target_link_libraries(grass-sdts-out-metadata PRIVATE grass-fips123 grass-vect32 grass-dig-atts grass-gis grass-coorcnv)
+target_include_directories(grass-sdts-out-metadata PRIVATE "${PROJECT_SOURCE_DIR}/src/include/vect" "${PROJECT_BINARY_DIR}/include")
+target_folder(grass-sdts-out-metadata "Contributed/SDTS")
