@@ -21,3 +21,7 @@ target_folder(grass-casc2d-conditions "Contributed")
 add_library(grass-casc2d-implicit STATIC im_flow_route.cpp im_read_input.cpp)
 target_link_libraries(grass-casc2d-implicit PRIVATE grass-gis grass-gmath)
 target_folder(grass-casc2d-implicit "Contributed")
+
+add_library(grass-casc2d-output STATIC write_files.cpp crash.cpp)
+target_link_libraries(grass-casc2d-output PRIVATE grass-gis grass-gmath)
+target_folder(grass-casc2d-output "Contributed")

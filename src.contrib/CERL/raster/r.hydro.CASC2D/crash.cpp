@@ -46,7 +46,7 @@ for(j=1; j<=GNUM; j++)
    if(yes_inf) (*vinftot)=(*vinftot)+vinf[j]*w*w;
    if(yes_lake)
    {
-     if(lake_cat[j]!=0) 
+     if(lake_cat[j]!=0)
      {
 	(*vlake2)=(*vlake2)+(lake_el[lake_cat[j]]-(double)elev[j])*w*w;
      }
