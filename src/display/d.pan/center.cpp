@@ -107,4 +107,3 @@ int make_window_center (struct Cell_head *window, double mag)
 
     return 0;
 }
-

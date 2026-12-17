@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "display.h"
+#include "raster.h"
 #include "local_proto.h"
 
 #define NEW_YES
@@ -8,7 +9,7 @@ int
 yes (char *prompt)
 {
 #ifdef NEW_YES
-    int x, y, b;
+    int x = 0, y = 0, b = 0;
 
     fprintf(stderr, "%s\n", prompt);
     fprintf(stderr, "Left:   Yes\n");
@@ -44,7 +45,7 @@ just_click (char *msg)
     return 0;
 }
 
-int 
+int
 ask (char *text[])
 {
     return (D_popup (
@@ -54,7 +55,7 @@ ask (char *text[])
 	0,0,3,text));
 }
 
-int 
+int
 ask_rotate (void)
 {
     char *text[4];
@@ -66,4 +67,3 @@ ask_rotate (void)
 
     return (2==ask(text));
 }
-

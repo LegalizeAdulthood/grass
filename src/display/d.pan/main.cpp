@@ -66,7 +66,7 @@ int main (int argc, char **argv)
 
         R_close_driver();
     }
-    
+
     rmap = G_define_option();
     rmap->key = "rast";
     rmap->type = TYPE_STRING;
@@ -76,7 +76,7 @@ int main (int argc, char **argv)
     rmap->required = NO;
     rmap->gisprompt = "old,cell,raster" ;
     rmap->description = "Name of raster map";
-                                                        
+
     vmap = G_define_option();
     vmap->key = "vector";
     vmap->type = TYPE_STRING;
@@ -86,7 +86,7 @@ int main (int argc, char **argv)
     vmap->required = NO;
     vmap->gisprompt = "old,dig,vector" ;
     vmap->description = "Name of vector map";
-                                                        
+
     smap = G_define_option();
     smap->key = "site";
     smap->type = TYPE_STRING;
@@ -96,7 +96,7 @@ int main (int argc, char **argv)
     smap->required = NO;
     smap->gisprompt = "old,site_lists,sites" ;
     smap->description = "Name of site file";
-                                                        
+
     zoom = G_define_option() ;
     zoom->key        = "zoom" ;
     zoom->type       = TYPE_DOUBLE ;
@@ -124,11 +124,11 @@ int main (int argc, char **argv)
     if (argc > 1 && G_parser(argc,argv))
 	exit(1);
 
-    sscanf(zoom->answer,"%lf", &magnify); 
+    sscanf(zoom->answer,"%lf", &magnify);
 
 #ifdef QUIET
     /* if map was found in monitor: */
-    if (rast || vect || site) 
+    if (rast || vect || site)
        quiet->answer=1;
 #endif
 
@@ -160,21 +160,21 @@ int main (int argc, char **argv)
 
     if (just->answer)
     {
-    	if (rmap->answers && rmap->answers[0])
+        if (rmap->answers && rmap->answers[0])
 	    rast = rmap->answers;
 	else
 	{
 	    rast = NULL;
 	    nrasts = 0;
 	}
-    	if (vmap->answers && vmap->answers[0])
+        if (vmap->answers && vmap->answers[0])
 	    vect = vmap->answers;
 	else
 	{
 	    vect = NULL;
 	    nvects = 0;
 	}
-    	if (smap->answers && smap->answers[0])
+        if (smap->answers && smap->answers[0])
 	    site = smap->answers;
 	else
 	{
@@ -197,26 +197,26 @@ int main (int argc, char **argv)
 		nrasts = i;
 	}
 	for(i=0; i<nrasts; i++){
-    		mapset = G_find_cell2 (rast[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_cell2 (rast[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Raster file [%s] not available", rast[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
-	 		if(G_get_cellhd(rast[i], mapset, &window) >= 0)
+                        if(G_get_cellhd(rast[i], mapset, &window) >= 0)
 			{
-	 			if(first)
-	 			{
+                                if(first)
+                                {
 					first = 0;
 					U_east = window.east;
 					U_west = window.west;
 					U_south = window.south;
 					U_north = window.north;
-	 			}
-	 			else
+                                }
+                                else
 				{
 					if(window.east > U_east)
 						U_east = window.east;
@@ -246,26 +246,26 @@ int main (int argc, char **argv)
 	}
         Vect_set_open_level(1);
 	for(i=0; i<nvects; i++){
-    		mapset = G_find_vector2 (vect[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_vector2 (vect[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Vector file [%s] not available", vect[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
 			if(Vect_open_old(&Map, vect[i], mapset) == 1)
 			{
-	 			if(first)
-	 			{
+                                if(first)
+                                {
 					first = 0;
 					U_east = Map.head.E;
 					U_west = Map.head.W;
 					U_south = Map.head.S;
 					U_north = Map.head.N;
-	 			}
-	 			else
+                                }
+                                else
 				{
 					if(Map.head.E > U_east)
 						U_east = Map.head.E;
@@ -296,12 +296,12 @@ int main (int argc, char **argv)
 		nsites = i;
 	}
 	for(i=0; i<nsites; i++){
-    		mapset = G_find_sites2 (site[i], "");
-    		if (mapset == NULL)
-    		{
+                mapset = G_find_sites2 (site[i], "");
+                if (mapset == NULL)
+                {
 			char msg[256];
 			sprintf(msg,"Site file [%s] not available", site[i]);
-			G_fatal_error(msg) ;
+			G_fatal_error("%s", msg) ;
 		}
 		else
 		{
@@ -400,10 +400,9 @@ int main (int argc, char **argv)
 
     if (vect)
       R_pad_freelist(vect, nvects);
-    
+
     if (site)
       R_pad_freelist(site, nsites);
-    
+
     exit(stat);
 }
-

@@ -18,39 +18,39 @@ static int getem (void)
     return 0;
 }
 
-int get_wind_bot (void) 
+int get_wind_bot (void)
 {
     GETEM ;
     return(wind_bot) ;
 }
 
-int get_wind_top (void) 
+int get_wind_top (void)
 {
     GETEM ;
     return(wind_top) ;
 }
 
-int get_wind_rite (void) 
+int get_wind_rite (void)
 {
     GETEM ;
     return(wind_rite) ;
 }
 
-int get_wind_left (void) 
+int get_wind_left (void)
 {
     GETEM ;
     return(wind_left) ;
 }
 
-int get_map_bot (void) 
+int get_map_bot (void)
 {
     GETEM ;
     return(wind_bot) ;
 }
 
-int get_map_top (void) 
+int get_map_top (void)
 {
-    register float tmp1, tmp2, tmp3 ;
+    float tmp1, tmp2, tmp3 ;
     GETEM ;
     if (notgotem) { getem() ; notgotem = 0; }
     tmp1 = (float)wind_bot ;
@@ -61,7 +61,7 @@ int get_map_top (void)
 
 int get_map_left (void)
 {
-    register float tmp1, tmp2, tmp3 ;
+    float tmp1, tmp2, tmp3 ;
     GETEM ;
     tmp1 = (float)wind_left ;
     tmp2 = (float)wind_rite ;
@@ -69,7 +69,7 @@ int get_map_left (void)
     return ((int)tmp3) ;
 }
 
-int get_map_rite (void) 
+int get_map_rite (void)
 {
     GETEM ;
     return(wind_rite) ;
@@ -77,7 +77,7 @@ int get_map_rite (void)
 
 int get_wind_y_pos(float position )
 {
-    register float tmp1, tmp2, tmp3 ;
+    float tmp1, tmp2, tmp3 ;
     GETEM ;
     tmp1 = (float)wind_top ;
     tmp2 = (float)wind_bot ;
@@ -87,11 +87,10 @@ int get_wind_y_pos(float position )
 
 int get_wind_x_pos(float position)
 {
-    register float tmp1, tmp2, tmp3 ;
+    float tmp1, tmp2, tmp3 ;
     GETEM ;
     tmp1 = (float)wind_left ;
     tmp2 = (float)wind_rite ;
     tmp3 = tmp1 + position * (tmp2 - tmp1) ;
     return ((int)tmp3) ;
 }
-

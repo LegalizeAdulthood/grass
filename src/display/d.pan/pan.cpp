@@ -28,7 +28,7 @@ int pan( int quiet, double mag)
 	  G_set_window(&window);
 	  redraw();
 
-          /*	  
+          /*
 	  if (yes("Accept new region?"))
 	      continue;
 
