@@ -22,15 +22,15 @@ typedef struct site_counts {
  * of the site.  The return value of the function holds the number of sites
  * in the array and the number of sites discarded because they were outside
  * the region. If an error is encountered, a negative value is returned
- * for the count, whereas if no sites are in the region, zero will be 
+ * for the count, whereas if no sites are in the region, zero will be
  * returned.  In both cases the Cell_Site * will be NULL.
  */
 Site_Counts
-CS_Make_Index (FILE *              /*  in: sites file object           */
-               ,int                /*  in: attribute field number      */
-               ,struct Cell_head * /*  in: region for filter & row/col */
-               ,Cell_Site **       /* out: array of Cell_Site          */
-        );
+CS_Make_Index (FILE *input,              /* in: sites file object */
+               int attribute,            /* in: attribute field number */
+               struct Cell_head *window, /* in: filter and row/col region */
+               Cell_Site **output);      /* out: array of Cell_Site */
+
 
 #  ifdef DEBUG
 /* dump the contents of the array to stdout */

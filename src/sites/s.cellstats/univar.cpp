@@ -17,7 +17,9 @@ UNIV univariate (const Cell_Site *z, int nsites)
  */
 {
   int i;
-  UNIV stats;
+  UNIV stats{};
+  if (nsites <= 0)
+    return stats;
 
   stats.n = nsites;
   stats.m = stats.s = stats.skw = stats.kur = stats.mse = stats.mav = stats.sum = 0;
@@ -41,17 +43,17 @@ UNIV univariate (const Cell_Site *z, int nsites)
   }
 
   stats.skw /= stats.n;
-  if (stats.n > 1)
+  if (stats.n > 1 && stats.s != 0.0)
       stats.skw /= pow(stats.s/(stats.n),1.5);
 
   stats.kur /= stats.n;
-  if (stats.n > 1)
+  if (stats.n > 1 && stats.s != 0.0)
       stats.kur /= pow(stats.s/(stats.n),2.0);
   stats.kur -= 3.0;
 
   if (stats.n > 1)
       stats.s  = sqrt(stats.s/(stats.n-1));
-  stats.cv = 100 * (stats.s / stats.m);
+  stats.cv = stats.m == 0.0 ? 0.0 : 100 * (stats.s / stats.m);
   stats.min = z[0].datum;
   stats.med = median (z, stats.n);
   stats.max = z[stats.n - 1].datum;
