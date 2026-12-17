@@ -8,6 +8,18 @@
 #include "utils.h"
 
 static PAD *padlist;
+static PAD *selected_pad;
+
+PAD *current_pad(void)
+{
+    return selected_pad;
+}
+
+PAD *select_pad(const char *name)
+{
+    selected_pad = find_pad(name);
+    return selected_pad;
+}
 
 static int
 free_item(ITEM *item)
@@ -206,13 +218,16 @@ delete_pad(PAD *pad)
         return 0;
 
     delink_pad(pad);
+    if (selected_pad == pad)
+        selected_pad = nullptr;
 
     /* free the items */
     for (item = pad->items; item != NULL; item = next) {
         next = item->next;
         free_item(item);
     }
-    free((char *) pad);
+    free(pad->name);
+    free(pad);
 
     return 1;
 }

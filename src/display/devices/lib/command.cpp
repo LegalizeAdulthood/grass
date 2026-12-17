@@ -36,8 +36,6 @@ static char current_command;
 
 static int eofile;
 
-static PAD *curpad;       /* current selected pad */
-
 static unsigned char *blua;
 static unsigned char *grna;
 static unsigned char *reda;
@@ -91,6 +89,7 @@ process_command(int c)
     ITEM *item;
     LIST *list;
     PAD *pad;
+    PAD *curpad = current_pad();       /* current selected pad */
     unsigned char ch;
 
     switch(c)
@@ -439,7 +438,6 @@ process_command(int c)
 	else
 	{
 	    delete_pad(curpad);
-	    curpad = NULL;
 	    RESULT(OK);
 	}
 	break;
@@ -461,7 +459,7 @@ process_command(int c)
 
     case PAD_SELECT:
 	RECTEXT(text, text_size); /* pad name */
-	curpad = find_pad(text);
+	curpad = select_pad(text);
 	if (curpad == NULL)
 	    RESULT(NO_PAD);
 	else

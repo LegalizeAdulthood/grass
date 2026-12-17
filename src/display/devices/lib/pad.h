@@ -19,6 +19,8 @@ typedef struct _pad_ {
     struct _pad_ *next, *prev;
 } PAD;
 
+PAD *current_pad(void);
+PAD *select_pad(const char *name);
 PAD *pad_list(void);
 PAD *find_pad(const char *name);
 int delete_pad(PAD *pad);
