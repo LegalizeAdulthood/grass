@@ -1,13 +1,13 @@
+#include "cdhc.h"
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
 #define PI 3.141592654
 
-double *dagostino_d (x, n)
-  double *x;
-  int n;
+double *dagostino_d (double *x, int n)
 {
-  int i, dcmp();
+  int i;
   static double y[2];
   double d, s, t = 0., *xcopy, m2, s1 = 0., s2, mn = 0.0;
 
