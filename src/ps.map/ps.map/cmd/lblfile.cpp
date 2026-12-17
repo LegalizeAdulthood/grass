@@ -5,13 +5,13 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "font fontname",
     ""
 };
 
-int 
+int
 labelfile (char *name, char *mapset)
 
 {

@@ -18,10 +18,8 @@
 #define UPPER 1
 #define CENTER 2
 
-extern char *get_color_name();
-extern int get_color_number();
 
-static char *help[]=
+static const char *const help[] =
 {
     "font        fontname",
     "color       color",
@@ -108,12 +106,12 @@ int record_label (char *east, char *north, char *text)
 		hcolor = -1;
 	    else
 	    {
-	    	hcolor = get_color_number(data);
+                hcolor = get_color_number(data);
 		if (hcolor < 0)
-	    	{
+                {
 		    hcolor = -1;
 		    error(key, data, "illegal hcolor request");
-	    	}
+                }
 	    }
 	    if (hcolor <= 0 || hwidth <= 0.) hwidth = 0.;
 	    continue;
@@ -128,12 +126,12 @@ int record_label (char *east, char *north, char *text)
             }
 	    else
 	    {
-	    	background = get_color_number(data);
+                background = get_color_number(data);
 		if (background < 0)
-	    	{
+                {
 		    background = -1;
 		    error(key, data, "illegal background request");
-	    	}
+                }
 	    }
 	    continue;
 	}
@@ -144,12 +142,12 @@ int record_label (char *east, char *north, char *text)
 		border = -1;
 	    else
 	    {
-	    	border = get_color_number(data);
+                border = get_color_number(data);
 		if (border < 0)
-	    	{
+                {
 		    border = -1;
 		    error(key, data, "illegal border request");
-	    	}
+                }
 	    }
 	    continue;
 	}
@@ -275,15 +273,15 @@ int record_label (char *east, char *north, char *text)
     fprintf(fd, "ref: ");
     switch (yref)
     {
-    	case UPPER:  fprintf(fd, "upper"); break;
-    	case LOWER:  fprintf(fd, "lower"); break;
-    	case CENTER: fprintf(fd, "center"); break;
+        case UPPER:  fprintf(fd, "upper"); break;
+        case LOWER:  fprintf(fd, "lower"); break;
+        case CENTER: fprintf(fd, "center"); break;
     }
     switch (xref)
     {
-    	case LEFT:   fprintf(fd, " left"); break;
-    	case RIGHT:  fprintf(fd, " right"); break;
-    	case CENTER: fprintf(fd, "%s", (xref==CENTER) ? "" : " center"); break;
+        case LEFT:   fprintf(fd, " left"); break;
+        case RIGHT:  fprintf(fd, " right"); break;
+        case CENTER: fprintf(fd, "%s", (xref==CENTER) ? "" : " center"); break;
     }
     fprintf(fd, "\n");
     fprintf(fd, "text:%s\n", text);

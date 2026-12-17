@@ -41,24 +41,24 @@ int map_info (void)
     {
 	fprintf(PS.fp, "/mg %.1f def\n", margin);
 
-    	/* get max. length of text */
-    	fprintf(PS.fp, "(%s) SW pop /t1 XD\n", PS.scaletext);
-    	if (PS.grid)
-    	{
+        /* get max. length of text */
+        fprintf(PS.fp, "(%s) SW pop /t1 XD\n", PS.scaletext);
+        if (PS.grid)
+        {
 	    k = 5.5;
-            sprintf(buf, 
+            sprintf(buf,
 	        "%d %s", PS.grid, G_database_unit_name(PS.grid != 1));
-    	    fprintf(PS.fp, "(%s) SW pop /t2 XD\n", buf);
+            fprintf(PS.fp, "(%s) SW pop /t2 XD\n", buf);
 	    fprintf(PS.fp, "t1 t2 lt {/t1 t2 def} if \n");
-    	}
+        }
 	else k = 4.5;
-    	fprintf(PS.fp, "(%s        %s) SW pop /t3 XD\n", west, east);
-    	fprintf(PS.fp, "t1 t3 lt {/t1 t3 def} if \n");
-    	fprintf(PS.fp, "/t1 t1 sx mg add add def\n");
+        fprintf(PS.fp, "(%s        %s) SW pop /t3 XD\n", west, east);
+        fprintf(PS.fp, "t1 t3 lt {/t1 t3 def} if \n");
+        fprintf(PS.fp, "/t1 t1 sx mg add add def\n");
 
-    	/* make white background for text */
-    	fprintf(PS.fp, "1 1 1 C ");
-    	fprintf(PS.fp, "%.1f %.1f t1 %.1f B fill \n", 
+        /* make white background for text */
+        fprintf(PS.fp, "1 1 1 C ");
+        fprintf(PS.fp, "%.1f %.1f t1 %.1f B fill \n",
 		x - margin,  y - k * dy - margin, y);
     }
 
@@ -73,7 +73,7 @@ int map_info (void)
     /* show size of grid, if any */
     if (PS.grid)
     {
-        sprintf(buf, 
+        sprintf(buf,
 	    "%d %s", PS.grid, G_database_unit_name(PS.grid != 1));
         show_text(x, y - dy, "GRID:");
         fprintf(PS.fp, "(%s) sx %.1f MS\n", buf, y - dy);

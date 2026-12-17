@@ -79,7 +79,7 @@ static int ymatch (char *word,int *yref)
     return 1;
 }
 
-int lowercase (register char *s)
+int lowercase (char *s)
 {
     for ( ; *s; s++)
 	if (*s >= 'A' && *s <= 'Z')

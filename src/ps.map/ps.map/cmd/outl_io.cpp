@@ -3,7 +3,7 @@
 #include "ps_info.h"
 #include "local_proto.h"
 
-static int blank_line ();
+static int blank_line(void *buffer);
 
 static struct Cell_head cell_head;
 static char *error_prefix;
@@ -99,9 +99,9 @@ int o_close_file (void)
 #ifdef DEBUG
 char *xmalloc (int size, char *label)
 {
-    char *addr, *G_malloc();
+    char *addr;
 
-    addr = G_malloc(size);
+    addr = static_cast<decltype(addr)>(G_malloc(size));
     fprintf(stdout,"MALLOC:   %8d   %7d          %s\n",addr,size,label);
     return(addr);
 }
@@ -116,9 +116,9 @@ int xfree (char *addr, char *label)
 
 char *xrealloc (char *addr, int size, char *label)
 {
-    char *addr2, *G_realloc();
+    char *addr2;
 
-    addr2 = G_realloc(addr,size);
+    addr2 = static_cast<decltype(addr2)>(G_realloc(addr,size));
     fprintf(stdout,"REALLOC:  %8d   %7d  (%8d)   %s\n",addr2,size,addr,label);
     return(addr2);
 }

@@ -3,21 +3,21 @@
 
 static int scan_percent(char *,double *,double,double);
 
-int 
+int
 scan_easting (char *buf, double *f)
 {
     if (scan_percent(buf, f, PS.w.west, PS.w.east)) return 1;
     return G_scan_easting(buf, f, PS.w.proj);
 }
 
-int 
+int
 scan_northing (char *buf, double *f)
 {
     if (scan_percent(buf, f, PS.w.south, PS.w.north)) return 1;
     return G_scan_northing(buf, f, PS.w.proj);
 }
 
-int 
+int
 scan_resolution (char *buf, double *f)
 {
     return G_scan_resolution(buf, f, PS.w.proj);

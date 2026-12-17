@@ -14,7 +14,7 @@ int record_point (double e, double n)
     char *key, *data;
     int masked;
 
-    static char *help[]=
+    static const char *const help[] =
     {
 	"color  color",
 	"icon   iconfile",
@@ -92,18 +92,18 @@ int record_eps (double e, double n)
     int masked;
     FILE *fp;
 
-    static char *help[]=
+    static const char *const help[] =
     {
 	"epsfile EPS file",
 	"scale   #",
-	"rotate   #",	
+	"rotate   #",
 	"masked [y|n]",
 	""
     };
 
     scale = 1.0;
     rotate = 0.0;
-    have_eps = 0;    
+    have_eps = 0;
     masked = 0;
 
     while(input(2, buf, help))
@@ -123,12 +123,12 @@ int record_eps (double e, double n)
 	    eps = G_store(data);
 	    /* test if file is accessible */
 	    if ((fp = fopen(eps, "r")) == NULL)
-	    { 
+	    {
 		fprintf (stderr,"Can't open eps file <%s>\n", eps);
 		return (0);
 	    }
 	    have_eps = 1;
-	    fclose (fp);	
+	    fclose (fp);
 	    continue;
 	}
 
@@ -154,8 +154,8 @@ int record_eps (double e, double n)
 
 	error(key, data, "illegal eps request");
     }
-    if (have_eps) 
-    { 
+    if (have_eps)
+    {
 	sprintf(buf, "E %d %f %f %f %f %s", masked, e, n, scale, rotate, eps);
     }
     add_to_plfile(buf);
@@ -165,13 +165,13 @@ int record_eps (double e, double n)
 
 int record_line (double e1, double n1, double e2, double n2)
 {
-    char buf[300];
+    char buf[1024];
     int color;
     double width;
     int masked;
     char ch, *key, *data;
 
-    static char *help[]=
+    static const char *const help[] =
     {
 	"color  color",
 	"width  #",
@@ -229,16 +229,16 @@ int record_line (double e1, double n1, double e2, double n2)
 
 int record_rectangle (double e1, double n1, double e2, double n2)
 {
-    char buf[300];
+    char buf[1024];
     int color, fcolor, fill;
     double width;
     int masked;
     char ch, *key, *data;
 
-    static char *help[]=
+    static const char *const help[] =
     {
 	"color  color",
-	"fcolor fill color",	
+	"fcolor fill color",
 	"width  #",
 	"masked [y|n]",
 	""
@@ -247,7 +247,7 @@ int record_rectangle (double e1, double n1, double e2, double n2)
     width = 1.;
     color = BLACK;
     fcolor = WHITE;
-    fill=0;    
+    fill=0;
     masked = 0;
 
     while(input(2, buf, help))
@@ -282,7 +282,7 @@ int record_rectangle (double e1, double n1, double e2, double n2)
 	    }
 	    fill=1;
 	    continue;
-	}	
+	}
 
 	if (KEY("width"))
 	{
@@ -312,7 +312,7 @@ int add_to_plfile (char *buf)
     FILE *fd;
 
     if (PS.plfile == NULL)
-    {	
+    {
 	PS.plfile = G_tempfile();
 	fd = fopen(PS.plfile, "w");
     }

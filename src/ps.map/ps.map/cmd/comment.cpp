@@ -12,10 +12,10 @@
 #include "local_proto.h"
 
 #define KEY(x) (strcmp(key,x)==0)
-  
+
 extern int verbose;
 
-static char *help1[] =
+static const char *const help1[] =
 {
     "where      x y",
     "font       fontname",
@@ -23,7 +23,7 @@ static char *help1[] =
     "color      color",
     ""
 };
-static char *help2[] =
+static const char *const help2[] =
 {
     "enter comments, line by line",
     ""
@@ -47,7 +47,7 @@ int commentfile (char *name)
 	if (!key_data(buf, &key, &data)) continue;
 
         if (KEY("where"))
- 	{
+        {
 	    if (sscanf(data, "%lf %lf", &x, &y) != 2)
 	    {
 		x = y = 0.0;
@@ -167,7 +167,7 @@ int do_comments (void)
         error("comment file", PS.commentfile, "can't open");
         return 1;
     }
-    while (G_getl(text, sizeof text, fp)) 
+    while (G_getl(text, sizeof text, fp))
     {
 	/* G_strip(text);*/
         if (*text) show_text(x, y, text);

@@ -72,16 +72,16 @@ int rgbfile(char *key, char *data)
 
 	/* read in colors */
 	if (G_read_colors(grp.name[i], grp.mapset[i], &(grp.colors[i])) == -1)
-    	{
-    	    sprintf(fullname, "%s in %s", grp.name[i], grp.mapset[i]);
+        {
+            sprintf(fullname, "%s in %s", grp.name[i], grp.mapset[i]);
             error(fullname, "", "can't read color table");
             return 0;
-    	}
+        }
 
 	/* open cell files for reading */
         if ((grp.fd[i] = G_open_cell_old(grp.name[i], grp.mapset[i])) < 0)
         {
-    	    sprintf(fullname, "%s in %s", grp.name[i], grp.mapset[i]);
+            sprintf(fullname, "%s in %s", grp.name[i], grp.mapset[i]);
             error(fullname, "", "can't open raster file");
 	    G_free_colors(&(grp.colors[i]));
             return 0;

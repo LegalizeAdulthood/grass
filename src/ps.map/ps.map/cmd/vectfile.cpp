@@ -15,14 +15,14 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color    color",
     "width    #",
     "cwidth   #",
     "hcolor   color",
     "hwidth   #",
-    "offset   #",    
+    "offset   #",
     "coffset   #",
     "masked   [y|n]",
     "style    solid|[0-9]...",
@@ -37,7 +37,7 @@ static char *help[]=
     ""
 };
 
-int 
+int
 vectfile (char *name, char *mapset)
 {
     char fullname[100];
@@ -73,24 +73,24 @@ vectfile (char *name, char *mapset)
     vector.mapset[vector.count] = G_store(mapset);
     vector.masked[vector.count] = 0 ;
     vector.width[vector.count]  = 1. ;
-    vector.cwidth[vector.count]  = 0. ;    
+    vector.cwidth[vector.count]  = 0. ;
     vector.offset[vector.count]  = 0. ;
-    vector.coffset[vector.count]  = 0. ;            
+    vector.coffset[vector.count]  = 0. ;
     for (i = 0; i < 9; i++) vector.colors[vector.count][i] = BLACK;
     vector.linestyle[vector.count] = NULL;
-    vector.ref[vector.count] = LINE_REF_CENTER;    
+    vector.ref[vector.count] = LINE_REF_CENTER;
     vector.hwidth[vector.count] = 0. ;
     vector.hcolor[vector.count] = WHITE;
     vector.line_cat[vector.count] = -1 ;
-    vector.area[vector.count] = 0 ;    
+    vector.area[vector.count] = 0 ;
     vector.acolor[vector.count].r = 125;
     vector.acolor[vector.count].g = 125;
     vector.acolor[vector.count].b = 125;
-    vector.label[vector.count] = NULL ;    
+    vector.label[vector.count] = NULL ;
     vector.lpos[vector.count] = -1 ;
-    vector.pat[vector.count] = NULL ;    
-    vector.scale[vector.count] = 1. ;    
-    vector.pwidth[vector.count] = 1. ;    
+    vector.pat[vector.count] = NULL ;
+    vector.scale[vector.count] = 1. ;
+    vector.pwidth[vector.count] = 1. ;
 
     got_color = 0;
     while (input(2, buf, help))
@@ -137,7 +137,7 @@ vectfile (char *name, char *mapset)
 	    vector.width[vector.count] = width;
 	    continue;
 	}
-	
+
 	if (KEY("cwidth"))
 	{
 	    width = -1.;
@@ -151,8 +151,8 @@ vectfile (char *name, char *mapset)
 	    if(mapset[0] == 'i') width = width/72.;
 	    vector.cwidth[vector.count] = width;
 	    continue;
-	}	
-	
+	}
+
 	if (KEY("offset"))
 	{
 	    *mapset = 0;
@@ -165,8 +165,8 @@ vectfile (char *name, char *mapset)
 	    if(mapset[0] == 'i') width = width/72.;
 	    vector.offset[vector.count] = width;
 	    continue;
-	}		
-	
+	}
+
 	if (KEY("coffset"))
 	{
 	    *mapset = 0;
@@ -179,7 +179,7 @@ vectfile (char *name, char *mapset)
 	    if(mapset[0] == 'i') width = width/72.;
 	    vector.coffset[vector.count] = width;
 	    continue;
-	}			
+	}
 
 	if (KEY("hwidth"))
 	{
@@ -194,7 +194,7 @@ vectfile (char *name, char *mapset)
 	    vector.hwidth[vector.count] = width;
 	    continue;
 	}
-	
+
 	if (KEY("color"))
 	{
 	    /* NOTE: the PostScript version of p.map will use only 1 color
@@ -209,8 +209,8 @@ vectfile (char *name, char *mapset)
 		    color = get_color_number(temp);
 		    if (color >= 0)
 		    {
-		    	vector.colors[vector.count][i-1] = color;
-		    	got_color = 1;
+                        vector.colors[vector.count][i-1] = color;
+                        got_color = 1;
 		    }
 		}
 		continue;
@@ -256,7 +256,7 @@ vectfile (char *name, char *mapset)
                 error(key, data, "illegal color request");
                 continue;
             }
-	    vector.area[vector.count] = 1 ;    	    
+	    vector.area[vector.count] = 1 ;
             vector.acolor[vector.count].r = r;
 	    vector.acolor[vector.count].g = g;
 	    vector.acolor[vector.count].b = b;
@@ -297,14 +297,14 @@ vectfile (char *name, char *mapset)
 	}
 	if (KEY("pat"))
 	{
-	    G_chop(data); 
+	    G_chop(data);
 	    vector.pat[vector.count] = G_store(data);
-	    vector.area[vector.count] = 1 ;    	    
+	    vector.area[vector.count] = 1 ;
 	    continue;
 	}
 	if (KEY("scale"))
 	{
-	    G_strip(data); 
+	    G_strip(data);
 	    vector.scale[vector.count] = atof(data);
 	    continue;
 	}

@@ -11,7 +11,7 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[] =
+static const char *const help[] =
 {
     "where      x y",
     "width      table_width",
@@ -24,9 +24,9 @@ static char *help[] =
     ""
 };
 
-int 
+int
 ctablfile (void)
-{	
+{
     char buf[1024];
     char *key, *data;
     int color, fontsize, cols, nodata;
@@ -42,7 +42,7 @@ ctablfile (void)
 	if (!key_data(buf, &key, &data)) continue;
 
         if (KEY("where"))
- 	{
+        {
 	    if (sscanf(data, "%lf %lf", &x, &y) != 2)
 	    {
 		x = y = 0.0;
@@ -52,7 +52,7 @@ ctablfile (void)
 	}
 
         if (KEY("width"))
- 	{
+        {
 	    if (sscanf(data, "%lf", &w) != 1)
 	    {
 		w = 0.0;
@@ -60,9 +60,9 @@ ctablfile (void)
 	    }
 	    else continue;
 	}
-	
+
         if (KEY("height"))
- 	{
+        {
 	    if (sscanf(data, "%lf", &h) != 1)
 	    {
 		h = 0.0;
@@ -72,7 +72,7 @@ ctablfile (void)
 	}
 
         if (KEY("cols"))
- 	{
+        {
 	    if (sscanf(data, "%d", &cols) != 1)
 	    {
 		cols= 1;

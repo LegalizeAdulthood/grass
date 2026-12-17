@@ -1,6 +1,6 @@
 #include <stdlib.h>
 #include <stdio.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include <string.h>
 #include "gis.h"
 #include "local_proto.h"
@@ -8,14 +8,14 @@
 extern FILE *tracefd;
 extern FILE *inputfd ;
 
-int input (int level, char *buf, char *help[])
+int input (int level, char *buf, const char *const help[])
 {
     char temp1[10], temp2[3];
     int i;
 
     do
     {
-	if (level && isatty(fileno(inputfd)))
+	if (level && gis_isatty(fileno(inputfd)))
 	    fprintf (stdout,"%s ",level==1?">":">>>");
 	if (!G_getl(buf,1024,inputfd))
 	{
@@ -62,7 +62,7 @@ int input (int level, char *buf, char *help[])
     return 1;
 }
 
-int 
+int
 gobble_input (void)
 {
     char buf[1024];
@@ -72,8 +72,8 @@ gobble_input (void)
 	fclose (inputfd);
 	inputfd = stdin;
     }
-    else if (!isatty(0))
-	while (input(0,buf,(char **)NULL))
+    else if (!gis_isatty(0))
+	while (input(0,buf,nullptr))
 		;
 
     return 0;

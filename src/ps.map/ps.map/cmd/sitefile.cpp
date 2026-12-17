@@ -10,13 +10,13 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color color",
     "icon  iconfile",
-    "eps   epsfile",    
+    "eps   epsfile",
     "size  #",
-    "rotate #",    
+    "rotate #",
     "font  fontname",
     "desc  [y|n]",
     ""
@@ -46,10 +46,10 @@ int sitefile (char *name, char *mapset)
     site.icon[site.count] = G_store("default");
     site.font[site.count] = G_store("Helvetica");
     site.size[site.count] = 1.0;
-    site.rotate[site.count] = 0.0;    
-    site.size_att[site.count] =  0;    
+    site.rotate[site.count] = 0.0;
+    site.size_att[site.count] =  0;
     site.with_text[site.count] = 0;
-    site.epstype[site.count] = 0;        
+    site.epstype[site.count] = 0;
 
     while (input(2, buf, help))
     {
@@ -68,14 +68,14 @@ int sitefile (char *name, char *mapset)
 
 	    if (scan_gis("ps_icons", "icon", key, data, name, mapset, 0))
 		site.icon[site.count] = G_store(name);
-	    else 
+	    else
 	    {
 		site.icon[site.count] = G_store("default");
 		error(data, "", "can't read icon");
 	    }
 	    continue;
 	}
-	
+
 	if (KEY("eps"))
 	{
 	    char *cc;
@@ -83,8 +83,8 @@ int sitefile (char *name, char *mapset)
 	    G_chop(data);
 	    site.epspre[site.count] = G_store(data);
 	    site.epstype[site.count] = 1;
-	    
-	    /* find # character */ 
+
+	    /* find # character */
 	    cc = (char *) strchr ( site.epspre[site.count], '$');
 	    if ( cc != NULL )
 	    {
@@ -96,7 +96,7 @@ int sitefile (char *name, char *mapset)
 		site.epspre[site.count], site.epssuf[site.count]);
 
 	    continue;
-	}	
+	}
 
 	if (KEY("size"))
 	{
@@ -108,7 +108,7 @@ int sitefile (char *name, char *mapset)
 	    site.size[site.count] = size;
 	    continue;
 	}
-	
+
 	if (KEY("rotate"))
 	{
 	    if (sscanf(data, "%lf", &rotate) != 1)
@@ -118,7 +118,7 @@ int sitefile (char *name, char *mapset)
 	    }
 	    site.rotate[site.count] = rotate;
 	    continue;
-	}	
+	}
 
 	if (KEY("size_att"))
 	{
@@ -129,7 +129,7 @@ int sitefile (char *name, char *mapset)
 	    }
 	    site.size_att[site.count] = size_att;
 	    continue;
-	}	
+	}
 
 	if (KEY("color"))
 	{

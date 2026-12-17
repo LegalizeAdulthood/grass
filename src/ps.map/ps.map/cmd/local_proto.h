@@ -1,3 +1,7 @@
+#pragma once
+
+#include <stdio.h>
+
 /* bound.c */
 /* box_stuff.c */
 int box_path(double, double, double, double);
@@ -23,9 +27,7 @@ int do_map_header(char *);
 int read_header_file(char *);
 /* do_labels.c */
 int do_labels(int);
-#ifdef _STDIO_H
 int do_label(FILE *);
-#endif
 /* do_masking.c */
 int do_masking(void);
 /* do_plfile.c */
@@ -37,7 +39,7 @@ int do_sites(void);
 /* do_vectors.c */
 int do_vectors(int);
 /* error.c */
-int error(char *, char *, char *);
+int error(const char *key, const char *data, const char *message);
 /* fit_map.c */
 int fit_map_to_box(void);
 /* get_font.c */
@@ -60,10 +62,10 @@ int hdrfile(void);
 /* infofile.c */
 int infofile(void);
 /* input.c */
-int input(int, char *, char *[]);
+int input(int level, char *text, const char *const help[]);
 int gobble_input(void);
 /* key_data.c */
-int key_data(char *, char **, char **);
+int key_data(char *text, char **key, char **data);
 /* label.c */
 int record_label(char *, char *, char *);
 /* lblfile.c */
@@ -138,28 +140,27 @@ int construct_path(struct line_pnts *, double, int);
 int PS_make_mask(void);
 int PS_raster_plot(void);
 #ifdef GRASS_GIS_H
-int ps_write_mask_row(register CELL *);
+int ps_write_mask_row(CELL *mask);
 #endif
 /* read_cfg.c */
 int read_cfg(void);
 /* scale.c */
 double scale(char *);
 /* scan_gis.c */
-int scan_gis(char *, char *, char *, char *, char *, char *, int);
+int scan_gis(const char *element, const char *description, const char *key, const char *data,
+             char *name, char *mapset, int gobble);
 /* scan_misc.c */
 int scan_easting(char *, double *);
 int scan_northing(char *, double *);
 int scan_resolution(char *, double *);
 /* scan_ref.c */
 int scan_ref(char *, int *, int *);
-int lowercase(register char *);
+int lowercase(char *text);
 /* session.c */
 int add_to_session(int, char *);
 int accept(void);
 int reject(void);
-#ifdef _STDIO_H
-int print_session(FILE *);
-#endif
+int print_session(FILE *output);
 /* show_scale.c */
 int show_scale(void);
 /* sitefile.c */
@@ -179,11 +180,9 @@ int yesno(char *, char *);
 /* eps.c */
 int eps_bbox (char *, double *, double *, double *, double *);
 int eps_trans (double, double, double, double, double, double, double, double, double *, double *);
-#ifdef _STDIO_H
 int eps_save (FILE*,char*,char*);
 int eps_draw_saved (FILE *, char *, double, double, double, double);
 int eps_draw (FILE *, char *, double, double, double, double);
 int pat_save (FILE*,char*,char*);
-#endif
 /* rgbfile.c */
 int rgbfile(char *key, char *data);

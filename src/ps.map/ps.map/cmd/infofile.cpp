@@ -1,50 +1,48 @@
-/* Function: hdrfile
+/* Function: infofile
 **
 ** Author: Paul W. Carlson	April 1992
 */
 
 #include <stdlib.h>
 #include <string.h>
-#include "header.h"
+#include "map_info.h"
 #include "ps_info.h"
 #include "local_proto.h"
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[] =
+static const char *const help[] =
 {
-    "file       header file",
+    "where      x y",
     "font       fontname",
     "fontsize   fontsize",
     "color      color",
     ""
 };
 
-int 
-hdrfile (void)
-{	
+int
+infofile (void)
+{
     char buf[1024];
     char *key, *data;
     int color, fontsize;
+    double x, y;
 
     fontsize = 0;
     color = BLACK;
+    x = y = 0.0;
     while (input(2, buf, help))
     {
 	if (!key_data(buf, &key, &data)) continue;
 
-	if (KEY("none"))
-	{
-	    PS.do_header = 0;
-	    continue;
-	}
-
-	if (KEY("file"))
-	{
-	    G_strip(data);
-	    hdr.fp = fopen(data, "r");
-	    if (hdr.fp != NULL) hdr.file = G_store(data);
-	    continue;
+        if (KEY("where"))
+        {
+	    if (sscanf(data, "%lf %lf", &x, &y) != 2)
+	    {
+		x = y = 0.0;
+		error(key, data, "illegal where request");
+	    }
+	    else continue;
 	}
 
 	if (KEY("fontsize"))
@@ -68,13 +66,15 @@ hdrfile (void)
 	if (KEY("font"))
 	{
 	    get_font(data);
-	    hdr.font = G_store(data);
+	    m_info.font = G_store(data);
 	    continue;
 	}
-	error(key, data, "illegal header sub-request");
+	error(key, data, "illegal mapinfo sub-request");
     }
-    hdr.color = color;
-    if (fontsize) hdr.fontsize = fontsize;
+    m_info.x = x;
+    m_info.y = y;
+    m_info.color = color;
+    if (fontsize) m_info.fontsize = fontsize;
 
     return 0;
 }

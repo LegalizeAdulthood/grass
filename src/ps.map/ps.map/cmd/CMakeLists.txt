@@ -4,3 +4,14 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/prolog.ps"
 add_library(grass-ps-map-printer OBJECT read_cfg.cpp makeprocs.cpp ps_header.cpp)
 target_link_libraries(grass-ps-map-printer PRIVATE grass-gis)
 target_folder(grass-ps-map-printer "Print")
+
+add_library(grass-ps-map-parser OBJECT
+    cellfile.cpp chk_scale.cpp comment.cpp ctablfile.cpp error.cpp groupfile.cpp hdrfile.cpp
+    infofile.cpp input.cpp key_data.cpp label.cpp lblfile.cpp map_info.cpp outl_io.cpp
+    parse_list.cpp plfile.cpp rgbfile.cpp scan_gis.cpp scan_misc.cpp scan_ref.cpp session.cpp
+    sitefile.cpp vectfile.cpp vlegfile.cpp windfile.cpp yesno.cpp)
+target_link_libraries(grass-ps-map-parser PRIVATE
+    grass-vect32 grass-imagery grass-dig-atts grass-gis grass-gmath)
+target_include_directories(grass-ps-map-parser PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
+target_folder(grass-ps-map-parser "Print")
