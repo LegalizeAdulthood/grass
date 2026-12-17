@@ -14,7 +14,6 @@
    *
  */
 #include <stdio.h>
-#include <unistd.h>
 #include <ctype.h>
 #include <string.h>
 #include <sys/types.h>
@@ -28,14 +27,12 @@ int get_deg(char *strng, double *degrees, int ll_swt)
 		if (!G_scan_easting(strng, degrees, PROJECTION_LL)) {
 			fprintf(stderr,
 			"\n\t** %s is invalid for longitude **\n", strng);
-			sleep(2);
 			return (0);
 		}
 	} else {
 		if (G_scan_northing(strng, degrees, PROJECTION_LL) == 0) {
 			fprintf(stderr,
 			"\n\t** %s is invalid for latitude **\n", strng);
-			sleep(2);
 			return (0);
 		}
 	}

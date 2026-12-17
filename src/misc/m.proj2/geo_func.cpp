@@ -7,7 +7,6 @@
    *   set of re-usables for geo
  */
 #include <string.h>
-#include <unistd.h>
 #include <math.h>
 #include <ctype.h>
 #include "gis.h"
@@ -109,7 +108,6 @@ int get_float(int in, double *used, int proj_index, int index)
 		if (!isdigit(*ptr))
 			if (*ptr != '\056' && *ptr != '\055') {
 				fprintf(stderr, "  *** INVALID entry *** \n");
-				sleep(2);
 				ier = 1;
 				return 0;
 
@@ -241,7 +239,6 @@ int get_num(char *strng, int swt)
 		if (!isdigit(*ptr))
 			if (*ptr != '\056' && *ptr != '\055') {
 				fprintf(stderr, "  *** INVALID entry *** \n");
-				sleep(2);
 				ier = 1;
 				return 0;
 			}
@@ -338,5 +335,3 @@ int init_used_table(void)
 
 	return 0;
 }
-
-

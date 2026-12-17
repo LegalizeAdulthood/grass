@@ -1,6 +1,6 @@
 #include <string.h>
 #include <stdlib.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include "gis.h"
 
 int get_stp_code(int, char[]);
@@ -28,7 +28,7 @@ int get_stp_code(int code, char string[])
 	fp = fopen(nad27, "r");
 	if (fp == NULL) {
 		sprintf(buff, "Can not open NAD27 file %s", nad27);
-		G_fatal_error(buff);
+		G_fatal_error("%s", buff);
 	}
 	while (!gotit) {
 		if (fgets(buff, 200, fp) == NULL)
@@ -158,7 +158,7 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 			return 1;
 		}
 		if (strncmp(answer, "list", 4) == 0) {
-			if (isatty(1))
+			if (gis_isatty(1))
 				sprintf(buff, "$GRASS_PAGER %s", Tmp_file1);
 			else
 				sprintf(buff, "cat %s", Tmp_file1);
@@ -222,8 +222,8 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 		}
 		*sc = ii;
 	}
-	unlink(Tmp_file1);
-	unlink(Tmp_file2);
+	remove(Tmp_file1);
+	remove(Tmp_file2);
 	Tmp_file1 = G_tempfile();
 	fprintf(stderr, "Temp File1 %s\n", Tmp_file1);
 	if (NULL == (Tmp_fd1 = fopen(Tmp_file1, "w")))
@@ -261,7 +261,7 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 			return 1;
 		}
 		if (strncmp(answer, "list", 4) == 0) {
-			if (isatty(1))
+			if (gis_isatty(1))
 				sprintf(buff, "$GRASS_PAGER %s", Tmp_file1);
 			else
 				sprintf(buff, "cat %s", Tmp_file1);
@@ -276,7 +276,7 @@ int ask_fips(FILE * fp, int *s, int *c, int *sc)
 	}
 	sscanf(answer, "%d", c);
 	rewind(fp);
-	unlink(Tmp_file1);
-	unlink(Tmp_file2);
+	remove(Tmp_file1);
+	remove(Tmp_file2);
 	return 0;
 }

@@ -11,7 +11,8 @@ int ask_fips(FILE *, int *, int *, int *);
 int set_proj_bool_opts(int index, char *parms, char *buffer);
 int set_proj_nonbool_opts(int index, char *parms, char *buffer, double value);
 GLOBAL int proj_index_in, proj_index_out;
-int get_input(char *, char *, char *, char *, char *);
+int get_input(char (&leading)[100], char (&east)[256], char (&separator)[100],
+              char (&north)[256], char (&label)[512]);
 int put_output(char *, int);
 
 struct used_opt {

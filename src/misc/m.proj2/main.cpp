@@ -1,26 +1,27 @@
-/* $Id$ 
+#include <cstdlib>
+/* $Id$
  * parser version by Bob Covill 10/2001
- * 
+ *
  * This is the CMD version of m.proj
- * 
- * Example:   
+ *
+ * Example:
  * m.proj2 inproj="proj=utm,name=utm,a=6378137.0,es=0.006694380,zone=32,\
  * unfact=1.0" outproj="proj=tmerc,name=tmerc,a=6377397.155,es=0.0066743720,\
  * lat_0=0.0,lon_0=9.0,k=1.0,x_0=3500000.0" input=utm.coord output=new.gk.coord
- * 
+ *
  * will convert file `utm.coord'' in UTM coords to file `new.gk.coord'' in
  * Gauss-Krueger coordinates. The input file has to be written in plain
  * ASCII format containing row-wise Easting and Northing. For the UTM the
  * Easting shall not contain the zone information.
- * 
+ *
  * (code borrowed from m.ll2utm)
- * 
- * created by: Irina Kosinovsky 
- * changed by: Morten Hulden <morten@ngb.se> October 1999, support for additional projections 
+ *
+ * created by: Irina Kosinovsky
+ * changed by: Morten Hulden <morten@ngb.se> October 1999, support for additional projections
  */
 
 #include <string.h>
-#include <unistd.h>
+#include "gis_terminal.h"
 #include "geo.h"
 #include "gis.h"
 #include "gprojects.h"
@@ -218,7 +219,10 @@ int main(int argc, char *argv[])
 	    for (i = 0; p_in->answers[i]; i++) {
 		sscanf(p_in->answers[i], "%1023s", ibuf);
 		paramkey = strtok(ibuf, "=");
-		paramvalue = ibuf + strlen(paramkey) + 1;
+		paramvalue = strchr(p_in->answers[i], '=');
+		if (!paramkey || !paramvalue || !paramvalue[1])
+		    G_fatal_error("Invalid input projection parameter");
+		++paramvalue;
 		if (strcmp(paramkey, "unfact") == 0)
 		    G_set_key_value("meters", paramvalue, in_proj_units);
 		else
@@ -252,7 +256,10 @@ int main(int argc, char *argv[])
 	    for (i = 0; p_out->answers[i]; i++) {
 		sscanf(p_out->answers[i], "%1023s", obuf);
 		paramkey = strtok(obuf, "=");
-		paramvalue = obuf + strlen(paramkey) + 1;
+		paramvalue = strchr(p_out->answers[i], '=');
+		if (!paramkey || !paramvalue || !paramvalue[1])
+		    G_fatal_error("Invalid output projection parameter");
+		++paramvalue;
 		if (strcmp(paramkey, "unfact") == 0)
 		    G_set_key_value("meters", paramvalue, out_proj_units);
 		else
@@ -272,8 +279,8 @@ int main(int argc, char *argv[])
 	    if (pj_get_string(&info_out, parms_out) < 0)
 		G_fatal_error("Cannot initialize proj_info_out");
 	}
-	proj_index_in = G_geo_get_proj_index(proj_name_in);
-	proj_index_out = G_geo_get_proj_index(proj_name_out);
+	proj_index_in = pj_is_latlong(info_in.pj) ? PROJECTION_LL : PROJECTION_OTHER;
+	proj_index_out = pj_is_latlong(info_out.pj) ? PROJECTION_LL : PROJECTION_OTHER;
 	pj_print_proj_params(&info_in, &info_out);
 
     }	/* end if use_wgs84 */
@@ -299,7 +306,7 @@ int main(int argc, char *argv[])
     }
     rec_cnt = 0;
 
-    if (isatty(0)) {
+    if (gis_isatty(0)) {
 	fprintf(stderr, "\nEnter one input coordinate pair per line (E N)\n");
 	if (proj_index_in == PROJECTION_LL)
 	    fprintf(stderr, "Format:  ddd.ddddddd  or  ddd:mm:ssE dd:mm:ssN\n");
@@ -360,8 +367,7 @@ int main(int argc, char *argv[])
 	    NOR_res = Y;
 	    cur_LAT = LAT;
 	    cur_LON = LON;
-	    sprintf(buf, "%s%f%s%f", b1, EAS_res, b2, NOR_res);
-	    strcat(buf, label);
+	    snprintf(buf, sizeof(buf), "%s%f%s%f%s", b1, EAS_res, b2, NOR_res, label);
 	}
 	else {
 	    LON_res = X;
@@ -370,13 +376,12 @@ int main(int argc, char *argv[])
 	    cur_LON = LON_res;
 	    G_format_easting(LON_res, ebuf, PROJECTION_LL);
 	    G_format_northing(LAT_res, nbuf, PROJECTION_LL);
-	    sprintf(buf, "%s%s%s%s", b1, ebuf, b2, nbuf);
-	    strcat(buf, label);
+	    snprintf(buf, sizeof(buf), "%s%s%s%s%s", b1, ebuf, b2, nbuf, label);
 	}
 	/* Write Out Results */
 	if (! output->answer)
 	    fprintf(stdout, "%s", buf);
-	put_output(buf, (int)output->answer);
+	put_output(buf, output->answer != nullptr);
     }	/* end for loop */
 
     if (input->answer)

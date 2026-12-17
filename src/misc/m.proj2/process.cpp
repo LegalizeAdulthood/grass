@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <string.h>
 #include "geo.h"
 #include "gis.h"
@@ -27,7 +28,7 @@ int process(int in, char *parms, char *proj_name, char *proj_title,
 		sprintf(io, "OUTPUT ");
 	else
 		io[0] = '\0';
-	
+
 	proj_changed = 0;
 
 	if (strlen(proj_name) == 0 || strncmp(proj_name, "None", 4) == 0) {
@@ -50,7 +51,7 @@ int process(int in, char *parms, char *proj_name, char *proj_title,
 	proj_index = G_geo_get_proj_index(proj_name);
 	if (proj_index < 0) {
 		sprintf(buff, "projection %s is not specified in the table", proj_name);
-		G_fatal_error(buff);
+		G_fatal_error("%s", buff);
 	}
 	parms[0] = '\0';
 	if (strncmp(proj_name, "stp", 3) != 0) {
@@ -119,7 +120,7 @@ int process(int in, char *parms, char *proj_name, char *proj_title,
 			G_strip(ellps_name);
 			if (G_get_ellipsoid_by_name(ellps_name, &a, &es) == 0) {
 				sprintf(buff, "Invalid %sellipsoid %s", io, ellps_name);
-				G_fatal_error(buff);
+				G_fatal_error("%s", buff);
 			}
 			sprintf(buff, " +proj=%s +a=%.10f +es=%.10f", proj_name, a, es);
 			strcat(parms, buff);
