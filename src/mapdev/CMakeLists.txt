@@ -52,6 +52,7 @@ add_subdirectory(v.apply.census)
 add_subdirectory(v.stats)
 add_subdirectory(v.distance)
 add_subdirectory(v.what)
+add_subdirectory(v.bubble)
 
 if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
