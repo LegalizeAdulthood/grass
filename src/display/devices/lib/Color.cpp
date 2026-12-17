@@ -83,17 +83,6 @@ int _get_color_index_array( int *a, int num)
 	return 0;
 }
 
-int Standard_color(int number)
-{
-	if (get_table_type() == FIXED)
-{
-		color(get_standard_color(number)) ;
-}
-	else
-		color(number);
-	return 0;
-}
-
 int Color_offset(int n)
 {
 	color_offset = 0 + n ;

@@ -32,6 +32,7 @@ add_library(grass-monitor-driver STATIC
     Respond.cpp
     Returns.cpp
     Set_window.cpp
+    Standard_color.cpp
     Text.cpp
     Text_size.cpp
     Work.cpp

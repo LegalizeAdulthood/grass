@@ -9,6 +9,7 @@
 #include <gks/gks.h>
 #include <gks/gkserror.h>
 #include <gks/hershey_fonts.h>
+#include "colors.h"
 #include "driver.h"
 #include "driverlib.h"
 #include "pad.h"
@@ -138,6 +139,31 @@ void remove_png_staging()
     png_staging.clear();
 }
 
+constexpr int standard_rgb[MAX_COLOR_NUM + 1][3] = {
+    {255, 255, 255}, {255, 0, 0}, {255, 128, 0}, {255, 255, 0},
+    {0, 255, 0}, {0, 0, 255}, {0, 128, 255}, {255, 0, 255},
+    {255, 255, 255}, {0, 0, 0}, {175, 175, 175}, {180, 77, 25},
+    {255, 0, 128}, {100, 128, 255}
+};
+
+bool init_palette()
+{
+    Gcofac colors = {};
+    Gint available = 0;
+    if (ginqcolorfacil(GWSTYPE_PNG, 0, &available, &colors) != GERROR_NONE ||
+        colors.colors <= MAX_COLOR_NUM)
+        return false;
+    NCOLORS = colors.colors;
+    for (int index = 0; index <= MAX_COLOR_NUM; ++index)
+    {
+        const int *rgb = standard_rgb[index];
+        Gcobundl color_value = {rgb[0] / 255.0f, rgb[1] / 255.0f, rgb[2] / 255.0f};
+        if (gsetcolorrep(workstation, index, &color_value) != GERROR_NONE)
+            return false;
+    }
+    return true;
+}
+
 bool init_frame()
 {
     if (!create_pad("") || !create_pad("full_screen"))
@@ -186,7 +212,6 @@ int Graph_Set(int argc, char *argv[])
         remove_png_staging();
         return -1;
     }
-    NCOLORS = 256;
     char font[] = "romans";
     Gasfs aspects = {};
     if (ginqasf(&aspects) != GERROR_NONE)
@@ -195,9 +220,14 @@ int Graph_Set(int argc, char *argv[])
         return -1;
     }
     aspects.mk_type = GINDIVIDUAL;
+    aspects.ln_color = GINDIVIDUAL;
+    aspects.mk_color = GINDIVIDUAL;
+    aspects.fl_color = GINDIVIDUAL;
+    aspects.tx_color = GINDIVIDUAL;
     aspects.fl_inter = GINDIVIDUAL;
     if (gsetasf(&aspects) || gsetmarkertype(GMK_DOT) || gsetfillstyle(GSOLID) ||
-        !coordinates.configure() || !init_frame() || Font_get(font))
+        !coordinates.configure() || !init_palette() || color(BLACK) ||
+        !init_frame() || Font_get(font))
     {
         Graph_Close();
         return -1;
@@ -252,7 +282,18 @@ int Font_get(char *filename)
 
 int can_do_float() { return 0; }
 int reset_color(int index, int red, int green, int blue) { return 0; }
-int color(int index) { return 0; }
+int color(int index)
+{
+    if (index < 0 || index >= NCOLORS)
+        return 1;
+    return gsetlinecolorind(index) || gsetmarkercolorind(index) ||
+        gsetfillcolorind(index) || gsettextcolorind(index) ? 1 : 0;
+}
+
+int Standard_color(int number)
+{
+    return number < 0 || number > MAX_COLOR_NUM ? 1 : color(number);
+}
 int draw_line(int x1, int y1, int x2, int y2)
 {
     if (!coordinates.drawable)
