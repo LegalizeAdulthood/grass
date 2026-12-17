@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 
 /*****
 first obj-attr combo
@@ -8,7 +9,7 @@ first obj-attr combo
 for each call (new obj-attr combo):
 
    increment serial_num
-   add a record with ++serial_num, obj_code, attr_code 
+   add a record with ++serial_num, obj_code, attr_code
      if new obj, increment fid before adding
    check attr_prefix against atr_mod_list, add to list if new
 
@@ -38,11 +39,11 @@ struct obj_attr_list **Attr_obj_list; /*will point to Obj_attr_list,sorted*/
 									 /*by attribute*/
 
 
-struct attr_pnt_list * alloc_attr_point_recs();
-struct obj_attr_list * alloc_obj_attr_recs();
-struct ff_attr_list * alloc_ff_attr_recs();
-struct ff_elem_list * alloc_ff_elem_recs();
-struct area_pnt_list * alloc_area_pnt_recs();
+
+
+
+
+
 
 static  char cur_obj_code[] = "XXXX_XXXXXXXX";
 /*static int cur_fid = 0;*/
@@ -65,33 +66,28 @@ long ff_attr_list_cnt = 0;
 long ff_elem_list_cnt = 0;
 
 /*to hold temporary list of atids for a single object rec*/
-char **tmp_atid_list; 
+char **tmp_atid_list;
 
-add_atid_to_tmp_list (atid, count)
-   char *atid;
-   int count;
+void add_atid_to_tmp_list(char *atid, int count)
 {
     static int alloced = 0;
-	char *p;
+	void *p;
 
-	if (! (p = 
-		 dig_alloc_space (count, &alloced, CHUNKSIZE, 
+	if (! (p =
+		 dig_alloc_space (count, &alloced, CHUNKSIZE,
 			(char *) tmp_atid_list, sizeof (char *))))
     {
 		 G_fatal_error ("Can't allocate memory for tmp_atid_list.");
 	}
 	tmp_atid_list = (char **) p;
 
-    tmp_atid_list[count -1] = G_store (atid);	
+    tmp_atid_list[count -1] = G_store (atid);
 	/*DEBUG*//* fprintf (stderr, "count = %d code = '%s'\n", count, tmp_atid_list[count -1]);*/
 
 	return;
 }
 
-build_attr_structs_from_tmp_list (obj_code, obj_type, atid_count, att_x, att_y) 
-    char *obj_code; 
-	int obj_type, atid_count;
-	double att_x, att_y;
+void build_attr_structs_from_tmp_list(char *obj_code, int obj_type, int atid_count, double att_x, double att_y)
 {
     int i;
 
@@ -101,10 +97,7 @@ build_attr_structs_from_tmp_list (obj_code, obj_type, atid_count, att_x, att_y)
 }
 
 /*returns cur_fid*/
-build__attr_structs (obj_code, attr_code, obj_type, att_x, att_y)
-   char *obj_code, *attr_code;
-   int obj_type;
-   double att_x, att_y;
+int build__attr_structs(char *obj_code, char *attr_code, int obj_type, double att_x, double att_y)
 {
 
 	G_strip (obj_code);
@@ -122,22 +115,18 @@ build__attr_structs (obj_code, attr_code, obj_type, att_x, att_y)
     }
 
 	add_obj_attr_to_list (Cur_fid, obj_code, attr_code);
-	
+
 	add_attr_modn_to_list (attr_code);
-	 
-    return (Cur_fid); 
+
+    return (Cur_fid);
 
 }
 
-add_att_point_to_list (cur_fid, obj_code, obj_type, att_x, att_y)
-   int cur_fid;
-   char *obj_code; 
-   int obj_type;
-   double att_x, att_y;
+void add_att_point_to_list(int cur_fid, char *obj_code, int obj_type, double att_x, double att_y)
 {
 	struct attr_pnt_list *loc_ptr;
 
-    loc_ptr = alloc_attr_point_recs (Attr_pnt_list); 
+    loc_ptr = alloc_attr_point_recs (Attr_pnt_list);
 	Attr_pnt_list = loc_ptr;
 
 	loc_ptr[Attr_pnt_list_cnt].fid = cur_fid;
@@ -151,15 +140,13 @@ add_att_point_to_list (cur_fid, obj_code, obj_type, att_x, att_y)
 
 }
 
-add_obj_attr_to_list (cur_fid, obj_code, attr_code)
-   int cur_fid;
-   char *obj_code, *attr_code;
+void add_obj_attr_to_list(int cur_fid, char *obj_code, char *attr_code)
 {
 	struct obj_attr_list *loc_ptr;
 
 	obj_attr_serial++;
 
-    loc_ptr = alloc_obj_attr_recs (Obj_attr_list); 
+    loc_ptr = alloc_obj_attr_recs (Obj_attr_list);
 	Obj_attr_list = loc_ptr;
 
 	loc_ptr[Obj_attr_list_cnt].serial = obj_attr_serial;
@@ -173,17 +160,15 @@ add_obj_attr_to_list (cur_fid, obj_code, attr_code)
 }
 
 
-struct attr_pnt_list *
-alloc_attr_point_recs (attr_pnt_list_ptr )
-   struct attr_pnt_list *attr_pnt_list_ptr;
+struct attr_pnt_list * alloc_attr_point_recs(struct attr_pnt_list *attr_pnt_list_ptr)
 {
      static int alloced = 0;
-	 char *p;
+	 void *p;
 	 int num;
 
 	 num = Attr_pnt_list_cnt + 1;
-	 if (! (p = 
-		 dig_alloc_space (num, &alloced, CHUNKSIZE, 
+	 if (! (p =
+		 dig_alloc_space (num, &alloced, CHUNKSIZE,
 			(char *) attr_pnt_list_ptr,
 			sizeof (struct attr_pnt_list))))
      {
@@ -194,18 +179,16 @@ alloc_attr_point_recs (attr_pnt_list_ptr )
 }
 
 
-struct obj_attr_list *
-alloc_obj_attr_recs (obj_attr_list_ptr )
-   struct obj_attr_list *obj_attr_list_ptr;
+struct obj_attr_list * alloc_obj_attr_recs(struct obj_attr_list *obj_attr_list_ptr)
 {
      static int alloced = 0;
-	 char *p;
+	 void *p;
 	 int num;
 
 	 num = Obj_attr_list_cnt + 1;
 
-	 if (! (p = 
-		 dig_alloc_space (num, &alloced, CHUNKSIZE, 
+	 if (! (p =
+		 dig_alloc_space (num, &alloced, CHUNKSIZE,
 			(char *) obj_attr_list_ptr,
 			sizeof (struct obj_attr_list))))
      {
@@ -216,8 +199,7 @@ alloc_obj_attr_recs (obj_attr_list_ptr )
 }
 
 
-add_attr_modn_to_list (attr_code)
-    char *attr_code;
+void add_attr_modn_to_list(char *attr_code)
 {
     char modn [5];
 	int i;
@@ -232,7 +214,7 @@ add_attr_modn_to_list (attr_code)
 	modn[4] = '\0';
 
 	/*
-	fprintf (stderr, "adding modn '%s' '%s', cnt = %d\n", attr_code, modn, 
+	fprintf (stderr, "adding modn '%s' '%s', cnt = %d\n", attr_code, modn,
 		Obj_attr_modn.cnt);
 		*/
 
@@ -246,10 +228,10 @@ add_attr_modn_to_list (attr_code)
 		*/
 		strcpy  (Obj_attr_modn.modn_list[0], modn);
 		first = 0;
-    }	    
+    }
 	else
 	{
-	    for (i = 0; i < Obj_attr_modn.cnt; i++) 
+	    for (i = 0; i < Obj_attr_modn.cnt; i++)
 		   if (strcmp (Obj_attr_modn.modn_list[i], modn) == 0)
 		   {
 			  /*
@@ -262,7 +244,7 @@ add_attr_modn_to_list (attr_code)
 		if (Obj_attr_modn.cnt == MAX_ATTR_MODS)
         {
 		   sprintf (Error_msg, "Too many attribute modules (%d)\n", MAX_ATTR_MODS);
-		   G_fatal_error (Error_msg);
+		   G_fatal_error("%s", Error_msg);
 		}
 		else
 		{
@@ -278,11 +260,10 @@ add_attr_modn_to_list (attr_code)
 
 
 
-do_dig_atts (fp_att)
-   FILE *fp_att;
+int do_dig_atts(FILE *fp_att)
 {
     struct attr_pnt_list *a_p_list;
- 
+
     int i;
 
 
@@ -315,32 +296,29 @@ do_dig_atts (fp_att)
 
 }
 
-build_ff_attr_structs (ff_code, attr_code, obj_type)
-   char *ff_code, *attr_code;
-   int obj_type;
+void build_ff_attr_structs(char *ff_code, char *attr_code, int obj_type)
 {
 
 	G_strip (ff_code);
 
 	add_ff_attr_to_list (ff_code, attr_code);
-	
+
 	/*this looks like a bug--shouldn't add this to obj_attr modn list!*/
 	/*
 	add_attr_modn_to_list (attr_code);
 	*/
-	 
+
     return ; /* 1 if new obj_code, 0 if not*/
 
 }
 
-add_ff_attr_to_list (ff_code, attr_code)
-   char *ff_code, *attr_code;
+void add_ff_attr_to_list(char *ff_code, char *attr_code)
 {
 	struct ff_attr_list *loc_ptr;
 
 	ff_attr_serial++;
 
-    loc_ptr = alloc_ff_attr_recs (FF_attr_list); 
+    loc_ptr = alloc_ff_attr_recs (FF_attr_list);
 	FF_attr_list = loc_ptr;
 
 	loc_ptr[ff_attr_list_cnt].serial = ff_attr_serial;
@@ -351,18 +329,16 @@ add_ff_attr_to_list (ff_code, attr_code)
 
 }
 
-struct ff_attr_list *
-alloc_ff_attr_recs (ff_attr_list_ptr )
-   struct ff_attr_list *ff_attr_list_ptr;
+struct ff_attr_list * alloc_ff_attr_recs(struct ff_attr_list *ff_attr_list_ptr)
 {
      static int alloced = 0;
-	 char *p;
+	 void *p;
 	 int num;
 
 	 num = ff_attr_list_cnt + 1;
 
-	 if (! (p = 
-		 dig_alloc_space (num, &alloced, CHUNKSIZE, 
+	 if (! (p =
+		 dig_alloc_space (num, &alloced, CHUNKSIZE,
 			(char *) ff_attr_list_ptr,
 			sizeof (struct ff_attr_list))))
      {
@@ -373,41 +349,37 @@ alloc_ff_attr_recs (ff_attr_list_ptr )
 }
 
 
-add_area_pnt_to_list (NA_code, PC_code, att_x, att_y)
-   char *NA_code, *PC_code; 
-   double att_x, att_y;
+void add_area_pnt_to_list(char *NA_code, char *PC_code, double att_x, double att_y)
 {
 	struct area_pnt_list *loc_ptr;
 
 	G_strip (NA_code);
 	G_strip (PC_code);
 
-    loc_ptr = alloc_area_pnt_recs (Area_pnt_list); 
+    loc_ptr = alloc_area_pnt_recs (Area_pnt_list);
 
 	strcpy (loc_ptr[Cur_area_pnt_list_cnt].NA_code, NA_code);
 	strcpy (loc_ptr[Cur_area_pnt_list_cnt].PC_code, PC_code);
 	loc_ptr[Cur_area_pnt_list_cnt].att_x = att_x;
 	loc_ptr[Cur_area_pnt_list_cnt].att_y = att_y;
-	
+
 	Area_pnt_list = loc_ptr;
 
 	Cur_area_pnt_list_cnt++;
-	 
+
     return;
 }
 
-struct area_pnt_list *
-alloc_area_pnt_recs (area_pnt_list_ptr )
-   struct area_pnt_list *area_pnt_list_ptr;
+struct area_pnt_list * alloc_area_pnt_recs(struct area_pnt_list *area_pnt_list_ptr)
 {
      static int alloced = 0;
-	 char *p;
+	 void *p;
 	 int num;
 
      num = Cur_area_pnt_list_cnt + 1;
 
-	 if (! (p = 
-		 dig_alloc_space (num, &alloced, CHUNKSIZE, 
+	 if (! (p =
+		 dig_alloc_space (num, &alloced, CHUNKSIZE,
 			(char *) area_pnt_list_ptr,
 			sizeof (struct area_pnt_list))))
      {
@@ -418,9 +390,7 @@ alloc_area_pnt_recs (area_pnt_list_ptr )
 }
 
 /* return 1 if matching pc_code found; 0 if not found*/
-get_xy_from_area_pnt_list (pc_code, x, y)
-   char *pc_code;
-   double *x, *y;
+int get_xy_from_area_pnt_list(char *pc_code, double *x, double *y)
 {
 	 int i;
 
@@ -434,8 +404,7 @@ get_xy_from_area_pnt_list (pc_code, x, y)
 	 return (0);
 }
 
-add_ff_elem_to_list (ff_code, elem_code)
-   char *ff_code, *elem_code;
+void add_ff_elem_to_list(char *ff_code, char *elem_code)
 {
 	struct ff_elem_list *loc_ptr;
 
@@ -444,12 +413,12 @@ add_ff_elem_to_list (ff_code, elem_code)
 	G_strip (ff_code);
 	G_strip (elem_code);
 
-    loc_ptr = alloc_ff_elem_recs (FF_elem_list); 
+    loc_ptr = alloc_ff_elem_recs (FF_elem_list);
 
 	loc_ptr[ff_elem_list_cnt].serial = ff_elem_serial;
 	strcpy (loc_ptr[ff_elem_list_cnt].ff_code, ff_code);
 	strcpy (loc_ptr[ff_elem_list_cnt].elem_code, elem_code);
-	
+
 	FF_elem_list = loc_ptr;
 
 	ff_elem_list_cnt++;
@@ -457,18 +426,16 @@ add_ff_elem_to_list (ff_code, elem_code)
 }
 
 
-struct ff_elem_list *
-alloc_ff_elem_recs (ff_elem_list_ptr )
-   struct ff_elem_list *ff_elem_list_ptr;
+struct ff_elem_list * alloc_ff_elem_recs(struct ff_elem_list *ff_elem_list_ptr)
 {
      static int alloced = 0;
-	 char *p;
+	 void *p;
 	 int num;
 
 	 num = ff_elem_list_cnt + 1;
 
-	 if (! (p = 
-		 dig_alloc_space (num, &alloced, CHUNKSIZE, 
+	 if (! (p =
+		 dig_alloc_space (num, &alloced, CHUNKSIZE,
 			(char *) ff_elem_list_ptr,
 			sizeof (struct ff_elem_list))))
      {
@@ -478,7 +445,7 @@ alloc_ff_elem_recs (ff_elem_list_ptr )
 	 return (ff_elem_list_ptr);
 }
 
-display_attr_pnt_list ()
+void display_attr_pnt_list()
 {
    int i;
 
@@ -488,12 +455,12 @@ display_attr_pnt_list ()
 	   if (i == 20)
 		  return;
        else
-	   fprintf (stderr, "cur_attr_pnt_list fid '%d' x = '%f\n", 
+	   fprintf (stderr, "cur_attr_pnt_list fid '%d' x = '%f\n",
 	   Attr_pnt_list[i].fid,
 	   Attr_pnt_list[i].att_x);
 }
 
-display_area_pnt_list ()
+void display_area_pnt_list()
 {
    int i;
 
@@ -501,14 +468,14 @@ display_area_pnt_list ()
 	   if (i == 10)
 		  return;
        else
-	   fprintf (stderr, "area_pnt_list na code '%s' '%s' '%f' '%f' \n", 
+	   fprintf (stderr, "area_pnt_list na code '%s' '%s' '%f' '%f' \n",
 	   Area_pnt_list[i].NA_code,
 	   Area_pnt_list[i].PC_code,
 	   Area_pnt_list[i].att_x,
 	   Area_pnt_list[i].att_y);
 }
 
-display_obj_attr_list ()
+void display_obj_attr_list()
 {
    int i;
 
@@ -516,14 +483,14 @@ display_obj_attr_list ()
 	   if (i == 20)
 		  return;
        else
-	   fprintf (stderr, "obj_attr_list serial '%d' fid '%d' '%s' '%s'\n", 
+	   fprintf (stderr, "obj_attr_list serial '%d' fid '%d' '%s' '%s'\n",
 		  Obj_attr_list[i].serial,
 		  Obj_attr_list[i].fid,
 		  Obj_attr_list[i].obj_code,
 		  Obj_attr_list[i].attr_code);
 }
 
-display_ff_attr_list ()
+void display_ff_attr_list()
 {
    int i;
 
@@ -531,13 +498,13 @@ display_ff_attr_list ()
 	   if (i == 10)
 		  return;
        else
-	   fprintf (stderr, "ff_attr_list serial '%d' '%s' '%s'\n", 
+	   fprintf (stderr, "ff_attr_list serial '%d' '%s' '%s'\n",
 		  FF_attr_list[i].serial,
 		  FF_attr_list[i].ff_code,
 		  FF_attr_list[i].attr_code);
 }
 
-display_ff_elem_list ()
+void display_ff_elem_list()
 {
    int i;
 
@@ -545,13 +512,13 @@ display_ff_elem_list ()
 	   if (i == 10)
 		  return;
        else
-	   fprintf (stderr, "ff_elem serial '%d' '%s' '%s'\n", 
+	   fprintf (stderr, "ff_elem serial '%d' '%s' '%s'\n",
 		  FF_elem_list[i].serial,
 		  FF_elem_list[i].ff_code,
 		  FF_elem_list[i].elem_code);
 }
 
-display_obj_attr_modn_list ()
+void display_obj_attr_modn_list()
 {
    int i;
 
@@ -563,10 +530,10 @@ display_obj_attr_modn_list ()
 }
 
 
-static
-a_o_cmp (a, b)
-  struct obj_attr_list ** a, **b;
+static int a_o_cmp(const void *first, const void *second)
 {
+    struct obj_attr_list *const *a = static_cast<struct obj_attr_list *const *>(first);
+    struct obj_attr_list *const *b = static_cast<struct obj_attr_list *const *>(second);
 	char a_modn[5], b_modn[5];
 	int a_code, b_code;
 	int ret;
@@ -591,11 +558,11 @@ a_o_cmp (a, b)
 	  return (a_code - b_code);
 }
 
-sort_obj_attr_list_by_attr()
+void sort_obj_attr_list_by_attr()
 {
    int i;
 
-   Attr_obj_list = (struct obj_attr_list **) G_malloc 
+   Attr_obj_list = (struct obj_attr_list **) G_malloc
 					( Obj_attr_list_cnt * sizeof ( struct obj_attr_list *));
 
    for (i = 0; i < Obj_attr_list_cnt; i++)
@@ -607,14 +574,14 @@ sort_obj_attr_list_by_attr()
 
 
 /*DEBUG*/
-display_attr_obj_list ()
+void display_attr_obj_list()
 {
    int i;
 
    fprintf (stderr, "printing attr_objs, cnt = %d\n", Obj_attr_list_cnt);
    for (i = 0;  i < Obj_attr_list_cnt; i++)
 	  if (i % 10 == 0)
-	   fprintf (stderr, "attr_obj_list serial '%d' fid '%d' '%s' '%s'\n", 
+	   fprintf (stderr, "attr_obj_list serial '%d' fid '%d' '%s' '%s'\n",
 		  Attr_obj_list[i]->serial,
 		  Attr_obj_list[i]->fid,
 		  Attr_obj_list[i]->obj_code,
@@ -622,10 +589,10 @@ display_attr_obj_list ()
 }
 
 /*find duplicate attributes in attr_obj list, to determine N:N relations:
-*     returns 1 = Many to N obj-attr relations; 
+*     returns 1 = Many to N obj-attr relations;
 *	          0 = 1 to N obj-attr relations
 */
-find_dup_attrs_in_attr_obj_list()
+int find_dup_attrs_in_attr_obj_list()
 {
 	int i;
 	char cur_attr_code [20];
@@ -641,11 +608,10 @@ find_dup_attrs_in_attr_obj_list()
 	return (0);  /*no duplicate attr_codes in sorted list:  1:1 or 1:M*/
 }
 
-/*since objects may only be attributed through composites, as in DLG-E, 
+/*since objects may only be attributed through composites, as in DLG-E,
 * ff_elem_list be checked before assuming an object has no attribute
 */
-find_objs_in_ff_elem_list(obj_code)
-    char *obj_code;
+int find_objs_in_ff_elem_list(char *obj_code)
 {
    int i;
 
@@ -656,10 +622,7 @@ find_objs_in_ff_elem_list(obj_code)
    return (0);
 }
 
-get_obj_info_from_attr_obj_list (attr_code, fid, obj_code)
-    char *attr_code;
-	long *fid;
-	char *obj_code;
+int get_obj_info_from_attr_obj_list(char *attr_code, long *fid, char *obj_code)
 {
     int i;
 

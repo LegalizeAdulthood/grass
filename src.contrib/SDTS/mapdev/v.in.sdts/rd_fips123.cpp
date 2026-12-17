@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include "stc123.h"
 
@@ -7,18 +8,13 @@
 ** routines in this file are wrappers for calls to fips library read routines
 **
 ** most of them fill the error message buffer on failure via put_err_mess ().
-** subsequent calls to get_err_stat () can retrieve the message 
+** subsequent calls to get_err_stat () can retrieve the message
 ** and error condition
 **
 ** last modified by David Stigberg 11/14/94
 */
 
-open_sdts_rfile (in_name, int_level, ice, ccs, fp)
-   char *in_name;
-   long *int_level;
-   char *ice;
-   char *ccs;
-   FILE **fp;
+int open_sdts_rfile(char *in_name, long *int_level, char *ice, char *ccs, FILE **fp)
 {
    char err_mess[200];
 
@@ -33,9 +29,7 @@ open_sdts_rfile (in_name, int_level, ice, ccs, fp)
 
 }
 
-end_sdts_rfile (filename, fp)
-   char *filename;
-   FILE **fp;
+int end_sdts_rfile(char *filename, FILE **fp)
 {
    char err_mess[200];
 
@@ -50,11 +44,7 @@ end_sdts_rfile (filename, fp)
 }
 
 
-read_dd_rec (filename, fp, str, status)
-   char *filename;
-   FILE *fp;
-   char *str;
-   int *status;
+int read_dd_rec(char *filename, FILE *fp, char *str, int *status)
 {
    char err_mess [200];
 
@@ -69,20 +59,13 @@ read_dd_rec (filename, fp, str, status)
 
 }
 
-read_data_sfld (filename, fp, tag, leadid, str, str_len, status )
-   char *filename;
-   FILE *fp;
-   char *tag;
-   char *leadid;
-   char *str;
-   long *str_len;
-   int  *status;
+int read_data_sfld(char *filename, FILE *fp, char *tag, char *leadid, char *str, long *str_len, int *status)
 {
 	char err_mess[200];
 
     if (!rd123sfld (fp, tag, leadid, str, str_len, status))
 	{
-	   sprintf 
+	   sprintf
 		 (err_mess, "Could not read FIPS 123 Data Subfield for %s.", filename);
 	   put_err_mess (err_mess, 0);
 	   return (0);
@@ -90,18 +73,13 @@ read_data_sfld (filename, fp, tag, leadid, str, str_len, status )
 	return (1);
 }
 
-check_data_sfld (filename, fp, tag, descr, fmt)
-   char *filename;
-   FILE *fp;
-   char *tag;
-   char *descr;
-   char *fmt;
+int check_data_sfld(char *filename, FILE *fp, char *tag, char *descr, char *fmt)
 {
 	char err_mess[200];
 
     if (!chk123sfld (fp, tag, descr, fmt))
 	{
-	   sprintf 
+	   sprintf
 		 (err_mess, "FIPS 123 chk123sfld failure reading %s.", filename);
 	   put_err_mess (err_mess, 0);
 	   return (0);

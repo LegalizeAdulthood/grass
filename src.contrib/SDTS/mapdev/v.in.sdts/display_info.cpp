@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,17 +16,13 @@ FILE *fptemp;              /* input ISO 8211 file pointer */
 
 long num_mod;
 int i;                   /* loop counter */
-int display_IDEN ();
-int display_XREF ();
-int display_SPDM ();
-void display_mfolds ();
-char *get_err_mess ();
 
-void
-display_info (info, globals, mfolds)
-   struct Sdts_info *info;
-   struct Sdts_globals *globals;
-   struct Sdts_manifold *mfolds;
+
+
+void display_mfolds ();
+
+
+void display_info(struct Sdts_info *info, struct Sdts_globals *globals, struct Sdts_manifold *mfolds)
 {
 
   printf ("\n");
@@ -66,11 +63,7 @@ display_info (info, globals, mfolds)
     */
 }
 
-void
-display_summary_info (info, globals, mfolds)
-   struct Sdts_info *info;
-   struct Sdts_globals *globals;
-   struct Sdts_manifold *mfolds;
+void display_summary_info(struct Sdts_info *info, struct Sdts_globals *globals, struct Sdts_manifold *mfolds)
 {
   printf ("\n");
   printf ("         TRANSFER SUMMARY\n");
@@ -111,7 +104,7 @@ display_summary_info (info, globals, mfolds)
 
 ******************************************************************************/
 
-dump_ap_mod ()
+int dump_ap_mod()
 {
 int status;
 
@@ -131,7 +124,7 @@ if (! beg123file (file_name,'R',&int_level,&ice,ccs,&fptemp))
 
 /*      Read data descriptive record (DDR)      */
 
-if (! rd123ddrec 
+if (! rd123ddrec
         (fptemp,          /* file pointer */
         string,         /* DDR record returned */
         &status))       /* status returned */
@@ -149,7 +142,7 @@ do {
 
 /*      Read data record subfield    */
 
- if (! rd123sfld 
+ if (! rd123sfld
         (fptemp,          /* file pointer */
         tag,            /* field tag returned */
         &leadid,        /* leader identifier returned */
@@ -165,7 +158,7 @@ do {
 /*      Retrieve description of current subfield        */
 
 
- if (! chk123sfld 
+ if (! chk123sfld
         (fptemp,          /* file pointer */
         tag,            /* tag output */
         descr,          /* subfield descriptions output */
@@ -194,13 +187,12 @@ return;
 
   read_stat_mod
 
-  Function to read information from the Statistics module into the mod_stat 
+  Function to read information from the Statistics module into the mod_stat
   structure.
 
 ******************************************************************************/
 
-read_stat_mod (filename)
-char *filename;
+int read_stat_mod(char *filename)
 {
 
 
@@ -215,7 +207,7 @@ if (! beg123file (file_name,'R',&int_level,&ice,ccs,&fptemp))
 
 /*      Read data descriptive record (DDR)      */
 
-if (! rd123ddrec 
+if (! rd123ddrec
         (fptemp,          /* file pointer */
         string,         /* DDR record returned */
         &status))       /* status returned */
@@ -233,7 +225,7 @@ do {
 
 /*      Read data record subfield    */
 
- if (! rd123sfld 
+ if (! rd123sfld
         (fptemp,          /* file pointer */
         tag,            /* field tag returned */
         &leadid,        /* leader identifier returned */
@@ -249,7 +241,7 @@ do {
 /*      Retrieve description of current subfield        */
 
 
- if (! chk123sfld 
+ if (! chk123sfld
         (fptemp,          /* file pointer */
         tag,            /* tag output */
         descr,          /* subfield descriptions output */
@@ -294,11 +286,10 @@ return;
 
         Function to read the Catalog/Directory module and display
         its contents.  Also displays statistics for each module
-        previously read from the Statistics module.          
+        previously read from the Statistics module.
 *******************************************************************************/
 
-read_catd_mod ()
-
+int read_catd_mod()
 {
 char  mod_name[5], mod_type[30], mod_volume[30], mod_file[30];
 char  mod_extr[2], mod_vers[30], mod_comt[300];
@@ -307,7 +298,7 @@ strcpy (file_name, base_name);
 
 strcat (file_name, "CATD.ddf");
 printf ("\n\nCatalog/Directory module:  %s",file_name);
-printf 
+printf
 ("\n\nName Type                       File         E Records    Spatial addrs");
 if (! beg123file (file_name,'R',&int_level,&ice,ccs,&fptemp))
          {
@@ -317,7 +308,7 @@ if (! beg123file (file_name,'R',&int_level,&ice,ccs,&fptemp))
 
 /*      Read data descriptive record (DDR)      */
 
-if (! rd123ddrec 
+if (! rd123ddrec
         (fptemp,          /* file pointer */
         string,         /* DDR record returned */
         &status))       /* status returned */
@@ -335,7 +326,7 @@ do {
 
 /*      Read data record subfield    */
 
- if (! rd123sfld 
+ if (! rd123sfld
         (fptemp,          /* file pointer */
         tag,            /* field tag returned */
         &leadid,        /* leader identifier returned */
@@ -351,7 +342,7 @@ do {
 /*      Retrieve description of current subfield        */
 
 
- if (! chk123sfld 
+ if (! chk123sfld
         (fptemp,          /* file pointer */
         tag,            /* tag output */
         descr,          /* subfield descriptions output */
@@ -421,9 +412,7 @@ return;
 
 #endif
 
-int
-display_IDEN (filename)
-  char *filename;
+int display_IDEN(char *filename)
 {
   char ice[2], ccs[4];
   char leadid;
@@ -453,10 +442,10 @@ display_IDEN (filename)
   /*       Loop to process each subfield in Identification module            */
 
   do {
-    
+
     /*      Read data record subfield    */
-    
-    if (! read_data_sfld (filename, fpin, tag, &leadid, string, &bytlen, &status)) 
+
+    if (! read_data_sfld (filename, fpin, tag, &leadid, string, &bytlen, &status))
     {
 	   end123file (&fpin);
        return (0);
@@ -465,7 +454,7 @@ display_IDEN (filename)
     /*      Retrieve description of current subfield        */
 
 
-    if (! check_data_sfld (filename, fpin, tag, descr, frmts)) 
+    if (! check_data_sfld (filename, fpin, tag, descr, frmts))
     {
 	   end123file (&fpin);
        return (0);
@@ -522,7 +511,7 @@ display_IDEN (filename)
 
     else if (!strcmp (tag, "ATID") && !strcmp (descr, "MODN"))
       {
-	
+
 	/*  Save the module name just read from the Identification module */
 
 	strcpy (mod_name, string);
@@ -538,7 +527,7 @@ display_IDEN (filename)
 
 	/*      Retrieve description of current subfield        */
 
-	if (! chk123sfld (fpin, tag, descr, frmts)) 
+	if (! chk123sfld (fpin, tag, descr, frmts))
 	  {
 	    fprintf (stderr, "\nERROR CHECKING DATA RECORD SUBFIELD");
 	    exit (0);
@@ -558,7 +547,7 @@ display_IDEN (filename)
 	  }
 
 	printf ("\nForeign ID:                        %s %s",mod_name,string);
-	
+
 	/*
 	  dump_ap_mod();
 	  */
@@ -576,9 +565,7 @@ display_IDEN (filename)
 
 }
 
-int
-display_XREF (filename)  
-  char *filename;
+int display_XREF(char *filename)
 {
   char ice[2], ccs[4];
   char leadid;
@@ -618,7 +605,7 @@ display_XREF (filename)
 		   end123file (&fpin);
 		   return (0);
       }
-  
+
     if (!strcmp (tag, "XREF") && !strcmp (descr, "RSNM"))
       {
 	fprintf (stderr, "Reference System name:\t\t\t%s\n", string);
@@ -640,10 +627,7 @@ display_XREF (filename)
 }
 
 
-int
-display_SPDM (filename, globals)
-  char *filename;
-  struct Sdts_globals *globals;
+int display_SPDM(char *filename, struct Sdts_globals *globals)
 {
   char ice[2], ccs[4];
   char leadid;
@@ -682,7 +666,7 @@ display_SPDM (filename, globals)
 	  end123file (&fpin);
       return (0);
       }
-  
+
     if (!strcmp (tag, "SPDM") && !strcmp (descr, "DTYP"))
       {
 	fprintf (stderr, "Spatial Domain type:\t\t\t%s\n", G_squeeze (string));
@@ -695,10 +679,10 @@ display_SPDM (filename, globals)
       {
 
 		if (strcmp (descr, "X") == 0)
-          fprintf (stderr, "\tDomain Spatial Address %s:\t%f\n", descr, 
+          fprintf (stderr, "\tDomain Spatial Address %s:\t%f\n", descr,
 			 globals->Iref_sfax * ((double) conv_bits (string)) );
 		else if (strcmp (descr, "Y") == 0)
-          fprintf (stderr, "\tDomain Spatial Address %s:\t%f\n", descr, 
+          fprintf (stderr, "\tDomain Spatial Address %s:\t%f\n", descr,
 			 globals->Iref_sfay * ((double) conv_bits (string)) );
       }
   } while (status != 4);
@@ -709,4 +693,3 @@ display_SPDM (filename, globals)
   return (1);
 
 }
-

@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #define MAX_MODULE 30
 #define MAX_MFOLDS 200
 #include <stdio.h>
@@ -9,10 +10,7 @@ char *Indomain_name, *Inmap_name, *Intheme_name, *Inagob_name;
 extern short info_flag;
 int Multilayer_flag;
 
-int
-mfold_match ( s1, s2)
-     char * s1;
-     char * s2;
+int mfold_match(char * s1, char * s2)
 {
   while (*s1 && *s2  && *s1 == *s2)
     s1++, s2++;
@@ -23,28 +21,25 @@ mfold_match ( s1, s2)
     return *s1-*s2;
 }
 
-struct Sdts_manifold *
-get_manifold_entry (mfold_name, domain_name, map_name, theme_name, info)
-     char * mfold_name, *domain_name, *map_name, *theme_name;
-     struct Sdts_info *info;
+struct Sdts_manifold * get_manifold_entry(char * mfold_name, char *domain_name, char *map_name, char *theme_name, struct Sdts_info *info)
 {
-    static alloced_mfold = 0;
+    static int alloced_mfold = 0;
     struct Sdts_manifold * mp;
 
-    if (domain_name == NULL && map_name == NULL) 
+    if (domain_name == NULL && map_name == NULL)
     {
         fprintf (stderr, "Warning: neither the Domain (DOMN) nor Map (MAP) is specified\n");
         return NULL;
     }
-  
-    if ((mp = info->S_mfold) == 0) 
+
+    if ((mp = info->S_mfold) == 0)
     {
         /*  The first time this routine is called, alloc one manifold
 	    structs. */
         if ((mp=(struct Sdts_manifold *)calloc(1,sizeof(struct Sdts_manifold)))==NULL)
 	    {
 	      sprintf (Error_msg,"Out of memory when allocating space for Manifold.");
-	      G_fatal_error (Error_msg);
+	      G_fatal_error("%s", Error_msg);
 	    }
         else
 	    {
@@ -62,7 +57,7 @@ get_manifold_entry (mfold_name, domain_name, map_name, theme_name, info)
     else
     {
       int i;
-      
+
       /* search for the manifold in the Sdts_manifold array */
       for (i = 0 ; i<info->n_manifolds ; i++, mp++)
 	    if (strcmp (mp->mfold_name, mfold_name) == 0)
@@ -76,13 +71,13 @@ get_manifold_entry (mfold_name, domain_name, map_name, theme_name, info)
       else
 	  {
 	    struct Sdts_manifold *new_mp;
-	  
+
 	   /* New  manifold, realloc space for manifold struct */
 	    if ((new_mp = (struct Sdts_manifold *)calloc (alloced_mfold+1,
 			   sizeof (struct Sdts_manifold)))==NULL)
 	    {
 	      sprintf (Error_msg,"Out of memory when allocating space for Manifold.");
-	      G_fatal_error (Error_msg);
+	      G_fatal_error("%s", Error_msg);
 	    }
 	    else
 	    {
@@ -104,17 +99,13 @@ get_manifold_entry (mfold_name, domain_name, map_name, theme_name, info)
     }
 }
 
-struct Sdts_catd *
-find_module (mod_name, info, compared_mod_name)
-     char * mod_name;
-     struct Sdts_info *info;
-     char * compared_mod_name;
+struct Sdts_catd * find_module(char * mod_name, struct Sdts_info *info, char * compared_mod_name)
 {
   struct Sdts_catd *cptr;
   int i;
 
   cptr = info->S_catd;
-  
+
   for (i = 0; i < info->n_files ; i++)
     if (strcmp (cptr[i].mod_name, mod_name) == 0)	/* found it! */
       break;
@@ -130,12 +121,9 @@ find_module (mod_name, info, compared_mod_name)
       return 0;
     }
 }
-    
-  
-int
-get_manifolds ( cats_fname, info )
-     char *cats_fname;
-     struct Sdts_info *info;
+
+
+int get_manifolds(char *cats_fname, struct Sdts_info *info)
 {
   FILE *fp_cats;
   char ice[2], ccs[4];
@@ -151,7 +139,7 @@ get_manifolds ( cats_fname, info )
   char err_mess[200];
   char *cur_mod_name=0, *cur_domain=0, *cur_map=0, *cur_theme=0, *cur_agob=0;
 
-  
+
    if (!open_sdts_rfile (cats_fname, &int_level, ice, ccs, &fp_cats))
 	    return (0);
 
@@ -169,7 +157,7 @@ get_manifolds ( cats_fname, info )
 	    end123file (&fp_cats);
 	    return (0);
 	  }
-	  
+
 	  G_strip (string);
 
       if (!check_data_sfld (cats_fname, fp_cats, tag, stag, frmts))
@@ -181,7 +169,7 @@ get_manifolds ( cats_fname, info )
       if (strcmp (stag, "NAME") == 0)
 	  {
 	    cur_mod_index = get_mod_index (string);
-	    cur_mod_name = G_malloc (MODN_SIZE);
+	    cur_mod_name = static_cast<char *>(G_malloc (MODN_SIZE));
 	    strcpy (cur_mod_name, string);
 	  }
       else if (strcmp (stag, "TYPE") == 0)
@@ -189,10 +177,10 @@ get_manifolds ( cats_fname, info )
 	  /* the current_mod module's primary field name */
 	  /* ??? what's it for? ??? */
 	  }
-      else if (strcmp (stag, "DOMN") == 0) 
-	  { 
-	      cur_domain = (char *) calloc (1, strlen (string)+1); 
-          strcpy (cur_domain, string); 
+      else if (strcmp (stag, "DOMN") == 0)
+	  {
+	      cur_domain = (char *) calloc (1, strlen (string)+1);
+          strcpy (cur_domain, string);
 	  }
       else if (strcmp (stag, "MAP") == 0)
 	  {
@@ -238,7 +226,7 @@ get_manifolds ( cats_fname, info )
 	          continue;
           if (Inagob_name && (!cur_agob || mfold_match (Inagob_name, cur_agob)))
 	          continue;
-	      
+
 	      if (cur_mod_index >= FIRST_OBJ_MODULE)
 	      {
 	         if (!cur_agob)
@@ -246,18 +234,18 @@ get_manifolds ( cats_fname, info )
 		        fprintf (stderr, "Warning: No AGOB is given for %s\n", cur_mod_name);
 		        cur_agob = "";
 		     }
-	      
+
 	         mp = get_manifold_entry (cur_agob, cur_domain, cur_map, cur_theme,
 				        info);
 	         cur_domain = cur_map = cur_theme = cur_agob = NULL;
-	      
+
 	         if (!mp->mod_name[cur_mod_index])
 		     {
 		        struct Sdts_catd *cptr;
-	      
+
 		        mp->mod_name [cur_mod_index] = cur_mod_name;
 		        cptr = find_module (cur_mod_name, info, "CATS");
- 		        if (cptr)
+                        if (cptr)
 		         {
 		              mp->mod_nrec[cur_mod_index] = cptr->mod_nrec;
 		              mp->file_name[cur_mod_index] = cptr->file_name;
@@ -272,7 +260,7 @@ get_manifolds ( cats_fname, info )
 	      else /*add record to "global" manifold struct*/
 	      {
 	           struct Sdts_catd *cptr;
-			  
+
 	           mp = &global_mfold;
 	           mp->mod_name[cur_mod_index] = cur_mod_name;
 	           cptr = find_module (cur_mod_name, info, "CATS");
@@ -284,7 +272,7 @@ get_manifolds ( cats_fname, info )
 	      }
 	   }
     }
-  
+
     if (!end_sdts_rfile (cats_fname, &fp_cats))
 	    return (0);
 
@@ -309,7 +297,7 @@ get_manifolds ( cats_fname, info )
 		put_err_mess (err_mess, 0);
         return  (0);
     }
-  
+
 /*  if (!Indomain_name && !Inmap_name && !Intheme_name && !Inagob_name) */
     check_partition (info);
 
@@ -323,9 +311,7 @@ get_manifolds ( cats_fname, info )
 
 static   struct Sdts_manifold *mfold_list [MAX_MFOLDS];
 
-int
-check_partition (info)
-     struct Sdts_info *info;
+int check_partition(struct Sdts_info *info)
 {
   short multi_partitions = 0;
   struct Sdts_manifold *tmp;
@@ -339,10 +325,10 @@ check_partition (info)
   if (mfold_list[0]->theme_name != NULL)
     for (i = 0 ; i < info->n_manifolds; i++)
     {
-      
+
 	   for (j=1 ; j < info->n_manifolds - i; j++)
 	   {
-	      register char * p, *q;
+	      char * p, *q;
 	      int res = 0;
 
 	      p = mfold_list[j-1]->theme_name;
@@ -366,12 +352,12 @@ check_partition (info)
     {
 	  for (j=1 ; j < info->n_manifolds - i; j++)
 	  {
-	    register char * p, *q;
+	    char * p, *q;
 	    int res = 0;;
 
 	    p = mfold_list[j-1]->map_name;
 	    q = mfold_list[j]->map_name;
-	  
+
 	    if ((res = strcmp (p, q))>0)
 	    {
 		  tmp = mfold_list[j-1];
@@ -388,12 +374,12 @@ check_partition (info)
     {
 	  for (j=1 ; j < info->n_manifolds - i; j++)
 	  {
-	    register char * p, *q;
+	    char * p, *q;
 	    int res = 0;
 
 	    p = mfold_list[j-1]->domain_name;
 	    q = mfold_list[j]->domain_name;
-	  
+
 	    if ((res = strcmp (p, q))>0)
 	    {
 		  tmp = mfold_list[j-1];
@@ -406,7 +392,7 @@ check_partition (info)
 	  }
     }
 
-  
+
   if (multi_partitions)
     {
       fprintf  (stderr, "The SDTS data set contains multiple partitions.");
@@ -419,18 +405,15 @@ check_partition (info)
     return (1);
 }
 
-void 
-display_manifold (info, globals)
-     struct Sdts_info *info;
-     struct Sdts_globals *globals;
+void display_manifold(struct Sdts_info *info, struct Sdts_globals *globals)
 {
 
   int indent = 0;
   char *cur_domain, *cur_map, *cur_theme;
   struct Bounds bounds;
   int i;
-  
-  
+
+
   if (info->n_manifolds > 1)
     {
       fprintf (stderr, "Information about individual manifolds:\n");
@@ -446,25 +429,25 @@ display_manifold (info, globals)
           printf ("MANIFOLD\t");
           printf ("MIN_X\tMIN_Y\tMAX_X\tMAX_Y\n");
         }
-    
+
       for (i = 0 ; i < info->n_manifolds; i++)
         {
-          if (mfold_list[i]->domain_name != NULL) 
+          if (mfold_list[i]->domain_name != NULL)
             printf ("%-16.16s ", mfold_list[i]->domain_name);
           if (mfold_list[i]->map_name != NULL)
-    	    printf ("%-16.16s ", mfold_list[i]->map_name);
+            printf ("%-16.16s ", mfold_list[i]->map_name);
           if (mfold_list[i]->theme_name != NULL)
-    	    printf ("%-10.10s ", mfold_list[i]->theme_name);
+            printf ("%-10.10s ", mfold_list[i]->theme_name);
           if (mfold_list[i]->mfold_name != NULL)
-    	    {
-    	      printf ("%-10s ", mfold_list[i]->mfold_name);
+            {
+              printf ("%-10s ", mfold_list[i]->mfold_name);
               get_boundary (mfold_list[i], globals, &bounds);
-    	      printf ("%f  %f  %f  %f\n", globals->Iref_sfax * bounds.min_x, 
-		globals->Iref_sfay * bounds.min_y, globals->Iref_sfax * 
+              printf ("%f  %f  %f  %f\n", globals->Iref_sfax * bounds.min_x,
+		globals->Iref_sfay * bounds.min_y, globals->Iref_sfax *
 		   bounds.max_x, globals->Iref_sfay * bounds.max_y);
             }
          }
-    } 
+    }
   else
     {
       if (mfold_list[0]->domain_name != NULL)
@@ -489,8 +472,8 @@ display_manifold (info, globals)
           get_boundary (mfold_list[0], globals, &bounds);
 	  printf ("BOUNDARY:\n");
           printf ("\tMIN_X\tMIN_Y\tMAX_X\tMAX_Y\n");
-    	  printf ("\t%f  %f  %f  %f\n", globals->Iref_sfax * bounds.min_x, 
-		globals->Iref_sfay * bounds.min_y, globals->Iref_sfax * 
+          printf ("\t%f  %f  %f  %f\n", globals->Iref_sfax * bounds.min_x,
+		globals->Iref_sfay * bounds.min_y, globals->Iref_sfax *
 		   bounds.max_x, globals->Iref_sfay * bounds.max_y);
 
         }
@@ -501,20 +484,20 @@ display_manifold (info, globals)
       printf ("%s\n", cur_domain);
       indent ++;
     }
-      
+
   if ((cur_map = mfold_list[0]->map_name) != NULL)
     {
       int i = indent;
-      
+
       while (i--) putc ('\t', stderr);
       printf ("%s\n", cur_map);
       indent ++;
     }
-      
+
   if ((cur_theme = mfold_list[0]->theme_name) != NULL)
     {
       int i = indent;
-      
+
       while (i--) putc ('\t', stderr);
       printf ("%s\n\t", cur_theme);
       indent ++;
@@ -523,9 +506,9 @@ display_manifold (info, globals)
   for (i = 0 ; i < info->n_manifolds; i++)
     {
       short change_flag = 0;
-	  
+
       indent = 0;
-	  
+
       if (cur_domain != NULL)
 	{
 	  indent ++;
@@ -561,14 +544,12 @@ display_manifold (info, globals)
 
       while (indent --) putc ('\t', stderr);
       printf ("%s\n", mfold_list[i]->mfold_name);
-    }  
+    }
 #endif
 
-} 
+}
 
-display_manifold_obj_summary (info, globals)
-     struct Sdts_info *info;
-     struct Sdts_globals *globals;
+void display_manifold_obj_summary(struct Sdts_info *info, struct Sdts_globals *globals)
 {
   int i ;
   long cur_n_lines;
@@ -580,21 +561,21 @@ display_manifold_obj_summary (info, globals)
       for (i = 0 ; i < info->n_manifolds; i++)
         {
           if (mfold_list[i]->mfold_name != NULL)
-    	      printf ("%s:\n", mfold_list[i]->mfold_name);
+              printf ("%s:\n", mfold_list[i]->mfold_name);
 
 		  cur_n_lines = mfold_list[i]->n_lines +
 						mfold_list[i]->n_entity_pnts +
 						mfold_list[i]->n_attr_nodes;
 
-		  cur_n_nodes = mfold_list[i]->n_nodes + mfold_list[i]->n_entity_pnts;				  
-	  printf ("  Lines:         %8ld\t(%ld LE + %ld NE + %ld attributed NO)\n", 
+		  cur_n_nodes = mfold_list[i]->n_nodes + mfold_list[i]->n_entity_pnts;
+	  printf ("  Lines:         %8ld\t(%ld LE + %ld NE + %ld attributed NO)\n",
 	      cur_n_lines,
-	      mfold_list[i]->n_lines, 
-	      mfold_list[i]->n_entity_pnts, 
-	      mfold_list[i]->n_attr_nodes); 
+	      mfold_list[i]->n_lines,
+	      mfold_list[i]->n_entity_pnts,
+	      mfold_list[i]->n_attr_nodes);
 
 
-	  printf ("  Nodes:         %8ld\t(%ld NO + %ld NE)\n", 
+	  printf ("  Nodes:         %8ld\t(%ld NO + %ld NE)\n",
 		  cur_n_nodes,
 		  mfold_list[i]->n_nodes,
 		  mfold_list[i]->n_entity_pnts);
@@ -602,25 +583,25 @@ display_manifold_obj_summary (info, globals)
 	  printf ("  Areas:         %8ld\n", mfold_list[i]->n_polygons);
 	  printf ("  Attrib. Objs.: %8ld\n", mfold_list[i]->n_attr_objs);
          }
-    } 
+    }
   else
     {
       if (*(mfold_list[0]->mfold_name) != '\0')
 	     printf ("%s\n", mfold_list[0]->mfold_name);
-      
+
 	  cur_n_lines = mfold_list[0]->n_lines +
 	                mfold_list[0]->n_entity_pnts +
 	                mfold_list[0]->n_attr_nodes;
 
-      cur_n_nodes = mfold_list[0]->n_nodes + mfold_list[0]->n_entity_pnts;				  
-	  printf ("  Lines:         %8ld\t(%ld LE + %ld NE + %ld attributed NO)\n", 
+      cur_n_nodes = mfold_list[0]->n_nodes + mfold_list[0]->n_entity_pnts;
+	  printf ("  Lines:         %8ld\t(%ld LE + %ld NE + %ld attributed NO)\n",
 	      cur_n_lines,
-	      mfold_list[0]->n_lines, 
-	      mfold_list[0]->n_entity_pnts, 
-	      mfold_list[0]->n_attr_nodes); 
+	      mfold_list[0]->n_lines,
+	      mfold_list[0]->n_entity_pnts,
+	      mfold_list[0]->n_attr_nodes);
 
 
-	  printf ("  Nodes:         %8ld\t(%ld NO + %ld NE)\n", 
+	  printf ("  Nodes:         %8ld\t(%ld NO + %ld NE)\n",
 		  cur_n_nodes,
 		  mfold_list[0]->n_nodes,
 		  mfold_list[0]->n_entity_pnts);
@@ -631,8 +612,7 @@ display_manifold_obj_summary (info, globals)
     }
 }
 
-complete_global_manifold (info)
-  struct Sdts_info *info;
+void complete_global_manifold(struct Sdts_info *info)
 {
   _complete_global_manifold ("IDEN", info, 1);
   _complete_global_manifold ("XREF", info, 1);
@@ -641,10 +621,7 @@ complete_global_manifold (info)
   _complete_global_manifold ("SPDM", info, 0);
 
 }
-_complete_global_manifold (cur_modstr, info, required)
-   char *cur_modstr;
-   struct Sdts_info *info;
-   int required;
+int _complete_global_manifold(char *cur_modstr, struct Sdts_info *info, int required)
 {
    struct Sdts_manifold *mp;
    struct Sdts_catd *cptr;
@@ -652,7 +629,7 @@ _complete_global_manifold (cur_modstr, info, required)
    int cur_mod_index;
    char err_mess [200];
 
-   cur_mod_name = G_malloc (MODN_SIZE);
+   cur_mod_name = static_cast<char *>(G_malloc (MODN_SIZE));
    strcpy (cur_mod_name, cur_modstr);
 
    mp =&global_mfold;
@@ -673,7 +650,7 @@ _complete_global_manifold (cur_modstr, info, required)
 		if (required)
 	    {
 		   sprintf (err_mess, "Error completing global manifold.\nCannot find %s module record in CATD file.\n", cur_modstr);
-		   G_fatal_error (err_mess);
+		   G_fatal_error("%s", err_mess);
 		}
 
    }

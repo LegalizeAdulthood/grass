@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 /*
  * $Id$
  */
@@ -21,11 +22,9 @@ extern struct ff_elem_list *FF_elem_list;
 extern long ff_attr_list_cnt;
 extern long ff_elem_list_cnt;
 
-struct db_table * lookup_and_add_db_table();
 
-determine_attr_schema (Att_FF_info, Multilayer_flag)
-   struct att_ff_info *Att_FF_info;
-   int Multilayer_flag;
+
+int determine_attr_schema(struct att_ff_info *Att_FF_info, int Multilayer_flag)
 {
     int many_to_n_flag = 0;
 
@@ -47,11 +46,11 @@ determine_attr_schema (Att_FF_info, Multilayer_flag)
 	   return (SCHEMA_DLG_E);
 
     if (Multilayer_flag) /*only allow M_to_1 or M_to_M*/
-        if (Attr_pnt_with_attrs_list_cnt == Obj_attr_list_cnt) 
+        if (Attr_pnt_with_attrs_list_cnt == Obj_attr_list_cnt)
 		   return (SCHEMA_M_TO_1);
         else
 		   return (SCHEMA_M_TO_M);
-	  
+
     /*now, analyze closer to figure out single layer cases*/
 
     many_to_n_flag = find_dup_attrs_in_attr_obj_list ();
@@ -59,9 +58,9 @@ determine_attr_schema (Att_FF_info, Multilayer_flag)
    /*if the number of objects with attributes = the number of object-attribute
    **relationships, then obj-attr relationships are either 1:1 or M:1
    */
-    if (Attr_pnt_with_attrs_list_cnt == Obj_attr_list_cnt) 
+    if (Attr_pnt_with_attrs_list_cnt == Obj_attr_list_cnt)
     {
-       /*if obj/attr relations are 1:1 
+       /*if obj/attr relations are 1:1
 	   ** AND all object attrs are in a single module
 	   */
         if (Obj_attr_modn.cnt == 1 && !many_to_n_flag)
@@ -74,20 +73,12 @@ determine_attr_schema (Att_FF_info, Multilayer_flag)
        if (many_to_n_flag) /*N:M plus M:N = M:M*/
 		 return (SCHEMA_M_TO_M);
        else
-    	 return (SCHEMA_1_TO_M); /*1:M*/
+         return (SCHEMA_1_TO_M); /*1:M*/
     }
 
 }
 
-write_attributes (S_info, Att_FF_info, sdts_prefix, base_name, dbpath, Schema_type, Multilayer_flag, obj_link_only_flag )
-   struct Sdts_info *S_info;
-   struct att_ff_info *Att_FF_info;
-   char *sdts_prefix;
-   char *base_name;
-   char *dbpath;
-   int Schema_type;
-   int Multilayer_flag;
-   int obj_link_only_flag;
+void write_attributes(struct Sdts_info *S_info, struct att_ff_info *Att_FF_info, char *sdts_prefix, char *base_name, char *dbpath, int Schema_type, int Multilayer_flag, int obj_link_only_flag)
 {
 
 	if (dbpath && !obj_link_only_flag)
@@ -101,8 +92,7 @@ write_attributes (S_info, Att_FF_info, sdts_prefix, base_name, dbpath, Schema_ty
 }
 
 
-write_composites (sdts_prefix, dbpath)
-   char *sdts_prefix, *dbpath;
+void write_composites(char *sdts_prefix, char *dbpath)
 {
 	{
 	/*WRITE COMPOSITE LINK TABLES: <prefix>ffat and <prefix>ffel*/
@@ -114,23 +104,15 @@ write_composites (sdts_prefix, dbpath)
 			{
 			   FF_elem_flag = 1; /*Need this for later SCHEMA output*/
 			   write_FF_elem_intersect (sdts_prefix, dbpath);
-			} 
+			}
 			else
 			   FF_elem_flag = 0;
 		}
 	}
 }
 
-write_multilayer_attributes (S_info, Att_FF_info, Schema_type, 
-		   obj_link_only, base_name, dbpath, sdts_prefix)
-   struct Sdts_info *S_info;
-   struct att_ff_info *Att_FF_info;
-   int Schema_type;
-   char *base_name;
-   int obj_link_only;
-   char *dbpath;
-   char *sdts_prefix;
-{	
+void write_multilayer_attributes(struct Sdts_info *S_info, struct att_ff_info *Att_FF_info, int Schema_type, int obj_link_only, char *base_name, char *dbpath, char *sdts_prefix)
+{
    struct Categories cats;
    struct Sdts_manifold *cur_mfold;
    char cur_vectname[30];
@@ -144,7 +126,7 @@ write_multilayer_attributes (S_info, Att_FF_info, Schema_type,
    for (i = 0; i < S_info->n_manifolds; i++)
    {
 	   cur_mfold = S_info->S_mfold + i;
-	   Cur_manifold = i + 1; 
+	   Cur_manifold = i + 1;
 	   if (S_info->n_manifolds == 1)
 	   {
 		  strcpy (cur_vectname, base_name);
@@ -166,18 +148,12 @@ write_multilayer_attributes (S_info, Att_FF_info, Schema_type,
    }
 
    if (dbpath && !obj_link_only)
-	   write_database_attr_tables (Att_FF_info, Schema_type, (char *) NULL, dbpath, sdts_prefix, base_name, obj_link_only);
+	   write_database_attr_tables (Att_FF_info, Schema_type, nullptr, dbpath, sdts_prefix, base_name, obj_link_only);
 
    return;
 }
 
-write_singlelayer_attributes (Att_FF_info, Schema_type, obj_link_only, vectname, dbpath, sdts_prefix)
-   struct att_ff_info *Att_FF_info;
-   int Schema_type;
-   char *vectname;
-   int obj_link_only;
-   char *dbpath;
-   char *sdts_prefix;
+void write_singlelayer_attributes(struct att_ff_info *Att_FF_info, int Schema_type, int obj_link_only, char *vectname, char *dbpath, char *sdts_prefix)
 {
    struct Categories cats;
    char obj_linkname[30];
@@ -205,14 +181,9 @@ write_singlelayer_attributes (Att_FF_info, Schema_type, obj_link_only, vectname,
    return;
 }
 
-write_database_link_and_cats_tables (Schema_type, cats, obj_linkname, dbpath, sdts_prefix)
-   int Schema_type;
-   struct Categories *cats;
-   char *obj_linkname;
-   char *dbpath;
-   char *sdts_prefix;
+void write_database_link_and_cats_tables(int Schema_type, struct Categories *cats, char *obj_linkname, char *dbpath, char *sdts_prefix)
 {
-   FILE *fp_obj_link, *fp_obj_attr, *fopen();
+   FILE *fp_obj_link, *fp_obj_attr;
    char obj_link_file[140];
    char obj_attr_file[140];
    char full_obj_attr_file[140];
@@ -236,7 +207,7 @@ write_database_link_and_cats_tables (Schema_type, cats, obj_linkname, dbpath, sd
 	   if ( ! (fp_obj_link = fopen (obj_link_file, "w")) )
 	   {
 		  sprintf (Error_msg, "Unable to create object link file <%s>\n", obj_link_file);
-		  G_fatal_error (Error_msg);
+		  G_fatal_error("%s", Error_msg);
 	   }
 
 	   /*if M_to_M, need to open an obj_attr_intersect file*/
@@ -248,7 +219,7 @@ write_database_link_and_cats_tables (Schema_type, cats, obj_linkname, dbpath, sd
 		  if ( ! (fp_obj_attr = fopen (full_obj_attr_file, "a")) )
 		  {
 			  sprintf (Error_msg, "Unable to create object-attribute link file <%s>\n", full_obj_attr_file);
-			  G_fatal_error (Error_msg);
+			  G_fatal_error("%s", Error_msg);
 		  }
 
 	   }
@@ -283,7 +254,7 @@ write_database_link_and_cats_tables (Schema_type, cats, obj_linkname, dbpath, sd
 				   if (Schema_type == SCHEMA_M_TO_M)
 				   {
 					  if (dbpath)
-						  fprintf (fp_obj_attr, "%s|%s\n", 
+						  fprintf (fp_obj_attr, "%s|%s\n",
 							Obj_attr_list[j].obj_code,
 							Obj_attr_list[j].attr_code);
 				   }
@@ -300,15 +271,15 @@ write_database_link_and_cats_tables (Schema_type, cats, obj_linkname, dbpath, sd
 		  {
 			 strcat (obj_link_str, "|");
 			 need_matching_attr_code = 0;
-	      }	
+	      }
 	  }
 
-	  
+
 	  if (!need_matching_attr_code)
 	  {
 		  if (dbpath)
 			  fprintf (fp_obj_link, "%d|%s\n", cur_fid, obj_link_str);
-		  G_set_cat ((CELL) cur_fid, obj_link_str, cats); 
+		  G_set_cat ((CELL) cur_fid, obj_link_str, cats);
 	  }
 	  else
 		fprintf (stderr, "Warning: no match found for %d\n", cur_fid);
@@ -324,11 +295,9 @@ write_database_link_and_cats_tables (Schema_type, cats, obj_linkname, dbpath, sd
    return;
 }
 
-write_FF_attr_intersect (prefix, dbpath)
-   char *prefix;
-   char *dbpath;
+void write_FF_attr_intersect(char *prefix, char *dbpath)
 {
-   FILE *fpout, *fopen();
+   FILE *fpout;
    char ffat_name[100];
    char full_ffat_name[100];
    int i ;
@@ -340,26 +309,24 @@ write_FF_attr_intersect (prefix, dbpath)
    if ( ! (fpout = fopen (full_ffat_name, "w")) )
    {
 	  sprintf (Error_msg, "Unable to create comp-attr intersect file <%s>\n", full_ffat_name);
-	  G_fatal_error (Error_msg);
+	  G_fatal_error("%s", Error_msg);
    }
-   
+
    /*
-   fprintf (stderr, "Writing RDBMS composite-attribute intersect table: %s\n", full_ffat_name); 
+   fprintf (stderr, "Writing RDBMS composite-attribute intersect table: %s\n", full_ffat_name);
    */
    for (i = 0; i < ff_attr_list_cnt; i++)
-      fprintf (fpout, "%s|%s\n", 
+      fprintf (fpout, "%s|%s\n",
 		FF_attr_list[i].ff_code,
 		FF_attr_list[i].attr_code);
-  
+
    fclose (fpout);
-   
+
 }
 
-write_FF_elem_intersect (prefix, dbpath)
-   char *prefix;
-   char *dbpath;
+void write_FF_elem_intersect(char *prefix, char *dbpath)
 {
-   FILE *fpout, *fopen();
+   FILE *fpout;
    char ffel_name [20];
    char full_fname[100];
    int i;
@@ -371,33 +338,26 @@ write_FF_elem_intersect (prefix, dbpath)
    if ( ! (fpout = fopen (full_fname, "w")) )
    {
 	  sprintf (Error_msg, "Unable to create composite intersect file <%s>\n", ffel_name);
-	  G_fatal_error (Error_msg);
+	  G_fatal_error("%s", Error_msg);
    }
-   
+
    /*
-   fprintf (stderr, "Writing RDBMS composite intersect table: %s\n", ffel_name); 
+   fprintf (stderr, "Writing RDBMS composite intersect table: %s\n", ffel_name);
    */
    for (i = 0; i < ff_elem_list_cnt; i++)
-      fprintf (fpout, "%s|%s\n", 
+      fprintf (fpout, "%s|%s\n",
 		FF_elem_list[i].ff_code,
 		FF_elem_list[i].elem_code);
-  
+
    fclose (fpout);
 
-   
+
 }
 
 
-write_database_attr_tables (Att_FF_info, Schema_type, cats, dbpath, prefix, vectname, obj_link_only)
-   struct att_ff_info *Att_FF_info;
-   int Schema_type;
-   struct Categories *cats;
-   char *dbpath;
-   char *prefix;
-   char *vectname;
-   int obj_link_only;
+void write_database_attr_tables(struct att_ff_info *Att_FF_info, int Schema_type, struct Categories *cats, char *dbpath, char *prefix, char *vectname, int obj_link_only)
 {
-   FILE *fpin, *fpout, *fopen();
+   FILE *fpin, *fpout;
    int i;
    char out_fname[200];
    char full_out_fname[200];
@@ -425,12 +385,12 @@ write_database_attr_tables (Att_FF_info, Schema_type, cats, dbpath, prefix, vect
 	/****
   the entry conditions to this function are:
 
-      if (dbpath && !obj_link_only) || SCHEMA_1_TO_1) 
+      if (dbpath && !obj_link_only) || SCHEMA_1_TO_1)
 
   therefore, the possible scenarios are:
 
-	
-	if dbpath = YES and obj_link_only = NO,  all schemas 
+
+	if dbpath = YES and obj_link_only = NO,  all schemas
 
 	if dbpath = NO,           must be SCHEMA 1 to 1
 	if obj_link_only = YES,   must be SCHEMA 1 to 1
@@ -466,7 +426,7 @@ write_database_attr_tables (Att_FF_info, Schema_type, cats, dbpath, prefix, vect
 
 		   if (obj_link_only && (active_schema == SCHEMA_SUSPENDED))
 		   {
-			  continue; 
+			  continue;
 		   }
 		   else if (active_schema == SCHEMA_1_TO_1)
 		   {
@@ -489,20 +449,20 @@ write_database_attr_tables (Att_FF_info, Schema_type, cats, dbpath, prefix, vect
 		   if (! (fpout = fopen (full_out_fname, "w")) )
 		   {
 			 sprintf (Error_msg, "Unable to create attribute output file <%s>. Exiting.\n", full_out_fname);
-			 G_fatal_error (Error_msg);
+			 G_fatal_error("%s", Error_msg);
 		   }
 	   }
-	  
+
 
 	   if (!beg123file (filename, 'r', &int_level, ice, ccs, &fpin))
 	   {
 		   sprintf (Error_msg, "Can't open SDTS attribute file: %s\n", filename);
-		  G_fatal_error (Error_msg);
+		  G_fatal_error("%s", Error_msg);
        }
 		  /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
 		 if (!rd123ddrec(fpin,string,&status)) {
 			sprintf (Error_msg, "Unable to read DDR for AP module. status = %d\n", status);
-			   G_fatal_error (Error_msg);
+			   G_fatal_error("%s", Error_msg);
 		  }
 
 
@@ -516,7 +476,7 @@ write_database_attr_tables (Att_FF_info, Schema_type, cats, dbpath, prefix, vect
            attr_buf[0] = '\0';
 
 /*==================DATA SECTION============*/
-   
+
 	   while (status !=4) {
 
        /* CALL RD123SFLD() TO READ SUBFIELD */
@@ -533,7 +493,7 @@ write_database_attr_tables (Att_FF_info, Schema_type, cats, dbpath, prefix, vect
 		  {
 			fprintf (stderr, "\n");
             sprintf (Error_msg, "Unable to read DR subfield: status = %d\n", status);
-            G_fatal_error (Error_msg);
+            G_fatal_error("%s", Error_msg);
 		  }
        }
 	   if (status == 3 || status == 4)
@@ -542,7 +502,7 @@ write_database_attr_tables (Att_FF_info, Schema_type, cats, dbpath, prefix, vect
        if (!chk123sfld(fpin,tag,descr,frmts)){
 		  fprintf (stderr, "\n");
           sprintf (Error_msg, "Unable to retrieve input DR subfield description\n");
-          G_fatal_error (Error_msg);
+          G_fatal_error("%s", Error_msg);
        }
 	   if (strcmp (tag, "0001") == 0) {
 
@@ -609,13 +569,13 @@ end1:
 	   /*
 	   fprintf (stderr, "unlinking '%s'\n", out_fname);
 	   */
-	   unlink (full_out_fname);
+	   remove(full_out_fname);
      }
 	 fprintf (stderr, "\n");
 
    }
 
-   /*if dbpath not set or obj_link_only or no AS files, just return 
+   /*if dbpath not set or obj_link_only or no AS files, just return
    **without going on to secondary attributes
    */
    if (!dbpath || obj_link_only || (Att_FF_info->n_as_files < 1))
@@ -647,19 +607,19 @@ end1:
 	   {
 			fprintf (stderr, "\n");
 		 sprintf (Error_msg, "Unable to create attribute output file <%s>. Exiting.\n", full_out_fname);
-		 G_fatal_error (Error_msg);
+		 G_fatal_error("%s", Error_msg);
        }
 
 	   if (!beg123file (filename, 'r', &int_level, ice, ccs, &fpin))
 	   {
 		   sprintf (Error_msg, "Can't open SDTS attribute file: %s\n", filename);
-		  G_fatal_error (Error_msg);
+		  G_fatal_error("%s", Error_msg);
        }
 		  /* CALL RD123DDREC() TO READ DATA DESCRIPTIVE RECORD */
 		 if (!rd123ddrec(fpin,string,&status)) {
 			fprintf (stderr, "\n");
 			sprintf (Error_msg, "Unable to read DDR for AP module. status = %d\n", status);
-			   G_fatal_error (Error_msg);
+			   G_fatal_error("%s", Error_msg);
 		  }
 
 
@@ -673,7 +633,7 @@ end1:
            attr_buf[0] = '\0';
 
 /*==================DATA SECTION============*/
-   
+
 	   while (status !=4) {
 
        /* CALL RD123SFLD() TO READ SUBFIELD */
@@ -690,7 +650,7 @@ end1:
 		  {
 			fprintf (stderr, "\n");
             sprintf (Error_msg, "Unable to read DR subfield: status = %d\n", status);
-            G_fatal_error (Error_msg);
+            G_fatal_error("%s", Error_msg);
 		  }
        }
 	   if (status == 3 || status == 4)
@@ -699,7 +659,7 @@ end1:
        if (!chk123sfld(fpin,tag,descr,frmts)){
 		  fprintf (stderr, "\n");
           sprintf (Error_msg, "Unable to retrieve input DR subfield description\n");
-          G_fatal_error (Error_msg);
+          G_fatal_error("%s", Error_msg);
        }
 	   if (strcmp (tag, "0001") == 0) {
 
@@ -763,20 +723,14 @@ end2:
 	   /*
 	   fprintf (stderr, "unlinking '%s'\n", out_fname);
 	   */
-	   unlink (full_out_fname);
+	   remove(full_out_fname);
      }
 
    }
 
 }
 
-_write_database_attr_table (attr_code, attr_buf, fpout, cats, active_schema, dbpath, obj_link_only)
-   char *attr_code, *attr_buf;
-   FILE *fpout;
-   struct Categories *cats;
-   int active_schema;
-   char *dbpath;
-   int obj_link_only;
+int _write_database_attr_table(char *attr_code, char *attr_buf, FILE *fpout, struct Categories *cats, int active_schema, char *dbpath, int obj_link_only)
 {
     long cur_fid;
 	char obj_code[20];
@@ -788,16 +742,16 @@ _write_database_attr_table (attr_code, attr_buf, fpout, cats, active_schema, dbp
 		   if (!get_obj_info_from_attr_obj_list (attr_code, &cur_fid, obj_code))
 		   {
 			   sprintf (Error_msg, "No obj_code match found for '%s'. Continuing.", attr_code);
-			   G_warning (Error_msg);
+			   G_warning("%s", Error_msg);
 		   }
 		   sprintf (cats_str, "%-11s|%-11s%s", obj_code, attr_code, attr_buf);
-	       G_set_cat ((CELL) cur_fid, cats_str, cats); 
+	       G_set_cat ((CELL) cur_fid, cats_str, cats);
 		   if (dbpath)
-			   fprintf (fpout, "%ld|%s|%s%s|\n", cur_fid, obj_code, attr_code, attr_buf); 
+			   fprintf (fpout, "%ld|%s|%s%s|\n", cur_fid, obj_code, attr_code, attr_buf);
 		   break;
 	   case SCHEMA_SUSPENDED:
 		   if (dbpath && !obj_link_only)
-			   fprintf (fpout, "%s%s|\n", attr_code, attr_buf); 
+			   fprintf (fpout, "%s%s|\n", attr_code, attr_buf);
 	       break;
 	   case SCHEMA_1_TO_M:
 		   if (!dbpath)
@@ -805,23 +759,22 @@ _write_database_attr_table (attr_code, attr_buf, fpout, cats, active_schema, dbp
 		   if (!get_obj_info_from_attr_obj_list (attr_code, &cur_fid, obj_code))
 		   {
 			   sprintf (Error_msg, "No obj_code match found for '%s'. Continuing.", attr_code);
-			   G_warning (Error_msg);
+			   G_warning("%s", Error_msg);
 		   }
-		   fprintf (fpout, "%s|%s%s|\n", attr_code, obj_code, attr_buf); 
+		   fprintf (fpout, "%s|%s%s|\n", attr_code, obj_code, attr_buf);
 	       break;
 	   case SCHEMA_M_TO_1:
 	   case SCHEMA_M_TO_M:
 	   case SCHEMA_DLG_E:
 	   default:
 		   if (dbpath)
-			   fprintf (fpout, "%s%s|\n", attr_code, attr_buf); 
+			   fprintf (fpout, "%s%s|\n", attr_code, attr_buf);
 		   break;
 	}
     return (1);
 }
 
-attr_file_has_obj_links (modn)
-   char *modn;
+int attr_file_has_obj_links(char *modn)
 {
     int i;
 
@@ -833,17 +786,14 @@ attr_file_has_obj_links (modn)
 	return (0);
 }
 
-add_file_to_db_table_list (in_filename, type, modn)
-   char *in_filename;
-   int type;
-   char *modn;
+void add_file_to_db_table_list(char *in_filename, int type, char *modn)
 {
    struct db_table *pt;
 
    /*
    fprintf (stderr, "adding '%s' type '%d'\n", in_filename, type);
    */
-   
+
    if (modn)
      {
        /* This is an attribute module, using lookup_db_table to add in
@@ -856,7 +806,7 @@ add_file_to_db_table_list (in_filename, type, modn)
    else
      {
        /* those link tables created by this program. Since for every such
-	  kind table, this function is called only once, we can alloc a 
+	  kind table, this function is called only once, we can alloc a
 	  new entry in db_table_list and put the information in it */
        if (db_table_list == NULL)
 	 {
@@ -881,19 +831,17 @@ add_file_to_db_table_list (in_filename, type, modn)
                }
 
 	       db_table_list = pt;
-               pt = &db_table_list[ db_table_num++ ]; 
+               pt = &db_table_list[ db_table_num++ ];
 	       pt->db_ready_filename = (char *)G_malloc (strlen (in_filename) + 1);
 	       strcpy (pt->db_ready_filename, in_filename);
 	       pt->type = type;
             }
 
-	 } 
+	 }
 }
 
 
-convert_attr_string (frmts,  string)
-  char *frmts;
-  char *string;
+void convert_attr_string(char *frmts, char *string)
 {
    int tmp_int;
 

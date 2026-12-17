@@ -1,3 +1,5 @@
+#pragma once
+
 #ifdef MAIN
 #  define EXTERN
 #else
@@ -8,7 +10,7 @@ EXTERN int FF_flag;
 EXTERN int FF_elem_flag;
 EXTERN int Multilayer_flag;
 EXTERN int Schema_type;
-EXTERN int Cur_fid; 
+EXTERN int Cur_fid;
 EXTERN int Cur_manifold;
 EXTERN struct db_table *db_table_list;
 EXTERN int db_table_num;
@@ -20,7 +22,7 @@ EXTERN long Obj_attr_list_cnt;
 EXTERN long Cur_area_pnt_list_cnt;
 
 EXTERN long cur_attr_pnt_list_cnt;
-EXTERN long cur_attr_pnt_with_attrs_cnt; 
+EXTERN long cur_attr_pnt_with_attrs_cnt;
 
 EXTERN long cur_obj_attr_list_cnt;
 
@@ -39,9 +41,5 @@ EXTERN char frmts[500];
 EXTERN char labls[500];
 EXTERN char string[5000];
 #endif
- 
+
 EXTERN struct att_ff_info Att_FF_info;
-
-
-struct Sdts_catd *find_module();
-struct db_table *lookup_db_table();

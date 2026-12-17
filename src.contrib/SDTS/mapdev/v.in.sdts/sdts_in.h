@@ -1,3 +1,5 @@
+#pragma once
+
 #define FNAME_SIZE  13
 #define MODN_SIZE    5
 
@@ -100,7 +102,7 @@ struct file_list {
    char *next;
 };
 
-struct Sdts_manifold 
+struct Sdts_manifold
 {
 	int index;
 	char file_suffix[4];
@@ -127,7 +129,7 @@ struct Sdts_catd{
 	int mod_nrec;
 };
 
-enum attr_type 
+enum attr_type
 { OTHER, INTEGER, REAL, CHARS, BINARY };
 
 #ifdef MAIN
@@ -142,14 +144,14 @@ char *sql_type[6] = {
 
 #else
 
-char *sql_type [6];
+extern char *sql_type [6];
 
 #endif
 
 enum attr_key
 { NOKEY = 0, PKEY, FKEY, PFKEY };
 
-struct attr_field 
+struct attr_field
 {
 	char field[20];
 	enum attr_type type;
@@ -157,7 +159,7 @@ struct attr_field
 	enum attr_key key_flag;
 };
 
-struct db_table 
+struct db_table
 {
 	char mod_name[10];
 	char *db_ready_filename;
@@ -229,7 +231,7 @@ struct Sdts_PC{
 	char atid_modn [30];
 };
 
-extern struct Sdts_PC *polygon_modns; 
+extern struct Sdts_PC *polygon_modns;
 
 
 struct att_ff_file
@@ -268,7 +270,7 @@ struct ff_elem_list {
 
 struct attr_pnt_list {
    int manifold; /*primary key = manifold + fid*/
-   int fid;  
+   int fid;
    char obj_code[20];
    int obj_type; /*LINE, AREA, DOT, ...*/
    double att_x, att_y;
@@ -289,4 +291,3 @@ struct obj_attr_modn_list {
    int cnt;
    char *modn_list[MAX_ATTR_MODS];
 };
-

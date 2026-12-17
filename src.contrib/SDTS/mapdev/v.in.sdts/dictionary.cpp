@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,9 +12,7 @@
 int db_table_num = 0;
 struct db_table *db_table_list = NULL;
 
-struct db_table *
-lookup_db_table ( modn )
-    char *modn;
+struct db_table * lookup_db_table(char *modn)
 {
   int i;
 
@@ -28,9 +27,7 @@ lookup_db_table ( modn )
   return (struct db_table *) NULL;
 }
 
-struct db_table *
-lookup_and_add_db_table ( modn )
-     char *modn;
+struct db_table * lookup_and_add_db_table(char *modn)
 {
   int i;
 
@@ -68,14 +65,11 @@ lookup_and_add_db_table ( modn )
 	return (&db_table_list[i]);
     }
 }
-      
 
-int
-do_DDSH_module (cur_mfold, globals)
-     struct Sdts_manifold *cur_mfold;
-     struct Sdts_globals *globals;
+
+int do_DDSH_module(struct Sdts_manifold *cur_mfold, struct Sdts_globals *globals)
 {
-  register i;
+  int i;
   char *ddsh_name;
   struct attr_field *pf;
   FILE *fpin;
@@ -90,12 +84,12 @@ do_DDSH_module (cur_mfold, globals)
   char *cur_modn = 0;
   struct db_table *cur_table_entry;
   struct attr_field cur_field;
-  
+
   ddsh_name = cur_mfold->file_name [DDSh];
 
   if (ddsh_name == NULL)
     {
-      put_err_mess ("Data Dictionary/Schema (DDSH) module is missing.\n");
+      put_err_mess ("Data Dictionary/Schema (DDSH) module is missing.\n", 0);
       return (0);
     }
 
@@ -129,7 +123,7 @@ do_DDSH_module (cur_mfold, globals)
     {
 	  if (!cur_modn || strcmp (cur_modn, string))
 	  {
-	    /* find a new attribute module (table) */	      
+	    /* find a new attribute module (table) */
 
 	    /*lookup_db_table returns NULL if not found*/
 	    cur_table_entry = lookup_db_table (string);
@@ -152,14 +146,14 @@ do_DDSH_module (cur_mfold, globals)
       }
     else if (strcmp (descr, "FMT") == 0 && cur_table_entry)
       {
-	register char *p;
-	  
+	char *p;
+
 	if (G_index (string, 'I'))  /*this catches not only "I", but also
 							    all the "BI..." possibilities*/
 	  cur_field.type = INTEGER;
 	else if (G_index (string, 'F'))
 	  cur_field.type = REAL;
-       else 
+       else
 	 {
 	   p = string;
 	   while (isspace (*p)) p++;
@@ -199,7 +193,7 @@ do_DDSH_module (cur_mfold, globals)
     else if (strcmp (descr, "UNIT") == 0)
       {
       }
-    
+
     if ((status == 3 || status == 4) && cur_table_entry)
       /* the end of record */
       {
@@ -220,7 +214,7 @@ do_DDSH_module (cur_mfold, globals)
 	else
 	  if (cur_table_entry->allocated < cur_table_entry->field_cnt)
 	    {
-	      
+
 	      i = cur_table_entry->allocated;
 	      pf = (struct attr_field *)dig_internal_frealloc(cur_table_entry->fields,
 						      i + FIELD_NUM, sizeof(struct attr_field), i);
@@ -229,7 +223,7 @@ do_DDSH_module (cur_mfold, globals)
 		  fprintf (stderr, "Out of memory when processing DDSH module\n");
 		  exit (0);
 		}
-	      
+
 	      cur_table_entry->allocated += FIELD_NUM;
 	      cur_table_entry->fields = pf;
 	    }
@@ -244,5 +238,3 @@ do_DDSH_module (cur_mfold, globals)
 
   return (1);
 }
-
-	     

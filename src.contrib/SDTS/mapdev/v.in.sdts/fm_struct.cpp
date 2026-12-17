@@ -1,3 +1,4 @@
+#include "sdts-prototypes.h"
 #include <stdio.h>
 #include <string.h>
 #include "sdts_in.h"
@@ -5,11 +6,10 @@
 extern char Error_msg[];
 
 struct sdts_fm * alloc_sdts_fm ();
-char *G_malloc();
-char *G_realloc();
 
-init_Sdts_info (S_info)
-   struct Sdts_info *S_info;
+
+
+void init_Sdts_info(struct Sdts_info *S_info)
 {
     S_info->n_files = 0;
     S_info->n_manifolds = 0;
@@ -18,9 +18,7 @@ init_Sdts_info (S_info)
 }
 
 
-struct Sdts_catd *
-alloc_Sdts_catd_rec (S_info)
-    struct Sdts_info *S_info;
+struct Sdts_catd * alloc_Sdts_catd_rec(struct Sdts_info *S_info)
 {
     struct Sdts_catd *ptr;
     int num;
@@ -37,7 +35,7 @@ alloc_Sdts_catd_rec (S_info)
     else {
         if ((ptr = (struct Sdts_catd *) G_realloc ((char *) ptr, (num + 1) * sizeof (struct Sdts_catd)))==0) {
             sprintf (Error_msg, "Can't allocate memody for CATD struct, %dth time. Exiting.\n", num +1);
-            G_fatal_error (Error_msg);
+            G_fatal_error("%s", Error_msg);
          }
 	     G_zero (ptr + num,  sizeof (struct Sdts_catd));
     }
@@ -48,9 +46,7 @@ alloc_Sdts_catd_rec (S_info)
     return (ptr);
 }
 
-struct Sdts_manifold *
-alloc_Sdts_manifold_struct (S_info)
-    struct Sdts_info *S_info;
+struct Sdts_manifold * alloc_Sdts_manifold_struct(struct Sdts_info *S_info)
 {
     struct Sdts_manifold *ptr;
     int num;
