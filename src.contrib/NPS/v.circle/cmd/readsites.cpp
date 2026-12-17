@@ -1,4 +1,5 @@
 #include "v.circle.h"
+#include <ctime>
 
 int readsites (FILE *fdsite, int all, int verbose, int field, circlesite **xyz)
 
@@ -8,7 +9,9 @@ int readsites (FILE *fdsite, int all, int verbose, int field, circlesite **xyz)
   Site *s;
 
   /* a window can be used to define an area for circling, it's not implemented yet */
-  struct Cell_head window;
+  struct Cell_head window{};
+  if (!all)
+    G_get_window(&window);
 
 
   G_sleep_on_error (0);
@@ -21,7 +24,7 @@ int readsites (FILE *fdsite, int all, int verbose, int field, circlesite **xyz)
 
   if (G_site_describe (fdsite, &n, &c, &i, &d)!=0)
     G_fatal_error("failed to guess format");
-  s = G_site_new_struct (c, 2, 0, d);
+  s = G_site_new_struct(c, n, i, d);
 
 
   /* allocate chunk of memory */
@@ -30,7 +33,7 @@ int readsites (FILE *fdsite, int all, int verbose, int field, circlesite **xyz)
 
   i = 0;
 
-  while (G_site_get(fdsite, s) >= 0) 
+  while (G_site_get(fdsite, s) >= 0)
   {
     if (i == allocated)
     {
@@ -41,7 +44,7 @@ int readsites (FILE *fdsite, int all, int verbose, int field, circlesite **xyz)
     if (all || (s->east >= window.west && s->east <= window.east &&
 		s->north <= window.north && s->north >= window.south))
     {
-	if(d > 0)
+	if (field >= 0 && field < d)
 	   (*xyz)[i].z=s->dbl_att[field];
 	else
 	   (*xyz)[i].z=(double)c;
@@ -49,7 +52,8 @@ int readsites (FILE *fdsite, int all, int verbose, int field, circlesite **xyz)
 	(*xyz)[i++].y=s->north;
     }
   }
-  G_sleep_on_error (1);
+  G_site_free_struct(s);
+  G_sleep_on_error(1);
   if (verbose)
     G_percent (1, 1, 1);
   return i;
@@ -57,33 +61,9 @@ int readsites (FILE *fdsite, int all, int verbose, int field, circlesite **xyz)
 
 
 /* Function "Date" provides today's date. */
-int Date (char *today)
- {
-  char month[4];
-  char day[3];
-  char year[5];
-  char date[30];
-  FILE *date_ptr;
-
-  date_ptr = popen("date","r");
-  fread(date,sizeof(date),1,date_ptr);
-  *(month+0) = *(date+4);
-  *(month+1) = *(date+5);
-  *(month+2) = *(date+6);
-  *(month+3) = '\0';
-  if (*(date+8) == ' ')
-    *(day+0) = '0';
-  else
-    *(day+0) = *(date+8);
-  *(day+1) = *(date+9);
-  *(day+2) = '\0';
-  *(year+0) = *(date+24);
-  *(year+1) = *(date+25);
-  *(year+2) = *(date+26);
-  *(year+3) = *(date+27);
-  *(year+4) = '\0';
-  pclose(date_ptr);
-  sprintf(today,"%s %s, %s",month,day,year);
-  return(0);
- }
-
+int Date(char *today, size_t size)
+{
+    const std::time_t now = std::time(nullptr);
+    const std::tm *local = std::localtime(&now);
+    return local && std::strftime(today, size, "%b %d, %Y", local) ? 0 : -1;
+}

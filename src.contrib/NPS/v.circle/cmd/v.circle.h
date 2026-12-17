@@ -2,7 +2,6 @@
 #define V_CIRCLE_H
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
 #include <math.h>
 #include "Vect.h"
@@ -24,11 +23,11 @@ typedef struct {
 /*--------------------functions */
 
 /*support.c*/
-int Date(char *);
-int readsites(FILE *,int,int,int, circlesite**);
+int Date(char *buffer, size_t size);
+int readsites(FILE *input, int all, int verbose, int field, circlesite **points);
 
 /*circling.c*/
-int  circling (circlesite *  , int, struct Map_info*,double units );
+int circling(circlesite *points, int count, struct Map_info *map, double units);
 
 
 
