@@ -173,6 +173,12 @@ bool init_palette()
 std::vector<Rgb> device_colors(std::begin(standard_rgb), std::end(standard_rgb));
 std::unordered_map<int, Rgb> fixed_colors;
 std::unordered_map<int, Rgb> floating_colors;
+std::array<Rgb, 256> rgb_ramp = [] {
+    std::array<Rgb, 256> levels = {};
+    for (int level = 0; level < 256; ++level)
+        levels[level] = {level, level, level};
+    return levels;
+}();
 int color_mode = FIXED;
 int color_offset = 0;
 
@@ -615,6 +621,25 @@ int Raster_int(int count, int height, int *values, int with_zeros, int color_typ
         [values, with_zeros](int column) { return with_zeros || values[column] != 0; },
         [values, color_type](int column) {
             return color_type ? _get_color_index(values[column]) : values[column];
+        });
+}
+
+int Set_RGB_color(unsigned char red[256], unsigned char green[256], unsigned char blue[256])
+{
+    for (int index = 0; index < 256; ++index)
+        rgb_ramp[index] = {red[index], green[index], blue[index]};
+    return 0;
+}
+
+int RGB_raster(int count, int height, unsigned char *red, unsigned char *green,
+               unsigned char *blue, unsigned char *nulls)
+{
+    return draw_raster_row(count, height,
+        [nulls](int column) { return !nulls || !nulls[column]; },
+        [red, green, blue](int column) {
+            return device_color({rgb_ramp[red[column]][0],
+                                 rgb_ramp[green[column]][1],
+                                 rgb_ramp[blue[column]][2]});
         });
 }
 

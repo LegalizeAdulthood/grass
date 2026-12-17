@@ -60,7 +60,10 @@ int main(int argc, char **argv)
 	if (R_open_driver() != 0)
 		G_fatal_error("No graphics device selected");
 
-	D_get_screen_window(&t, &b, &l, &r) ;
+    char frame[64];
+    if (D_get_cur_wind(frame) || D_get_screen_window(&t, &b, &l, &r))
+        G_fatal_error("No current frame");
+    R_set_window(t, b, l, r);
 	D_cell_draw_setup_RGB(t, b, l, r) ;
 
 	for (i = 0; i < 3; i++)
