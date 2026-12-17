@@ -1,6 +1,6 @@
 #include "vask.h"
 #include "global.h"
-int 
+int
 ask_units (void)
 {
     int i;
@@ -8,7 +8,7 @@ ask_units (void)
 
     if (first)
     {
-	for (i = 0; units[i].name; i++)
+	for (i = 0; units[i].name[0]; i++)
 	    units[i].marked[0] = 0;
 	first = 0;
     }
@@ -21,7 +21,7 @@ ask_units (void)
     V_clear();
     V_line (0, "Select the units for the report");
 
-    for (i = 0; units[i].name; i++)
+    for (i = 0; units[i].name[0]; i++)
     {
 	V_ques (units[i].marked,'s',i+2,3,1);
 	V_const (units[i].name, 's', i+2,6,30);
