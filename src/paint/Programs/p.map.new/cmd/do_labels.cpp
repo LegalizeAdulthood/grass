@@ -1,3 +1,4 @@
+#include <cstring>
 #include <unistd.h>
 #include <stdlib.h>
 #include "gis.h"
@@ -19,7 +20,7 @@
  * opaque:     background is opaque to vectors and grid (yes/no)
  * size:       size of text
  * width:      width of lines used to draw text
- * ref:        reference location for text. 
+ * ref:        reference location for text.
  *               lower left  | lower right  | lower center
  *               upper left  | upper right  | upper center
  *               center left | center right | center
@@ -55,7 +56,7 @@ int do_labels (int draw)
     FILE *fd;
 
     int i;
-    
+
     if(draw==2) /* do the text instructions only */
     {
 	if(labels.texts)
@@ -69,7 +70,7 @@ int do_labels (int draw)
         }
 	return(0);
     }
-	
+
     for (i = 0; i < labels.count; i++)
     {
 	fd = G_fopen_old ("paint/labels", labels.name[i], labels.mapset[i]);
@@ -107,7 +108,7 @@ int do_labels (int draw)
 	    {
 	       unlink(labels.other);
             }
-	    else 
+	    else
 	       fclose (fd);
 	}
     }
@@ -139,7 +140,7 @@ int do_label (FILE *fd, int draw)
     select_standard_font();
 
 /*
- * initialize the text location 
+ * initialize the text location
  * set background to white
  * set color to black
  * set size to default
@@ -218,7 +219,7 @@ int do_label (FILE *fd, int draw)
 
 			}
 
-			
+
 			if (draw) {
 
             draw_text (value, x, y, 0);
@@ -226,20 +227,20 @@ int do_label (FILE *fd, int draw)
 		    if (rrot != 0.0)
 			set_text_size (size / Mheight(1));
 			if (rrot > 90.0 && rrot <=180.0) {
-				xref  = RIGHT; 
+				xref  = RIGHT;
 				yref  = LOWER;
 				set_text_xref (xref);
 				set_text_yref (yref);
 				}
 		    if (rrot > 180.0 && rrot <= 270.0) {
-				xref  = RIGHT; 
+				xref  = RIGHT;
 				yref  = UPPER;
 				set_text_xref (xref);
 				set_text_yref (yref);
 				}
 
 		    if (rrot > 270.0 && rrot < 360.0) {
-				xref  = LEFT; 
+				xref  = LEFT;
 				yref  = UPPER;
 				set_text_xref (xref);
 				set_text_yref (yref);

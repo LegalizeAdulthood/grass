@@ -10,7 +10,7 @@
 #define KEY(x) (strcmp(x,key)==0)
 #define EQ(x,y) (strcmp(x,y)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color     color",
     "numbers   # [color] [in|out]",
@@ -80,7 +80,7 @@ int getgrid (void)
 	       if (*dp < '0' || *dp > '9')
 			break;
 
-	   if (*dp != 0 || dp == data) 
+	   if (*dp != 0 || dp == data)
 	   {
 	      error (key, data, "illegal line style");
 	      continue;
@@ -93,14 +93,14 @@ int getgrid (void)
 	if (KEY("masked"))
 	{
 	   if (sscanf (data, "%s %s", t1, t2) != 1) {
-	      error (key, data, "illegal gridon input"); 
+	      error (key, data, "illegal gridon input");
 	      continue;
 	   }
-	
-	if (EQ(t1,"all") || EQ(t1,"data") || EQ(t1, "nodata")) 
+
+	if (EQ(t1,"all") || EQ(t1,"data") || EQ(t1, "nodata"))
 	   strcpy (grid.gridon, t1);
 	else
-	   error (key, data, "illegal masked input"); 
+	   error (key, data, "illegal masked input");
 
 	continue;
 	}
@@ -108,7 +108,7 @@ int getgrid (void)
 	if (KEY("pattern"))
 	{
 	   if (sscanf (data, "%s %s", t1, t2) == 1) {
-	   if (EQ(t1,"notick")) { 
+	   if (EQ(t1,"notick")) {
 	      strcpy (grid.pattern, t1);
 	      continue;
 	}}
@@ -121,17 +121,17 @@ int getgrid (void)
 		 grid.patternh	= atoi(t3);
 		 continue;
 	      }
-	    } 
+	    }
 	}
-	    error (key, data, "illegal pattern input"); 
+	    error (key, data, "illegal pattern input");
 	    continue;
 	}
-	
+
         if (KEY("color"))
 	{
 	   if (sscanf (data, "%d%[^\n]", &i, temp) == 2)
 	   {
-	     if (i >= 1 && i <= 9 && scan_color (temp, &color, &r,&g,&b)) 
+	     if (i >= 1 && i <= 9 && scan_color (temp, &color, &r,&g,&b))
 	     {
 	        grid.colors[i-1] = color;
 	        parms.grid_color = color;
@@ -142,7 +142,7 @@ int getgrid (void)
 	      error (key,data,"illegal color request");
 	      continue;
 	   }
-	   for (i=0; i < 9; i++) 
+	   for (i=0; i < 9; i++)
 	      grid.colors[i] = color;
 
 	   continue;
@@ -151,7 +151,7 @@ int getgrid (void)
 	if (KEY("width"))
 	{
 	   width = -1 ;
-	   if (sscanf (data, "%d", &width) != 1 || width <1)		
+	   if (sscanf (data, "%d", &width) != 1 || width <1)
 	   {
 	      error (key, data, "illegal width");
 	      continue;
@@ -174,7 +174,7 @@ int getgrid (void)
 	if (KEY("hwidth"))
 	{
 	   hwidth	= -1;
-	   if (sscanf (data, "%d", &hwidth) != 1 || width <1)		
+	   if (sscanf (data, "%d", &hwidth) != 1 || width <1)
 	   {
 	      error (key, data, "illegal hwidth");
 	      continue;
@@ -194,16 +194,16 @@ int getgrid (void)
 		    break;
 	    case 3: if (!scan_color (temp, &color,&r,&g,&b))
 			spacing = -1;
-			if (EQ(temp1,"out") || EQ(temp1,"in")) 
+			if (EQ(temp1,"out") || EQ(temp1,"in"))
 			{
-			if (EQ(temp1,"out") ) set_grid_num		= 1; 
+			if (EQ(temp1,"out") ) set_grid_num		= 1;
 			else
 			set_grid_num		= 0;
-		
+
 			}
 			else
 			spacing	= -1;
-			
+
 		    break;
 	    }
 	    if (spacing < 0)
@@ -241,7 +241,7 @@ int getgrid (void)
 	      gridtextsize = 0.0;
 	      error (key, data, "illegal numbersize request");
 	    }
-	    else 
+	    else
 	       gridtextsize = x;
 
 	    continue;

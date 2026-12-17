@@ -1,3 +1,4 @@
+#include <cstdlib>
 /****************************************************************
  *
  * scale (window, panel, margin, text)
@@ -65,7 +66,7 @@ static double do_scale (struct Cell_head *window, int panel, int margin, char *t
     u1 = 0;
     *unit1 = 0;
     *dummy = 0;
-    if (sscanf (text, "%lf %s %1s", &u1, unit1, dummy) == 2 && *dummy == 0)
+    if (sscanf (text, "%lf %29s %1s", &u1, unit1, dummy) == 2 && *dummy == 0)
     {
 	u2 = -1;
 	if (strncmp (unit1,"panel",5) == 0 && u1 > 0)

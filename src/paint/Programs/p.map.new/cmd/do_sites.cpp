@@ -1,3 +1,4 @@
+#include <cstring>
 #include <math.h>
 #include "sites.h"
 #include "gis.h"
@@ -49,7 +50,7 @@ int do_sites (void)
 /*
  * points must fall within current gis window (not paint window)
  */
-        while (G_site_get (fd, mysite) == 0) 
+        while (G_site_get (fd, mysite) == 0)
         {
             if (!G_site_in_region (mysite, &window)) continue;
             G_plot_where_xy (mysite->east, mysite->north, &x, &y);
@@ -62,7 +63,7 @@ int do_sites (void)
                 {
                     int offset ;
 	            if (site.north[i]>=0.0 && site.east[i]>=0.0)
-	            G_plot_where_xy (site.east[i], 
+	            G_plot_where_xy (site.east[i],
 			site.north[i], &x, &y);
 		    if (site.textsize[i]>0.0)
 	            {

@@ -1,8 +1,8 @@
 #include "gis.h"
 #include "parms.h"
 
-int 
-cat_color_num (register int n)
+int
+cat_color_num (int n)
 {
     if (n == 0)
 	return 0;

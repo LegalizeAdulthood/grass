@@ -9,8 +9,8 @@
 
 int draw_line (int x1, int y1, int x2, int y2)
 {
-	register int x0,y0;
-	register int dx,dy;
+	int x0,y0;
+	int dx,dy;
 	int xround;
 	int yround;
 	int left,right,top,bottom;
@@ -39,8 +39,8 @@ fprintf (stdout,"\ndraw_line: (%d,%d)-(%d,%d)\n", x1,y1,x2,y2);
 /*
 fprintf (stdout," top is %d \n", top);
 fprintf (stdout," bottom is %d \n", bottom );
-fprintf (stdout," y1 is %d\n", y1); 
-fprintf (stdout," y2 is %d\n", y2); 
+fprintf (stdout," y1 is %d\n", y1);
+fprintf (stdout," y2 is %d\n", y2);
 */
 	if (x1 < left && x2 < left)
 		return 0;

@@ -64,4 +64,3 @@ int regress_line_style (void)
 
     return 0;
 }
-

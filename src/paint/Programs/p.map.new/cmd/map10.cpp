@@ -9,7 +9,7 @@
 #include "fullwindow.h"
 #include "colormode.h"
 #include "vectrailer.h"
-#include "sgrid.h" 
+#include "sgrid.h"
 #include "vtext.h"
 #include "local_proto.h"
 
@@ -17,7 +17,7 @@
 #define MARGIN 2
 static int dump (struct Cell_head *);
 
-int 
+int
 map (
     struct Cell_head *window   /* current window */
 )
@@ -65,7 +65,6 @@ map (
     short grn_carry_right;
     short blu_carry_right;
 
-    int move_abs(), cont_abs();
 
 
 /************************ begin *****************************/
@@ -91,7 +90,9 @@ map (
 	i_n = 5464264.00;
 	*/
 
-    Pnpixels (&prows, &pcols);
+    Pnpixels(&prows, &pcols);
+    if (pcols <= MARGIN || (prows && prows <= MARGIN))
+        G_fatal_error("Invalid raster dimensions from the selected painter");
     MAXCOLOR = Pncolors();
     /* WARNING this needs to be changed if the new driver has 255 colors
        the recomended change is to keep array Colors_Used[256], and
@@ -229,7 +230,8 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
     {
 	if (verbose) fprintf (stderr, "Gathering map stats ...");
 	getcats();
-	G_set_quant_rules(parms.cellfd, &(parms.pcats.q));
+	if (map_type != CELL_TYPE && (parms.pcats.q.nofRules > 0 || parms.pcats.q.truncate_only))
+           G_set_quant_rules(parms.cellfd, &parms.pcats.q);
 	cell = G_allocate_cell_buf();
 	for (row =0 ; row < fullwindow.rows; row++)
 	{
@@ -300,9 +302,9 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
 	{
 	    if (colormode == COLORMODE_DIFFUSION)
 	    {
-		G_zero (red_carry_below, window->cols * sizeof (short)); 
-		G_zero (grn_carry_below, window->cols * sizeof (short)); 
-		G_zero (blu_carry_below, window->cols * sizeof (short)); 
+		G_zero (red_carry_below, window->cols * sizeof (short));
+		G_zero (grn_carry_below, window->cols * sizeof (short));
+		G_zero (blu_carry_below, window->cols * sizeof (short));
 	    }
 	}
 
@@ -432,14 +434,14 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
 		/*
 		I modified it to draw labels right after
 		drawing each object and modified do_labels
-		to delete the labels from labels.other 
+		to delete the labels from labels.other
 		after drawing them.
 		The reason for this is that otherwise
 		if all the lables are drawn together after
 		all the objects, and some objects are on top
 		of others, then the lable of the bottom object
 		is shown on a top of the top object which is wrong,
-			 Olga     
+			 Olga
 		*/
 		do_plfile (1);
 		do_labels (0) ;
@@ -457,7 +459,7 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
         if (parms.cellfd >= 0) {
 			do_cats (&parms.pcolr);
 			do_ramps(&statf);
-	
+
 		}
 
 
@@ -556,10 +558,10 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
 			Prle(black, 1);
 			*/
 			c = black;
-		if (count < 2) 
+		if (count < 2)
 			c = white ;
-		else{ 
-		if (ras = *rasptr++) 
+		else{
+		if (ras = *rasptr++)
 			c = ras - 1;
 		}
 			Prle (c, 1);
@@ -568,7 +570,7 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
 		/*
 		if (count < mcols) {
 		c = white;
-		if (ras = *rasptr++) 
+		if (ras = *rasptr++)
 		c = ras - 1;
 		Prle(c, 1);
 		}
@@ -583,7 +585,7 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
 		else if (parms.outlinefd >= 0)
 		{
 		count = count - pcols_sp ;
-		    if(count) 
+		    if(count)
 		    bl = G_incr_void_ptr(olcell2, (count-1) * outl_raster_size);
 		    br = G_incr_void_ptr(olcell2, count * outl_raster_size);
 		    tr = G_incr_void_ptr(olcell1, count * outl_raster_size);
@@ -629,7 +631,7 @@ fprintf (stdout," prows_sp is %d \n", prows_sp);
 			c = ras - 1;
 		Prle (c, 1);
 		}
-		else 
+		else
 		Prle (white, 1);
 		}
 		}

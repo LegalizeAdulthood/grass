@@ -46,7 +46,7 @@ static int read_pats (char *indexfile, int file)
     while (G_getl (buf, sizeof buf, fd))
     {
 	line++;
-	if (sscanf (buf, "%s %ld %d %d %d", name, &offset, &nlines, &nrows, &ncols) != 5)
+	if (sscanf (buf, "%99s %ld %d %d %d", name, &offset, &nlines, &nrows, &ncols) != 5)
 	{
 	    sprintf (buf, ": line %d", line);
 	    error (indexfile, buf, "invalid pattern index file");

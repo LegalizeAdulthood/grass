@@ -28,7 +28,7 @@ int set_graphics (struct Cell_head *window, int row, int col)
     graphics.window.bottom = row + RASTER_ROWS - 1  ;
     if(graphics.window.bottom >= fullwindow.rows)
 	    graphics.window.bottom = fullwindow.rows - 1;
-	
+
     graphics.window.left   = col;
     graphics.window.right  = col + window->cols - 1;
     graphics.window.north  = window->north ;

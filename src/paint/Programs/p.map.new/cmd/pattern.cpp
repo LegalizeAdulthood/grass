@@ -94,7 +94,7 @@ fprintf (stdout,"read_pattern\n");
 
 
     p->pat = (char **) G_malloc (nrows * sizeof(char *));
-    pp = G_malloc (nrows * ncols);
+    pp = static_cast<char *>(G_malloc(nrows * ncols));
 
     G_zero (pp, nrows*ncols);
 
@@ -299,7 +299,7 @@ fprintf (stdout,"pattternfile is %s\n", patternfile);
 	break;
     }
 
-    if(patternfd = fopen(name,mode?"a":"r"))
+    if(patternfd = fopen(name,mode?"ab":"rb"))
     {
 	cur_mode = mode;
 	return 1;

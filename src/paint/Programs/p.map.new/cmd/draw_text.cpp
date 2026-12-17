@@ -181,7 +181,7 @@ static int process_text (
     Y = y;
 	rrot = rotation;
 
-	if (drawflag == 0) 
+	if (drawflag == 0)
 	   rot = 0.0;
 	else
     rot = rotation ? (float) rotation : 0.0 ;
@@ -230,32 +230,32 @@ int text_line (int x1, int y1, int x2, int y2, int drawflag)
 }
 /****************** text configuration routines *******************/
 
-int 
+int
 set_text_background (int b)    { background = b; return 0; }
-int 
+int
 set_text_border (int b)        { border = b; return 0; }
-int 
+int
 set_text_color (int c)         { color = c; hcolor = -1; return 0; }
-int 
+int
 set_text_rotation (int r)      { rotation = r; return 0; }
-int 
+int
 set_text_size (double s) { size = s * scale; return 0; }
-int 
+int
 set_text_width (int w)         { width = w; hwidth = 0; return 0; }
-int 
+int
 set_text_xref (int x)          { xref = x; return 0; }
-int 
+int
 set_text_yref (int y)          { yref = y; return 0; }
-int 
+int
 set_text_scale (double s) { scale = s; return 0; }
-int 
+int
 set_text_hwidth (int w)        { hwidth = (w>0?(2*w):0); return 0; }
-int 
+int
 set_text_hcolor (int c)        { hcolor = c; return 0; }
 
 /* this next routine is designed to give a reasonalbe size to
  * text with the GRASS fonts.
  * It was computed by trial and error
  */
-int 
+int
 set_reasonable_text_size (void)   { set_text_size(0.4); return 0; }

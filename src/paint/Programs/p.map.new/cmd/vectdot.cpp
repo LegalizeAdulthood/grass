@@ -4,7 +4,7 @@
 */
 #include "vect/dig_defines.h"
 
-int 
+int
 vect_type_is_dot (int type)
 {
     return type==DOT;

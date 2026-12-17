@@ -13,12 +13,12 @@ int dot (int x, int y)
         x -= graphics.window.left;
         y -= graphics.window.top ;
         if (x < dcols || y < drows)
-        { 
+        {
             graphics.raster[y][x] = 0;
             graphics.dirty = 1;
             return 0;
 	}
-	else 
+	else
 	{
             if(graphics.drawover || graphics.raster[y][x] == 0)
             {
@@ -31,20 +31,20 @@ int dot (int x, int y)
     } /* m_set_grid */
 
 
-    if (!set_num && set_grid_num) 
+    if (!set_num && set_grid_num)
     {
         x -= graphics.window.left;
 	x +=pcols_sp;
         y -= graphics.window.top ;
 	y += prows_sp;
     }
-    else 
+    else
     {
         x -= graphics.window.left;
         y -= graphics.window.top ;
-	if (set_vert) 
+	if (set_vert)
 	     x +=pcols_sp;
-	if (set_hort) 
+	if (set_hort)
 	     y += prows_sp;
      }
 
@@ -52,7 +52,7 @@ int dot (int x, int y)
      {
  	  graphics.raster[y][x] = graphics.color;
           graphics.dirty = 1;
-     } 
+     }
 
      return 0;
 }

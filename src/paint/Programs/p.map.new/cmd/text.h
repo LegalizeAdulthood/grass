@@ -36,9 +36,8 @@ int set_reasonable_text_size(void);
 int graph_char(int *, int *, double, double, int, int);
 /* int graph_text(int *, int *, double, double, register char *, int); */
 /* font.c */
-char *fontfilename(char *, char *);
-int check_font(char *);
-int select_font(char *);
+int check_font(const char *name);
+int select_font(const char *name);
 int select_standard_font(void);
 int list_fonts(void);
-int get_font_char(int, int *, char **, char **);
+int get_font_char(int character, int *count, char **x, char **y);

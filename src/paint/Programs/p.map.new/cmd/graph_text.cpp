@@ -1,3 +1,4 @@
+#include <cmath>
 #include <math.h>
 #include "text.h"
 
@@ -30,10 +31,10 @@ static int drawchar (double size, double sinrot, double cosrot,
     int character, int drawflag)
 {
     char *X, *Y;
-    register float ax, ay ;
+    float ax, ay ;
     int i,n;
     int x, y;
-    int (*Do)();
+    int (*Do)(int point, int x, int y);
 
     if (size <= 0) size = 2 ;
 
@@ -57,7 +58,7 @@ fprintf (stdout,"drawchar(%c) basex=%d, basey=%d\n", character, basex, basey);
 	ay = size * (10 - Y[i] + 'R');
         (*Do)(x + (int) (ax * cosrot - ay * sinrot),
             y - (int) (ax * sinrot + ay * cosrot),drawflag ) ;
-		 
+
 	Do = draw;
     }
 
@@ -87,7 +88,7 @@ int graph_char (int *x, int *y, double size,
 
 /* this next routine is not used by Pmap */
 int graph_text (int *x, int *y, double size,
-    double rotation, register char *string, int drawflag)
+    double rotation, char *string, int drawflag)
 {
     float sinrot = sin (D2R (rotation)), cosrot = cos (D2R (rotation)) ;
     curx = basex = *x ;

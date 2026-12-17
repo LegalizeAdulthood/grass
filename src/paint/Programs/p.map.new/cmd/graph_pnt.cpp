@@ -3,7 +3,7 @@
 
 int graph_point (int x, int y)
 {
-    register int i,j;
+    int i,j;
     int n;
 
     if (graphics.linestyle.len > 0)

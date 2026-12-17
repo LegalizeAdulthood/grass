@@ -1,21 +1,21 @@
 #include "graphics.h"
 
-int graph_line (register int x0, register int y0, int x1, int y1)
+int graph_line (int x0, int y0, int x1, int y1)
 {
 	int dx, dy;
 	int xinc, yinc;
 
-	register int res1;
+	int res1;
 	int res2;
 
 	xinc = 1;
 	yinc = 1;
-	if ((dx = x1-x0) < 0) 
+	if ((dx = x1-x0) < 0)
 	{
 		xinc = -1;
 		dx = -dx;
 	}
-	if ((dy = y1-y0) < 0) 
+	if ((dy = y1-y0) < 0)
 	{
 		yinc = -1;
 		dy = -dy;

@@ -10,3 +10,17 @@ if(TARGET grass-paint-applib)
     target_include_directories(grass-p-map-new-parser PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
     target_folder(grass-p-map-new-parser "Paint")
 endif()
+
+if(TARGET grass-paint-applib)
+    add_library(grass-p-map-new-renderer OBJECT
+        alloc_pats.cpp builtin.cpp cat_color.cpp color.cpp cont_move.cpp ctable.cpp diamond.cpp
+        distance.cpp vectdraw.cpp vectdot.cpp do_labels.cpp do_plfile.cpp do_sites.cpp
+        do_vectors.cpp dot.cpp draw_icon.cpp draw_line.cpp draw_text.cpp getcats.cpp getgrid.cpp
+        graph_line.cpp graph_pnt.cpp graph_text.cpp header.cpp line_eq.cpp line_style.cpp
+        lookup.cpp map10.cpp mask_vctrs.cpp pattern.cpp predef_pat.cpp patcolor.cpp scale.cpp
+        scan_color.cpp set_color.cpp set_grphcs.cpp set_pat.cpp set_width.cpp trailer.cpp)
+    target_link_libraries(grass-p-map-new-renderer PRIVATE
+        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+    add_dependencies(grass-p-map-new-renderer grass-paint-map-assets grass-stroke-fonts)
+    target_folder(grass-p-map-new-renderer "Paint")
+endif()

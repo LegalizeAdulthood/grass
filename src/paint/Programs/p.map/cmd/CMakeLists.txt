@@ -42,10 +42,15 @@ if(TARGET grass-paint-applib)
 endif()
 
 if(TARGET grass-paint-applib)
+    add_library(grass-paint-font-reader STATIC font.cpp)
+    target_link_libraries(grass-paint-font-reader PRIVATE grass-gis)
+    add_dependencies(grass-paint-font-reader grass-stroke-fonts)
+    target_folder(grass-paint-font-reader "Paint")
+
     add_library(grass-p-map-renderer OBJECT
         cont_move.cpp diamond.cpp distance.cpp vectdraw.cpp vectdot.cpp
         do_grid.cpp do_labels.cpp do_plfile.cpp do_sites.cpp do_vectors.cpp dot.cpp
-        draw_icon.cpp draw_line.cpp draw_text.cpp font.cpp getcats.cpp getgrid.cpp
+        draw_icon.cpp draw_line.cpp draw_text.cpp getcats.cpp getgrid.cpp
         graph_line.cpp graph_pnt.cpp graph_text.cpp header.cpp line_eq.cpp map.cpp
         mask_vctrs.cpp scale.cpp set_color.cpp set_grphcs.cpp set_width.cpp trailer.cpp)
     target_link_libraries(grass-p-map-renderer PRIVATE
@@ -58,7 +63,7 @@ if(TARGET grass-paint-applib)
     add_executable(grass-p-map main.cpp)
     target_link_libraries(grass-p-map PRIVATE
         grass-p-map-patterns grass-p-map-parser grass-p-map-renderer
-        grass-paint-applib grass-vect32 grass-dlg grass-icon grass-gis grass-datetime)
+        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis grass-datetime)
     target_include_directories(grass-p-map PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
     add_dependencies(grass-p-map grass-paint-map-assets grass-stroke-fonts)
     set_target_properties(grass-p-map PROPERTIES
