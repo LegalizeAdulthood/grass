@@ -1,4 +1,4 @@
-int 
+int
 isnumber (char *s)
 {
     if (*s == '-') s++;

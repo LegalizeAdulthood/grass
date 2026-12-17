@@ -7,7 +7,7 @@
 *        rows=value columns=value bpc=value res_ns=value res_ew=value
 *        north=value east=value
 *
-* Imports an utm raster map into a GRASS raster map layer. 
+* Imports an utm raster map into a GRASS raster map layer.
 *
 * Contributed by Pat McClanahan, NPS, Alaska
 *
@@ -17,32 +17,35 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include <unistd.h>
+#include "gis_fd.h"
 #include "gis.h"
 #include "rowio.h"
 #include "CC.h"
 #include "utm.h"
+#include "local_proto.h"
+#include "geocentric_options.h"
+#include <cstdint>
+#include <limits>
 
-int 
+int
 main (int argc, char *argv[])
 {
     ROWIO utm_data;		/* Input file will be read using ROWIO. */
     CELL *ll_data, *lptr;   	/* Pointers to output */
-    struct UTM utm;		/* UTM struct defined in utm.h */
+    struct UTM utm{};		/* UTM struct defined in utm.h */
 
     struct Cell_head ll_head; 	/* Cell header struct. */
     int ll_fd, utm_fd;		/* File descriptors. */
-    int n, nr;
+    int nr;
     double north, east;		/* Holds the UTM values. */
     double lat, lon;		/* Holds the LL values. */
     int row, col;		/* Holds row/col value. */
-    int lrow, lcol;		/* Values passed to functions. */
     double a,e;
     int zone, len = 1024;
     char buf[1024], buf1[1024];
     struct
     {
-	struct Option *spheroid, *zone, *input, *output, *rows, *cols, 
+	struct Option *spheroid, *zone, *input, *output, *rows, *cols,
                       *bpc, *res_ns, *res_ew, *northing, *easting;
     } parm;
     struct
@@ -50,13 +53,11 @@ main (int argc, char *argv[])
 	struct Flag *southern, *o, *w, *r;
     } flag;
     struct GModule *module;
-    
-    int getrow();
-    char *spheroid_list();
+
     G_zero (buf, len);
 
     G_gisinit(argv[0]);
-    
+
     /* Set description */
     module              = G_define_module();
     module->description = ""\
@@ -145,7 +146,7 @@ main (int argc, char *argv[])
 
     if (G_parser(argc,argv))
 	exit(1);
-    
+
     G_get_window (&ll_head);
 
     sscanf (parm.northing->answer, "%lf", &utm.north);
@@ -157,9 +158,16 @@ main (int argc, char *argv[])
     utm.south = utm.north - utm.ns_res * utm.nrows;
     utm.west = utm.east - utm.ew_res * utm.ncols;
     utm.bpc = atoi(parm.bpc->answer);
+    if (utm.ncols <= 0 || utm.nrows <= 0 || utm.bpc < 1 || utm.bpc > 4 ||
+        utm.ncols > std::numeric_limits<int>::max() / utm.bpc ||
+        !(utm.ns_res > 0) || !(utm.ew_res > 0))
+        G_fatal_error("Invalid UTM raster dimensions, resolutions, or byte width");
+    const int stride = utm.ncols * utm.bpc;
     zone = 0;
     if (parm.zone->answer)
 	sscanf (parm.zone->answer, "%d", &zone);
+    if (flag.southern->answer)
+        zone = -zone;
 
     if(!G_get_ellipsoid_by_name(parm.spheroid->answer, &a, &e))
     {
@@ -179,82 +187,26 @@ main (int argc, char *argv[])
 	    exit(1);
 	}
     }
-    if ((utm_fd = open (parm.input->answer, 0)) < 0)
-    {	
+    if ((utm_fd = gis_fd_open(parm.input->answer, 0)) < 0)
+    {
 	fprintf (stderr, "%s: %s=", G_program_name(), parm.input->key);
 	perror (parm.input->answer);
 	exit(1);
     }
 
-/* check input file size */
-/*
-    nr = atoi(parm.rows->answer) * atoi(parm.cols->answer) * atoi(parm.bpc->answer);
-*/
-    nr = atoi(parm.rows->answer) * atoi(parm.cols->answer);
-    n = lseek (utm_fd, 0L, 2);
-    if (n < nr)
-    {
-fprintf(stderr, "ROWS * COLS = %d,  LSEEK = %d\n", nr, n);
-	fprintf (stderr, "%s - file size to small for input specifications\n",
-		parm.input->answer);
-	exit(1);
-    }
-    if (n > nr)
-    {
-	fprintf (stderr,"warning: %s - file bigger than input specifications\n",
-		parm.input->answer);
-    }
+    /* Each source row occupies the column count times the byte width. */
+    const std::int64_t expected = static_cast<std::int64_t>(stride) * utm.nrows;
+    const std::int64_t size = gis_fd_seek(utm_fd, 0, SEEK_END);
+    if (size < expected)
+        G_fatal_error("File <%s> is smaller than the specified UTM raster", parm.input->answer);
+    if (size > expected)
+        G_warning("File <%s> is larger than the specified UTM raster", parm.input->answer);
 
-/* find out how many rows of input per row of output */
-    lat = ll_head.north;
-    lon = ll_head.east;
-    lat *= 3600.0; /* convert to arc seconds for CC library */
-    lon *= 3600.0; /* convert to arc seconds for CC library */
-    lon = -lon;    /* CC lib expects negative in the west, which is
-			      reverse from what G_scan_easting() returns */
-    CC_ll2u (lat, lon, &east, &north, &zone);
-    row_col (&utm, north, east, &lrow, &lcol);
-/*
-    row_col (parm.northing, parm.easting, atoi(parm.res_ns->answer), atoi(parm.res_ew->answer), north, east, &lrow, &lcol);
-*/
-    nr = lrow;
-    lat = ll_head.north;
-    lon = ll_head.west;
-    lat *= 3600.0; /* convert to arc seconds for CC library */
-    lon *= 3600.0; /* convert to arc seconds for CC library */
-    lon = -lon;    /* CC lib expects negative in the west, which is
-			      reverse from what G_scan_easting() returns */
-    CC_ll2u (lat, lon, &east, &north, &zone);
-    row_col (&utm, north, east, &lrow, &lcol);
-    nr -= lrow;
-    if (nr < 0) nr = -nr;
+    /* Keep recently read source rows available while projecting the output. */
+    nr = utm.nrows < 4 ? utm.nrows : 4;
+    if (rowio_setup(&utm_data, utm_fd, nr, stride, getrow, nullptr) < 0)
+        G_fatal_error("Cannot set up the UTM raster row cache");
 
-    lat = ll_head.south;
-    lon = ll_head.east;
-    lat *= 3600.0; /* convert to arc seconds for CC library */
-    lon *= 3600.0; /* convert to arc seconds for CC library */
-    lon = -lon;    /* CC lib expects negative in the west, which is
-			      reverse from what G_scan_easting() returns */
-    CC_ll2u (lat, lon, &east, &north, &zone);
-    row_col (&utm, north, east, &lrow, &lcol);
-    n = lrow;
-    lat = ll_head.south;
-    lon = ll_head.west;
-    lat *= 3600.0; /* convert to arc seconds for CC library */
-    lon *= 3600.0; /* convert to arc seconds for CC library */
-    lon = -lon;    /* CC lib expects negative in the west, which is
-			      reverse from what G_scan_easting() returns */
-    CC_ll2u (lat, lon, &east, &north, &zone);
-    row_col (&utm, north, east, &lrow, &lcol);
-    n -= lrow;
-    if (n < 0) n = -n;
-    if (n > nr) nr = n;
-    nr += 4;	/* a bit extra */
-
-/* set up the input paging
-fprintf(stderr, "NRows = %d, Cols = %s,  BPC = %s\n", nr, parm.cols->answer, parm.bpc->answer);
-exit(0); */
-    rowio_setup (&utm_data, utm_fd, nr, atoi(parm.cols->answer) * atoi(parm.bpc->answer), getrow, NULL);
     fprintf(stderr, "LEN = %d\n", atoi(parm.cols->answer) * atoi(parm.bpc->answer));
 
     ll_fd = G_open_cell_new (parm.output->answer);
@@ -266,9 +218,8 @@ exit(0); */
 
     ll_data = G_allocate_cell_buf();
 
-    lat = ll_head.north - ll_head.ns_res/2;
-    lat *= 3600.0; /* convert to arc seconds for CC library */
     G_adjust_Cell_head(&ll_head, ll_head.rows, ll_head.cols);
+    lat = (ll_head.north - ll_head.ns_res / 2) * 3600.0; /* CC uses arc seconds. */
     fprintf(stderr, "Rows = %d,  Cols = %d\n", ll_head.rows, ll_head.cols);
     for (row = 0; row < ll_head.rows; row++)
     {
@@ -280,7 +231,9 @@ exit(0); */
 	lptr = ll_data;
 	for (col = 0; col < ll_head.cols; col++)
 	{
-            CC_ll2u (lat, lon, &east, &north, &zone);
+            const int status = CC_ll2u(lat, lon, &east, &north, &zone);
+            if (status < 0)
+                G_fatal_error("Output region extends beyond the UTM zone");
 /*
 G_format_northing(lat/3600, buf1, PROJECTION_LL);
 G_format_easting(lon/3600, buf, PROJECTION_LL);
@@ -288,12 +241,15 @@ fprintf(stderr, "%s %s\n", buf, buf1);
 fprintf(stderr, "East = %f   Lon = %f  Z = %d\n", east, lon, zone);
 */
 	    *lptr++ = utm_value (north, east, &utm, &utm_data);
-	    lon += ll_head.ew_res*3600.0;
+	    lon -= ll_head.ew_res*3600.0;
         }
 	G_put_raster_row (ll_fd, ll_data, CELL_TYPE);
         lat -= ll_head.ns_res*3600.0;
     }
    G_close_cell(ll_fd);
+   G_free(ll_data);
+   rowio_release(&utm_data);
+   gis_fd_close(utm_fd);
 
    return 0;
 }
@@ -303,8 +259,8 @@ int getrow (int fd, char *buf, int row, int len)
 /*
 fprintf(stderr, "Row = %d, Len = %d\n", row, len);
 */
-    lseek (fd, (long) row*len, 0);
-    if(read (fd, buf, len) == len)
+    if (gis_fd_seek(fd, static_cast<std::int64_t>(row) * len, SEEK_SET) >= 0 &&
+        gis_fd_read(fd, buf, len) == len)
 	return 1;
     fprintf (stderr, "WARNING: error reading row %d of input file\n", row);
     G_zero (buf, len);

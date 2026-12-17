@@ -4,16 +4,16 @@
 #include <stdio.h>
 #include "utm.h"
 #include "rowio.h"
-int 
+#include "local_proto.h"
+int
 utm_value (double north, double east, struct UTM *utm, ROWIO *utm_data)
 {
     int row, col;
     char *buf;
-    char *rowio_get();
 
     row_col (utm, north, east, &row, &col);
 
-/* 
+/*
 fprintf(stderr, "NORTH = %f,  EAST = %f\n", north, east);
 fprintf(stderr, "COL = %d,  ROW = %d\n", col, row);
  */
