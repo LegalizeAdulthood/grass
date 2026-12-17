@@ -7,7 +7,7 @@
 
 #include "ps_info.h"
 
-int 
+int
 make_procs (void)
 {
     char filename[1024];
@@ -21,7 +21,7 @@ make_procs (void)
     level = (PS.level != 1) ? 2 : 1;
     fprintf(PS.fp, "/level %d def\n", level);
 
-    sprintf(filename, "%s/etc/paint/prolog.ps", G_gisbase());
+    snprintf(filename, sizeof(filename), "%s/etc/paint/prolog.ps", G_gisbase());
 
     fp = fopen(filename, "r");
     if (!fp)
@@ -35,6 +35,8 @@ make_procs (void)
 	fputs(buff, PS.fp);
     }
 
+    if (ferror(fp))
+        G_fatal_error("Cannot read the PostScript prolog");
     fclose(fp);
 
     /* all procs should be defined above this line */
@@ -42,4 +44,3 @@ make_procs (void)
 
     return 0;
 }
-

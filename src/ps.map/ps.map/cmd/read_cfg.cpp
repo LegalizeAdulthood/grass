@@ -8,7 +8,7 @@
 */
 
 #include <stdlib.h>
-#include <unistd.h>
+#include <filesystem>
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
@@ -19,28 +19,28 @@
 extern int verbose;
 extern int rotate_plot;
 
-int 
+int
 read_cfg (void)
 {
     char field[80];
     char value[80];
     char buf[80];
-    char path[1024];
-    char *G_gisbase();
     char *ps_painter;
     FILE *fp;
 
     ps_painter = G_getenv_optional("PSPAINTER");
-    sprintf(path, "%s/etc/paint/ps.devices/", G_gisbase());
-    if (ps_painter != NULL) strcat(path, ps_painter);
-    if (ps_painter && access(path, 0) != 0)
+    fp = nullptr;
+    if (ps_painter && G_legal_filename(ps_painter) >= 0)
     {
-	G_unsetenv("PSPAINTER");
-	ps_painter = NULL;
+        const std::filesystem::path path =
+            std::filesystem::path(G_gisbase()) / "etc/paint/ps.devices" / ps_painter;
+        fp = fopen(path.string().c_str(), "r");
     }
 
-    if (ps_painter == NULL || (fp = fopen(path, "r")) == NULL)
+    if (!fp)
     {
+        if (ps_painter)
+            G_unsetenv("PSPAINTER");
 	if (verbose > 1)
 	{
 	    fprintf (stdout,"\nPS-PAINT: using default configuration values.\n");
@@ -72,7 +72,7 @@ read_cfg (void)
     {
         *value = 0;
         *field = 0;
-        if (sscanf(buf,"%[^:]:%[^\n]", field, value) < 1) continue;
+        if (sscanf(buf,"%79[^:]:%79[^\n]", field, value) < 1) continue;
 
         if (FIELD("level"))
         {
@@ -142,7 +142,7 @@ read_cfg (void)
     }
     fclose(fp);
 
-    printf("pwidth = %f pheight = %f\n", PS.page_width, PS.page_height); 
+    printf("pwidth = %f pheight = %f\n", PS.page_width, PS.page_height);
 
     if (rotate_plot)
     {
@@ -172,4 +172,3 @@ read_cfg (void)
     PS.min_y = 72.0 * PS.map_y_orig;
     return 0;
 }
-

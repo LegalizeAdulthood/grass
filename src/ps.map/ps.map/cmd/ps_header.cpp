@@ -4,7 +4,6 @@
 */
 
 #include <stdio.h>
-#include <unistd.h>
 #include "ps_info.h"
 
 static long bb_offset;
@@ -46,8 +45,9 @@ int write_bounding_box (void)
         ury = lly + (int)PS.map_pix_wide;
     }
 
-    fseek(PS.fp, bb_offset, SEEK_SET);
+    const long end = ftell(PS.fp);
+    if (end < 0 || fseek(PS.fp, bb_offset, SEEK_SET) != 0)
+        return -1;
     fprintf(PS.fp, "%%%%BoundingBox: %d %d %d %d", llx, lly, urx, ury);
-
-    return 0;
+    return fseek(PS.fp, end, SEEK_SET);
 }
