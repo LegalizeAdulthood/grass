@@ -117,9 +117,10 @@ int I_put_con_points(char *group, struct Ortho_Control_Points *points);
 int I_convert_con_points(char *group, struct Ortho_Control_Points *control,
                          struct Ortho_Control_Points *photo,
                          double east_coefficients[3], double north_coefficients[3]);
-/* georef.c */
-int I_compute_ref_equations (struct Ortho_Photo_Points *,
-    double *, double *, double *, double *);
+/* georef.cpp */
+int I_compute_ref_equations(struct Ortho_Photo_Points *points, double east_forward[3],
+                            double north_forward[3], double east_inverse[3],
+                            double north_inverse[3]);
 /* orthoref.c */
 int I_compute_ortho_equations(
     struct Ortho_Control_Points *, struct Ortho_Camera_File_Ref *,

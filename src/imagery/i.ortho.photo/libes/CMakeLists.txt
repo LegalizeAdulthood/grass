@@ -12,3 +12,8 @@ add_library(grass-orthophoto-files STATIC
 target_link_libraries(grass-orthophoto-files PRIVATE grass-imagery grass-gis)
 target_include_directories(grass-orthophoto-files PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_folder(grass-orthophoto-files "Imagery")
+
+add_library(grass-orthophoto-transform STATIC georef.cpp)
+target_link_libraries(grass-orthophoto-transform PRIVATE grass-imagery grass-gis)
+target_include_directories(grass-orthophoto-transform PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_folder(grass-orthophoto-transform "Imagery")
