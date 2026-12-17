@@ -2,7 +2,7 @@
 #include "all.h"
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
-void 
+void
 RAIN_SQ_DIS (
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
@@ -18,8 +18,10 @@ RAIN_SQ_DIS (
 
 {
 int     j,k,ig,vectmp;
-double  sqrt();
 double  dist,totdist,totrain,rowdif,coldif;
+
+if (nrg <= 0)
+   G_fatal_error("At least one rainfall gauge is required");
 
 for(j=0; j<nrows; j++)
 {
@@ -44,7 +46,7 @@ for(j=0; j<nrows; j++)
             rowdif=(double)(grow[ig]-j);
             coldif=(double)(gcol[ig]-k);
             dist=sqrt((double)(rowdif*rowdif+coldif*coldif));
-            if(dist<1e-3) 
+            if(dist<1e-3)
 	    {
 	       totdist=1;
 	       totrain=rgint[ig];
@@ -66,4 +68,3 @@ for(j=0; j<nrows; j++)
 
 return;
 }
-

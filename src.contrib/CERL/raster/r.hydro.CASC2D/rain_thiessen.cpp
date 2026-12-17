@@ -2,7 +2,7 @@
 #include "all.h"
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
-void 
+void
 RAIN_THIESSEN (
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
@@ -20,6 +20,9 @@ RAIN_THIESSEN (
 int     j,k,ig,vectmp;
 int     mingage;
 double  dist,mindist = 0.0L,rowdif,coldif;
+
+if (nrg <= 0)
+   G_fatal_error("At least one rainfall gauge is required");
 
 for(j=0; j<nrows; j++)
 {
@@ -42,7 +45,7 @@ for(j=0; j<nrows; j++)
 
          dist=sqrt((double)(rowdif*rowdif+coldif*coldif));
          if(ig==0) mindist=dist;
-         if(dist<mindist) 
+         if(dist<mindist)
 	 {
             mingage=ig;
             mindist=dist;
@@ -55,4 +58,3 @@ for(j=0; j<nrows; j++)
 
 return;
 }
-

@@ -3,15 +3,15 @@
 #include "all.h"
 
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
-void 
+void
 READ_GAGE_FILE (
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 
 /*
-  READ_RAINGAGE_FILE 
+  READ_RAINGAGE_FILE
   takes
       rgint -- pointer to an array of double's
-      nrg -- the number of values which may be stored in rgint 
+      nrg -- the number of values which may be stored in rgint
       rain_fd -- file to read the line of data from.
 
   CAUTION: If there are more than nrg numbers on a line
@@ -34,11 +34,9 @@ READ_GAGE_FILE (
 					 over-ran our buffer, and thus need
 					 to read again. */
 
-  if (!((fgets(buffer,BUFFER_SIZE,rain_fd)))) {
-  if (! buffer) {
+  if (!fgets(buffer, BUFFER_SIZE, rain_fd)) {
     fprintf(stderr,"An input error occured or EOF was reached on an fgets call in %s at line %d\n",__FILE__,__LINE__);
     exit(1);
-    }
   }
 
   /* We really should recover, instead of giving up here */
@@ -51,7 +49,7 @@ READ_GAGE_FILE (
 
   ptr = buffer;
   ptr gets scanned past whitespace;
-  while not_done 
+  while not_done
     sscanf of non-whitespace pointer points at;
     ptr gets scanned past what sscanf just looked at, and any white space;
 */
@@ -65,6 +63,6 @@ READ_GAGE_FILE (
       ptr = strtok(NULL," \t");
     }
 
-  return;
+  if (return_value != nrg)
+    G_fatal_error("Expected %d gauge rainfall values, read %d", nrg, return_value);
 }
-
