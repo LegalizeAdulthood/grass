@@ -19,7 +19,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
- *  $Id$ 
+ *  $Id$
  *
  * Modification History:
  * <03 Mar 1993> - began coding (jdm)
@@ -32,20 +32,19 @@
  *
  */
 
-#pragma ident "s.qcount v 0.7B <25 Jun 1995>; Copyright (c) 1993-1995. James Darrell McCauley"
+// s.qcount v 0.7B <25 Jun 1995>; Copyright (c) 1993-1995. James Darrell McCauley
 
 #include <stdio.h>
 #include <string.h>
-#include <math.h>
+#include <cmath>
+#include <cstdlib>
 #include "gis.h"
 #include "site.h"
 #include "quaddefs.h"
 
 #define LOOP_SIZE 100
- 
-int main (argc, argv)
-  char **argv;
-  int argc;
+
+int main(int argc, char **argv)
 {
   char *siteslist, errmsg[256], *mapset, *ctmp;
   double radius;
@@ -65,17 +64,16 @@ int main (argc, argv)
   FILE *fdsite = NULL;
   SITE_XYZ *xyz, *quads;
   Site     *theSite;
-  Site_head sHead;
-  char *date_str;
+  Site_head sHead{};
   RASTER_MAP_TYPE map_type;
   int strs, dims, dbls;
 
   G_gisinit (argv[0]);
 
   module = G_define_module();
-  module->description =        
+  module->description =
                   "indices for quadrat counts of sites lists";
-                  
+
   parm.input = G_define_option ();
   parm.input->key = "sites";
   parm.input->type = TYPE_STRING;
@@ -113,57 +111,62 @@ int main (argc, argv)
     exit (1);
 
   siteslist=parm.input->answer;
-  
+
   do_counts = (flag.c->answer) ? 1 : 0;
   verbose = (flag.q->answer) ? 0 : 1;
   do_indices = (flag.i->answer) ? 0 : 1;
-  
-  do_counts = (do_indices == 0) ? 1 : 0;
 
-  sscanf(parm.n->answer,"%d",&nquads);
-  sscanf(parm.r->answer,"%lf",&radius);
+  if (!do_indices)
+    do_counts = 1;
+
+  if (sscanf(parm.n->answer, "%d", &nquads) != 1 || nquads < 1)
+    G_fatal_error("Number of quadrats must be positive");
+  if (do_indices && nquads < 2)
+    G_fatal_error("At least two quadrats are required for index calculations");
+  if (sscanf(parm.r->answer, "%lf", &radius) != 1 || !std::isfinite(radius) || radius <= 0.0)
+    G_fatal_error("Quadrat radius must be finite and positive");
 
   G_get_window (&window);
 
   if ((mapset = G_find_file ("site_lists", siteslist, "")) == NULL)
   {
     sprintf (errmsg, "sites file [%s] not found", siteslist);
-    G_fatal_error (errmsg);
+    G_fatal_error("%s", errmsg);
   }
   if ((fdsite = G_fopen_sites_old (siteslist, mapset)) == NULL)
   {
     sprintf (errmsg, "can't open sites file [%s]", siteslist);
-    G_fatal_error (errmsg);
+    G_fatal_error("%s", errmsg);
   }
 
   /* Need to know how many sites for verbose */
   if (G_site_describe(fdsite, &dims, &map_type, &strs, &dbls) != 0)
     G_fatal_error("Unable to read sites file format");
-  
+
   if (NULL == (theSite = G_site_new_struct(map_type, dims, strs, dbls)))
     G_fatal_error("Unable to allocate memory for Site struct");
-  
+
   i = 0;
   while (G_site_get(fdsite, theSite) == 0)
       if (G_site_in_region(theSite, &window))
         i++;
-  
+
   /* Free unused, rewind file */
   G_site_free_struct(theSite);
   rewind(fdsite);
 
   /* Get the quadrats */
   quads = find_quadrats (nquads, radius, window,verbose);
- 
+
   /* Do the G_readsites_xyz and counts in a loop of LOOP_SIZE at a time */
   if (NULL == (xyz = G_alloc_site_xyz(LOOP_SIZE)))
       G_fatal_error("%s: Out of Memory", G_program_name());
- 
-  counts = NULL;
+
+  counts = static_cast<int *>(G_calloc(nquads, sizeof(int)));
   sites_read = 0;
   if (verbose)
     fprintf(stderr, "Counting sites in quadrats ...      ");
-  while ((nsites = 
+  while ((nsites =
         G_readsites_xyz(fdsite, SITE_COL_NUL, 0, LOOP_SIZE, &window, xyz)) > 0) {
     /* Get the counts per quadrat */
     counts = count_sites (quads, nquads, counts, radius, xyz, nsites);
@@ -181,8 +184,9 @@ int main (argc, argv)
   }
   if (nsites < 0 && nsites != EOF)
     G_fatal_error ("Error reading site_lists");
-  
-  G_free_site_xyz(xyz); 
+
+  fclose(fdsite);
+  G_free_site_xyz(xyz);
 
   /* Site output if requested */
   if (do_counts)
@@ -191,9 +195,9 @@ int main (argc, argv)
       G_fatal_error("Memory Exhausted");
     *ctmp = '\0';
     sHead.name = ctmp;
-    if (NULL == (ctmp = (char *) G_malloc(strlen(siteslist) + 65)))
+    if (NULL == (ctmp = (char *) G_malloc(strlen(siteslist) + 128)))
       G_fatal_error("Memory exhausted!");
-    sprintf(ctmp, "output of s.qcount -c sites=%s n=%d r=%g", 
+    sprintf(ctmp, "output of s.qcount -c sites=%s n=%d r=%g",
         siteslist, nquads, radius);
     sHead.desc = ctmp;
     if (NULL == (ctmp = (char *) G_malloc(sizeof(char) * 80)))
@@ -204,10 +208,16 @@ int main (argc, argv)
       G_fatal_error("Memory exhausted!");
     strncpy(ctmp, "123.456|987.654|#5 %17", 80);
     sHead.form = ctmp;
-    /* date/time not being output ?? */
-    date_str = G_date();
-    sHead.stime = date_str;
+    DateTime now{};
+    TimeStamp stamp{};
+    datetime_get_local_time(&now);
+    G_set_timestamp(&stamp, &now);
+    sHead.time = &stamp;
     G_site_put_head(stdout, &sHead);
+    G_free(sHead.name);
+    G_free(sHead.desc);
+    G_free(sHead.labels);
+    G_free(sHead.form);
     if (NULL == (theSite = G_site_new_struct(CELL_TYPE, 2, 0, 1)))
       G_fatal_error("Unable to allocate memory for Site struct");
     for (i = 0; i < nquads; i++) {
@@ -238,6 +248,8 @@ fprintf(stdout,"-----------------------------------------------------------\n");
 fprintf(stdout,"site_lists: %s n=%d (%d quadrats of radius %g)\n",siteslist,sites_read,nquads,radius);
 }
 
-  exit (0);
+  G_free(counts);
+  G_free_site_xyz(quads);
+  return fflush(stdout) == EOF ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 /* vim: set softtabstop=2 shiftwidth=2 expandtab */

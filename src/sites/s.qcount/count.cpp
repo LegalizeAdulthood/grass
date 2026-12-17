@@ -13,7 +13,7 @@
 #include "site.h"
 #include "quaddefs.h"
 
-int *count_sites (SITE_XYZ *quads, int nquads, int *counts, double radius, 
+int *count_sites (SITE_XYZ *quads, int nquads, int *counts, double radius,
     SITE_XYZ *z, int nz)
 /*
  * counts the number of sites in the z struct of nz sites that fall within

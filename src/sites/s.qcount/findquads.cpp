@@ -6,16 +6,16 @@
  * Read the file GPL.TXT coming with GRASS for details.
  */
 
-#include <sys/types.h> /* for getpid() */
-#include <unistd.h>
-#include <stdlib.h> 
+#include <cstdint>
+#include <random>
+#include <stdlib.h>
 #include <math.h>
 #include "gis.h"
 #include "site.h"
 #include "quaddefs.h"
 
-#ifndef RAND_MAX 
-#define RAND_MAX (pow(2.0,31.0)-1) 
+#ifndef RAND_MAX
+#define RAND_MAX (pow(2.0,31.0)-1)
 #endif
 
 #define R_INIT srand
@@ -34,15 +34,19 @@
 SITE_XYZ *find_quadrats (int n, double r, struct Cell_head window, int verbose)
 {
   int i = 1, j, overlapped;
-  unsigned k;
+  std::uint64_t k;
   double east, north, e_max, e_min, n_max, n_min;
   SITE_XYZ *quads=NULL;
 
+  if (r > (window.east - window.west) / 2 ||
+      r > (window.north - window.south) / 2)
+    G_fatal_error("The quadrat radius does not fit in the current region");
+  const std::uint64_t attempts = static_cast<std::uint64_t>(n) * n;
   quads = G_alloc_site_xyz(n);
   if (quads == NULL)
     G_fatal_error ("cannot allocate memory for quadrats");
 
-   srand ((unsigned int)getpid()); 
+  srand(std::random_device{}());
   /* R_INIT (1); */
 
   e_max = window.east - r;
@@ -68,7 +72,7 @@ SITE_XYZ *find_quadrats (int n, double r, struct Cell_head window, int verbose)
       north = RANDOM (n_min, n_max);
       k++;
       overlapped = 0;
-      for (j = i; j >= 0; --j)
+      for (j = i - 1; j >= 0; --j)
       {
 	if (hypot (quads[j].x - east, quads[j].y - north) < 2 * r)
 	{
@@ -76,9 +80,9 @@ SITE_XYZ *find_quadrats (int n, double r, struct Cell_head window, int verbose)
 	  j = -1;
 	}
       }
-      if (k==n*n) 
+      if (k==attempts)
         G_warning("Having difficulties fitting that many circles with that radius");
-      if (k==2*n*n) 
+      if (k==2*attempts)
         G_fatal_error("Maximum number of iterations exceeded\nTry smaller radius or smaller number of quads");
     }
     if (verbose)
