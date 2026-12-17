@@ -1,14 +1,16 @@
-#include <unistd.h>
+#include <cstdlib>
+#include <cstring>
+#include "dted_records.h"
 #include "gis.h"
 #include "local_proto.h"
 static int count = 0;
 
-int 
+int
 main (int argc, char *argv[])
 {
 	struct GModule *module;
     struct Option *tapename;
-    char buf[4096];
+    char buf[dted_record_capacity];
     char type[5];
     int lat_d, lat_m, lat_s;
     int lon_d, lon_m, lon_s;
@@ -51,7 +53,7 @@ main (int argc, char *argv[])
 	    continue;
 	}
 	eof = 0;
-	if ((*buf) == '\252')
+	if (static_cast<unsigned char>(*buf) == 0xaa)
 	{
 	    if (count == 0)
 	    {
@@ -62,21 +64,23 @@ main (int argc, char *argv[])
 	    continue;
 	}
 	dumpcount();
-	sscanf (buf, "%3s", type);
+	if (sscanf(buf, "%3s", type) != 1)
+            continue;
 	fprintf (stdout,"%s\n", type);
 	if (strcmp (type, "UHL") != 0)
 	    continue ;
-	sscanf (buf,
+	if (sscanf(buf,
 	    "%*4c%3d%2d%2d%1c%3d%2d%2d%1c%4d%4d%*19c%4d%4d",
 		&lon_d, &lon_m, &lon_s, &lon_c ,
 		&lat_d, &lat_m, &lat_s, &lat_c,
 		&lon_res, &lat_res,
-		&lon_lines, &lat_points);
+		&lon_lines, &lat_points) != 12)
+            G_fatal_error("Invalid DTED user header record");
 	fprintf (stdout," SW LON: %3d:%02d:%02d%c   RES: %.1f (%d lines)\n",
 	     lon_d, lon_m, lon_s, lon_c, lon_res/10.0, lon_lines);
 	fprintf (stdout,"    LAT: %3d:%02d:%02d%c   RES: %.1f (%d points)\n",
 	     lat_d, lat_m, lat_s, lat_c, lat_res/10.0, lat_points);
-	
+
 /* since dma lat/long are for the center of the data cells
    calculate y as if there were 1 less longitude line */
 	y = (lon_lines-1) * lon_res / 10.0 ;

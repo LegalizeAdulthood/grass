@@ -30,3 +30,9 @@ target_include_directories(grass-rotate-elevation
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_folder(grass-rotate-elevation "Miscellaneous")
 add_subdirectory(m.dem.extract)
+
+add_library(grass-dted-records STATIC dted_records.cpp)
+target_include_directories(grass-dted-records PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(grass-dted-records PRIVATE grass-imagery)
+target_folder(grass-dted-records "Miscellaneous")
+add_subdirectory(m.dted.examine)

@@ -1,14 +1,18 @@
+#include "imagery.h"
+#include <cstdlib>
+#include <cstring>
+#include "dted_records.h"
 #include <stdio.h>
-#include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include "local_proto.h"
-static int tape = -1 ;
+static int tape = -1;
+static int profile_size;
 
 int opentape (char *dev)
 {
-    tape = open (dev, 0);
+    tape = I_tape_open(dev);
     if (tape < 0)
     {
 	perror (dev);
@@ -22,7 +26,7 @@ int readtape (char *buf, int n)
 {
     int x;
 
-    x = read (tape, buf, n);
+    x = read_dted_record(tape, buf, n, profile_size);
     if (x >= 0) return x;
 
     perror ("error reading tape");
@@ -31,7 +35,7 @@ int readtape (char *buf, int n)
 
 int closetape (void)
 {
-    close (tape);
+    I_tape_close(tape);
     tape = -1;
 
     return 0;
