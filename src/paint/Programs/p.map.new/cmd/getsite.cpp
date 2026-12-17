@@ -7,7 +7,7 @@
 #define EQ(x,y) (strcmp(x,y)==0)
 #define KEY(x) EQ(key,x)
 
-static char *help[]=
+static const char *const help[] =
 {
 	"sitename name desc",
     ""
@@ -29,7 +29,7 @@ int getsite (void)
 	if (KEY ("sitename")) {
 		char *ptr;
 		char *edata;
-	
+
 		sscanf(data,"%s %s", t1, t2)  ;
 
 		getdata(data, &ptr, &edata);

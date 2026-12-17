@@ -30,7 +30,7 @@ int check_scale (char *text)
     {
 	if (strncmp (unit1,"panel",5) == 0 && u1 > 0)
 	    return 1;
-	
+
 	if (strncmp (unit1,"cent",4)==0  && u1 > 0)
 		return 1;
 	if (strncmp (unit1,"inch",4) == 0 && u1 > 0)

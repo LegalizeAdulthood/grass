@@ -6,7 +6,7 @@
 #define EQ(x,y) (strcmp(x,y)==0)
 #define KEY(x) EQ(key,x)
 
-static char *help[]=
+static const char *const help[] =
 {
     "ramp 	value|label vertical|horizontal",
     "catnum     # desc",
@@ -34,7 +34,7 @@ int getrast (void)
 	{
 	char *ptr;
 	char *edata;
-	   sscanf(data,"%s %s ", t1, t2) ; 
+	   sscanf(data,"%s %s ", t1, t2) ;
 	   getdata(data, &ptr, &edata);
 
 	   isramp = 0;
@@ -70,7 +70,7 @@ int getrast (void)
 
 	if (KEY ("ramp"))
 	{
-	   if (sscanf(data, "%s %s", t1, t2) != 2) 
+	   if (sscanf(data, "%s %s", t1, t2) != 2)
 	   {
 	      error (key, data, "illegal reqrest");
 	      continue;

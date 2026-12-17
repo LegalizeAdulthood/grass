@@ -1,5 +1,5 @@
 
-int 
+int
 getpat (char *buf, char **k, char **d)
 {
     char *key, *data;
@@ -7,7 +7,7 @@ getpat (char *buf, char **k, char **d)
 
 	flag = 0;
     for (key=buf; *key; key++)
-	if  (*key != ' ' && *key != '\t') 
+	if  (*key != ' ' && *key != '\t')
 	    break;
     if (*key == 0)
 	return 0;
@@ -28,7 +28,7 @@ getpat (char *buf, char **k, char **d)
 
     if (*data)
 	*data++ = 0;
-    
+
     *k = key;
     *d = data;
 

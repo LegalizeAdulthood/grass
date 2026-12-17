@@ -1,3 +1,4 @@
+#include <cstring>
 #include "gis.h"
 #include "parms.h"
 #include "misc.h"
@@ -5,15 +6,15 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color  color",
     ""
 };
 
-int 
+int
 outlinefile (void)
-{	
+{
     char buf[1024];
     char *key, *data;
     int color;

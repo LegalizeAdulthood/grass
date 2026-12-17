@@ -6,7 +6,7 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color  color",
     "width  #",
@@ -148,7 +148,7 @@ int linefile (double e1, double n1, double e2, double n2)
 		regline.other = (char *) G_tempfile();
 		if ( (fd = fopen(regline.other, "w")) != NULL)
 			 fclose(fd);
-	
+
 	}
 
 	fd = fopen (regline.other, "a");
@@ -160,14 +160,14 @@ int linefile (double e1, double n1, double e2, double n2)
 
 
 	for (i=0; i<9; i++)
-	fprintf(fd, "color:%d\n", colors[i]); 
+	fprintf(fd, "color:%d\n", colors[i]);
 
 	fprintf (fd, "width:%d\n", width);
 	fprintf (fd, "hwidth:%d\n", hwidth);
 	fprintf (fd, "masked:%d\n", masked);
 	fprintf (fd, "hcolor:%d\n", hcolor);
 	fprintf (fd, "style:%s\n", linestyle);
-	
+
 
 
 

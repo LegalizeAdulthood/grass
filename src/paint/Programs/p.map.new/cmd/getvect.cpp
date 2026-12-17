@@ -6,7 +6,7 @@
 #define EQ(x,y) (strcmp(x,y)==0)
 #define KEY(x) EQ(key,x)
 
-static char *help[]=
+static const char *const help[] =
 {
 	"vectname name desc",
     ""
@@ -29,7 +29,7 @@ int getvect (void)
 	{
 		char *ptr;
 		char *edata;
-		sscanf(data,"%s %s", t1, t2) ; 
+		sscanf(data,"%s %s", t1, t2) ;
 		getdata(data, &ptr, &edata);
 
 		strcpy (vtmp[tvects].labelname, t1);
@@ -44,7 +44,7 @@ int getvect (void)
 	{
 		char *ptr;
 		char *edata;
-		sscanf(data,"%s %s", t1, t2) ; 
+		sscanf(data,"%s %s", t1, t2) ;
 		getdata(data, &ptr, &edata);
 
 		strcpy (vtmp[tvects].labelname, t1);

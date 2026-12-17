@@ -6,7 +6,7 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color  color",
     "width  #",
@@ -17,7 +17,7 @@ static char *help[]=
     ""
 };
 
-int 
+int
 regionfile (char *name, char *mapset)
 {
 	FILE	*fd;
@@ -158,7 +158,7 @@ regionfile (char *name, char *mapset)
 		regline.other = (char *) G_tempfile();
 		if ( (fd = fopen(regline.other, "w")) != NULL)
 			 fclose(fd);
-	
+
 	}
 
 	fd = fopen (regline.other, "a");
@@ -170,13 +170,13 @@ regionfile (char *name, char *mapset)
 
 
 	for (i=0; i<9; i++)
-	fprintf(fd, "color:%d\n", colors[i]); 
+	fprintf(fd, "color:%d\n", colors[i]);
 
 	fprintf (fd, "width:%d\n", width);
 	fprintf (fd, "hwidth:%d\n", hwidth);
 	fprintf (fd, "hcolor:%d\n", hcolor);
 	fprintf (fd, "style:%s\n", linestyle);
-	
+
 
 
 

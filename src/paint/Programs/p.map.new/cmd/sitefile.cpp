@@ -1,3 +1,4 @@
+#include <cstring>
 #include "gis.h"
 #include "sites.h"
 #include "misc.h"
@@ -5,7 +6,7 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color color",
     "icon  iconfile",
@@ -17,7 +18,7 @@ static char *help[]=
     ""
 };
 
-int 
+int
 sitefile (char *name, char *mapset)
 {
     char fullname[100];
@@ -25,7 +26,7 @@ sitefile (char *name, char *mapset)
     char *key, *data;
     ICON icon;
     float size;
-    char north[50], east[50]; 
+    char north[50], east[50];
     double e, n;
     float textsize ;
     int textcolor;

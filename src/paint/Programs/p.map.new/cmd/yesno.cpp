@@ -15,4 +15,3 @@ int yesno (char *key, char *data)
     error (key,data,"??");
     return 0;
 }
-    

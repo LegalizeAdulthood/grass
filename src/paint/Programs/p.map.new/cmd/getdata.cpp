@@ -1,5 +1,4 @@
-int 
-key_data (char *buf, char **k, char **d)
+int getdata (char *buf, char **k, char **d)
 {
     char *key, *data;
 
@@ -13,7 +12,7 @@ key_data (char *buf, char **k, char **d)
 	    break;
     if (*data)
 	*data++ = 0;
-    
+
     *k = key;
     *d = data;
 

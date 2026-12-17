@@ -1,3 +1,4 @@
+#include <cstring>
 #include "gis.h"
 #include "vector.h"
 #include "misc.h"
@@ -6,7 +7,7 @@
 
 #define KEY(x) (strcmp(key,x)==0)
 
-static char *help[]=
+static const char *const help[] =
 {
     "color   color",
     "width   #",
@@ -17,7 +18,7 @@ static char *help[]=
     ""
 };
 
-int 
+int
 vectfile (char *name, char *mapset)
 {
     char fullname[100];
