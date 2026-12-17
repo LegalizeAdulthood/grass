@@ -1,16 +1,15 @@
 #include <unistd.h>
 #include "gis.h"
 #include "Vect.h"
-#include "Vectpoints.h" 
+#include "Vectpoints.h"
 
 #define OVERLAP .75
 
-int 
+int
 use_plot1 (char *name, char *mapset)
 {
     char buf[128];
     double N,S,E,W;
-    double G_window_percentage_overlap();
     struct Cell_head window;
     double x;
     struct Map_info Map;
@@ -24,7 +23,7 @@ char msg[100];
     if (0 > Vect_open_old (&Map, name, mapset))
     {
 	sprintf (buf, "Cannot open vector file %s", name);
-	G_fatal_error (buf);
+	G_fatal_error("%s", buf);
     }
 /*
 fprintf(fd,"date = %s\n",Map.head.date);
@@ -80,4 +79,3 @@ pclose(fd);
 */
     return (x > OVERLAP);
 }
-

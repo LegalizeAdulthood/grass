@@ -91,7 +91,7 @@ int plot2 (char *name, char *mapset, struct line_pnts *Points)
 
 	return -1;
      }
-     if (!G_window_overlap (&window, N, S, E, W)) 
+     if (!G_window_overlap (&window, N, S, E, W))
 	continue;
      if (V2_read_line (&P_map, Points,line) < 0)
      {
@@ -99,7 +99,7 @@ int plot2 (char *name, char *mapset, struct line_pnts *Points)
 
 	return -1;
      }
-       
+
 	np = Points->n_points;
 	x = Points->x;
 	y = Points->y;
@@ -113,7 +113,7 @@ int plot2 (char *name, char *mapset, struct line_pnts *Points)
 #endif
 
      /* let library do window checking for us */
-     Vect_set_constraint_region (&P_map, window.north, window.south, 
+     Vect_set_constraint_region (&P_map, window.north, window.south,
     window.east, window.west);
      /*
      sprintf(msg,"s = %f n = %f\n",window.south,window.north);

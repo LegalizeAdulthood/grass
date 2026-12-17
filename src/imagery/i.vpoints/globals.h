@@ -74,14 +74,14 @@ GLOBAL int THE_COLORS[10];
 int delete_control_point(int);
 int analyze(void);
 /* ask.c */
-int ask_gis_files(char *, char *, char *, char *, int);
+int ask_gis_files(const char *type, char *list, char *name, char *mapset, int position);
 /* ask_lineclr.c */
 int ask_line_color(char *, int, char *, int);
 /* ask_mag.c */
 int ask_magnification(int *);
 int draw_mag(void);
 /* call.c */
-int call(int (*)(void), char *);
+int call(int (*function)(void), const char *message);
 /* cell.c */
 int plotcell(int, int);
 /* cellhd.c */
@@ -111,9 +111,9 @@ int Resume_curses(void);
 int Curses_allow_interrupts(int);
 int Curses_clear_window(Window *);
 int Curses_outline_window(Window *);
-int Curses_write_window(Window *, int, int, char *);
+int Curses_write_window(Window *window, int row, int column, const char *text);
 int Curses_replot_screen(void);
-int Curses_prompt_gets(char *, char *);
+int Curses_prompt_gets(const char *prompt, char *answer);
 int Beep(void);
 int Curses_getch(int);
 /* debug.c */
@@ -143,8 +143,8 @@ int find_target_files(void);
 /* graphics.c */
 int Init_graphics(void);
 int Outline_box(int, int, int, int);
-int Text_width(char *);
-int Text(char *, int, int, int, int, int);
+int Text_width(const char *text);
+int Text(const char *text, int top, int bottom, int left, int right, int edge);
 int Uparrow(int, int, int, int);
 int Downarrow(int, int, int, int);
 /* group.c */
@@ -153,8 +153,8 @@ int choose_groupfile(char *, char *);
 /* input.c */
 int Input_pointer(Objects *);
 int Input_box(Objects *, int, int);
-int Input_other(int (*)(void), char *);
-int Menu_msg(char *);
+int Input_other(int (*function)(void), const char *type);
+int Menu_msg(const char *message);
 int Start_mouse_in_menu(void);
 /* main.c */
 int main(int, char *[]);

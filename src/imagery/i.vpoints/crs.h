@@ -18,17 +18,4 @@
 /***************************************************************************/
 /***************************************************************************/
 
-#define MAXORDER 3
-
-#ifdef MSDOS
-
-extern int CRS_compute_georef_equations(struct Control_Points *,double *,
-                                        double *,double *,double *,int);
-extern int CRS_georef(double,double,double *,double *,double *,double *,int);
-
-#else
-
-extern int CRS_compute_georef_equations();
-extern int CRS_georef();
-
-#endif
+#include "../i.rectify2/cmd/crs.h"

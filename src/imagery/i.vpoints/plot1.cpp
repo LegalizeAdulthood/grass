@@ -4,8 +4,8 @@
 #include "gis.h"
 #include "Vect.h"
 #include "display.h"
-#include "Vectpoints.h" 
-#include "globals.h" 
+#include "Vectpoints.h"
+#include "globals.h"
 
 int plot1 (char *name, char *mapset, struct line_pnts *Points)
 {
@@ -30,7 +30,7 @@ int plot1 (char *name, char *mapset, struct line_pnts *Points)
 	    fprintf (stderr, "\nERROR: vector file [%s] - can't read\n", name);
 	    return -1;
 	case -2: /* EOF */
-            
+
 	    Vect_close (&Map);
 	    return  0;
 	}
@@ -50,7 +50,7 @@ int plot1 (char *name, char *mapset, struct line_pnts *Points)
 /*------------------------------------------------
 */
 
-int 
+int
 plot1_warp (char *name, char *mapset, struct line_pnts *Points, double E[], double N[], int trans_order)
 {
     int i;
@@ -74,7 +74,7 @@ plot1_warp (char *name, char *mapset, struct line_pnts *Points, double E[], doub
 	    fprintf (stderr, "\nERROR: vector file [%s] - can't read\n", name);
 	    return -1;
 	case -2: /* EOF */
-            
+
 	    Vect_close (&Map);
 	    return  0;
 	}
@@ -93,5 +93,3 @@ plot1_warp (char *name, char *mapset, struct line_pnts *Points, double E[], doub
 	}
     }
 }
-
-
