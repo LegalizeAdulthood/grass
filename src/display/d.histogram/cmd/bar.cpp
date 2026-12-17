@@ -1,19 +1,19 @@
 
-/* bar.c 
+/* bar.c
  *
  * function defined:
  *
- * bar(dist_stats,colors) 
+ * bar(dist_stats,colors)
  *
  * struct stat_list *dist_stats          - linked list of statistics
  * struct Colors *colors                 - map colors
- * 
+ *
  * PURPOSE: To draw a bar-chart representing the histogram
- * statistics in the linked list dist_stats.  
+ * statistics in the linked list dist_stats.
  *
- * NOTES: 
+ * NOTES:
  *
- * 1) see dhist.h for a decalaration of the structure stat_list.  
+ * 1) see dhist.h for a decalaration of the structure stat_list.
  * 2) see bar.h for normalized coordinates of the different parts
  *    of the bar-chart, like the origin of the chart, the label
  *    positions, etc.
@@ -152,7 +152,7 @@ int bar (
 		if (!ptr)
 			break;
 		draw=NO;
-		/* figure bar color and height 
+		/* figure bar color and height
     *
     * the cat number determines the color, the corresponding stat,
     * determines the bar height.  if a stat cannot be found for the
@@ -163,7 +163,7 @@ int bar (
     */
 		if(nodata && i==dist_stats->mincat)
 		{
-	 	        if (dist_stats->null_stat == 0 && xscale > 1)
+                        if (dist_stats->null_stat == 0 && xscale > 1)
 				draw=NO;
 			else
 			{
@@ -212,7 +212,7 @@ int bar (
 				{
 					draw=NO;
 
-#ifdef notdef 
+#ifdef notdef
 					draw=YES;
 					bar_color = D_translate_color("black");
 					bar_height = yoffset; /* zero */
@@ -232,14 +232,14 @@ int bar (
 				if(!G_is_c_null_value(&bar_color) && is_fp)
 				{
 				     if(cat_ranges)
-				       G_get_ith_d_raster_cat(&cats, bar_color, 
+				       G_get_ith_d_raster_cat(&cats, bar_color,
 						 &dmin, &dmax);
                                      else
 				     {
 				       dmin=range_dmin+(double)i*
-  				         (range_dmax-range_dmin)/(double)nsteps;
+                                         (range_dmax-range_dmin)/(double)nsteps;
 				       dmax=range_dmin+(double)(i+1)*
-  				         (range_dmax-range_dmin)/(double)nsteps;
+                                         (range_dmax-range_dmin)/(double)nsteps;
                                      }
 				     if(dmin != dmax)
 				     {
@@ -260,7 +260,7 @@ int bar (
 				        x_box[0]= x_box[1] = xoffset+((i-dist_stats->mincat)*xscale-0.5*xscale);
 				        x_box[2]= x_box[3] = xoffset+((i-dist_stats->mincat)*xscale+0.5*xscale);
 				        y_box[0]= y_box[3] = yoffset;
-			     	        y_box[1]= y_box[2] = bar_height;
+                                        y_box[1]= y_box[2] = bar_height;
 				        R_polygon_abs(x_box,y_box,4);
                                      }
 				}/* fp */
@@ -270,24 +270,24 @@ int bar (
 			             x_box[0]= x_box[1] = xoffset+((i-dist_stats->mincat)*xscale-0.5*xscale);
 			             x_box[2]= x_box[3] = xoffset+((i-dist_stats->mincat)*xscale+0.5*xscale);
 			             y_box[0]= y_box[3] = yoffset;
-		     	             y_box[1]= y_box[2] = bar_height;
+                                     y_box[1]= y_box[2] = bar_height;
 			             R_polygon_abs(x_box,y_box,4);
                                 }
 			}
 			else
 			{
 				/* draw the bar as a line */
-				if(is_fp) 
+				if(is_fp)
 				{
 				     if(cat_ranges)
-				       G_get_ith_d_raster_cat(&cats, bar_color, 
+				       G_get_ith_d_raster_cat(&cats, bar_color,
 						 &dmin, &dmax);
                                      else
 				     {
 				       dmin=range_dmin+(double)i*
-  				         (range_dmax-range_dmin)/(double)nsteps;
+                                         (range_dmax-range_dmin)/(double)nsteps;
 				       dmax=range_dmin+(double)(i+1)*
-  				         (range_dmax-range_dmin)/(double)nsteps;
+                                         (range_dmax-range_dmin)/(double)nsteps;
                                      }
                                      D_d_color(dmin, colors);
                                 }
@@ -305,8 +305,8 @@ int bar (
 		/* draw tick for null and for numbers at every tic step
 		   except when there is null, don't draw tic for mincat+1 */
 
-		if ((rem((long int)i,tic_every)==(float)0 || 
-		      i==dist_stats->mincat && nodata) 
+		if ((rem((long int)i,tic_every)==(float)0 ||
+		      i==dist_stats->mincat && nodata)
 		      && !(nodata && i==dist_stats->mincat+1))
 		{
 			/* draw a numbered tic-mark */
@@ -359,7 +359,7 @@ int bar (
 	R_text(xlabel);
 
 	/* DRAW Y-AXIS TIC-MARKS AND NUMBERS
- * 
+ *
  * first, figure tic_every and tic_units for the x-axis of the bar-chart.
  * tic_every tells how often to place a tic-number.  tic_unit tells
  * the unit to use in expressing tic-numbers.
@@ -421,7 +421,7 @@ int bar (
 	{
 		if (type==COUNT)
 			sprintf(xlabel,"Y-AXIS: Number of cells %s",tic_name);
-		else 
+		else
 			sprintf(xlabel,"Y-AXIS: Area %s sq. meters",tic_name);
 	}
 	else
@@ -448,7 +448,7 @@ int bar (
 }
 
 
-float 
+float
 rem (long int x, long int y)
 {
 	long int d = x/y;

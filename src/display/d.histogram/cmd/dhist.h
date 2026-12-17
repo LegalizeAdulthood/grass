@@ -31,7 +31,6 @@ struct units
 struct stat_list dist_stats;
 struct Categories cats;
 struct FPRange fp_range;
-int is_fp;
 
 #else
 extern struct Categories cats;

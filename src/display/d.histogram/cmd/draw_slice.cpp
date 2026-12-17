@@ -5,7 +5,7 @@
 
 char percent[] = "%";
 
-int 
+int
 draw_slice (
     struct Colors *colors,
     int fill_flag,
@@ -50,7 +50,7 @@ if(fill_flag && fill_color1 != fill_color2)
    i = 1;
    while ( arc<=(a1+a2) )
    {
-      fill_color = fill_color1 + (arc-a1) * 
+      fill_color = fill_color1 + (arc-a1) *
 			 (fill_color2-fill_color1)/ a2;
       x[i] = x[0] + r*(width)*cos(arc/57.296);
       y[i] = y[0] - r*(height)*sin(arc/57.296);
@@ -82,21 +82,21 @@ else
       R_standard_color(txt_color);
       R_polyline_abs(x,y,i);
    }
-   else 
+   else
    {
       D_d_color(fill_color1, colors);
       R_polygon_abs(x,y,i);
    }
 }
 
-if (a2>15.0) 
+if (a2>15.0)
 {
    /* draw a label */
    arc = a1+a2/2;
    sprintf(txt,"%2.0f%s",(double)(a2/(double)360.0)*(double)100.0,percent);
    R_get_text_box(txt,&tt,&tb,&tl,&tr);
-   lx  = x[0] + (r+0.03)*(width)*cos(arc/57.296)-(tr-tl)/2;      
-   ly  = y[0] - (r+0.03)*(height)*sin(arc/57.296)+(tb-tt)/2;      
+   lx  = x[0] + (r+0.03)*(width)*cos(arc/57.296)-(tr-tl)/2;
+   ly  = y[0] - (r+0.03)*(height)*sin(arc/57.296)+(tb-tt)/2;
    R_move_abs(lx,ly);
    R_standard_color(txt_color);
    R_text(txt);

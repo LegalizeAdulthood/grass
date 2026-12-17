@@ -1,8 +1,8 @@
-/* main.c 
+/* main.c
  *
  * function defined:
  *
- * main for program Dhistogram 
+ * main for program Dhistogram
  *
  *
  * PURPOSE: To draw a bar-chart or a pie-chart representing the
@@ -12,7 +12,7 @@
  * and borders of the chart.  Use one of the 16 standard GRASS color
  * names.  The type option is either "area" or "count," the default
  * is "count" The style option is either "pie" or "bar," the default
- * is "bar"  
+ * is "bar"
  *
  * Dave Johnson
  * DBA Systems, Inc.
