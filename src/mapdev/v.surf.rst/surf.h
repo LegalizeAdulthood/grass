@@ -32,5 +32,5 @@
 #define PREPROCESS "0"
 #define ZMULT   "1.0"
 
-int print_tree(struct multtree *, double, double, struct Map_info *);
-void clean_fatal_error(char *);
+int print_tree(struct multtree *tree, double x_origin, double y_origin, struct Map_info *map);
+void clean_fatal_error(const char *message);
