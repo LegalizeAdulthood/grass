@@ -6,7 +6,7 @@
 #include "raster.h"
 #include "his.h"
 
-int 
+int
 main (int argc, char **argv)
 {
 	unsigned char *hue_n, *hue_r, *hue_g, *hue_b;
@@ -65,7 +65,7 @@ main (int argc, char **argv)
 	opt_s->required   = NO ;
 	opt_s->gisprompt  = "old,cell,raster" ;
 	opt_s->description= "Name of layer to be used for SATURATION" ;
-	
+
 	nulldraw = G_define_flag();
 	nulldraw->key = 'n';
 	nulldraw->description = "Respect NULL values while drawing";
@@ -112,12 +112,12 @@ main (int argc, char **argv)
 		G_fatal_error("Not able to open cellfile for [%s]",
 			      name_h) ;
 
-	hue_r = G_malloc(window.cols);
-	hue_g = G_malloc(window.cols);
-	hue_b = G_malloc(window.cols);
-	hue_n = G_malloc(window.cols);
+	hue_r = static_cast<unsigned char *>(G_malloc(window.cols));
+	hue_g = static_cast<unsigned char *>(G_malloc(window.cols));
+	hue_b = static_cast<unsigned char *>(G_malloc(window.cols));
+	hue_n = static_cast<unsigned char *>(G_malloc(window.cols));
 
-	dummy = G_malloc(window.cols);
+	dummy = static_cast<unsigned char *>(G_malloc(window.cols));
 
 	/* Reading color lookup table */
 	if (G_read_colors(name_h, mapset, &hue_colors) == -1)
@@ -139,8 +139,8 @@ main (int argc, char **argv)
 				G_fatal_error("Not able to open cellfile for [%s]",
 					      name_i) ;
 
-			int_r = G_malloc(window.cols);
-			int_n = G_malloc(window.cols);
+			int_r = static_cast<unsigned char *>(G_malloc(window.cols));
+			int_n = static_cast<unsigned char *>(G_malloc(window.cols));
 
 			/* Reading color lookup table */
 			if (G_read_colors(name_i, mapset, &int_colors) == -1)
@@ -149,7 +149,7 @@ main (int argc, char **argv)
 		}
 		else
 			G_fatal_error("Not able to find cellfile [%s]", name_i) ;
-					      
+
 	}
 
 	sat_used = 0 ;
@@ -168,8 +168,8 @@ main (int argc, char **argv)
 				G_fatal_error("Not able to open cellfile for [%s]",
 					      name_s) ;
 
-			sat_r = G_malloc(window.cols);
-			sat_n = G_malloc(window.cols);
+			sat_r = static_cast<unsigned char *>(G_malloc(window.cols));
+			sat_n = static_cast<unsigned char *>(G_malloc(window.cols));
 
 			/* Reading color lookup table */
 			if (G_read_colors(name_s, mapset, &sat_colors) == -1)

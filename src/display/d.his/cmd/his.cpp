@@ -13,7 +13,7 @@
  *    SATURATION:
  *       S     saturation val:  0 (gray) to 255 (full color)
  *
- * make_gray_scale() generates a gray-scale color lookup table 
+ * make_gray_scale() generates a gray-scale color lookup table
  ****************************************************************************/
 
 int HIS_to_RGB (
@@ -55,6 +55,7 @@ int HIS_to_RGB (
 	*red = R;
 	*grn = G;
 	*blu = B;
+	return 0;
 }
 
 int make_gray_scale (struct Colors *gray)
@@ -68,4 +69,3 @@ int make_gray_scale (struct Colors *gray)
 
 	return 0;
 }
-
