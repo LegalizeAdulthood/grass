@@ -1,3 +1,10 @@
+add_library(grass-monitor-dispatch OBJECT command.cpp pad.cpp)
+target_include_directories(grass-monitor-dispatch PRIVATE
+    "${PROJECT_BINARY_DIR}/include"
+    "${PROJECT_SOURCE_DIR}/src/libes/gis/private")
+target_link_libraries(grass-monitor-dispatch PRIVATE grass-gis)
+target_folder(grass-monitor-dispatch "Display/Devices")
+
 add_library(grass-monitor-driver STATIC
     Box_abs.cpp
     Box_rel.cpp
@@ -30,10 +37,8 @@ add_library(grass-monitor-driver STATIC
     Work.cpp
     clip.cpp
     color_supp.cpp
-    command.cpp
     font.cpp
     main.cpp
-    pad.cpp
     utils.cpp
     RGB.cpp
     Text2.cpp)
@@ -44,5 +49,5 @@ else()
 endif()
 target_include_directories(grass-monitor-driver
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/include")
-target_link_libraries(grass-monitor-driver PUBLIC grass-gis)
+target_link_libraries(grass-monitor-driver PUBLIC grass-gis PRIVATE grass-monitor-dispatch)
 target_folder(grass-monitor-driver "Display/Devices")

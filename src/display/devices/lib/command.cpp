@@ -2,12 +2,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <signal.h>
-#include <setjmp.h>
-#include <unistd.h>
 #include <errno.h>
-#include <sys/time.h>
-#include <sys/types.h>
+#include <limits>
+#include <gis/gis_fd.h>
 
 #include "gis.h"
 #include "graph.h"
@@ -26,6 +23,7 @@ static int rectext(char **buffer, int *capacity);
 static int _send(const void *buffer, int count);
 static int sendtext(const char *text);
 static int RESULT(int status);
+static bool valid_count(int count, std::size_t cell_size);
 
 static int _wfd;
 static int _rfd;
@@ -216,6 +214,8 @@ process_command(int c)
 	REC(&x, sizeof x);
 	REC(&y, sizeof y);
 	REC(&index, sizeof index);
+	if (!valid_count(x, sizeof(char)))
+	    return 1;
 	blua = (unsigned char *) xalloc(blua, &blu_alloc, x, sizeof(*blua));
 	REC(blua, x * sizeof(char));
 	if (index != 0) index = 1;
@@ -225,6 +225,8 @@ process_command(int c)
 	REC(&x, sizeof x);
 	REC(&y, sizeof y);
 	REC(&index, sizeof index);
+	if (!valid_count(x, sizeof(int)))
+	    return 1;
 	xarray = (int *) xalloc(xarray, &n_xarray, x, sizeof(*xarray));
 	REC(xarray, x * sizeof(*xarray));
 	if (index != 0) index = 1;
@@ -233,6 +235,8 @@ process_command(int c)
     case RGB_RASTER:
 	REC(&x, sizeof x);
 	REC(&y, sizeof y);
+	if (!valid_count(x, sizeof(char)))
+	    return 1;
 	reda = (unsigned char *) xalloc(reda, &red_alloc, x, sizeof(*reda));
 	grna = (unsigned char *) xalloc(grna, &grn_alloc, x, sizeof(*grna));
 	blua = (unsigned char *) xalloc(blua, &blu_alloc, x, sizeof(*blua));
@@ -255,6 +259,8 @@ process_command(int c)
 	break;
     case POLYGON_ABS:
 	REC(&number, sizeof number);
+	if (!valid_count(number, sizeof(int)))
+	    return 1;
 	xarray = (int *) xalloc(xarray, &n_xarray, number, sizeof(*xarray));
 	yarray = (int *) xalloc(yarray, &n_yarray, number, sizeof(*yarray));
 	REC(xarray, number * sizeof(xarray[0]));
@@ -263,6 +269,8 @@ process_command(int c)
 	break;
     case POLYGON_REL:
 	REC(&number, sizeof number);
+	if (!valid_count(number, sizeof(int)))
+	    return 1;
 	xarray = (int *) xalloc(xarray, &n_xarray, number, sizeof(*xarray));
 	yarray = (int *) xalloc(yarray, &n_yarray, number, sizeof(*yarray));
 	REC(xarray, number * sizeof(xarray[0]));
@@ -271,6 +279,8 @@ process_command(int c)
 	break;
     case POLYLINE_ABS:
 	REC(&number, sizeof number);
+	if (!valid_count(number, sizeof(int)))
+	    return 1;
 	xarray = (int *) xalloc(xarray, &n_xarray, number, sizeof(*xarray));
 	yarray = (int *) xalloc(yarray, &n_yarray, number, sizeof(*yarray));
 	REC(xarray, number * sizeof(xarray[0]));
@@ -279,6 +289,8 @@ process_command(int c)
 	break;
     case POLYLINE_REL:
 	REC(&number, sizeof number);
+	if (!valid_count(number, sizeof(int)))
+	    return 1;
 	xarray = (int *) xalloc(xarray, &n_xarray, number, sizeof(*xarray));
 	yarray = (int *) xalloc(yarray, &n_yarray, number, sizeof(*yarray));
 	REC(xarray, number * sizeof(xarray[0]));
@@ -287,6 +299,8 @@ process_command(int c)
 	break;
     case POLYDOTS_ABS:
 	REC(&number, sizeof number);
+	if (!valid_count(number, sizeof(int)))
+	    return 1;
 	xarray = (int *) xalloc(xarray, &n_xarray, number, sizeof(*xarray));
 	yarray = (int *) xalloc(yarray, &n_yarray, number, sizeof(*yarray));
 	REC(xarray, number * sizeof(xarray[0]));
@@ -295,6 +309,8 @@ process_command(int c)
 	break;
     case POLYDOTS_REL:
 	REC(&number, sizeof number);
+	if (!valid_count(number, sizeof(int)))
+	    return 1;
 	xarray = (int *) xalloc(xarray, &n_xarray, number, sizeof(*xarray));
 	yarray = (int *) xalloc(yarray, &n_yarray, number, sizeof(*yarray));
 	REC(xarray, number * sizeof(xarray[0]));
@@ -302,9 +318,13 @@ process_command(int c)
 	Polydots_rel(xarray, yarray, number);
 	break;
     case RESET_COLORS:
+    {
 	REC(&min, sizeof min);
 	REC(&max, sizeof max);
-	number = max - min + 1;
+	const long long span = static_cast<long long>(max) - min + 1;
+        if (span <= 0 || span > std::numeric_limits<int>::max())
+            return 1;
+        number = static_cast<int>(span);
 	reda = (unsigned char *) xalloc(reda, &red_alloc, number, sizeof(*reda));
 	grna = (unsigned char *) xalloc(grna, &grn_alloc, number, sizeof(*grna));
 	blua = (unsigned char *) xalloc(blua, &blu_alloc, number, sizeof(*blua));
@@ -313,6 +333,7 @@ process_command(int c)
 	REC(blua, number * sizeof(char));
 	Reset_colors(min, max, reda, grna, blua);
 	break;
+    }
     case RESET_COLOR:
 	REC(&red, sizeof red);
 	REC(&grn, sizeof grn);
@@ -530,12 +551,20 @@ process_command(int c)
     return eofile;
 }
 
+static bool valid_count(int count, std::size_t cell_size)
+{
+    return count >= 0 && static_cast<std::size_t>(count) <=
+        static_cast<std::size_t>(std::numeric_limits<int>::max()) / cell_size;
+}
+
 static int read1(char *c)
 {
     if (atbuf == n_read)
     {
         atbuf = 0;
-        n_read = read(_rfd, inbuf, sizeof inbuf);
+        do {
+            n_read = gis_fd_read(_rfd, inbuf, sizeof inbuf);
+        } while (n_read < 0 && errno == EINTR);
 	if (n_read < 0)
 	    perror("Monitor: read1: Error reading input");
         if (n_read <= 0)
@@ -629,20 +658,21 @@ static int rectext(char **buff_p, int *size_p)
 
 static int _send(const void *buf, int n)
 {
-    int r = write(_wfd, buf, n);
-    if (r < 0)
+    const char *data = static_cast<const char *>(buf);
+    while (!eofile && n > 0)
     {
-	perror("Monitor: _send: write");
-	return 1;
+        const int sent = gis_fd_write(_wfd, data, n);
+        if (sent < 0 && errno == EINTR)
+            continue;
+        if (sent <= 0)
+        {
+            eofile = 1;
+            break;
+        }
+        data += sent;
+        n -= sent;
     }
-    if (r < n)
-    {
-	fprintf(stderr,
-		"Monitor: _send: write returned short count: %d of %d\n",
-		r, n);
-	return 1;
-    }
-    return 0;
+    return eofile;
 }
 
 static int sendtext(const char *s)
