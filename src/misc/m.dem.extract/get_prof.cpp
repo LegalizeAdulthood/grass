@@ -1,6 +1,6 @@
 #include "usgs.h"
 
-int 
+int
 get_profile (void)
 {
   double junk;
@@ -20,12 +20,12 @@ get_profile (void)
   buffer += get_double(&junk);
   buffer += get_double(&junk);
 
-#ifdef DEBUG 
+#ifdef DEBUG
   fprintf (stdout,"bas_n %d, bas_e %d\n", bas_n,bas_e);
   fprintf (stdout,"rows %d, cols %d\n", rows,cols);
   fprintf (stdout,"P_col %f, P_row %f\n", P_col, P_row);
   fprintf (stdout,"bas_elev %f\n", bas_elev);
-#endif 
+#endif
 
   return(1);
 }

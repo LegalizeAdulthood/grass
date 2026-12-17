@@ -1,5 +1,5 @@
+#include "gis_fd.h"
 #include <sys/types.h>
-#include <unistd.h>
 #include "usgs.h"
 
 int getgrid (void)
@@ -66,7 +66,7 @@ int getgrid (void)
 				}
                         }
 
-                        if(found_in_this_prof==0) 
+                        if(found_in_this_prof==0)
 			{
 			  int next;
 
@@ -78,7 +78,7 @@ int getgrid (void)
 			      br_while = 1;
 			 /* break main loop */
                         }
-			else 
+			else
 			     found = 1;
 
 			if(br_while)break;
@@ -114,11 +114,11 @@ int getgrid (void)
                         {
                                 long offset;
                                 offset = (skip_col*cellhd.rows+skip_row) * sizeof (CELL);
-                                lseek(fd,offset,0);
-                                if(write(fd,profile_buf,r*sizeof(CELL)) != r*sizeof(CELL))
+                                gis_fd_seek(fd,offset,0);
+                                if(gis_fd_write(fd,profile_buf,r*sizeof(CELL)) != r*sizeof(CELL))
                                 {
-					unlink(inf);
-					unlink(of);
+					if (inf) remove(inf);
+					if (of) remove(of);
                                         G_fatal_error("error while writing to temp file");
                                 }
                                 col += cellhd.ew_res;
@@ -173,7 +173,7 @@ int getgrid (void)
 
 
 
-int 
+int
 skip_columns (void)
 {
         while((col + x_res/2.) < P_col)
@@ -185,7 +185,7 @@ skip_columns (void)
         return(1);
 }
 
-int 
+int
 skip_rows (void)
 {
         while((row + y_res/2.) < P_row)
@@ -197,7 +197,7 @@ skip_rows (void)
         return(1);
 }
 
-int 
+int
 next_profile (void)
 {
         int profiles_got;
@@ -219,7 +219,7 @@ next_profile (void)
         return(profiles_got);
 }
 
-int 
+int
 next_elev (void)
 {
     while(row - y_res/2. > cur_row)

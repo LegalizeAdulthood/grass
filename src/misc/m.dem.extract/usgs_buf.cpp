@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "gis_fd.h"
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -10,15 +10,15 @@ int get_buf (void)
   int i,j, n, n_read, count;
   static char *str = NULL;
 
-  if (str==NULL) {str = G_malloc(blocksize + 1024); 
+  if (str==NULL) {str = static_cast<char *>(G_malloc(blocksize + 1024));
 		  /*fprintf(stdout, "\n buf is null \n"); */
 		  }
   if(buffer != buf_start)
     fprintf (stdout,"memory overwrite, buffer= %p buf_start= %p\n",buffer,buf_start);
 
-  if((n_read = read(tapefile,buffer,blocksize)) < 0){
-    unlink(inf);
-    unlink(of);
+  if((n_read = gis_fd_read(tapefile,buffer,blocksize)) < 0){
+    if (inf) remove(inf);
+    if (of) remove(of);
     G_fatal_error("error reading tape");
   }
   buffer[n_read] = '\0';
@@ -32,7 +32,7 @@ int get_buf (void)
     if ((buffer[i] == '\n')||(buffer[i]=='\r'))
     {
       count++;
-      strcpy((buffer+i),(buffer+i+1));
+      memmove(buffer + i, buffer + i + 1, strlen(buffer + i + 1) + 1);
       /* throw away this char */
       i--;
     }
@@ -42,10 +42,10 @@ int get_buf (void)
        if(n_read==blocksize)
        /* read count more characters to compensate for the thrown away '\n's */
        {
-          if((n = read(tapefile,str,count)) < 0){
+          if((n = gis_fd_read(tapefile,str,count)) < 0){
              G_fatal_error("error reading tape");
-             unlink(inf);
-             unlink(of);
+             if (inf) remove(inf);
+             if (of) remove(of);
 	     }
           str[n] = '\0';
 	  strcpy((buffer + n_read - count),str);
@@ -60,8 +60,8 @@ int get_buf (void)
 
 /*DEBUG:*/
 /*
-  fprintf(stdout, "%s",buffer); 
-  fprintf(stdout, "blocksize: %d, n_read: %d\n", blocksize, n_read); 
+  fprintf(stdout, "%s",buffer);
+  fprintf(stdout, "blocksize: %d, n_read: %d\n", blocksize, n_read);
 */
 
   buf_end = buf_start + n_read;
@@ -80,7 +80,7 @@ skip_file()
 }
 
 */
-int 
+int
 skip_file (void)
 {
     int i, roww, elev;
@@ -99,7 +99,7 @@ skip_file (void)
                   buffer +=  get_int(&elev);
         /*
 	records_in_prof = rows*6/1024;
-	for(i=1;i<=records_in_prof;i++) 
+	for(i=1;i<=records_in_prof;i++)
 	  {
 	    next_record();
 	    record_pos = record_pos + 1024;
@@ -125,7 +125,7 @@ skip_file (void)
 	   {
               next_record();
 	      record_pos = record_pos + 1024;
-	   /* 
+	   /*
 	    int i, accur;
 	    for(i=1;i<=10;i++)
 		 buffer += get_int(&accur);
@@ -141,7 +141,7 @@ skip_file (void)
 /* advance to the next record in the buffer or get in the next
  * buffer full of data and them advance to the beginning of record.
  */
-int 
+int
 next_record (void)
 {
 
@@ -151,15 +151,15 @@ next_record (void)
   if (buffer + the_rest >= buf_end) {
     the_rest -= buf_end - buffer;
     buffer = buf_start;
-    if (get_buf() <= 0) 
+    if (get_buf() <= 0)
    {
     /* in case of tape it might be just end of file so try again */
 /*      if(get_buf()<=0) */
           if(get_buf()<=0)
           {
-      	    fprintf(stdout,"----------------------------------------------\n");
+            fprintf(stdout,"----------------------------------------------\n");
 	    fprintf(stdout, " end of records\n");
-            return /* NULL*/ (0); 
+            return /* NULL*/ (0);
           }
     }
   }

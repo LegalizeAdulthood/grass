@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <unistd.h>
 #include "usgs.h"
 
 #define INTLEN 6
@@ -12,12 +11,12 @@ int get_int (int *num)
     char str[INTLEN+1];
 
     if ((record_pos + INTLEN) > RECORD_SIZE) next_record();
-    if ((buffer + INTLEN) >= buf_end) {
+    if ((buffer + INTLEN) > buf_end) {
         record_pos += buf_end - buffer;
         buffer = buf_start;
         if (get_buf() <= 0) {
-	    unlink(inf);
-	    unlink(of);
+	    if (inf) remove(inf);
+	    if (of) remove(of);
 	    fprintf(stderr, "\n Reading profile %d of %d\n", bas_e, P_cols);
             G_fatal_error("get_int: can't get more buffer - Unexpected end of file.\n");
         }
@@ -32,29 +31,28 @@ int get_int (int *num)
 
     G_strncpy(str, buffer, INTLEN);
     str[INTLEN] = '\0';
-    if (sscanf(str, " %d", &tmp) != 1) {
-        *num = 0;
-        return 0;
-    }
+    if (sscanf(str, " %d", &tmp) != 1)
+        G_fatal_error("Invalid USGS DEM integer field at block byte %td, record byte %d, profile %d: [%s]",
+                      buffer - buf_start, record_pos, bas_e, str);
     *num = tmp;
     record_pos += INTLEN;
     return INTLEN;
 }
 
 
-int 
+int
 get_double (double *num)
 {
     double tmp;
     char str[DOUBLELEN+1], *ptr;
 
     if ((record_pos + DOUBLELEN) > RECORD_SIZE) next_record();
-    if ((buffer + DOUBLELEN) >= buf_end) {
+    if ((buffer + DOUBLELEN) > buf_end) {
         record_pos += buf_start - buffer;
         buffer = buf_start;
         if (get_buf() <= 0) {
-	    unlink(inf);
-	    unlink(of);
+	    if (inf) remove(inf);
+	    if (of) remove(of);
 	    fprintf(stderr, "\n Reading profile %d of %d\n", bas_e, P_cols);
             G_fatal_error("get_int: can't get more buffer - Unexpected end of file.\n");
         }
@@ -69,34 +67,29 @@ get_double (double *num)
     G_strncpy(str, buffer, DOUBLELEN);
     str[DOUBLELEN] = '\0';
     ptr = G_index(str, 'D');
-    if (ptr != NULL) {
-      *ptr = 'e';
-      if (*(ptr+1) != '+') {
-        *num = 0.0;
-        return 0;
-      }
-    }
+    if (ptr != NULL)
+        *ptr = 'e';
     if (sscanf(str, " %lf", &tmp) != 1)
-        return 0;
+        G_fatal_error("Invalid USGS DEM floating-point field");
     *num = tmp;
     record_pos += DOUBLELEN;
     return DOUBLELEN;
 }
 
 
-int 
+int
 get_float (float *num)
 {
     float tmp;
     char str[FLOATLEN+1];
 
     if ((record_pos + FLOATLEN) > RECORD_SIZE) next_record();
-    if ((buffer + FLOATLEN) >= buf_end) {
+    if ((buffer + FLOATLEN) > buf_end) {
         record_pos += buf_start - buffer;
         buffer = buf_start;
         if (get_buf() <= 0) {
-	    unlink(inf);
-	    unlink(of);
+	    if (inf) remove(inf);
+	    if (of) remove(of);
 	    fprintf(stderr, "\n Reading profile %d of %d\n", bas_e, P_cols);
             G_fatal_error("get_int: can't get more buffer - Unexpected end of file.\n");
         }
@@ -111,12 +104,9 @@ get_float (float *num)
 
     G_strncpy(str, buffer, FLOATLEN);
     str[FLOATLEN] = '\0';
-    if (sscanf(str, " %f", &tmp) != 1) {
-        *num = 0.0;
-        return 0;
-    }
+    if (sscanf(str, " %f", &tmp) != 1)
+        G_fatal_error("Invalid USGS DEM resolution field");
     *num = tmp;
     record_pos += FLOATLEN;
     return FLOATLEN;
 }
-

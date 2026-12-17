@@ -15,7 +15,7 @@ int get_hdr (void)
     buffer += 144;
     record_pos += 144;
 
-    if(sscanf(name, "%d     %d     %d     %d     %d     %d", 
+    if(sscanf(name, "%d     %d     %d     %d     %d     %d",
 	     &i1, &i2, &i3, &i4, &i5, &i6)==6)
     {
 	/* fprintf (stdout,"WARNING");*/
@@ -58,7 +58,7 @@ int get_hdr (void)
     if(z_unit  == 999)fail_return(name);
     if(sides   == 999)fail_return(name);
 
-    if(sides>4) sides = 4; 
+    if(sides>4) sides = 4;
 
     for (i=0; i < sides; i++) {
 
@@ -120,7 +120,7 @@ int get_hdr (void)
     if(file_south == 9999999.0) fail_return(name);
     if(file_east == -9999999.0) fail_return(name);
     if(file_west == 9999999.0) fail_return(name);
-#ifdef DEBUG 
+#ifdef DEBUG
     fprintf(stderr, "\nname = (%s)\n", name);
     fprintf(stderr, "DEM %d  pattern %d  ref_sys %d  ref_zone %d\n",
             DEM, pattern, ref_sys, ref_zone);
@@ -139,12 +139,12 @@ int get_hdr (void)
             file_north, file_south);
     fprintf(stderr, "file_west %f  file_east %f\n",
             file_west, file_east);
-#endif 
+#endif
     return (1);
 }
 
 
-int 
+int
 hdr_list (FILE *file)
 {
     int i;
@@ -165,7 +165,7 @@ hdr_list (FILE *file)
 }
 
 
-int 
+int
 window_list (FILE *file)
 {
    char buf[500];

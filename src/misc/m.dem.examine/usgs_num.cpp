@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string.h>
 #include "usgs.h"
 #define INTLEN 6
@@ -42,7 +43,7 @@ get_int (int *num)
 
 int get_dfloat (float *num)
 {
-	int  i,exp,skip;
+	int  exp,skip;
 	char str1[1024],str2[25];
 	double x = 0.0;
 
@@ -51,7 +52,7 @@ int get_dfloat (float *num)
 
 	sscanf(buffer,"%1023[ ]%24s",str1,str2);
 	exp = 0;
-	sscanf(str2,"%lf%*c%*c%d",&x,&exp);
+	sscanf(str2,"%lf%*c%d",&x,&exp);
 
 	skip = strlen(str1) + strlen(str2);
 	/*fprintf (stdout,"d=%lfD%d, skip=%d\n",x,exp,skip);*/
@@ -64,13 +65,13 @@ int get_dfloat (float *num)
 		{
 			sscanf(buffer,"%1023[ ]%24s",str1,str2);
 			exp = 0;
-			sscanf(str2,"%lf%*c%*c%d",&x,&exp);
+			sscanf(str2,"%lf%*c%d",&x,&exp);
 			skip = strlen(str1) + strlen(str2);
 			/*fprintf (stdout,"d=%lfD%d, skip=%d (repeat)\n",x,exp,skip);*/
 		}
 	}
 
-	for(i = 0; i < exp; i++) x *= 10;
+	x *= std::pow(10.0, exp);
 	*num = (float) x ;
 
 	return(skip);

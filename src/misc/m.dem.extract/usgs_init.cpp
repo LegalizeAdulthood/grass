@@ -1,14 +1,14 @@
+#include "gis_fd.h"
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include <unistd.h>
 #include "usgs.h"
 
 #define   max(a,b) (a>b?a:b)
 
 int usgs_init (int examine_only)
 {
-        buffer    = G_malloc(blocksize + 1024);
+        buffer    = static_cast<char *>(G_malloc(blocksize + 1024));
         buf_start = buffer;
         buf_end   = buf_start + blocksize;
         record_pos = 0;
@@ -38,19 +38,21 @@ int usgs_init (int examine_only)
 	{
            inf = G_tempfile();
            of = G_tempfile();
-           fd = creat(inf,0660);
+           fd = gis_fd_open(inf,O_CREAT | O_TRUNC | O_WRONLY,0660);
 	}
 
 /*  open tape drive */
 
-        if((tapefile =  open(tapename,0))== -1)
+        if((tapefile =  gis_fd_open(tapename,O_RDONLY))== -1)
         {
 	  char msg[256];
-	  unlink(inf);
-	  unlink(of);
+	  if (inf) remove(inf);
+	  if (of) remove(of);
 	  sprintf(msg, "can't open %s",tapename);
-                G_fatal_error(msg);
+                G_fatal_error("%s", msg);
         }
+        if (get_buf() <= 0)
+            G_fatal_error("No USGS DEM records in %s", tapename);
         window_list(stdout);
 
 /*  zero out the entire file that will receive data   */
@@ -60,7 +62,7 @@ int usgs_init (int examine_only)
             /* G_zero(profile_buf,profile_buf_size);*/
 	    G_set_c_null_value(profile_buf, max(cellhd.cols,cellhd.rows));
             for(col = 0; col < cellhd.cols; col++)
-                write(fd,profile_buf,cellhd.rows * sizeof(CELL));
+                gis_fd_write(fd,profile_buf,cellhd.rows * sizeof(CELL));
         }
 	after_hdr = 1;
 

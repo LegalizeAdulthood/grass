@@ -29,3 +29,4 @@ target_include_directories(grass-rotate-elevation
     PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include"
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_folder(grass-rotate-elevation "Miscellaneous")
+add_subdirectory(m.dem.extract)
