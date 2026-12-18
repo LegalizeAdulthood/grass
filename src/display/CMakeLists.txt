@@ -138,3 +138,12 @@ endif()
 if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
     add_subdirectory(d.rast.edit)
 endif()
+
+foreach(command IN ITEMS
+    grass-d-barscale grass-d-colorlist grass-d-colormode grass-d-colortable
+    grass-d-geodesic grass-d-grid grass-d-legend grass-d-mapgraph grass-d-profile
+    grass-d-rast-arrow grass-d-rhumbline grass-d-scale grass-d-title)
+    if(TARGET "${command}")
+        grass_install_commands(display-overlays "${command}")
+    endif()
+endforeach()
