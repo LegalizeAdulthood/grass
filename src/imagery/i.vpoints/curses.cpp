@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include "vask.h"
 #include <chrono>
 #include <thread>
 #include <unistd.h>
@@ -35,7 +36,7 @@ int Begin_curses (void)
 {
 /* should only be called once at program outset */
 
-    initscr () ;       /* initialize curses standard screens   */
+    V_init_screen() ;       /* initialize curses standard screens   */
     raw() ;            /* set tty modes via curses calls       */
     noecho() ;
     nonl()   ;

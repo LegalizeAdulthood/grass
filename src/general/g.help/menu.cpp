@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "vask.h"
 #include <cstring>
 #include <ctime>
 #include <filesystem>
@@ -289,7 +290,7 @@ int P_menuinit(void)
 	signal (SIGQUIT, SIG_IGN);
 #endif
 
-	initscr ();
+	V_init_screen();
 	if (LINES < 15)
 	{
 		endwin() ;

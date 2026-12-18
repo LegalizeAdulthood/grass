@@ -92,6 +92,7 @@ int V_const(void *value, char type, int row, int column, int length);
 int V_error(const char *message);
 int V_exit(void);
 int V_init(void);
+int V_init_screen(void);
 int V_line(int line, const char *text);
 int V_ques(void *value, char type, int row, int column, int length);
 int V_dump_window(void);

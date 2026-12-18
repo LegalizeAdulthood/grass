@@ -1,4 +1,5 @@
 #include <curses.h>
+#include "vask.h"
 #include "gis.h"
 #include "colors.h"
 
@@ -27,7 +28,7 @@ WINDOW *MESG_WIN ;
 int
 Initialize_curses (void)
 {
-    initscr () ;
+    V_init_screen() ;
     raw() ;
     cbreak() ;
     noecho() ;

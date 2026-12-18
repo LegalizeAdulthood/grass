@@ -5,6 +5,7 @@
   "dependencies": [
     "gks",
     "gtest",
+    { "name": "ncurses", "platform": "!windows | mingw" },
     { "name": "pdcurses", "platform": "windows & !uwp & !mingw" },
     "zlib"
   ],

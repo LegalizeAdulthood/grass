@@ -27,6 +27,17 @@ CALLS:
 #include "config.h"
 #include "vask.h"
 
+int V_init_screen(void)
+{
+#ifdef HAVE_CURSES_SETENV
+    // Include host databases when ncurses was built in a package prefix.
+    setenv("TERMINFO_DIRS",
+           ":/etc/terminfo:/lib/terminfo:/usr/lib/terminfo:/usr/share/terminfo",
+           0);
+#endif
+    return initscr() ? 0 : -1;
+}
+
 /*-----------------------------------------------------------------*/
 /* Prepare to use Viewform library                                 */
 int V_init(void)
@@ -40,7 +51,7 @@ int V_init(void)
         system("clear");
     if (first)
     {
-	if (!initscr())		/* initialize curses and tty */
+	if (V_init_screen() < 0)		/* initialize curses and tty */
 	    return -1;
 	first = 0;
     }
