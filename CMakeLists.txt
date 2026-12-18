@@ -53,6 +53,7 @@ find_package(GKS 1 CONFIG REQUIRED)
 
 add_subdirectory(src)
 add_subdirectory(src.contrib)
+add_subdirectory(html)
 add_subdirectory(tools)
 if(GRASS_ENABLE_NLS)
     add_subdirectory(locale)

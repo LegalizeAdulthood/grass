@@ -6,3 +6,5 @@ set_target_properties(grass-g-help PROPERTIES
 target_folder(grass-g-help "General/Interactive")
 
 file(COPY help DESTINATION "${PROJECT_BINARY_DIR}/etc")
+
+install(DIRECTORY help DESTINATION etc COMPONENT help)
