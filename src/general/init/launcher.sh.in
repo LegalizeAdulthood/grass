@@ -1,0 +1,5 @@
+#!/bin/sh
+# Resolve the runtime from the installed launcher so prefixes can be moved.
+GISBASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P) || exit 1
+export GISBASE
+exec "$GISBASE/etc/grass-session" "$@"
