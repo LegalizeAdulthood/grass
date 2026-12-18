@@ -36,3 +36,5 @@ set_target_properties(grass-dbmi-odbc PROPERTIES
     OUTPUT_NAME odbc
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/driver/db$<0:>")
 target_folder(grass-dbmi-odbc "Libraries/DBMI/Drivers")
+
+grass_install_runtime(driver/db dbmi-odbc grass-dbmi-odbc)

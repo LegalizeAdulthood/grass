@@ -4,6 +4,7 @@ function(add_dbmi_command program)
     set_target_properties(grass-db-${program}
         PROPERTIES OUTPUT_NAME "db.${program}")
     target_folder(grass-db-${program} "Database")
+    grass_install_commands(dbmi-tools grass-db-${program})
 endfunction()
 
 add_dbmi_command(connect connect.cpp)
