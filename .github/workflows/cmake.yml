@@ -10,10 +10,17 @@ permissions:
 
 jobs:
   build:
+    name: build (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            preset: default
+          - os: windows-latest
+            preset: default
+          - os: macos-latest
+            preset: macos
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -45,7 +52,7 @@ jobs:
         shell: bash
         run: |
           brew install bison flex autoconf autoconf-archive automake libtool tcl-tk@8
-          echo "CMAKE_PREFIX_PATH=$(brew --prefix tcl-tk@8)" >> "$GITHUB_ENV"
+          echo "GRASS_TCLTK_PREFIX=$(brew --prefix tcl-tk@8)" >> "$GITHUB_ENV"
           brew --prefix bison | sed 's|$|/bin|' >> "$GITHUB_PATH"
           brew --prefix flex | sed 's|$|/bin|' >> "$GITHUB_PATH"
 
@@ -59,17 +66,15 @@ jobs:
       - name: Configure, build, and test
         shell: pwsh
         run: |
-          cmake --workflow --preset default 2>&1 |
+          cmake --workflow --preset ${{ matrix.preset }} 2>&1 |
             Tee-Object -FilePath build.log
-          if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install and smoke test the default CLI
         shell: pwsh
         run: |
           $prefix = Join-Path $env:RUNNER_TEMP 'GRASS default install'
-          ./.github/stage-release.ps1 -Preset default -Prefix $prefix
+          ./.github/stage-release.ps1 -Preset ${{ matrix.preset }} -Prefix $prefix
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $python = if ($IsWindows) { 'python' } else { 'python3' }
           & $python tests/installed/smoke.py $prefix cli

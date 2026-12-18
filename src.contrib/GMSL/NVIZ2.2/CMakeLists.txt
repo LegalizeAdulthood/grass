@@ -19,8 +19,9 @@ check_c_source_compiles([=[
 ]=] GRASS_HAVE_NVIZ_WGL)
 set(CMAKE_REQUIRED_LIBRARIES OpenGL::GL "${TK_LIBRARY}" "${TCL_LIBRARY}")
 check_c_source_compiles([=[
+    #define MAC_OSX_TK 1
     #include <OpenGL/OpenGL.h>
-    #include <tk.h>
+    #include <tkMacOSX.h>
     int main(void) { Tk_MacOSXSetupTkNotifier(); return CGLGetCurrentContext() != 0; }
 ]=] GRASS_HAVE_NVIZ_COCOA)
 if(NOT GRASS_HAVE_NVIZ_WGL AND NOT GRASS_HAVE_NVIZ_COCOA)

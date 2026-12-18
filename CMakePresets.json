@@ -39,6 +39,49 @@
       }
     },
     {
+      "name": "macos",
+      "displayName": "Configure for macOS",
+      "description": "Use the Tcl/Tk 8.6 SDK at GRASS_TCLTK_PREFIX",
+      "inherits": "default",
+      "condition": {
+        "type": "allOf",
+        "conditions": [
+          {
+            "type": "equals",
+            "lhs": "${hostSystemName}",
+            "rhs": "Darwin"
+          },
+          {
+            "type": "notEquals",
+            "lhs": "$penv{GRASS_TCLTK_PREFIX}",
+            "rhs": ""
+          }
+        ]
+      },
+      "cacheVariables": {
+        "TCL_TCLSH": {
+          "type": "FILEPATH",
+          "value": "$penv{GRASS_TCLTK_PREFIX}/bin/tclsh"
+        },
+        "TCL_INCLUDE_PATH": {
+          "type": "PATH",
+          "value": "$penv{GRASS_TCLTK_PREFIX}/include/tcl-tk"
+        },
+        "TK_INCLUDE_PATH": {
+          "type": "PATH",
+          "value": "$penv{GRASS_TCLTK_PREFIX}/include/tcl-tk"
+        },
+        "TCL_LIBRARY": {
+          "type": "FILEPATH",
+          "value": "$penv{GRASS_TCLTK_PREFIX}/lib/libtcl8.6.dylib"
+        },
+        "TK_LIBRARY": {
+          "type": "FILEPATH",
+          "value": "$penv{GRASS_TCLTK_PREFIX}/lib/libtk8.6.dylib"
+        }
+      }
+    },
+    {
       "name": "win32",
       "displayName": "Configure for Windows",
       "inherits": "default",
@@ -74,6 +117,12 @@
       "configuration": "Release"
     },
     {
+      "name": "macos",
+      "displayName": "Build for macOS",
+      "inherits": "default",
+      "configurePreset": "macos"
+    },
+    {
       "name": "win32",
       "displayName": "Build for Windows",
       "inherits": "default",
@@ -98,6 +147,12 @@
       "execution": {
         "noTestsAction": "error"
       }
+    },
+    {
+      "name": "macos",
+      "displayName": "Test on macOS",
+      "inherits": "default",
+      "configurePreset": "macos"
     },
     {
       "name": "win32",
@@ -128,6 +183,24 @@
         {
           "type": "test",
           "name": "default"
+        }
+      ]
+    },
+    {
+      "name": "macos",
+      "displayName": "Configure, build and test on macOS",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "macos"
+        },
+        {
+          "type": "build",
+          "name": "macos"
+        },
+        {
+          "type": "test",
+          "name": "macos"
         }
       ]
     },

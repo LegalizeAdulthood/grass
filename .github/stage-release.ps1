@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('default', 'win32', 'x11')]
+    [ValidateSet('default', 'macos', 'win32', 'x11')]
     [string]$Preset,
     [Parameter(Mandatory)]
     [string]$Prefix
