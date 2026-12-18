@@ -10,3 +10,6 @@ foreach(direction IN ITEMS in out)
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
     target_folder("${target}" "Raster")
 endforeach()
+
+grass_install_commands(raster-tiff grass-r-in-tiff grass-r-out-tiff)
+grass_install_command_provider(TIFF::TIFF raster-tiff grass-r-in-tiff grass-r-out-tiff)
