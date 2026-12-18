@@ -3,7 +3,14 @@ function(grass_install_shell_script source destination)
     set(ARGS_PARSED "@ARGS_PARSED@")
     get_filename_component(name "${source}" NAME)
     set(output "${CMAKE_CURRENT_BINARY_DIR}/${destination}/${name}")
-    configure_file("${source}" "${output}" @ONLY NEWLINE_STYLE UNIX)
+    if(ARGN)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")
+        file(READ "${source}" content)
+        string(REGEX REPLACE "^#![^\n]*" "#!${ARGN}" content "${content}")
+        file(CONFIGURE OUTPUT "${output}" CONTENT "${content}" @ONLY NEWLINE_STYLE UNIX)
+    else()
+        configure_file("${source}" "${output}" @ONLY NEWLINE_STYLE UNIX)
+    endif()
     install(PROGRAMS "${output}" DESTINATION "${destination}" COMPONENT command-scripts)
 endfunction()
 
@@ -52,3 +59,37 @@ file(CONFIGURE OUTPUT s.in.grid CONTENT "#!${GRASS_AWK} -f\n${site_grid_awk}" @O
     NEWLINE_STYLE UNIX)
 install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/s.in.grid" DESTINATION scripts
     COMPONENT command-scripts)
+
+foreach(script IN ITEMS blend hsv.rgb rgb.hsv shade.clr shade.rel split)
+    grass_install_shell_script("../shells/${script}.sh" scripts "/bin/sh")
+endforeach()
+
+find_program(GRASS_BASH NAMES bash)
+if(GRASS_BASH)
+    foreach(script IN ITEMS
+        r.fillnulls/r.fillnulls
+        s.in.atkisdgm/s.in.atkisdgm
+        s.in.atkisdgm/s.in.atkisktb)
+        grass_install_shell_script("${script}" scripts "${GRASS_BASH}")
+    endforeach()
+endif()
+
+find_program(GRASS_CSH NAMES csh tcsh)
+if(GRASS_CSH)
+    foreach(script IN ITEMS
+        i.tasscap/i.tasscap.tm4
+        r.edge.dig/r.edge.dig
+        r.regression.line/r.regression.line)
+        grass_install_shell_script("${script}" scripts "${GRASS_CSH} -f")
+    endforeach()
+endif()
+
+find_package(Perl QUIET)
+if(PERL_FOUND)
+    grass_install_shell_script(g.html2man/g.html2man scripts "${PERL_EXECUTABLE}")
+endif()
+
+find_program(GRASS_RMAN NAMES rman)
+if(GRASS_RMAN)
+    grass_install_shell_script(g.man2html/g.man2html scripts)
+endif()

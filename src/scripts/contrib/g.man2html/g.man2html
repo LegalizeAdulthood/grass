@@ -14,8 +14,7 @@ then
 fi
 
 echo "Checking if rman installed..."
-which rman > /dev/null
-if [ $? -eq 1 ] ; then
+if [ ! -x "@GRASS_RMAN@" ] ; then
  echo "Please install RosettaMan (rman) version to 3.0.2 or later!"
  echo "Get it at:"
  echo "ftp://ftp.cs.berkeley.edu/ucb/people/phelps/tcltk/rman.tar.Z"
@@ -23,8 +22,12 @@ if [ $? -eq 1 ] ; then
 fi
 
 echo "Checking for rman version..."
-wantversion=302
-currentversion=`rman -v |cut -d' ' -f2 |tr  .a-z ' ' |awk '{print $1$2$3}'`
+wantversion=30002
+currentversion=$("@GRASS_RMAN@" -v | awk '{
+    sub(/^v/, "", $2);
+    split($2, v, ".");
+    print v[1] * 10000 + v[2] * 100 + v[3];
+}')
 
 if [ $currentversion -lt $wantversion ] ; then 
  echo "Please upgrade your rman version to 3.0.2 or later!"
@@ -41,6 +44,6 @@ if [ "$1" = "" ] ; then
 fi
 
 echo "Converting man page..."
-rman -f HTML $1 > $1.html
+"@GRASS_RMAN@" -f HTML "$1" > "$1.html" || exit 1
 
 echo "New HTML file created: $1.html"
