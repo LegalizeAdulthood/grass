@@ -27,7 +27,10 @@
     },
     "nls": {
       "description": "Translate GIS messages with gettext",
-      "dependencies": [ "gettext-libintl" ]
+      "dependencies": [
+        "gettext-libintl",
+        { "name": "gettext", "features": [ "tools" ], "host": true }
+      ]
     },
     "odbc": {
       "description": "Build the ODBC database driver",
