@@ -7,30 +7,32 @@
  * on RGB dump 
  */
 
+#include <stdlib.h>
 #include <stdio.h>
 #include <sys/types.h>
-#include "image.h"
+#include <stdio.h>
 #include "tiffio.h"
 #include "gstypes.h"
 
-u_short config = PLANARCONFIG_CONTIG;
-u_short compression = -1;
-u_short rowsperstrip = 0;
+uint16_t config = PLANARCONFIG_CONTIG;
+uint16_t compression = -1;
+uint16_t rowsperstrip = 0;
 
 int GS_write_tif(char *name)
 {
     TIFF *out;
     int y, x;
     unsigned int xsize, ysize;
-    int mapsize, linebytes;
-    u_char *buf, *tmpptr;
-    unsigned long *pixbuf;
+    tmsize_t linebytes;
+    unsigned char *buf, *tmpptr;
+    uint32_t *pixbuf;
     int swapFlag;
 
     /* endian test */
     swapFlag = G_is_little_endian();
 
-    gsd_getimage(&pixbuf, &xsize, &ysize);
+    if (!gsd_getimage(&pixbuf, &xsize, &ysize))
+	return -1;
 
     out = TIFFOpen(name, "w");
     if (out == NULL) {
@@ -45,22 +47,20 @@ int GS_write_tif(char *name)
     TIFFSetField(out, TIFFTAG_SAMPLESPERPIXEL, 24 > 8 ? 3 : 1);
     TIFFSetField(out, TIFFTAG_BITSPERSAMPLE, 24 > 1 ? 8 : 1);
     TIFFSetField(out, TIFFTAG_PLANARCONFIG, config);
-    mapsize = 1 << 24;
 
     TIFFSetField(out, TIFFTAG_PHOTOMETRIC, 24 > 8 ?
 		 PHOTOMETRIC_RGB : PHOTOMETRIC_MINISBLACK);
 
-    linebytes = ((xsize * ysize + 15) >> 3) & ~1;
-
-    if (TIFFScanlineSize(out) > linebytes) {
-	buf = (u_char *) malloc(linebytes);
+    linebytes = TIFFScanlineSize(out);
+    buf = static_cast<unsigned char *>(malloc(linebytes));
+    if (!buf) {
+	free(pixbuf);
+	TIFFClose(out);
+	return -1;
     }
-    else {
-	buf = (u_char *) malloc(TIFFScanlineSize(out));
-    }
 
-    if (rowsperstrip != (u_short) - 1) {
-	rowsperstrip = (u_short) (8 * 1024 / linebytes);
+    if (rowsperstrip != (uint16_t) - 1) {
+	rowsperstrip = (uint16_t) (8 * 1024 / linebytes);
     }
 
     TIFFSetField(out, TIFFTAG_ROWSPERSTRIP,
@@ -90,6 +90,7 @@ int GS_write_tif(char *name)
 	    break;
 	}
     }
+    free(buf);
     free(pixbuf);
     (void) TIFFClose(out);
 

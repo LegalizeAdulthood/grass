@@ -12,6 +12,8 @@
     January 1993
 */
 
+#include <stdlib.h>
+#include <string.h>
 #include <math.h>
 
 #include "gis.h"
@@ -21,7 +23,7 @@
 #include "rowcol.h"
 #include "rgbpack.h"
 
-#include "GL/gl.h"
+#include "ogsf_gl.h"
 
 #ifdef TRACE_FUNCS
 #define TRACE_GS_FUNCS
@@ -2410,7 +2412,7 @@ void GS_zoom_setup(int *a, int *b, int *c, int *d, int *maxx, int *maxy)
 {
     GLint tmp[4];
     GLint num[2];
-    gsd_getViewport(&tmp, &num);
+    gsd_getViewport(tmp, num);
     *a = tmp[0];
     *b = tmp[1];
     *c = tmp[2];

@@ -7,6 +7,8 @@
     January 1993
 */
 
+#include <stdlib.h>
+#include <string.h>
 #include "gis.h"
 #include "bitmap.h"
 
@@ -75,7 +77,7 @@ void Gs_warning(char *str)
  * may be replaced by a user's function. 
  * Or else use G_set_error_routine.
 */
-void Gs_status(char *str)
+void Gs_status(const char *str)
 {
     fprintf(stderr, "%s\n", str);
 

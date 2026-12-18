@@ -12,7 +12,7 @@
 
 #include "gsurf.h"
 #include "bitmap.h"
-#include <GL/gl.h>
+#include "ogsf_gl.h"
 
 /*
 #define TRACE_FUNCS

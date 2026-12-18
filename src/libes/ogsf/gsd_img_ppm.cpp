@@ -8,28 +8,27 @@
  * on RGB dump 
  */
 
-#include "image.h"
+#include <stdlib.h>
+#include <stdio.h>
 #include "gstypes.h"
 
-static unsigned short rbuf[8192];
-static unsigned short gbuf[8192];
-static unsigned short bbuf[8192];
 
 int GS_write_ppm(char *name)
 {
     int y, x;
     unsigned int xsize, ysize;
     FILE *fp;
-    unsigned long *pixbuf;
+    uint32_t *pixbuf;
     int swapFlag;
 
     /* endian test */
     swapFlag = G_is_little_endian();
 
-    gsd_getimage(&pixbuf, &xsize, &ysize);
+    if (!gsd_getimage(&pixbuf, &xsize, &ysize))
+	return -1;
 
 
-    if (NULL == (fp = fopen(name, "w"))) {
+    if (NULL == (fp = fopen(name, "wb"))) {
 	fprintf(stderr, "Cannot open file for output\n"), exit(1);
     }
 
@@ -37,21 +36,22 @@ int GS_write_ppm(char *name)
 
     for (y = ysize - 1; y >= 0; y--) {
 	for (x = 0; x < xsize; x++) {
+	    unsigned int red, green, blue;
 	    if (!swapFlag) {
 		/* big endian: SUN et al. */
-		rbuf[x] = (pixbuf[y * xsize + x] & 0xFF000000) >> 24;
-		gbuf[x] = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
-		bbuf[x] = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
+		red = (pixbuf[y * xsize + x] & 0xFF000000) >> 24;
+		green = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
+		blue = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
 	    }
 	    else {
 		/* little endian: Linux et al. */
-		rbuf[x] = (pixbuf[y * xsize + x] & 0x000000FF);
-		gbuf[x] = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
-		bbuf[x] = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
+		red = (pixbuf[y * xsize + x] & 0x000000FF);
+		green = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
+		blue = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
 	    }
-	    fputc((int) rbuf[x], fp);
-	    fputc((int) gbuf[x], fp);
-	    fputc((int) bbuf[x], fp);
+	    fputc((int) red, fp);
+	    fputc((int) green, fp);
+	    fputc((int) blue, fp);
 	}
 
     }
@@ -65,16 +65,17 @@ int GS_write_zoom(char *name, unsigned int xsize, unsigned int ysize)
 {
     int y, x;
     FILE *fp;
-    unsigned long *pixbuf;
+    uint32_t *pixbuf;
     int swapFlag;
 
 
     /* endian test */
     swapFlag = G_is_little_endian();
 
-    gsd_writeView(&pixbuf, xsize, ysize);
+    if (!gsd_writeView(&pixbuf, xsize, ysize))
+	return -1;
 
-    if (NULL == (fp = fopen(name, "w"))) {
+    if (NULL == (fp = fopen(name, "wb"))) {
 	fprintf(stderr, "Cannot open file for output\n"), exit(1);
     }
 
@@ -82,22 +83,23 @@ int GS_write_zoom(char *name, unsigned int xsize, unsigned int ysize)
 
     for (y = ysize - 1; y >= 0; y--) {
 	for (x = 0; x < xsize; x++) {
+	    unsigned int red, green, blue;
 	    if (!swapFlag) {
 		/* big endian: SUN et al. */
-		rbuf[x] = (pixbuf[y * xsize + x] & 0xFF000000) >> 24;
-		gbuf[x] = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
-		bbuf[x] = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
+		red = (pixbuf[y * xsize + x] & 0xFF000000) >> 24;
+		green = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
+		blue = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
 	    }
 	    else {
 		/* little endian: Linux et al. */
-		rbuf[x] = (pixbuf[y * xsize + x] & 0x000000FF);
-		gbuf[x] = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
-		bbuf[x] = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
+		red = (pixbuf[y * xsize + x] & 0x000000FF);
+		green = (pixbuf[y * xsize + x] & 0x0000FF00) >> 8;
+		blue = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
 	    }
 
-	    fputc((int) rbuf[x], fp);
-	    fputc((int) gbuf[x], fp);
-	    fputc((int) bbuf[x], fp);
+	    fputc((int) red, fp);
+	    fputc((int) green, fp);
+	    fputc((int) blue, fp);
 	}
 
     }

@@ -3,14 +3,13 @@
  * added little/big endian test Markus Neteler 9/2000 
  * changed 10/99 Jaro*/
 
-#include "image.h"
+#include <stdlib.h>
+#include "../libimage/image.h"
 #include "gstypes.h"
+#include <vector>
 
 static void ierrfunc(char *);
 
-static unsigned short rbuf[8192];
-static unsigned short gbuf[8192];
-static unsigned short bbuf[8192];
 
 static void ierrfunc(char *ebuf)
 {
@@ -24,21 +23,23 @@ int GS_write_rgb(char *name)
     int y, x;
     unsigned int xsize, ysize;
     IMAGE *image;
-    unsigned long *pixbuf;
+    uint32_t *pixbuf;
     int swapFlag;
 
     /* endian test */
     swapFlag = G_is_little_endian();
 
-    gsd_getimage(&pixbuf, &xsize, &ysize);
+    if (!gsd_getimage(&pixbuf, &xsize, &ysize))
+	return -1;
 
     if (pixbuf) {
+	std::vector<unsigned short> rbuf(xsize), gbuf(xsize), bbuf(xsize);
 	i_seterror(ierrfunc);
 
 	if (NULL ==
 	    (image = iopen(name, "w", VERBATIM(1), 3, xsize, ysize, 3))) {
 	    fprintf(stderr, "Unable to open %s for writing.\n", name);
-
+	    free(pixbuf);
 	    return (-1);
 	}
 
@@ -57,10 +58,10 @@ int GS_write_rgb(char *name)
 		    bbuf[x] = (pixbuf[y * xsize + x] & 0x00FF0000) >> 16;
 		}
 
-		putrow(image, rbuf, y, 0);	/* red row */
-		putrow(image, gbuf, y, 1);	/* green row */
-		putrow(image, bbuf, y, 2);	/* blue row */
 	    }
+	    putrow(image, rbuf.data(), y, 0);	/* red row */
+	    putrow(image, gbuf.data(), y, 1);	/* green row */
+	    putrow(image, bbuf.data(), y, 2);	/* blue row */
 	}
 
 	free(pixbuf);

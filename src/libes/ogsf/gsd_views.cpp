@@ -12,8 +12,7 @@
 
 #include "gstypes.h"
 #include "math.h"
-#include "GL/gl.h"
-#include "GL/glu.h"
+#include "ogsf_gl.h"
 
 /*
 #define TRACE_DFUNCS

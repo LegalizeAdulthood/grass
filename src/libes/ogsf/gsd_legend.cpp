@@ -2,14 +2,14 @@
  * Converted code from legend.c in SG3d
  * routines to set viewport, close viewport, and make legend
 */
+#include <stdlib.h>
 #include "gstypes.h"
 #include "rgbpack.h"
 
 static float *Listcats;
 static int Listnum = 0;
 
-static int bigger(f1, f2)
-     float *f1, *f2;
+static int bigger(float *f1, float *f2)
 {
     return (*f1 < *f2 ? -1 : (*f1 > *f2));
 }
@@ -608,7 +608,7 @@ could also have a LT_MOST that would limit # to some N most frequent
 		 * supplied with font ??
 		 */
 		gsd_color_func(0x000000);
-		do_label_display(fontbase, labpt, buff);
+		do_label_display(*fontbase, labpt, buff);
 	    }
 	}
 

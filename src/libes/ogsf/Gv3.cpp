@@ -8,6 +8,7 @@
     Uses GRASS routines!
 */
 
+#include <stdlib.h>
 #include "gis.h"
 #include "Vect.h"
 

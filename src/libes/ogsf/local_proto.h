@@ -21,6 +21,7 @@
 
 /*========================= Required Include Files =========================*/
 
+#include <stdint.h>
 #include "gis.h"
 #include "gstypes.h"
 #include "kftypes.h"
@@ -35,7 +36,11 @@
 
 /*========================== Function Prototypes ===========================*/
 
-/* From GK2.c */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* From GK2.cpp */
 int GK_set_interpmode(int);
 void GK_set_tension(float);
 void GK_showtension_start(void);
@@ -52,7 +57,7 @@ void GK_show_path(int);
 void GK_show_vect(int);
 void GK_show_site(int);
 
-/* From GP2.c */
+/* From GP2.cpp */
 int GP_site_exists(int);
 int GP_new_site(void);
 int GP_num_sites(void);
@@ -76,7 +81,7 @@ void GP_alldraw_site(void);
 int GP_Set_ClientData(int, void *);
 void *GP_Get_ClientData(int);
 
-/* From GS2.c */
+/* From GS2.cpp */
 void void_func(void);
 void GS_libinit(void);
 int GS_get_longdim(float *);
@@ -86,6 +91,7 @@ int GS_surf_exists(int);
 int GS_new_surface(void);
 int GS_new_light(void);
 void GS_setlight_position(int, float, float, float, int);
+void GS_getlight_position(int light, float *x, float *y, float *z, int *local);
 void GS_setlight_color(int, float, float, float);
 void GS_setlight_ambient(int, float, float, float);
 void GS_lights_off(void);
@@ -190,13 +196,13 @@ void GS_clear(int);
 double GS_get_aspect(void);
 int GS_has_transparency(void);
 
-/* From GSX.c */
+/* From GSX.cpp */
 int GS_check_cancel(void);
 void GS_set_cancel(int);
 void GS_set_cxl_func(void (*)(void));
 void GS_set_swap_func(void (*)(void));
 
-/* From GS_util.c */
+/* From GS_util.cpp */
 double GS_geodistance (double *, double *, char *);
 float GS_distance (float *, float *);
 float GS_P2distance (float *, float *);
@@ -214,7 +220,7 @@ void GS_v3cross(float *, float *, float *);
 void GS_v3mag(float *, float *);
 int GS_coordpair_repeats(float *, float *, int);
 
-/* From GV2.c */
+/* From GV2.cpp */
 int GV_vect_exists(int);
 int GV_new_vector(void);
 int GV_num_vects(void);
@@ -235,7 +241,7 @@ void GV_draw_fastvect(int);
 int GV_Set_ClientData(int, void *);
 void *GV_Get_ClientData(int);
 
-/* From GVL2.c */
+/* From GVL2.cpp */
 int GVL_vol_exists(int);
 int GVL_new_volume(void);
 int GVL_num_vols(void);
@@ -254,13 +260,13 @@ void GVL_draw_fastvol(int);
 int GVL_Set_ClientData(int, void *);
 void *GVL_Get_ClientData(int);
 
-/* From Gp3.c */
+/* From Gp3.cpp */
 int Gp_set_color(char *, geopoint *);
 geopoint *Gp_load_sites(char *, int *, int *, int *);
 
-/* From Gs3.c */
+/* From Gs3.cpp */
 void Gs_warning(char *);
-void Gs_status(char *);
+void Gs_status(const char *message);
 double Gs_distance(double *, double *);
 int Gs_loadmap_as_float(struct Cell_head *, char *, float *, struct BM *,
     int *);
@@ -281,16 +287,16 @@ int Gs_load_3dview(char *, geoview *, geodisplay *, struct Cell_head *,
     geosurf *);
 int Gs_update_attrange(geosurf *, int);
 
-/* From Gv3.c */
+/* From Gv3.cpp */
 geoline *Gv_load_vect(char *, int *);
 void add_Vectmem(int);
 void sub_Vectmem(int);
 void show_Vectmem(void);
 
-/* From Gvol.c */
+/* From Gvol.cpp */
 int Gvol_open_dspf(char *, char *, geodsp *);
 
-/* From gk.c */
+/* From gk.cpp */
 Keylist *gk_copy_key(Keylist *);
 unsigned long gk_get_mask_sofar(float, Keylist *);
 int gk_viable_keys_for_mask(unsigned long, Keylist *, Keylist **);
@@ -306,7 +312,7 @@ Viewnode *gk_make_linear_framesfromkeys(Keylist *, int, int, int);
 void correct_twist(Keylist *);
 int gk_draw_path(Viewnode *, int, Keylist *);
 
-/* From gp.c */
+/* From gp.cpp */
 geosite *gp_get_site(int);
 geosite *gp_get_prev_site(int);
 int gp_num_sites(void);
@@ -321,13 +327,13 @@ int gp_free_site(geosite *);
 void gp_free_sitemem(geosite *);
 void gp_set_drapesurfs(geosite *, int *, int);
 
-/* From gpd.c */
+/* From gpd.cpp */
 int gs_point_in_region(geosurf *, float *, float *);
 void gpd_obj(geosurf *, int, float, int, Point3);
 int gpd_2dsite(geosite *, geosurf *, int);
 int gpd_3dsite(geosite *, float, float, int);
 
-/* From gs.c */
+/* From gs.cpp */
 void gs_err(char *);
 void gs_init(void);
 geosurf *gs_get_surf(int);
@@ -374,7 +380,7 @@ int gs_setall_norm_needupdate(void);
 int gs_point_is_masked(geosurf *, float *);
 int gs_distance_onsurf(geosurf *, float *, float *, float *, int);
 
-/* From gs_bm.c */
+/* From gs_bm.cpp */
 struct BM *gsbm_make_mask(typbuff *, float, int, int);
 void gsbm_zero_mask(struct BM *);
 int gsbm_or_masks(struct BM *, struct BM *);
@@ -384,19 +390,19 @@ int gsbm_xor_masks(struct BM *, struct BM *);
 int gs_update_curmask(geosurf *);
 void print_bm(struct BM *);
 
-/* From gs_norms.c */
+/* From gs_norms.cpp */
 void init_vars(geosurf *);
 int gs_calc_normals(geosurf *);
 int calc_norm(geosurf *, int, int, unsigned int);
 
-/* From gs_query.c */
+/* From gs_query.cpp */
 int gs_los_intersect1(int, float (*)[3], float *);
 int gs_los_intersect(int, float **, float *);
 int RayCvxPolyhedronInt(Point3, Point3, double, Point4 *, int, double *, int *);
 void gs_get_databounds_planes(Point4 *);
 int gs_setlos_enterdata(Point3 *);
 
-/* From gsd_cplane.c */
+/* From gsd_cplane.cpp */
 void gsd_def_cplane(int, float *, float *);
 void gsd_update_cplanes(void);
 void gsd_cplane_on(int);
@@ -409,25 +415,25 @@ void gsd_cplane_settrans(int, float, float, float);
 void gsd_draw_cplane_fence(geosurf *, geosurf *, int);
 void gsd_draw_cplane(int);
 
-/* From gsd_fonts.c */
+/* From gsd_fonts.cpp */
 GLuint gsd_set_font(const char *);
 
-/* From gsd_img.c */
+/* From gsd_img.cpp */
 int GS_write_rgb(char *);
 
-/* From gsd_img_ppm.c */
+/* From gsd_img_ppm.cpp */
 int GS_write_ppm(char *);
 
-/* From gsd_img_tif.c */
+/* From gsd_img_tif.cpp */
 int GS_write_tif(char *);
 
-/* From gsd_label.c */
+/* From gsd_label.cpp */
 void gs_put_label(char *, GLuint , int , unsigned long, int *);
 void gsd_remove_curr(void);
 void gsd_remove_all(void);
 void gsd_call_label(void);
 
-/* From gsd_objs.c */
+/* From gsd_objs.cpp */
 void gsd_plus(float *, int, float);
 void gsd_line_onsurf(geosurf *, float *, float *);
 int gsd_nline_onsurf(geosurf *, float *, float *, float *, int);
@@ -445,7 +451,7 @@ void gsd_3darrow(float *, unsigned long, float, float, float *, float);
 void primitive_cone(unsigned long);
 void primitive_cylinder(unsigned long, int);
 
-/* From gsd_prim.c */
+/* From gsd_prim.cpp */
 void gsd_flush(void);
 void gsd_colormode(int);
 void show_colormode(void);
@@ -489,7 +495,11 @@ void gsd_init_lightmodel(void);
 void gsd_set_material(int, int, float, float, int);
 void gsd_deflight(int, struct lightdefs *);
 void gsd_switchlight(int, int);
-int gsd_getimage(unsigned long **, unsigned int *, unsigned int *);
+int gsd_getimage(uint32_t **pixels, unsigned int *width, unsigned int *height);
+int gsd_writeView(uint32_t **pixels, unsigned int width, unsigned int height);
+int gsd_getViewport(GLint viewport[4], GLint limits[2]);
+void gsd_getwindow(int *window, int *viewport, double *model_matrix, double *projection_matrix);
+void gsd_calllists(void);
 void gsd_blend(int);
 void gsd_def_clipplane(int, double *);
 void gsd_set_clipplane(int, int);
@@ -501,7 +511,7 @@ void gsd_endlist(void);
 void gsd_calllist(int);
 void gsd_deletelist(GLuint, int);
 
-/* From gsd_surf.c */
+/* From gsd_surf.cpp */
 int gsd_surf(geosurf *);
 int gsd_surf_map(geosurf *);
 int gsd_surf_const(geosurf *, float);
@@ -514,7 +524,7 @@ int gsd_ortho_wall(int, int, geosurf **, Point3 **, float *);
 int gsd_wall(float *, float *, float *);
 int gsd_norm_arrows(geosurf *);
 
-/* From gsd_views.c */
+/* From gsd_views.cpp */
 int gsd_get_los(float (*)[3], short, short);
 void gsd_set_view(geoview *, geodisplay *);
 void gsd_check_focus(geoview *);
@@ -527,7 +537,7 @@ void gsd_model2surf(geosurf *, Point3);
 void gsd_surf2real(geosurf *, Point3);
 void gsd_real2surf(geosurf *, Point3);
 
-/* From gsd_wire.c */
+/* From gsd_wire.cpp */
 int gsd_wire_surf(geosurf *);
 int gsd_wire_surf_map(geosurf *);
 int gsd_coarse_surf_map(geosurf *);
@@ -535,14 +545,14 @@ int gsd_wire_surf_const(geosurf *, float);
 int gsd_wire_surf_func(geosurf *, int (*)());
 int gsd_wire_arrows(geosurf *);
 
-/* From gsdiff.c */
+/* From gsdiff.cpp */
 void gsdiff_set_SDscale(float);
 float gsdiff_get_SDscale(void);
 void gsdiff_set_SDref(geosurf *);
 geosurf *gsdiff_get_SDref(void);
 float gsdiff_do_SD(float, int);
 
-/* From gsdrape.c */
+/* From gsdrape.cpp */
 int gsdrape_set_surface(geosurf *);
 int seg_intersect_vregion(geosurf *, float *, float *);
 Point3 *gsdrape_get_segments(geosurf *, float *, float *, int *);
@@ -562,7 +572,7 @@ int XY_intersect_plane(float *, float *);
 int P3toPlane(Point3, Point3, Point3, float *);
 int V3Cross(Point3, Point3, Point3);
 
-/* From gsds.c */
+/* From gsds.cpp */
 int gsds_findh(char *, IFLAG *, IFLAG *, int);
 int gsds_newh(char *);
 typbuff *gsds_get_typbuff(int, IFLAG);
@@ -575,10 +585,10 @@ int gsds_get_changed(int);
 int gsds_set_changed(int, IFLAG);
 int gsds_get_type(int);
 
-/* From gsget.c */
+/* From gsget.cpp */
 int get_mapatt(typbuff *, int, float *);
 
-/* From gv.c */
+/* From gv.cpp */
 geovect *gv_get_vect(int);
 geovect *gv_get_prev_vect(int);
 int gv_num_vects(void);
@@ -592,18 +602,18 @@ int gv_free_vect(geovect *);
 void gv_free_vectmem(geovect *);
 void gv_set_drapesurfs(geovect *, int *, int);
 
-/* From gv_quick.c */
+/* From gv_quick.cpp */
 float gv_line_length(geoline *);
 int gln_num_points(geoline *);
 int gv_num_points(geovect *);
 int gv_decimate_lines(geovect *);
 
-/* From gvd.c */
+/* From gvd.cpp */
 int gs_clip_segment(geosurf *, float *, float *, float *);
 int gvd_vect(geovect *, geosurf *, int);
 void gvd_draw_lineonsurf(geosurf *, float *, float *, int);
 
-/* From gvl.c */
+/* From gvl.cpp */
 geovol *gvl_get_vol(int);
 geovol *gvl_get_prev_vol(int);
 int gvl_num_vols(void);
@@ -618,7 +628,7 @@ void gvl_set_drapesurf(geovol *, int);
 void gvl_unload_dsp(geovol *, struct dspinfo *);
 void gvl_load_dsp(geovol *, char *, geodsp *);
 
-/* From trans.c */
+/* From trans.cpp */
 void P_scale (float, float, float);
 void P_translate (float, float, float);
 void P_transform (int, float (*)[4], float (*)[4]);
@@ -629,5 +639,20 @@ int P_popmatrix (void);
 void P_rotate (int, char);
 void P_rot (float, char);
 void P_rad_rotate (double, char);
+
+/* Text and legend display */
+int gsd_get_txtwidth(char *text, int size);
+int gsd_get_txtheight(int size);
+int get_txtxoffset(void);
+void do_label_display(GLuint font_base, float *position, char *text);
+GLuint gsd_put_legend(char *name, GLuint *font_base, int size, int *flags,
+                     float *range, int *point);
+int gsd_make_nice_number(float *number);
+void gsd_bgn_legend_viewport(GLint left, GLint bottom, GLint right, GLint top);
+void gsd_end_legend_viewport(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* _OGSF_LOCAL_PROTO_H */

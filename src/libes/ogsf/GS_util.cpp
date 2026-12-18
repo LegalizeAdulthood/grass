@@ -7,6 +7,8 @@
     January 1993
 */
 
+#include <stdlib.h>
+#include <string.h>
 #include <stdio.h>
 
 #include "gstypes.h"

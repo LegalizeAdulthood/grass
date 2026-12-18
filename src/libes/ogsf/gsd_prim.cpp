@@ -8,13 +8,13 @@
 */
 
 /* DEBUG */
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include "gis.h"
 #include "gstypes.h"
 
-#include "GL/gl.h"
-#include "GL/glu.h"
+#include "ogsf_gl.h"
 
 #define USE_GL_NORMALIZE
 
@@ -319,11 +319,11 @@ void gsd_endline(void)
 }
 
 /************************************************************************/
-void gsd_shademodel(int bool)
+void gsd_shademodel(int enabled)
 {
-    Shade = bool;
+    Shade = enabled;
 
-    if (bool) {
+    if (enabled) {
 	glShadeModel(GL_SMOOTH);
     }
     else {
@@ -349,19 +349,19 @@ void gsd_bothbuffer(void)
 }
 
 /************************************************************************/
-void gsd_frontbuffer(int bool)
+void gsd_frontbuffer(int enabled)
 {
     /* OGLXXX frontbuffer: other possibilities include GL_FRONT_AND_BACK */
-    glDrawBuffer((bool) ? GL_FRONT : GL_BACK);
+    glDrawBuffer((enabled) ? GL_FRONT : GL_BACK);
 
     return;
 }
 
 /************************************************************************/
-void gsd_backbuffer(int bool)
+void gsd_backbuffer(int enabled)
 {
     /* OGLXXX backbuffer: other possibilities include GL_FRONT_AND_BACK */
-    glDrawBuffer((bool) ? GL_BACK : GL_FRONT);
+    glDrawBuffer((enabled) ? GL_BACK : GL_FRONT);
     return;
 }
 
@@ -488,7 +488,7 @@ void gsd_rot(float angle, char axis)
 	strcat(wrnMsg, "specification. Rotation ignored\n");
 	strcat(wrnMsg, "Please advise GRASS developers of this error.\n");
 
-	G_warning(wrnMsg);
+	G_warning("%s", wrnMsg);
 	return;
     }
 
@@ -708,7 +708,7 @@ void gsd_switchlight(int num, int on)
 }
 
 /************************************************************************/
-int gsd_getimage(unsigned long **pixbuf, unsigned int *xsize,
+int gsd_getimage(uint32_t **pixbuf, unsigned int *xsize,
 		 unsigned int *ysize)
 {
     GLuint l, r, b, t;
@@ -729,8 +729,7 @@ int gsd_getimage(unsigned long **pixbuf, unsigned int *xsize,
     *ysize = t - b + 1;
 
     if (NULL == (*pixbuf =
-		 (unsigned long *) malloc(*xsize * *ysize *
-					  sizeof(unsigned long)))) {
+		 (uint32_t *) malloc((size_t)*xsize * *ysize * sizeof(uint32_t)))) {
 	return (0);
     }
 
@@ -755,14 +754,13 @@ int gsd_getViewport(GLint tmp[4], GLint num[2])
 
 
 /************************************************************************/
-int gsd_writeView(unsigned long **pixbuf, unsigned int xsize,
+int gsd_writeView(uint32_t **pixbuf, unsigned int xsize,
 		  unsigned int ysize)
 {
 
     /* Malloc Buffer for image */
     if (NULL == (*pixbuf =
-		 (unsigned long *) malloc(xsize * ysize *
-					  sizeof(unsigned long)))) {
+		 (uint32_t *) malloc((size_t)xsize * ysize * sizeof(uint32_t)))) {
 	fprintf(stderr, "MALLOC Failed\n");
 	return (0);
     }
@@ -920,7 +918,7 @@ void gsd_calllist(int listno)
 
 
 /************************************************************************/
-void gsd_calllists(int listno)
+void gsd_calllists(void)
 {
     int i;
 

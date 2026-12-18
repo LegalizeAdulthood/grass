@@ -2,8 +2,9 @@
 * $Id$
 */
 
+#include <stdlib.h>
+#include <string.h>
 #include <stdio.h>
-#include <strings.h>
 
 #include "gstypes.h"
 
@@ -174,7 +175,7 @@ int gsds_findh(char *name, IFLAG * changes, IFLAG * types, int begin)
 /* returns handle to gsds */
 int gsds_newh(char *name)
 {
-    dataset *new;
+    dataset *entry;
     static int first = 1;
     int i;
 
@@ -193,29 +194,29 @@ int gsds_newh(char *name)
 	return (-1);
     }
 
-    new = Data[Numsets];
+    entry = Data[Numsets];
 
-    if (new) {
+    if (entry) {
 	Numsets++;
-	new->data_id = Cur_id++;
+	entry->data_id = Cur_id++;
 
 	for (i = 0; i < MAXDIMS; i++) {
-	    new->dims[i] = 0;
+	    entry->dims[i] = 0;
 	}
 
-	strcpy(new->unique_name, name);
-	new->databuff.fb = NULL;
-	new->databuff.ib = NULL;
-	new->databuff.sb = NULL;
-	new->databuff.cb = NULL;
-	new->databuff.bm = NULL;
-	new->databuff.nm = NULL;
-	new->databuff.k = 0.0;
-	new->changed = 0;
-	new->ndims = 0;
-	new->need_reload = 1;
+	strcpy(entry->unique_name, name);
+	entry->databuff.fb = NULL;
+	entry->databuff.ib = NULL;
+	entry->databuff.sb = NULL;
+	entry->databuff.cb = NULL;
+	entry->databuff.bm = NULL;
+	entry->databuff.nm = NULL;
+	entry->databuff.k = 0.0;
+	entry->changed = 0;
+	entry->ndims = 0;
+	entry->need_reload = 1;
 
-	return (new->data_id);
+	return (entry->data_id);
     }
 
     return (-1);
