@@ -6,3 +6,5 @@ set_target_properties(grass-d-his PROPERTIES
     OUTPUT_NAME d.his
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-his "Display")
+
+grass_install_commands(display-composite grass-d-his)

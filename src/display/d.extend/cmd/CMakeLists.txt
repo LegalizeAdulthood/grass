@@ -10,3 +10,5 @@ target_folder(grass-d-extend "Display")
 include("${PROJECT_SOURCE_DIR}/src/general/private/ProcessFeatures.cmake")
 target_process_features(grass-d-extend)
 add_dependencies(grass-d-extend grass-g-region)
+
+grass_install_commands(display-composite grass-d-extend)

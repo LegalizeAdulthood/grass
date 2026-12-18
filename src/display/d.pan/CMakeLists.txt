@@ -6,3 +6,5 @@ set_target_properties(grass-d-pan PROPERTIES
     OUTPUT_NAME d.pan
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-pan "Display")
+
+grass_install_commands(display-composite grass-d-pan)

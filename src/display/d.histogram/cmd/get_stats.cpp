@@ -44,9 +44,7 @@ int quiet)
         if(G_read_fp_range (map_name, mapset, &fp_range) <= 0)
 	      G_fatal_error("Can't read frange file");
     }
-    const std::string program = (std::filesystem::path(G_gisbase()) /
-                                 GRASS_DHIST_COMMAND_DIRECTORY /
-                                 ("r.stats" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "r.stats");
     std::string flags = cat_ranges ? "-Cr" : "-r";
     flags += type == COUNT ? 'c' : 'a';
     if (quiet)

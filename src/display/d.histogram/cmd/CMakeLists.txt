@@ -9,5 +9,7 @@ set_target_properties(grass-d-histogram PROPERTIES
 target_folder(grass-d-histogram "Display")
 target_process_features(grass-d-histogram)
 target_compile_definitions(grass-d-histogram PRIVATE
-    GRASS_DHIST_COMMAND_DIRECTORY="cmd$<$<BOOL:${CMAKE_CONFIGURATION_TYPES}>:/$<CONFIG>>")
+    GRASS_COMMAND_DIRECTORY="cmd$<$<BOOL:${CMAKE_CONFIGURATION_TYPES}>:/$<CONFIG>>")
 add_dependencies(grass-d-histogram grass-r-stats)
+
+grass_install_commands(display-composite grass-d-histogram)

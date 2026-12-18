@@ -18,3 +18,6 @@ set_target_properties(grass-d-display PROPERTIES
     OUTPUT_NAME d.display
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-d-display "Display")
+
+grass_install_interactive(display-composite grass-d-display)
+grass_install_frontends(display-composite d.display)
