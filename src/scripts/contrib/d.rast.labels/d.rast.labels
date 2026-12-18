@@ -1,4 +1,4 @@
-#!/bin/bash
+#!@GRASS_BASH@
 # Labels vectors using the attribute value or the category value
 # written by Markus Neteler 2001
 #            neteler@itc.it

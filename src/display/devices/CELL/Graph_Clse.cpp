@@ -21,7 +21,12 @@ int Graph_Close (void)
     struct Colors Color;
     int newmap;
     int row, i;
-    char mapName[] = FILE_NAME;
+    char default_name[] = FILE_NAME;
+    char *mapName = std::getenv("GRASS_CELL_MAP");
+    if (!mapName || !*mapName)
+        mapName = default_name;
+    else if (G_legal_filename(mapName) < 0 || G_find_cell2(mapName, G_mapset()))
+        G_fatal_error("Invalid or existing CELL driver output map <%s>", mapName);
 
     if (!Temp_fp)
         return 0;
@@ -44,7 +49,7 @@ int Graph_Close (void)
 
     Cellbuf = G_allocate_cell_buf ();
     if ((newmap = G_open_cell_new(mapName)) == -1)
-	G_fatal_error("Error creating map '%s'\n", FILE_NAME);
+	G_fatal_error("Error creating map '%s'\n", mapName);
 
 
     for (row = screen_top; row < screen_bottom; row++)

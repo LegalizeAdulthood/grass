@@ -1,4 +1,4 @@
-#!/bin/csh -f
+#!@GRASS_CSH@ -f
 # from Dr. Agustin Lobo - alobo@ija.csic.es
 
 if ($#argv == 0 || $1 == "help" || $1 == "-h" || $1 == "-help") then
