@@ -23,7 +23,8 @@ char *G_gettext(const char *package, const char *msgid)
         });
 
         const std::string directory = (std::filesystem::path(base) / "locale").string();
-        if (bindtextdomain(package, directory.c_str()))
+        if (bindtextdomain(package, directory.c_str()) &&
+            bind_textdomain_codeset(package, "UTF-8"))
             return dgettext(package, msgid);
     }
 #else

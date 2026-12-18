@@ -8,6 +8,8 @@ string(REPLACE "Content-Transfer-Encoding: koi8" "Content-Transfer-Encoding: 8bi
 if(input MATCHES "/ru/LC_MESSAGES/")
     string(REPLACE [=[Content-Type: text/plain\n]=]
         [=[Content-Type: text/plain; charset=KOI8-R\n]=] contents "${contents}")
+    string(REPLACE [=[Content-Type: text/plain;\n]=]
+        [=[Content-Type: text/plain; charset=KOI8-R\n]=] contents "${contents}")
 endif()
 set(fuzzy_header [=[#, fuzzy
 msgid ""
