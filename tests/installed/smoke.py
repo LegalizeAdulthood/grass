@@ -169,6 +169,21 @@ def headless(prefix):
         raise RuntimeError("The text did not render in the expected part of the image")
 
 
+def x11_desktop(prefix):
+    from x11_desktop import X11
+
+    with X11() as desktop:
+        with monitor(prefix, "gks-x11", 150, 100) as cmd:
+            window = wait_until(desktop.window, "the GKS X11 window")
+            cmd("d.graph", data="color white\nmove 10 50\ndraw 90 50\n")
+            wait_until(lambda: desktop.white_at(window, 75, 50),
+                       "the first X11 client drawing")
+            desktop.resize(window, 300, 200)
+            wait_until(lambda: desktop.white_at(window, 150, 100),
+                       "the X11 drawing to repaint after resize")
+        wait_until(lambda: not desktop.window(), "the X11 window to close")
+
+
 def session(prefix, mode):
     with tempfile.TemporaryDirectory(prefix="installed GRASS smoke ") as scratch:
         root = Path(scratch)
@@ -199,7 +214,7 @@ def session(prefix, mode):
 def main():
     parser = argparse.ArgumentParser(description="Exercise an installed GRASS prefix.")
     parser.add_argument("prefix", type=Path)
-    parser.add_argument("mode", choices=("cli", "headless"))
+    parser.add_argument("mode", choices=("cli", "headless", "x11"))
     parser.add_argument("--in-session", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     prefix = args.prefix.resolve()
@@ -209,6 +224,8 @@ def main():
         cli(prefix)
         if args.mode == "headless":
             headless(prefix)
+        elif args.mode == "x11":
+            x11_desktop(prefix)
     else:
         session(prefix, args.mode)
         print(f"Installed GRASS {args.mode} smoke passed")

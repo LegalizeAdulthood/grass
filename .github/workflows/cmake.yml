@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bison flex autoconf autoconf-archive automake libtool libltdl-dev \
             libx11-dev libxrender-dev libxi-dev libxmu-dev \
-            libgl-dev libglu1-mesa-dev tcl-dev tk-dev
+            libgl-dev libglu1-mesa-dev tcl-dev tk-dev xvfb xauth
 
       - name: Install the Windows Tcl and Tk SDK
         if: runner.os == 'Windows'
@@ -99,11 +99,21 @@ jobs:
         run: |
           cmake --preset x11 2>&1 | Tee-Object -FilePath build.log -Append
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset x11 --target test-gks-x11 test-gks-png 2>&1 |
+          cmake --build --preset x11 2>&1 |
             Tee-Object -FilePath build.log -Append
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ctest --preset x11 -R '^GKS\.' 2>&1 |
             Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install and smoke test the X11 workstation
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'GRASS X11 install'
+          ./.github/stage-release.ps1 -Preset x11 -Prefix $prefix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xvfb-run -a -s '-screen 0 1024x768x24' python3 tests/installed/smoke.py $prefix x11
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Analyze vcpkg package cache
