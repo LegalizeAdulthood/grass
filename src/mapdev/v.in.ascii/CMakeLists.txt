@@ -17,3 +17,5 @@ foreach(command IN ITEMS v-in-ascii v-out-ascii)
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
     target_folder("${target}" "Vector")
 endforeach()
+
+grass_install_commands(vector-ascii grass-v-in-ascii grass-v-out-ascii)
