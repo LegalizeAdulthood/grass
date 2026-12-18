@@ -11,3 +11,6 @@ set_target_properties(grass-v-in-dlg2 PROPERTIES
     OUTPUT_NAME v.in.dlg2
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-in-dlg2 "Vector")
+
+grass_install_commands(vector-dlg grass-v-in-dlg2)
+grass_install_runtime(etc vector-dlg grass-v-a-b-dlg grass-v-b-a-dlg grass-v-dlg-to-digit)

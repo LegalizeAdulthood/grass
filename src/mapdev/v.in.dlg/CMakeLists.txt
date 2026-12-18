@@ -16,3 +16,5 @@ set_target_properties(grass-v-in-dlg PROPERTIES
     OUTPUT_NAME v.in.dlg
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-in-dlg "Vector")
+
+grass_install_commands(vector-dlg grass-v-in-dlg)
