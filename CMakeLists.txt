@@ -19,6 +19,8 @@ endfunction()
 
 grass_vcpkg_option(GRASS_BUILD_GDAL "Build the GDAL raster importer" ON gdal)
 
+grass_vcpkg_option(GRASS_BUILD_NVIZ "Build the NVIZ OpenGL terrain viewer" ON nviz)
+
 grass_vcpkg_option(GRASS_BUILD_ODBC "Build the ODBC database driver" ON odbc)
 
 grass_vcpkg_option(GRASS_BUILD_FFTW "Build Fourier transform support" OFF fftw)

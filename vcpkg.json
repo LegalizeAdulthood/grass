@@ -21,6 +21,10 @@
       "description": "Build the BLAS and LAPACK matrix wrappers",
       "dependencies": [ "blas", "lapack" ]
     },
+    "nviz": {
+      "description": "Build the NVIZ OpenGL terrain viewer",
+      "dependencies": [ "opengl", "tiff" ]
+    },
     "odbc": {
       "description": "Build the ODBC database driver",
       "dependencies": [

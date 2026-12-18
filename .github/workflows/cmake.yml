@@ -32,13 +32,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bison flex autoconf autoconf-archive automake libtool libltdl-dev \
-            libx11-dev libxrender-dev libxi-dev
+            libx11-dev libxrender-dev libxi-dev libxmu-dev \
+            libgl-dev libglu1-mesa-dev tcl-dev tk-dev
+
+      - name: Install the Windows Tcl and Tk SDK
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/install-tcltk.ps1
 
       - name: Install macOS build tools
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          brew install bison flex autoconf autoconf-archive automake libtool
+          brew install bison flex autoconf autoconf-archive automake libtool tcl-tk@8
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix tcl-tk@8)" >> "$GITHUB_ENV"
           brew --prefix bison | sed 's|$|/bin|' >> "$GITHUB_PATH"
           brew --prefix flex | sed 's|$|/bin|' >> "$GITHUB_PATH"
 
