@@ -154,46 +154,15 @@ care of following rules:
 
 13. Make sure a new line is at the end of each file
 
-14. When writing Gmakefiles, use the current standard
+14. Add new modules through the CMakeLists.txt in their source directory.
+    Reach that directory through add_subdirectory calls and declare the
+    libraries the target uses with target_link_libraries.
 
-    Example:
-    --- snip ----
-	PGM = d.linegraph
-	OFILES = linegraph.o
+15. Use the shared CMake install helpers to stage command executables and
+    front ends in the corresponding component.
 
-	LIBES=$(DISPLAYLIB) $(RASTERLIB) $(GISLIB) $(DATETIMELIB)
-	DEPLIB=$(DEPDISPLAYLIB) $(DEPRASTERLIB) $(DEPGISLIB) $(DEPDATETIMELIB)
-
-	$(BIN_MAIN_CMD)/$(PGM): $(OFILES) $(DEPLIB)
-		$(CC) $(LDFLAGS) -o $@ $(OFILES) $(LIBES) $(MATHLIB) $(XDRLIB)
-
-	$(DEPRASTERLIB): #
-	$(DEPDISPLAYLIB): #
-	$(DEPGISLIB): #
-
-	linegraph.o:    linegraph.h
-    --- snap ----
-
-    Couple of notes for your Gmakefiles: 
-        - put all GRASS related libes into a LIBES line
-        - put all non-GRASS-related libes into CC line
-    	- do not add libraries on a link line after the $(MATHLIB) $(XDRLIB)
-     	  please add them before these!
-     	- The XDRLIB and MATHLIB may not go into the $(LIBES) line, but only
-          into the $(CC) line (as being non-GRASS related).
-        - Any module that does raster manipulations (from gislib) needs the
-          $(XDRLIB) entry in CC-line
-        - don't (!) add a line:
-          $(MATHLIB): # 
-          at end of file, such stuff is only related to GRASS libes!
-
-15. To add the executable for your module to the GRASS system run the command
-    gmakelinks5 after your module has been compiled successfully. Note that
-    command only needs to be called once.
-
-16. Add the module's directory name (pointing to the local Gmakefile)
-    to the compile list at src/CMD/lists/GRASS once the developers approve 
-    your module.
+16. Configure, build, and test with a CMake preset. See INSTALL to stage the
+    build and run the applicable installed CLI or display smoke.
 
 17. Have a function included in your module which writes to the history
     file of the map (e.g. command line, paramters etc.). See eg
@@ -201,18 +170,11 @@ care of following rules:
 
     (the same applies to sites and vector modules!)
 
-18. Place the documentation in HTML format into html/html/ and add it to
-    the module's list in html/...  The easiest way to do this is to copy
-    an existing HTML page or the template page template.ht and modify it for
-    your purposes (to get the page style). The shell script makemanpage.sh
-    make things easier : look at html/README for more details and the
-    rules to be used.
-    
-    The online WWW man pages will be updated over-night by CVS.
+18. Add command help as HTML under html/html/. Use an existing command page
+    as a template and check the installed help from the CMake stage.
 
-19. Update, if required the related tcltkgrass menu:
-     src/tcltkgrass/module
-     src/tcltkgrass/main
+19. If the command uses a graphics monitor, choose the appropriate GKS
+    workstation for the installed check.
 
 20. If you write a shell script: as a general principle, shell variables
     should almost always be quoted.

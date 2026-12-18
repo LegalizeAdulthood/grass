@@ -2,11 +2,8 @@ This directory contains the GRASS 5 MAN pages
 in HTML format. Please use the style you find
 in existing module descriptions or in "template.ht".
 
-To create MAN-formatted files, use the Gmakefile or
-run g.html2man script :
-Usage : g.html2man <html filename> <man filename> <1>
-
-The man directories are created during GRASS compilation.
+CMake stages HTML help in documents/html under the install prefix.
+On POSIX, it uses Perl and g.html2man to generate man/man1 as well.
 
 Find the g.html2man at:
 ../src/scripts/contrib/g.html2man/g.html2man
