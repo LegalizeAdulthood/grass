@@ -4,3 +4,5 @@ set_target_properties(grass-s-to-rast PROPERTIES
     OUTPUT_NAME s.to.rast
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-s-to-rast "Sites")
+
+grass_install_commands(sites-raster grass-s-to-rast)
