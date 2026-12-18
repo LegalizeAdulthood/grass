@@ -8,7 +8,9 @@ if test "$GISBASE" = ""; then
  exit 1
 fi   
      
-eval `g.gisenv`
+GISDBASE=$(g.gisenv get=GISDBASE) || exit
+LOCATION_NAME=$(g.gisenv get=LOCATION_NAME) || exit
+MAPSET=$(g.gisenv get=MAPSET) || exit
 : ${GISBASE?} ${GISDBASE?} ${LOCATION_NAME?} ${MAPSET?}
 LOCATION=$GISDBASE/$LOCATION_NAME/$MAPSET
 
@@ -25,11 +27,11 @@ fi
 echo -n "
 -----------------------------------------------------------
 PROJ_INFO file:
-`cat $GISDBASE/$LOCATION_NAME/PERMANENT/PROJ_INFO`
+`cat "$GISDBASE/$LOCATION_NAME/PERMANENT/PROJ_INFO"`
 -----------------------------------------------------------
 PROJ_UNITS file:
-`cat $GISDBASE/$LOCATION_NAME/PERMANENT/PROJ_UNITS`
+`cat "$GISDBASE/$LOCATION_NAME/PERMANENT/PROJ_UNITS"`
 -----------------------------------------------------------" | \
-sed -e 's/:/:	/g' | $GRASS_PAGER 
+sed -e 's/:/:	/g' | ${GRASS_PAGER:-cat}
 
 exit 0
