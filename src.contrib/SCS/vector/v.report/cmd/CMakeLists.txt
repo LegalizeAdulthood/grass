@@ -6,3 +6,5 @@ set_target_properties(grass-v-report PROPERTIES
     OUTPUT_NAME v.report
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-report "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-report)

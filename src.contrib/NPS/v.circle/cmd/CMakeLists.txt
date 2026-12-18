@@ -9,3 +9,5 @@ set_target_properties(grass-v-circle PROPERTIES
     OUTPUT_NAME v.circle
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-circle "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-circle)

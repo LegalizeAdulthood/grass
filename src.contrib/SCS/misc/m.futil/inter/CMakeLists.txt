@@ -7,3 +7,6 @@ set_target_properties(grass-m-futil PROPERTIES
     OUTPUT_NAME m.futil
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-m-futil "Contributed")
+
+grass_install_interactive(contributed-utilities grass-m-futil)
+grass_install_frontends(contributed-utilities m.futil)

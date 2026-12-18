@@ -9,3 +9,5 @@ set_target_properties(grass-v-in-poly PROPERTIES
     OUTPUT_NAME v.in.poly
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-in-poly "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-in-poly)

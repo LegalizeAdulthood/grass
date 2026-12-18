@@ -6,3 +6,5 @@ set_target_properties(grass-v-rmedge PROPERTIES
     OUTPUT_NAME v.rmedge
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-rmedge "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-rmedge)

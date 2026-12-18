@@ -10,3 +10,5 @@ set_target_properties(grass-s-medp PROPERTIES
     OUTPUT_NAME s.medp
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-s-medp "Contributed")
+
+grass_install_commands(contributed-utilities grass-s-medp)

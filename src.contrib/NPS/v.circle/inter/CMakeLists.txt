@@ -7,9 +7,12 @@ if(CMAKE_CONFIGURATION_TYPES)
     string(APPEND circle_command_directory "/$<CONFIG>")
 endif()
 target_compile_definitions(grass-v-circle-inter PRIVATE
-    GRASS_CIRCLE_COMMAND_DIRECTORY="${circle_command_directory}")
+    GRASS_COMMAND_DIRECTORY="${circle_command_directory}")
 add_dependencies(grass-v-circle-inter grass-v-circle)
 set_target_properties(grass-v-circle-inter PROPERTIES
     OUTPUT_NAME v.circle
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-v-circle-inter "Contributed")
+
+grass_install_interactive(contributed-utilities grass-v-circle-inter)
+grass_install_frontends(contributed-utilities v.circle)

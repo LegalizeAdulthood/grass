@@ -189,8 +189,7 @@ Please use one  these units of measure:  \"sqm\" (for square meters), or \
    }
 
   /* Run the command variant to create the vector file. */
-  const std::string program = (std::filesystem::path(G_gisbase()) /
-      GRASS_CIRCLE_COMMAND_DIRECTORY / ("v.circle" GRASS_EXECUTABLE_SUFFIX)).string();
+  const std::string program = grass_command_path(G_gisbase(), "v.circle");
   std::vector<std::string> arguments{program,
       std::string("sitefile=") + sitefile + '@' + input_mapset,
       std::string("output=") + output};

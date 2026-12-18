@@ -103,8 +103,7 @@ int main(int argc, char *argv[])
         G_fatal_error("Map units, scale, dot size, and coverage must be positive");
 
     /* Do the initial run of the SCS sampler to find the limiting area. */
-    const std::string program = (std::filesystem::path(G_gisbase()) /
-        GRASS_DOT_COMMAND_DIRECTORY / ("v.random.scs" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "v.random.scs");
     const std::string map_option = std::string("map=") + mapopt->answer;
     std::vector<std::string> arguments{program, "-s", map_option,
         std::string("dot=") + dotopt->answer};

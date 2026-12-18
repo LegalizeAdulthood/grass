@@ -7,3 +7,5 @@ set_target_properties(grass-v-in-dlg-scs PROPERTIES
     OUTPUT_NAME v.in.dlg.scs
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-in-dlg-scs "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-in-dlg-scs)

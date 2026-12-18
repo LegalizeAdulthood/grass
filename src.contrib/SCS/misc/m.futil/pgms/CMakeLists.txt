@@ -15,3 +15,6 @@ set_target_properties(grass-futil-rewrite PROPERTIES
     OUTPUT_NAME rewrite
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc$<0:>")
 target_folder(grass-futil-rewrite "Contributed")
+
+grass_install_runtime(etc contributed-utilities
+    grass-futil-merge grass-futil-rearng grass-futil-rewrite)

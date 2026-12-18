@@ -6,3 +6,5 @@ set_target_properties(grass-v-random-scs PROPERTIES
     OUTPUT_NAME v.random.scs
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-random-scs "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-random-scs)

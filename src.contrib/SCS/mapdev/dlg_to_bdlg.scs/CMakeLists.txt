@@ -6,3 +6,5 @@ set_target_properties(grass-v-a-b-dlg-scs PROPERTIES
     OUTPUT_NAME v.a.b.dlg.scs
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc$<0:>")
 target_folder(grass-v-a-b-dlg-scs "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-a-b-dlg-scs)

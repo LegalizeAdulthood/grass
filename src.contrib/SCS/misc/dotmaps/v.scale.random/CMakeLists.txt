@@ -9,9 +9,11 @@ if(CMAKE_CONFIGURATION_TYPES)
     string(APPEND dot_command_directory "/$<CONFIG>")
 endif()
 target_compile_definitions(grass-v-scale-random PRIVATE
-    GRASS_DOT_COMMAND_DIRECTORY="${dot_command_directory}")
+    GRASS_COMMAND_DIRECTORY="${dot_command_directory}")
 add_dependencies(grass-v-scale-random grass-v-random-scs)
 set_target_properties(grass-v-scale-random PROPERTIES
     OUTPUT_NAME v.scale.random
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-scale-random "Contributed")
+
+grass_install_commands(contributed-utilities grass-v-scale-random)

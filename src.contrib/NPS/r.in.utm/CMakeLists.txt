@@ -6,3 +6,5 @@ set_target_properties(grass-r-in-utm PROPERTIES
     OUTPUT_NAME r.in.utm
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r-in-utm "Contributed")
+
+grass_install_commands(contributed-utilities grass-r-in-utm)

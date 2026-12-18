@@ -10,8 +10,7 @@
 
 static int run(int page_length, const char *path)
 {
-    const std::string program = (std::filesystem::path(G_gisbase()) /
-        GRASS_REPORT_DIRECTORY / ("v.report" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "v.report");
     std::string selected;
     for (int i = 0; units[i].name[0]; ++i)
         if (units[i].marked[0]) {
