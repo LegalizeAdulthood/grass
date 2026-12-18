@@ -11,3 +11,5 @@ set_target_properties(grass-d-vect-line PROPERTIES
     OUTPUT_NAME d.vect.line
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-vect-line "Display")
+
+grass_install_commands(display-geometry grass-d-vect-line)

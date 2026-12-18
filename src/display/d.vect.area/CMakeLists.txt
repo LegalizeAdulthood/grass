@@ -6,3 +6,5 @@ set_target_properties(grass-d-vect-area PROPERTIES
     OUTPUT_NAME d.vect.area
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-vect-area "Display")
+
+grass_install_commands(display-geometry grass-d-vect-area)

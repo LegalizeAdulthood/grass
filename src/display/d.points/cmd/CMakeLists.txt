@@ -6,3 +6,5 @@ set_target_properties(grass-d-points PROPERTIES
     OUTPUT_NAME d.points
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-points "Display")
+
+grass_install_commands(display-geometry grass-d-points)
