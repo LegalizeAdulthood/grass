@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
-#include "config.h"
+#include "label_config.h"
 #include "helptext.h"
 
 static int look_for(char *);

@@ -3,7 +3,7 @@
 
 #include "raster.h"
 #include "display.h"
-#include "config.h"
+#include "label_config.h"
 #include "local_proto.h"
 
 #define NL	012

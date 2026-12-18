@@ -1,6 +1,6 @@
 #include <cstring>
 #include <stdio.h>
-#include "config.h"
+#include "label_config.h"
 #include "local_proto.h"
 
 int update (FILE *out)

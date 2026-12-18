@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include "config.h"
+#include "label_config.h"
 #include "vask.h"
 
 int modify (void)

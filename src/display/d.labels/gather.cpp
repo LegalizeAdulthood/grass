@@ -1,4 +1,4 @@
-#include "config.h"
+#include "label_config.h"
 #include <string.h>
 #include <stdio.h>
 #include "gis.h"

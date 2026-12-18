@@ -6,7 +6,7 @@
 #include "gis_fd.h"
 #include "gis.h"
 #define MAIN
-#include "config.h"
+#include "label_config.h"
 #include "local_proto.h"
 
 char *element = "paint/labels" ;

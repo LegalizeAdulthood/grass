@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 #include "gis.h"
-#include "config.h"
+#include "label_config.h"
 #include "local_proto.h"
 
 int display_all (FILE *in)

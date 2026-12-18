@@ -1,3 +1,5 @@
+#ifndef GRASS_LABEL_CONFIG_H
+#define GRASS_LABEL_CONFIG_H
 #define TEXTLINES 4
 struct config
 {
@@ -43,3 +45,5 @@ struct config
 #define BACKGROUND (HCOLOR+1)
 #define BORDER (BACKGROUND+1)
 #define OPAQUE (BORDER+1)
+
+#endif

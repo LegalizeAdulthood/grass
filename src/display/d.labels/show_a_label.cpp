@@ -11,7 +11,7 @@
 #include "gis.h"
 #include "raster.h"
 #include "display.h"
-#include "config.h"
+#include "label_config.h"
 #include "local_proto.h"
 
 int

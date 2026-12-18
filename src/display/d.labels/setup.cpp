@@ -1,4 +1,4 @@
-#include "config.h"
+#include "label_config.h"
 #include <stdio.h>
 #include "vask.h"
 int
