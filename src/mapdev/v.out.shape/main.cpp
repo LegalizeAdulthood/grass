@@ -238,21 +238,21 @@ int main( int argc, char *argv[] ) {
   if( shptype & AREA ) {
     if( (hSA = SHPCreate( shapename_area.c_str(), SHPT_POLYGON )) == NULL ) {
       G_fatal_error("Could not create shapefile '%s' to hold area coverage of map `%s'.\n",
-	      shapename_area, vecname);
+	      shapename_area.c_str(), vecname);
     }
   }
 
   if( shptype & LINE ) {
     if( (hSL = SHPCreate( shapename_line.c_str(), SHPT_ARC )) == NULL ) {
       G_fatal_error("Could not create shapefile '%s' to hold line coverage of map `%s'.\n",
-	       shapename_line, vecname);
+	       shapename_line.c_str(), vecname);
     }
   }
   
   if( shptype & DOT ) {
     if( (hSP = SHPCreate( shapename_point.c_str(), SHPT_POINT )) == NULL ) {
       G_fatal_error("Could not create shapefile '%s' to hold point coverage of map `%s'.\n",
-	       shapename_point, vecname);
+	       shapename_point.c_str(), vecname);
     }
   }
 
