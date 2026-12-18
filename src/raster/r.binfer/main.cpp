@@ -45,10 +45,12 @@ int main (int argc, char **argv)
         ptr = &table;
         fclose(yyin);
         fprintf(stderr,"Creating intermediate maps\n");
-        do_reclass(ptr);
-        engine(ptr,result);
-        fprintf(stderr, "Removing intermediate maps\n");
-        cleanup_reclass(ptr);
+        const int prepared = do_reclass(ptr);
+        if (prepared == 0)
+            engine(ptr,result);
+        const int cleaned = cleanup_reclass(ptr);
+        if (prepared != 0 || cleaned != 0)
+            return EXIT_FAILURE;
     }
 
     exit(0);

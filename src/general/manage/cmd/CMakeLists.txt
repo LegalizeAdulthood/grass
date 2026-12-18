@@ -35,3 +35,5 @@ set_target_properties(grass-g-rename PROPERTIES
     OUTPUT_NAME g.rename
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-g-rename "General")
+
+grass_install_commands(raster-inference grass-g-remove)

@@ -34,7 +34,7 @@ int main (int argc, char *argv[])
 	struct GModule *module;
     struct
     {
-	struct Option *input, *output, *title;
+	struct Option *input, *output, *title, *rules;
     } parm;
 
     G_gisinit (argv[0]);
@@ -73,8 +73,18 @@ int main (int argc, char *argv[])
     static char title_description[] = "Title for the resulting raster map";
     parm.title->description = title_description;
 
+    parm.rules = G_define_option();
+    static char rules_key[] = "rules";
+    static char rules_description[] = "Read reclassification rules from this file";
+    parm.rules->key = rules_key;
+    parm.rules->required = NO;
+    parm.rules->type = TYPE_STRING;
+    parm.rules->description = rules_description;
+
     if (G_parser(argc, argv))
 	exit(1);
+    if (parm.rules->answer && !freopen(parm.rules->answer, "r", stdin))
+        G_fatal_error("Cannot read reclassification rules from [%s]", parm.rules->answer);
     old_name = parm.input->answer;
     new_name = parm.output->answer;
     title    = parm.title->answer;

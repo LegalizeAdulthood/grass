@@ -18,3 +18,6 @@ target_link_libraries(grass-manage PRIVATE grass-gis)
 target_folder(grass-manage "General")
 
 configure_file(Element_List "${PROJECT_BINARY_DIR}/etc/element_list" COPYONLY)
+
+install(FILES "${PROJECT_BINARY_DIR}/etc/element_list"
+    DESTINATION etc COMPONENT raster-inference)

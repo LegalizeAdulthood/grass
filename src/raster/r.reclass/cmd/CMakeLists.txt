@@ -5,3 +5,5 @@ set_target_properties(grass-r-reclass PROPERTIES
     OUTPUT_NAME r.reclass
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r-reclass "Raster")
+
+grass_install_commands(raster-inference grass-r-reclass)

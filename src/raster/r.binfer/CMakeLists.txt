@@ -30,3 +30,8 @@ set_target_properties(grass-r-binfer PROPERTIES
     OUTPUT_NAME r.binfer
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r-binfer "Raster")
+
+include("${PROJECT_SOURCE_DIR}/src/general/private/ProcessFeatures.cmake")
+target_process_features(grass-r-binfer)
+
+grass_install_commands(raster-inference grass-r-binfer)
