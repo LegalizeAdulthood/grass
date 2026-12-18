@@ -17,7 +17,6 @@ static char	buf[SIZE], old_time[SIZE], cur_time[SIZE];
 static double 	f2s_x, f2s_y;		/*file-to-screen factors*/
 static int	old_value = 0;
 static int 	xoffset, yoffset;	/*screen coors of u-l corner of file*/
-static int 	x1, y1, x2, y2;		/*diagonal pts of a box*/
 static int	x1_st,y1_st,x2_st,y2_st;/*pts of the elapsed Spread Time box*/
 static int	x1_ct,y1_ct,x2_ct,y2_ct;/*pts of the Current Time box*/
 static struct 	Colors colors;
@@ -30,6 +29,7 @@ void display_init (void)
 	extern int	nrows, ncols;	/*numbers of rows and columns in file*/
 	int		t, b, l, r; 	/*top, bottom, left and right of frame*/
 	int 		width, height;
+	int x1, y1, x2, y2;
 
 
 	/*set time zone for tracing local time*/
@@ -131,10 +131,10 @@ void display_init (void)
 
 void draw_a_cell (int row, int col, int cell_value)
 {
-	x1 = xoffset + f2s_x*col;
-	y1 = yoffset + f2s_y*row;
-	x2 = x1 + f2s_x + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
-	y2 = y1 + f2s_y + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
+	const int x1 = xoffset + f2s_x*col;
+	const int y1 = yoffset + f2s_y*row;
+	const int x2 = x1 + f2s_x + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
+	const int y2 = y1 + f2s_y + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
 	D_color (cell_value%60, &colors);
         R_box_abs (x1, y1, x2, y2);
         R_flush ();
@@ -172,10 +172,10 @@ void draw_a_cell (int row, int col, int cell_value)
 void
 draw_a_burning_cell (int row, int col)
 {
-	x1 = xoffset + f2s_x*col;
-	y1 = yoffset + f2s_y*row;
-	x2 = x1 + f2s_x + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
-	y2 = y1 + f2s_y + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
+	const int x1 = xoffset + f2s_x*col;
+	const int y1 = yoffset + f2s_y*row;
+	const int x2 = x1 + f2s_x + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
+	const int y2 = y1 + f2s_y + 0.999;/*tradeoff:allowing overlaps to avoid gaps*/
 	R_standard_color (D_translate_color ("red"));
         R_box_abs (x1, y1, x2, y2);
         R_flush ();
