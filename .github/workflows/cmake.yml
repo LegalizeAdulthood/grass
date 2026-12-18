@@ -65,6 +65,17 @@ jobs:
             exit $LASTEXITCODE
           }
 
+      - name: Install and smoke test the default CLI
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'GRASS default install'
+          ./.github/stage-release.ps1 -Preset default -Prefix $prefix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $python = if ($IsWindows) { 'python' } else { 'python3' }
+          & $python tests/installed/smoke.py $prefix cli
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "GRASS_DEFAULT_STAGE=$prefix" >> $env:GITHUB_ENV
+
       - name: Configure, build, and test the Win32 workstation
         if: runner.os == 'Windows'
         shell: pwsh
