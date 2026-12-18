@@ -45,11 +45,6 @@
 
 #define	ierror(p)		(((p)->flags&_IOERR)!=0)
 #define	ifileno(p)		((p)->file)
-#define	getpix(p)		(--(p)->cnt>=0 ? *(p)->ptr++ : ifilbuf(p))
-#define putpix(p,x)		(--(p)->cnt>=0 \
-				    ? ((int)(*(p)->ptr++=(unsigned)(x))) \
-				    : iflsbuf(p,(unsigned)(x)))
-
 typedef struct {
     unsigned short	imagic;		/* stuff saved on disk . . */
     unsigned short 	type;
@@ -79,9 +74,26 @@ typedef struct {
     long		*rowsize;	/* for rle images */
 } IMAGE;
 
-IMAGE *iopen();
-IMAGE *icreate();
-unsigned short *ibufalloc();
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+IMAGE *iopen(const char *path, const char *mode, ...);
+IMAGE *fiopen(int descriptor, const char *mode, ...);
+int iclose(IMAGE *image);
+int iflush(IMAGE *image);
+int isetname(IMAGE *image, const char *name);
+int isetcolormap(IMAGE *image, int color_map);
+void i_seterror(void (*handler)(char *message));
+unsigned short *ibufalloc(IMAGE *image);
+int getrow(IMAGE *image, unsigned short *pixels, unsigned int y, unsigned int z);
+int putrow(IMAGE *image, const unsigned short *pixels, unsigned int y, unsigned int z);
+int getpix(IMAGE *image);
+int putpix(IMAGE *image, unsigned long pixel);
+
+#ifdef __cplusplus
+}
+#endif
 
 #define IMAGEDEF		/* for backwards compatibility */
 #endif	/* !GRASS_GL_IMAGE_H */
