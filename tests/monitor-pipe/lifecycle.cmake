@@ -19,6 +19,11 @@ set(ENV{GISRC} "${scratch}/gisrc")
 set(ENV{GISBASE} "${scratch}")
 unset(ENV{MONITOR_OVERRIDE})
 
+# The fixture copies the executables away from their app-local DLLs.
+cmake_path(GET start PARENT_PATH helper_directory)
+cmake_path(GET backend PARENT_PATH backend_directory)
+set(ENV{PATH} "${helper_directory};${backend_directory};$ENV{PATH}")
+
 string(RANDOM LENGTH 9 ALPHABET 0123456789abcdef suffix)
 set(monitor "fixture-${suffix}")
 file(COPY_FILE "${backend}" "${scratch}/driver/test monitor.exe")
