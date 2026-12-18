@@ -9,3 +9,8 @@ set_target_properties(grass-v-sdts-meta PROPERTIES
     OUTPUT_NAME v.sdts.meta
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-v-sdts-meta "Contributed")
+
+grass_install_interactive(contributed-sdts grass-v-sdts-meta)
+grass_install_frontends(contributed-sdts v.sdts.meta)
+install(FILES "${PROJECT_BINARY_DIR}/etc/sdts/v.sdts.meta.tcl"
+    DESTINATION etc/sdts COMPONENT contributed-sdts)

@@ -25,3 +25,5 @@ set_target_properties(grass-v-in-sdts PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_compile_definitions(grass-v-in-sdts PRIVATE STIG)
 target_folder(grass-v-in-sdts "Contributed/SDTS")
+
+grass_install_commands(contributed-sdts grass-v-in-sdts)

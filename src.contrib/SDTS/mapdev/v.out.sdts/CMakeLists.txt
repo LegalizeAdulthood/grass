@@ -22,3 +22,5 @@ set_target_properties(grass-v-out-sdts PROPERTIES
     OUTPUT_NAME v.out.sdts
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-out-sdts "Contributed/SDTS")
+
+grass_install_commands(contributed-sdts grass-v-out-sdts)
