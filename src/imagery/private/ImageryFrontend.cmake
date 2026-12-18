@@ -6,7 +6,7 @@ function(target_imagery_frontend target command)
         string(APPEND command_directory "/$<CONFIG>")
     endif()
     target_compile_definitions("${target}" PRIVATE
-        GRASS_IMAGERY_COMMAND_DIRECTORY="${command_directory}")
+        GRASS_COMMAND_DIRECTORY="${command_directory}")
     target_include_directories("${target}" PRIVATE "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
     target_process_features("${target}")
     target_link_libraries("${target}" PRIVATE grass-imagery grass-gis)

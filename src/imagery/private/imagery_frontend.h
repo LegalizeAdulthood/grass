@@ -2,7 +2,6 @@
 #define GRASS_IMAGERY_FRONTEND_H
 
 #include <cstring>
-#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -12,10 +11,7 @@
 
 inline int run_imagery_command(const char *name, const std::vector<std::string> &options)
 {
-    const std::filesystem::path directory =
-        std::filesystem::path(G_gisbase()) / GRASS_IMAGERY_COMMAND_DIRECTORY;
-    const std::string program = (directory /
-        (std::string(name) + GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), name);
     std::vector<std::string> arguments{program};
     arguments.insert(arguments.end(), options.begin(), options.end());
     const int status = run_command(program, arguments);

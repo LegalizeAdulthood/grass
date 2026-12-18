@@ -37,3 +37,9 @@ endif()
 if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
     add_subdirectory(i.vpoints)
 endif()
+
+grass_install_commands(imagery-classify
+    grass-i-cluster grass-i-gensig grass-i-gensigset grass-i-maxlik grass-i-smap)
+grass_install_interactive(imagery-classify
+    grass-i-gensig-inter grass-i-gensigset-inter grass-i-smap-inter)
+grass_install_frontends(imagery-classify i.gensig i.gensigset i.smap)
