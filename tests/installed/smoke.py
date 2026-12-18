@@ -1,9 +1,13 @@
 import argparse
+from contextlib import contextmanager
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
+import time
+import zlib
 
 
 def executable(prefix, directory, name):
@@ -37,6 +41,134 @@ def cli(prefix):
         raise RuntimeError(f"Unexpected raster round trip:\n{actual}")
 
 
+def wait_until(condition, description, timeout=8):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        value = condition()
+        if value:
+            return value
+        time.sleep(0.05)
+    raise RuntimeError(f"Timed out waiting for {description}")
+
+
+@contextmanager
+def monitor(prefix, name, width, height, **settings):
+    env = dict(os.environ, GRASS_WIDTH=str(width), GRASS_HEIGHT=str(height),
+               GRASS_BACKGROUNDCOLOR="black", **settings)
+    d_mon = executable(prefix, "etc/bin/cmd", "d.mon")
+
+    def command(name, *args, data=None):
+        return run([executable(prefix, "etc/bin/cmd", name), *args],
+                   env=env, data=data)
+
+    with Path("monitor.log").open("w", encoding="utf-8") as log:
+        try:
+            # The monitor outlives its launcher, so it cannot inherit a pipe
+            # that the launcher client waits to drain.
+            subprocess.run([d_mon, "-s", f"start={name}"], env=env, text=True,
+                           stdout=log, stderr=log, check=True, timeout=20)
+            try:
+                command("d.mon", f"select={name}")
+                yield command
+            finally:
+                command("d.mon", f"stop={name}")
+
+                def stopped():
+                    return any(name in line.split() and "not running" in line
+                               for line in command("d.mon", "-L").splitlines())
+
+                wait_until(stopped, f"{name} to stop")
+        except Exception:
+            print(Path("monitor.log").read_text(encoding="utf-8", errors="replace"),
+                  file=sys.stderr)
+            raise
+
+
+def png_pixels(path, expected_size):
+    raw = path.read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError("Missing PNG signature")
+    chunks = {}
+    offset = 8
+    while offset + 12 <= len(raw):
+        length, tag = struct.unpack_from(">I4s", raw, offset)
+        chunks.setdefault(tag, []).append(raw[offset + 8:offset + 8 + length])
+        offset += length + 12
+    if b"IEND" not in chunks or offset != len(raw):
+        raise RuntimeError("Incomplete PNG")
+    width, height, depth, color, compression, filtering, interlace = struct.unpack(
+        ">IIBBBBB", chunks[b"IHDR"][0])
+    if ((width, height) != expected_size or depth != 8 or color not in (2, 6)
+            or any((compression, filtering, interlace))):
+        raise RuntimeError(f"Unexpected PNG format: {width}x{height}, {depth}, {color}")
+
+    samples = zlib.decompress(b"".join(chunks[b"IDAT"]))
+    channels = 3 if color == 2 else 4
+    stride = channels * width
+    if len(samples) != height * (stride + 1):
+        raise RuntimeError("Unexpected PNG scanline size")
+    rows = []
+    previous = bytes(stride)
+    for scanline in range(height):
+        start = scanline * (stride + 1)
+        kind = samples[start]
+        row = bytearray(samples[start + 1:start + 1 + stride])
+        for col in range(stride):
+            left = row[col - channels] if col >= channels else 0
+            up = previous[col]
+            diagonal = previous[col - channels] if col >= channels else 0
+            if kind == 4:
+                estimate = left + up - diagonal
+                predictor = min((left, up, diagonal), key=lambda value: abs(value - estimate))
+            else:
+                predictor = (0, left, up, (left + up) // 2)[kind]
+            row[col] = (row[col] + predictor) & 255
+        rows.append(row)
+        previous = row
+
+    def pixel(x, y):
+        return tuple(rows[y][x * channels:x * channels + 3])
+
+    return pixel
+
+
+def headless(prefix):
+    commands = "etc/bin/cmd"
+    gisrc = Path(os.environ["GISRC"]).read_text(encoding="ascii")
+    gisdbase = next(line.split(":", 1)[1].strip() for line in gisrc.splitlines()
+                    if line.startswith("GISDBASE:"))
+    vectors = Path(gisdbase) / "check" / "smoke" / "dig_ascii"
+    vectors.mkdir(exist_ok=True)
+    (vectors / "line_fixture").write_text(
+        "ORGANIZATION: GRASS\nDIGIT DATE:   January 1 1990\nDIGIT NAME:   fixture\n"
+        "MAP NAME:     line_fixture\nMAP DATE:     1990\nMAP SCALE:    10000\n"
+        "OTHER INFO:   fixture\nZONE:         0\n"
+        "WEST EDGE:    0\nEAST EDGE:    3\nSOUTH EDGE:   0\nNORTH EDGE:   2\n"
+        "MAP THRESH:   0\nVERTI:\nL 2\n 0.5 0.25\n 0.5 2.75\n",
+        encoding="ascii")
+    run([executable(prefix, commands, "v.in.ascii"), "-s",
+         "input=line_fixture", "output=line_fixture"])
+    run([executable(prefix, commands, "r.colors"), "map=fixture", "color=grey"])
+
+    output = Path("layered scene.png").resolve()
+    with monitor(prefix, "gks-png", 120, 80, GRASS_PNGFILE=str(output)) as cmd:
+        cmd("d.rast", "map=fixture")
+        cmd("d.vect", "map=line_fixture", "color=red")
+        cmd("d.text", "at=10,92", "size=18", "color=blue", data="GRASS\n")
+
+    wait_until(lambda: output.is_file() and b"IEND" in output.read_bytes()[-12:],
+               "a complete monitor PNG")
+    pixel = png_pixels(output, (120, 80))
+    left, right = pixel(15, 68), pixel(100, 68)
+    if left[0] != left[1] or left[1] != left[2] or right != (255, 255, 255) or left == right:
+        raise RuntimeError(f"Raster samples did not show the expected grey ramp: {left}, {right}")
+    if not any(pixel(60, row) == (255, 0, 0) for row in range(58, 63)):
+        raise RuntimeError("The vector line did not cross the center of the raster")
+    if not any(b > 200 and r < 50 and g < 50
+               for r, g, b in (pixel(x, y) for x in range(12, 80) for y in range(5, 26))):
+        raise RuntimeError("The text did not render in the expected part of the image")
+
+
 def session(prefix, mode):
     with tempfile.TemporaryDirectory(prefix="installed GRASS smoke ") as scratch:
         root = Path(scratch)
@@ -67,7 +199,7 @@ def session(prefix, mode):
 def main():
     parser = argparse.ArgumentParser(description="Exercise an installed GRASS prefix.")
     parser.add_argument("prefix", type=Path)
-    parser.add_argument("mode", choices=("cli",))
+    parser.add_argument("mode", choices=("cli", "headless"))
     parser.add_argument("--in-session", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     prefix = args.prefix.resolve()
@@ -75,6 +207,8 @@ def main():
         if Path(os.environ["GISBASE"]).resolve() != prefix:
             raise RuntimeError("GRASS session did not use the requested install prefix")
         cli(prefix)
+        if args.mode == "headless":
+            headless(prefix)
     else:
         session(prefix, args.mode)
         print(f"Installed GRASS {args.mode} smoke passed")

@@ -76,6 +76,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "GRASS_DEFAULT_STAGE=$prefix" >> $env:GITHUB_ENV
 
+      - name: Smoke test the installed headless GKS monitor
+        shell: pwsh
+        run: |
+          $python = if ($IsWindows) { 'python' } else { 'python3' }
+          & $python tests/installed/smoke.py $env:GRASS_DEFAULT_STAGE headless
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Configure, build, and test the Win32 workstation
         if: runner.os == 'Windows'
         shell: pwsh
