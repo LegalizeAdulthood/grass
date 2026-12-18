@@ -22,3 +22,6 @@ foreach(target IN ITEMS grass-v-build grass-v-asc-plus)
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc$<0:>")
     target_folder("${target}" "Vector")
 endforeach()
+
+install(TARGETS grass-v-build grass-v-asc-plus
+    RUNTIME DESTINATION etc COMPONENT vector-core)

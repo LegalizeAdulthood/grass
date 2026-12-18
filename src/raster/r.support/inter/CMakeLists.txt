@@ -22,6 +22,8 @@ foreach(helper IN ITEMS modhead modcats modhist modcolr)
     target_folder(grass-${helper} "Raster/Interactive")
 endforeach()
 
+install(TARGETS grass-modcats RUNTIME DESTINATION etc COMPONENT vector-core)
+
 include("${PROJECT_SOURCE_DIR}/src/general/private/ProcessFeatures.cmake")
 
 add_executable(grass-r-support-inter support.cpp hitreturn.cpp)

@@ -62,3 +62,11 @@ target_link_libraries(grass-vect32 PRIVATE grass-dig-atts grass-linkm grass-gis)
 target_folder(grass-vect32 "Libraries")
 
 add_subdirectory(libes)
+
+install(TARGETS grass-vect32 ARCHIVE DESTINATION lib COMPONENT vector-core)
+install(FILES
+    "${PROJECT_SOURCE_DIR}/src/include/Vect.h"
+    "${PROJECT_SOURCE_DIR}/src/include/colors.h"
+    DESTINATION include COMPONENT vector-core)
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/src/include/vect"
+    DESTINATION include COMPONENT vector-core FILES_MATCHING PATTERN "*.h")
