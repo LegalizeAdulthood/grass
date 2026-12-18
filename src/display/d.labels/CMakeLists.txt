@@ -17,3 +17,6 @@ set_target_properties(grass-d-labels PROPERTIES
     OUTPUT_NAME d.labels
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-d-labels "Display")
+
+grass_install_interactive(display-labels grass-d-labels)
+grass_install_frontends(display-labels d.labels)

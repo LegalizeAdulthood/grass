@@ -6,3 +6,5 @@ set_target_properties(grass-d-label PROPERTIES
     OUTPUT_NAME d.label
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-label "Display")
+
+grass_install_commands(display-labels grass-d-label)

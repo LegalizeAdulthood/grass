@@ -1,5 +1,7 @@
 #include <string.h>
 #include <stdio.h>
+#include <algorithm>
+#include <cmath>
 #include "gis.h"
 #include "display.h"
 #include "raster.h"
@@ -25,6 +27,7 @@ static int xref ;
 static int yref ;
 static int color ;
 static double size ;
+static float rotation;
 static int width ;
 static int background ;
 static int border ;
@@ -47,6 +50,7 @@ int initialize_options (void)
 	yref = CENT ;
 	color = D_translate_color("black") ;
 	size = 1000. ;
+	rotation = 0;
 	width = 1 ;
 	background = D_translate_color("white") ;
 	border = D_translate_color("black") ;
@@ -80,6 +84,12 @@ do_labels (FILE *infile)
 		}
 		else if (! strncmp(text, "siz", 3))
 			sscanf(text,"%*s %lf",&size) ;
+		else if (! strncmp(text, "rot", 3))
+		{
+			float angle;
+			if (sscanf(text, "%*s %f", &angle) == 1 && std::isfinite(angle))
+				rotation = angle;
+		}
 		else if (! strncmp(text, "wid", 3))
 			sscanf(text,"%*s %d",&width) ;
 		else if (! strncmp(text, "bac", 3))
@@ -133,7 +143,13 @@ do_labels (FILE *infile)
                 }
 
 		else if (! strncmp(text, "tex", 3))
+		{
 			show_it() ;
+			R_set_window(static_cast<int>(D_get_d_north()),
+			             static_cast<int>(D_get_d_south()),
+			             static_cast<int>(D_get_d_west()),
+			             static_cast<int>(D_get_d_east()));
+		}
 
 
 		else
@@ -143,7 +159,38 @@ do_labels (FILE *infile)
 		}
 	}
 
+	R_text_rotation(0);
 	return 0;
+}
+
+/* Convert the unrotated text extent into screen bounds about its baseline. */
+static void rotate_bounds(int x, int y, int &top, int &bottom, int &left, int &right)
+{
+    constexpr double degrees_to_radians = 0.017453292519943295;
+    const double angle = rotation * degrees_to_radians;
+    const double sine = std::sin(angle);
+    const double cosine = std::cos(angle);
+    const int columns[] = {left, right};
+    const int rows[] = {top, bottom};
+    double minimum_x = x;
+    double maximum_x = x;
+    double minimum_y = y;
+    double maximum_y = y;
+    for (int column : columns)
+        for (int row : rows) {
+            const double dx = column - x;
+            const double dy = row - y;
+            const double rotated_x = x + dx * cosine + dy * sine;
+            const double rotated_y = y - dx * sine + dy * cosine;
+            minimum_x = std::min(minimum_x, rotated_x);
+            maximum_x = std::max(maximum_x, rotated_x);
+            minimum_y = std::min(minimum_y, rotated_y);
+            maximum_y = std::max(maximum_y, rotated_y);
+        }
+    left = static_cast<int>(std::floor(minimum_x));
+    right = static_cast<int>(std::ceil(maximum_x));
+    top = static_cast<int>(std::floor(minimum_y));
+    bottom = static_cast<int>(std::ceil(maximum_y));
 }
 
 int show_it (void)
@@ -170,6 +217,7 @@ int show_it (void)
 
 /* Set font */
 	R_font (font);
+	R_text_rotation(0);
 
 /* Set text size */
 	text_size = D_u_to_d_row((double)0) - D_u_to_d_row(size) ;
@@ -206,6 +254,8 @@ int show_it (void)
 		Y = (int)(D_u_to_d_row(north - size - (n_lines-1) * line_size)) ;
 		R_move_abs(X, Y) ;
 		R_get_text_box(line, &t, &b, &l, &r) ;
+		if (rotation != 0)
+			rotate_bounds(X, Y, t, b, l, r);
 		if (t < T) T = t ;
 		if (b > B) B = b ;
 		if (l < L) L = l ;
@@ -279,6 +329,7 @@ int show_it (void)
 	tptr++ ;
 
 /* Draw text */
+	R_text_rotation(rotation);
 	R_standard_color(color) ;
 
 	n_lines = 0 ;

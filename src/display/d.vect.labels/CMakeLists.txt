@@ -6,3 +6,5 @@ set_target_properties(grass-d-vect-labels PROPERTIES
     OUTPUT_NAME d.vect.labels
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-vect-labels "Display")
+
+grass_install_commands(display-labels grass-d-vect-labels)
