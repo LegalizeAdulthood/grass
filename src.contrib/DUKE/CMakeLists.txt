@@ -1,0 +1,18 @@
+include(CheckCXXSymbolExists)
+check_cxx_symbol_exists(mmap "sys/mman.h" HAVE_TERRAFLOW_MMAP)
+check_cxx_symbol_exists(statvfs "sys/statvfs.h" HAVE_TERRAFLOW_STATVFS)
+check_cxx_symbol_exists(getrusage "sys/resource.h" HAVE_TERRAFLOW_GETRUSAGE)
+check_cxx_symbol_exists(mkstemp "stdlib.h" HAVE_TERRAFLOW_MKSTEMP)
+
+set(terraflow_available OFF)
+if(HAVE_TERRAFLOW_MMAP AND HAVE_TERRAFLOW_STATVFS AND
+   HAVE_TERRAFLOW_GETRUSAGE AND HAVE_TERRAFLOW_MKSTEMP)
+    set(terraflow_available ON)
+endif()
+option(GRASS_BUILD_TERRAFLOW "Build the terraflow terrain commands" ${terraflow_available})
+if(GRASS_BUILD_TERRAFLOW)
+    if(NOT terraflow_available)
+        message(FATAL_ERROR "terraflow requires mmap, statvfs, getrusage and mkstemp")
+    endif()
+    add_subdirectory(r.terraflow)
+endif()

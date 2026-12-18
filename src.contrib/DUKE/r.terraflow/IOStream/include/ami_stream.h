@@ -51,6 +51,7 @@
 #include <fcntl.h>
 #include <errno.h>
 #include <unistd.h>
+#include <string.h>
 
 #include <iostream>
 using namespace std;
@@ -147,7 +148,7 @@ public:
   // An AMI stream based on a specific path name.
   AMI_STREAM(const char *path_name, 
 	     //	     AMI_stream_type st = AMI_READ_WRITE_STREAM);
-	     AMI_stream_type st);
+	     AMI_stream_type st = AMI_READ_WRITE_STREAM);
   
   // A psuedo-constructor for substreams.
   AMI_err new_substream(AMI_stream_type st, off_t sub_begin, off_t sub_end,
@@ -177,7 +178,7 @@ public:
   // Query memory usage
   AMI_err main_memory_usage(size_t *usage,
 			    //MM_stream_usage usage_type= MM_STREAM_USAGE_OVERHEAD);
-			    MM_stream_usage usage_type);
+			    MM_stream_usage usage_type = MM_STREAM_USAGE_OVERHEAD);
   
   void persist(persistence p);
   
@@ -249,7 +250,7 @@ AMI_STREAM<T>::AMI_STREAM() {
 // An AMI stream based on a specific path name.
 template<class T>
 AMI_STREAM<T>::AMI_STREAM(const char *path_name,
-			  AMI_stream_type st = AMI_READ_WRITE_STREAM) {
+			  AMI_stream_type st) {
   
   access_mode = st;
   strcpy(path, path_name);
@@ -410,7 +411,7 @@ AMI_err AMI_STREAM<T>::seek(off_t offset) {
 // Query memory usage
 template<class T>
 AMI_err AMI_STREAM<T>::main_memory_usage(size_t *usage,
-					 MM_stream_usage usage_type= MM_STREAM_USAGE_OVERHEAD) {
+					 MM_stream_usage usage_type) {
   
    switch (usage_type) {
    case MM_STREAM_USAGE_OVERHEAD:
@@ -436,9 +437,9 @@ template<class T>
 AMI_STREAM<T>::~AMI_STREAM(void)  {
 
   DEBUG_DELETE cerr << "~AMI_STREAM: " << path << "(" << this << ")\n";
-  delete buf;
   assert(fp);
   fclose(fp);
+  delete [] buf;
   
   // Get rid of the file if not persistent and if not substream.
   if ((per != PERSIST_PERSISTENT) && (substream_level == 0)) {

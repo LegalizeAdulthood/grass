@@ -762,7 +762,7 @@ HeapIndex MinMaxHeap<T>::fill(T* arr, HeapIndex n) {
   //heap must be empty
   assert(get_maxsize()==0);
   for (i = 0; !full() && i<n; i++) {
-    insert(arr[i]);
+    this->insert(arr[i]);
   }
   if (i < n) {
     assert(i == get_maxsize());
@@ -796,12 +796,12 @@ void UnboundedMinMaxHeap<T>::grow() {
   maxsize *= 2;
 
   if(old) {
-	A = allocateHeap(maxsize);	/* allocate a new array */
+	A = this->allocateHeap(maxsize);	/* allocate a new array */
 	/* copy over the old values */
 	for(int i=0; i<size()+1; i++) {
 	  A[i] = old[i];
 	}	
-	freeHeap(old);				/* free up old storage */
+	this->freeHeap(old);			/* free up old storage */
   }
 
 }
