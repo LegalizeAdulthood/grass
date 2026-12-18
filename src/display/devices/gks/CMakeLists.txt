@@ -26,6 +26,12 @@ if("#define GKS_X11" IN_LIST gks_features AND USE_G_SOCKS)
     target_link_libraries(grass-monitor-gks PRIVATE X11::X11)
 endif()
 
+set(GRASS_LEGACY_X11_ENTRY "")
+if(TARGET grass-monitor-xdriver)
+    set(GRASS_LEGACY_X11_ENTRY
+        "legacy-x11:driver/XDRIVER:Legacy X11 workstation:unused::none\n")
+endif()
+
 set(GRASS_LEGACY_PNG_ENTRY "")
 if(TARGET grass-monitor-png)
     set(GRASS_LEGACY_PNG_ENTRY

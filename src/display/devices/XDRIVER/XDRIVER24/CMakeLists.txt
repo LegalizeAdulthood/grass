@@ -26,5 +26,9 @@ add_executable(grass-monitor-xdriver
     Work.cpp
     alloc.cpp)
 target_link_libraries(grass-monitor-xdriver PRIVATE grass-monitor-driver X11::X11)
-set_target_properties(grass-monitor-xdriver PROPERTIES OUTPUT_NAME XDRIVER)
+set_target_properties(grass-monitor-xdriver PROPERTIES
+    OUTPUT_NAME XDRIVER
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/driver$<0:>")
 target_folder(grass-monitor-xdriver "Display/Devices")
+
+grass_install_runtime(driver legacy-x11-monitor grass-monitor-xdriver)

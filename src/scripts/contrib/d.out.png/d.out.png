@@ -17,11 +17,11 @@
 #
 #############################################################################
 #
-# TODO: update to use d.info once that is compiled by default
+# Display dimensions are read from the selected monitor through d.info.
 #       update to use g.parser
 #
 
-if  [ -z $GISBASE ] ; then
+if  [ -z "$GISBASE" ] ; then
  echo "You must be in GRASS GIS to run this program."
  exit 1
 fi   
@@ -63,14 +63,14 @@ res=2
 for i do
 	case $i in
 		output=*)
-			output=`echo $i | sed s/output=//` ;;
+			output=${i#output=} ;;
 		res=*)
-			res=`echo $i | sed s/res=//` ;;
+			res=${i#res=} ;;
 		*)
 			echo ""
 			echo "Unrecognized option: $i"
 			echo "Options: output=file_name res=1|[2]|4"
-			exit
+			exit 1
 	esac
 done
 
@@ -78,8 +78,18 @@ done
 GRASS_VER=`g.version | awk '{printf "%s", $1 " " $2}'`
 
 #capture current display monitor geometry
-curr_width=`d.frame -D | sed -n -e '1,/^FRAME: full_screen/d' -e 's/d_win://p' | awk '{printf $4}'`
-curr_height=`d.frame -D | sed -n -e '1,/^FRAME: full_screen/d' -e 's/d_win://p' | awk '{printf $2}'`
+dimensions=$(d.info -d) || exit 1
+set -- $dimensions
+curr_width=$2
+curr_height=$3
+if [ -z "$output" ] || [ -z "$curr_width" ] || [ -z "$curr_height" ]; then
+    echo "An output file and an active display are required" >&2
+    exit 1
+fi
+case $res in
+    1|2|4) ;;
+    *) echo "Resolution must be 1, 2, or 4" >&2; exit 1 ;;
+esac
 
 echo "width = $curr_width  height = $curr_height"
 
@@ -103,19 +113,22 @@ echo "at $out_width x $out_height resolution"
 export GRASS_PNGFILE="$output".png
 
 #export display to PNG driver
-dsave=`d.save -a`
-d.mon start=PNG
-eval "$dsave"
-d.mon stop=PNG
+dsave=$(d.save -a) || exit 1
+d.mon start=legacy-png || exit 1
+(eval "$dsave")
+render_status=$?
+d.mon stop=legacy-png || render_status=1
 
 #returning old settings
-d.mon select=$curr_mon
+d.mon select="$curr_mon" || render_status=1
 export GRASS_WIDTH=$old_GRASSW
 export GRASS_HEIGHT=$old_GRASSH
 export GRASS_TRUECOLOR=$old_TRUECOLOR
 export GRASS_PNGFILE=map.png
 
 
-echo "Done"
-exit 0
+if [ "$render_status" -eq 0 ]; then
+    echo "Done"
+fi
+exit "$render_status"
 
