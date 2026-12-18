@@ -63,6 +63,8 @@ if(GRASS_BUILD_VECTOR_SHAPE)
     find_package(shapelib CONFIG REQUIRED)
     add_subdirectory(v.in.shape)
     add_subdirectory(v.out.shape)
+    grass_install_command_provider(shapelib::shp vector-shape
+        grass-v-in-shape grass-v-out-shape)
 endif()
 if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
     add_subdirectory(v.area)

@@ -6,3 +6,5 @@ set_target_properties(grass-v-out-shape PROPERTIES
     OUTPUT_NAME v.out.shape
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-out-shape "Vector")
+
+grass_install_commands(vector-shape grass-v-out-shape)

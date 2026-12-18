@@ -22,3 +22,18 @@ function(grass_install_frontends component)
             RENAME "${command}${CMAKE_EXECUTABLE_SUFFIX}" COMPONENT "${component}")
     endforeach()
 endfunction()
+
+function(grass_install_command_provider provider component)
+    get_target_property(provider_type "${provider}" TYPE)
+    if(provider_type STREQUAL "SHARED_LIBRARY" AND CMAKE_SHARED_LIBRARY_RUNTIME_CXX_FLAG)
+        if(CMAKE_PLATFORM_HAS_INSTALLNAME)
+            set(loader_path "@loader_path")
+        else()
+            set(loader_path "$ORIGIN")
+        endif()
+        set_property(TARGET ${ARGN} APPEND PROPERTY
+            INSTALL_RPATH "${loader_path}/../../../lib")
+        install(IMPORTED_RUNTIME_ARTIFACTS "${provider}"
+            LIBRARY DESTINATION lib COMPONENT "${component}")
+    endif()
+endfunction()
