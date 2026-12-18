@@ -109,10 +109,7 @@ int main (int argc, char *argv[])
 	exit(1);
     }
 
-    const std::filesystem::path directory =
-        std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
-    const std::string program =
-        (directory / ("r.profile" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "r.profile");
     std::vector<std::string> arguments{program, std::string("input=") + parms.map->answer,
         "output=-", std::string("null=") + parms.null_str->answer};
     if (coord->answer)

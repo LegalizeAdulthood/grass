@@ -32,9 +32,7 @@ int main(int argc, char *argv[])
     }
 
     /* Build the command-line call. */
-    const std::filesystem::path directory =
-        std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
-    const std::string program = (directory / ("r.buffer" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "r.buffer");
     char *qualified = G_fully_qualified_name(input, mapset);
     std::vector<std::string> arguments{program, std::string("input=") + qualified,
         std::string("output=") + output, std::string("units=") + units};

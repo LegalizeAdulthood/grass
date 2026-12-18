@@ -12,4 +12,6 @@ foreach(table IN ITEMS aspect bcyr byg byr elevation evi grey gyr rainbow ramp
         ryg slope srtm terrain wave)
     configure_file("${CMAKE_CURRENT_SOURCE_DIR}/${table}"
         "${PROJECT_BINARY_DIR}/etc/colors/${table}" COPYONLY)
+    install(FILES "${PROJECT_BINARY_DIR}/etc/colors/${table}"
+        DESTINATION etc/colors COMPONENT raster-tools)
 endforeach()

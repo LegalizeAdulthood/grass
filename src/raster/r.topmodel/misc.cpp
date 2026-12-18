@@ -6,8 +6,7 @@
 
 static std::string command_path(const char *name)
 {
-    return std::string(gisbase) + "/" + GRASS_COMMAND_DIRECTORY +
-           "/" + name + GRASS_EXECUTABLE_SUFFIX;
+    return grass_command_path(gisbase, name);
 }
 
 static void run(const std::string &program, std::vector<std::string> arguments)

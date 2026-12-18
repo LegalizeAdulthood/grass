@@ -134,9 +134,7 @@ int main (int argc, char **argv)
 		new_min = 1;
 		new_max = clist.max_colors;
 
-        const std::filesystem::path directory =
-            std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
-        const std::string program = (directory / ("r.rescale" GRASS_EXECUTABLE_SUFFIX)).string();
+        const std::string program = grass_command_path(G_gisbase(), "r.rescale");
         char *qualified = G_fully_qualified_name(old_name, old_mapset);
         std::vector<std::string> args{program, std::string("input=") + qualified,
             std::string("output=") + new_name,

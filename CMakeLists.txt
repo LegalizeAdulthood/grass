@@ -25,7 +25,7 @@ grass_vcpkg_option(GRASS_BUILD_FFTW "Build Fourier transform support" OFF fftw)
 
 grass_vcpkg_option(GRASS_BUILD_LINALG "Build the BLAS and LAPACK matrix wrappers" OFF linalg)
 
-grass_vcpkg_option(GRASS_BUILD_RASTER_SHAPE "Build Shapefile raster import" OFF raster-shape)
+grass_vcpkg_option(GRASS_BUILD_RASTER_SHAPE "Build Shapefile raster import" ON raster-shape)
 
 grass_vcpkg_option(GRASS_BUILD_VECTOR_SHAPE "Build Shapelib interchange commands" ON vector-shape)
 

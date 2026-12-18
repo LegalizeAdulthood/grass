@@ -40,9 +40,7 @@ int main (int argc, char *argv[])
 
 	ask (&old_min, &old_max, &new_min, &new_max, title);
 
-    const std::filesystem::path directory =
-        std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
-    const std::string program = (directory / ("r.rescale" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "r.rescale");
     char *qualified = G_fully_qualified_name(old_name, old_mapset);
     std::vector<std::string> arguments{program, std::string("input=") + qualified,
         "from=" + std::to_string(old_min) + ',' + std::to_string(old_max),

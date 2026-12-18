@@ -6,8 +6,7 @@
 
 int create_map(char *name, char *polyfile)
 {
-    const std::string program = std::string(G_gisbase()) + "/" +
-        GRASS_COMMAND_DIRECTORY + "/r.in.poly" GRASS_EXECUTABLE_SUFFIX;
+    const std::string program = grass_command_path(G_gisbase(), "r.in.poly");
     fprintf(stdout, "Creating raster map %s\n", name);
     const int status = run_command(program, {
         program, "rows=512", std::string("input=") + polyfile,

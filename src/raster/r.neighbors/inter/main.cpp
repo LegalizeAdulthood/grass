@@ -36,10 +36,7 @@ int main (int argc, char *argv[])
 
     ask_title (input, output, method, nsize, title);
 
-    const std::filesystem::path directory =
-        std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
-    const std::string program =
-        (directory / ("r.neighbors" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "r.neighbors");
     char *qualified = G_fully_qualified_name(input, mapset);
     std::vector<std::string> arguments{
         program, std::string("input=") + qualified, std::string("output=") + output,

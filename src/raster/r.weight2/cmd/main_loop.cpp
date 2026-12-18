@@ -20,8 +20,7 @@ struct Layer {
 
 std::string command_path(const char *command)
 {
-    return std::string(G_gisbase()) + "/" + GRASS_COMMAND_DIRECTORY +
-           "/" + command + GRASS_EXECUTABLE_SUFFIX;
+    return grass_command_path(G_gisbase(), command);
 }
 }
 

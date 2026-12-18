@@ -6,6 +6,20 @@
 #include <string>
 #include <vector>
 
+#ifdef GRASS_COMMAND_DIRECTORY
+#include <filesystem>
+
+inline std::string grass_command_path(const char *base, const char *name)
+{
+    const std::filesystem::path root(base);
+    const std::string file = std::string(name) + GRASS_EXECUTABLE_SUFFIX;
+    const std::filesystem::path installed = root / "etc/bin/cmd" / file;
+    if (std::filesystem::is_regular_file(installed))
+        return installed.string();
+    return (root / GRASS_COMMAND_DIRECTORY / file).string();
+}
+#endif
+
 #ifdef HAVE_FORK_EXEC_WAIT
 #include <sys/wait.h>
 #include <unistd.h>

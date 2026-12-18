@@ -100,8 +100,7 @@ void display_init (void)
 
 	/*Set a graster map as a background image*/
 	if (backdrop_layer) {
-		const std::string command = std::string(G_gisbase()) + "/" +
-                    GRASS_COMMAND_DIRECTORY + "/d.rast" GRASS_EXECUTABLE_SUFFIX;
+		const std::string command = grass_command_path(G_gisbase(), "d.rast");
                 if (run_command(command, {command, "-o", backdrop_layer}) != 0)
                     G_fatal_error("Unable to draw backdrop raster <%s>", backdrop_layer);
 	}

@@ -27,9 +27,7 @@ static bool edit(const char *helper, char *name, bool header = false)
 
 static bool update_null_file(char *name, bool create)
 {
-    const std::filesystem::path directory =
-        std::filesystem::path(G_gisbase()) / GRASS_COMMAND_DIRECTORY;
-    const std::string program = (directory / ("r.null" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "r.null");
     const std::vector<std::string> arguments{
         program, create ? "-c" : "-r", std::string("map=") + name
     };

@@ -125,3 +125,68 @@ add_subdirectory(r.topmodel)
 add_subdirectory(wildfire)
 add_subdirectory(r.le)
 add_subdirectory(r.digit)
+
+# Install only the commands built by the selected feature configuration.
+foreach(command IN ITEMS
+    grass-le-bmif-to-cell grass-le-poly-to-bmif grass-r-average
+    grass-r-basins-fill grass-r-bilinear grass-r-buffer grass-r-cats
+    grass-r-circle grass-r-clump grass-r-coin grass-r-colors
+    grass-r-colors-paint grass-r-composite grass-r-compress grass-r-contour
+    grass-r-cost grass-r-covar grass-r-cross grass-r-describe grass-r-drain
+    grass-r-fill-dir grass-r-flow grass-r-flowmd grass-r-grow grass-r-grow2
+    grass-r-his grass-r-in-arc grass-r-in-ascii grass-r-in-bin grass-r-in-doq
+    grass-r-in-dted grass-r-in-gridatb grass-r-in-ll grass-r-in-mat
+    grass-r-in-pbm grass-r-in-pgm grass-r-in-poly grass-r-in-ppm
+    grass-r-in-shape grass-r-in-sunrast grass-r-infer grass-r-info
+    grass-r-kappa grass-r-le-patch grass-r-le-pixel grass-r-line grass-r-los
+    grass-r-mask-points grass-r-median grass-r-mfilter grass-r-mode
+    grass-r-neighbors grass-r-null grass-r-out-arc grass-r-out-ascii
+    grass-r-out-bin grass-r-out-gridatb grass-r-out-mat grass-r-out-mpeg
+    grass-r-out-pov grass-r-out-ppm grass-r-out-ppm3 grass-r-out-tga
+    grass-r-out-xyz grass-r-param-scale grass-r-patch grass-r-poly
+    grass-r-profile grass-r-proj grass-r-quant grass-r-random
+    grass-r-random-cells grass-r-random-surface grass-r-recode grass-r-region
+    grass-r-report grass-r-resamp-rst grass-r-resample grass-r-rescale
+    grass-r-rescale-eq grass-r-ros grass-r-series grass-r-slope-aspect
+    grass-r-spread grass-r-spreadpath grass-r-statistics grass-r-stats
+    grass-r-sum grass-r-sun grass-r-sunmask grass-r-support grass-r-surf-area
+    grass-r-surf-contour grass-r-surf-gauss grass-r-surf-idw grass-r-surf-idw2
+    grass-r-surf-random grass-r-texture grass-r-thin grass-r-timestamp
+    grass-r-to-sites grass-r-topidx grass-r-topmodel grass-r-transect
+    grass-r-univar grass-r-volume grass-r-water-outlet grass-r-watershed
+    grass-r-weight2 grass-r-what)
+    if(TARGET "${command}")
+        grass_install_commands(raster-tools "${command}")
+    endif()
+endforeach()
+
+if(TARGET grass-r-digit)
+    grass_install_interactive(raster-tools grass-r-digit)
+    grass_install_frontends(raster-tools r.digit)
+endif()
+if(TARGET grass-r-le-setup)
+    grass_install_interactive(raster-tools grass-r-le-setup)
+    grass_install_frontends(raster-tools r.le.setup)
+endif()
+if(TARGET grass-r-le-trace)
+    grass_install_interactive(raster-tools grass-r-le-trace)
+    grass_install_frontends(raster-tools r.le.trace)
+endif()
+
+grass_install_interactive(raster-tools
+    grass-r-average-inter grass-r-buffer-inter grass-r-compress-inter
+    grass-r-grow-inter grass-r-info-inter grass-r-mask-inter
+    grass-r-median-inter grass-r-mode-inter grass-r-neighbors-inter
+    grass-r-reclass-inter grass-r-report-inter grass-r-rescale-inter
+    grass-r-support-inter grass-r-watershed-inter)
+grass_install_frontends(raster-tools
+    r.average r.buffer r.compress r.grow r.info r.mask r.median r.mode
+    r.neighbors r.reclass r.report r.rescale r.support r.watershed)
+
+grass_install_runtime(etc/water raster-tools grass-r-watershed-ram grass-r-watershed-seg)
+grass_install_runtime(etc raster-tools grass-modhead grass-modhist grass-modcolr)
+
+if(TARGET grass-r-avgstats)
+    install(PROGRAMS "${PROJECT_BINARY_DIR}/scripts/r.avgstats"
+        DESTINATION scripts COMPONENT raster-tools)
+endif()

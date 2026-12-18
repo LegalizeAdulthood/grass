@@ -9,8 +9,7 @@
 
 inline std::string staged_command(const char *name)
 {
-    return std::string(G_gisbase()) + "/" + GRASS_COMMAND_DIRECTORY +
-           "/" + name + GRASS_EXECUTABLE_SUFFIX;
+    return grass_command_path(G_gisbase(), name);
 }
 
 inline void run_display_command(const char *name,

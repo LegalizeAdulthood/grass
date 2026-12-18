@@ -204,7 +204,7 @@ int main ( int argc, char *argv[])
         const char *program_name = "v.support" GRASS_EXECUTABLE_SUFFIX;
         std::filesystem::path support = gisbase / "bin" / program_name;
         if (!std::filesystem::exists(support))
-            support = gisbase / GRASS_COMMAND_DIRECTORY / program_name;
+            support = grass_command_path(G_gisbase(), "v.support");
         const std::string program = support.string();
         if (run_command(program, {program, std::string("map=") + vect->answer}) != 0)
             G_fatal_error("Unable to build topology for <%s>", vect->answer);
