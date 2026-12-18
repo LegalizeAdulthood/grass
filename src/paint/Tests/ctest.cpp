@@ -4,6 +4,7 @@ test: test the number of chars per line of the painter
 	The user is prompted for the number of chars.
 ************************************************************/
 
+#include <cstddef>
 #include <stdio.h>
 #include <stdlib.h>
 #include "gis.h"
