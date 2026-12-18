@@ -1,5 +1,7 @@
-Prle (buf, n)
-    unsigned char *buf;
+#include "Paintlib.h"
+#include "ppm.h"
+
+int Prle(unsigned char *buf, int n)
 {
     int value, repeat;
 
@@ -8,6 +10,7 @@ Prle (buf, n)
 	repeat = *buf++;
 	value = *buf++;
 	while (repeat-- > 0)
-	    color(value);
+	    ppm_color(value);
     }
+    return 0;
 }

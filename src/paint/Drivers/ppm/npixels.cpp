@@ -1,8 +1,9 @@
+#include "Paintlib.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 
-Pnpixels (rows, cols)
-    int *rows, *cols;
+int Pnpixels(int *rows, int *cols)
 {
     char *p;
 
@@ -10,4 +11,5 @@ Pnpixels (rows, cols)
 	*rows = 1000;
     if (NULL==(p=getenv ("WIDTH")) || sscanf(p,"%d",cols)!=1 || *cols<=0)
 	*cols = 750;
+    return 0;
 }

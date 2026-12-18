@@ -6,3 +6,6 @@ set_target_properties(grass-p-icons PROPERTIES
     OUTPUT_NAME p.icons
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-p-icons "Paint")
+
+grass_install_interactive(print-tools grass-p-icons)
+grass_install_frontends(print-tools p.icons)

@@ -11,8 +11,7 @@ int Pmap(char *scriptfile, int background)
     if (background && G_fork() > 0)
         return EXIT_SUCCESS;
 
-    const std::string program = (std::filesystem::path(G_gisbase()) / GRASS_PAINT_COMMAND_DIRECTORY /
-                                 ("p.map" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string program = grass_command_path(G_gisbase(), "p.map");
     const int status = run_command(program, {program, std::string("input=") + scriptfile});
     std::remove(scriptfile);
     if (status < 0)

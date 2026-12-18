@@ -1,3 +1,5 @@
+#include "Paintlib.h"
+
 #include <stdio.h>
 
 int Ppictsize (int rows, int cols)

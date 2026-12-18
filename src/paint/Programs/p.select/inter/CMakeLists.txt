@@ -4,3 +4,6 @@ set_target_properties(grass-p-select-inter PROPERTIES
     OUTPUT_NAME p.select
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-p-select-inter "Paint")
+
+grass_install_interactive(print-tools grass-p-select-inter)
+grass_install_frontends(print-tools p.select)

@@ -1,10 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include "interface.h"
+#include "Paintlib.h"
 
 #include "config.h"
 
@@ -52,11 +54,11 @@ int Popen (char *port)
 
     if (port == NULL || *port == 0)
 	paint_error ("no output port specified");
-    if ((printer.fd = open(port,2)) < 0)
+    if ((printer.fd = open(port, O_RDWR | O_CREAT, 0666)) < 0)
     {
 	char msg[100];
 
-	sprintf (msg, "unable to open printer port %s", port);
+	snprintf (msg, sizeof msg, "unable to open printer port %s", port);
 	paint_error (msg);
     }
 
@@ -73,7 +75,13 @@ int Popen (char *port)
 
 /* must set the tty handler if port is a tty */
 
-    if (!printer.tty) return 1;
+    if (!printer.tty) {
+        struct stat status;
+        if (fstat(printer.fd, &status) != 0 ||
+            (S_ISREG(status.st_mode) && ftruncate(printer.fd, 0) != 0))
+            paint_error("unable to prepare printer output");
+        return 1;
+    }
 
     baudrate = baud();
 
@@ -212,7 +220,7 @@ int Poutc (int c)
     return 0;
 }
 
-int Pouts (char *s)
+int Pouts (const char *s)
 {
     while (*s)
 	Poutc (*s++);

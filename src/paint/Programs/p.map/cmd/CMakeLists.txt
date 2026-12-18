@@ -70,4 +70,9 @@ if(TARGET grass-paint-applib)
         OUTPUT_NAME p.map
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
     target_folder(grass-p-map "Paint")
+    grass_install_commands(print-tools grass-p-map)
 endif()
+
+install(FILES "${paint_asset_directory}/header"
+    "${paint_asset_directory}/patterns" "${paint_asset_directory}/patterns.index"
+    DESTINATION etc/paint COMPONENT print-tools)

@@ -1,3 +1,5 @@
+#include "Paintlib.h"
+
 static int nlevels = 5;
 static int ncolors = 125;
 
@@ -29,9 +31,9 @@ int Pcolormultipliers (int *red, int *grn, int *blu)
 
 int Pcolornum (double red, double green, double blue)
 {
-    register int r;
-    register int g;
-    register int b;
+    int r;
+    int g;
+    int b;
     int max;
 
     max = nlevels - 1;

@@ -8,10 +8,12 @@ if(TARGET grass-p-map)
     target_link_libraries(grass-p-map-inter PRIVATE grass-icon grass-paint-applib grass-gis)
     target_process_features(grass-p-map-inter)
     target_compile_definitions(grass-p-map-inter PRIVATE
-        GRASS_PAINT_COMMAND_DIRECTORY="cmd$<$<BOOL:${CMAKE_CONFIGURATION_TYPES}>:/$<CONFIG>>")
+        GRASS_COMMAND_DIRECTORY="cmd$<$<BOOL:${CMAKE_CONFIGURATION_TYPES}>:/$<CONFIG>>")
     add_dependencies(grass-p-map-inter grass-p-map)
     set_target_properties(grass-p-map-inter PROPERTIES
         OUTPUT_NAME p.map
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
     target_folder(grass-p-map-inter "Paint")
+    grass_install_interactive(print-tools grass-p-map-inter)
+    grass_install_frontends(print-tools p.map)
 endif()

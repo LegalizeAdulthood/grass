@@ -70,7 +70,7 @@ int Pfinish(void);
 /* From driverlib */
 /* interface.c */
 int paint_interface(int argc, char **argv);
-int paint_error(char *message);
+int paint_error(const char *message);
 int paint_delay(int seconds);
 int paint_lock(char *name, int mode);
 int paint_unlock (void);
@@ -87,7 +87,7 @@ int Pclose(void);
 int Pflush(void);
 int Pout(char *buffer, int count);
 int Poutc(int byte);
-int Pouts(char *text);
+int Pouts(const char *text);
 
 #ifdef PAINT_DRIVERLIB
 int Popen(char *printer);

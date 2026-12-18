@@ -6,4 +6,5 @@ if(TARGET grass-paint-applib)
         OUTPUT_NAME p.ppm
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
     target_folder(grass-p-ppm "Paint")
+    grass_install_commands(print-tools grass-p-ppm)
 endif()

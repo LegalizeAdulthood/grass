@@ -4,7 +4,10 @@
 #include <string.h>
 #include <unistd.h>
 #include <time.h>
+#include <errno.h>
+#include <limits.h>
 #include "lock.h"
+#include "Paintlib.h"
 #include "interface.h"
 
 #ifndef NO_LOCKING
@@ -17,9 +20,9 @@ static int ascii_int = 0 ;
 static int ascii_float = 0 ;
 static char trace ;
 
-static unsigned char *xalloc (int); 
-static int send ( void *,int); 
-static int sends (char *); 
+static char *xalloc (int);
+static int send (const void *buffer, int size);
+static int sends (const char *);
 static int sendi (int);
 static int sendf (double );
 static int rec (void *,int);
@@ -27,9 +30,9 @@ static int rec_opcode (char *);
 static int recs (char *,int);
 static int reci ();
 static double recf ();
-static int envi (char *,int);
-static double envf (char *);
-static int TRACE (char *);
+static int envi (const char *,int);
+static double envf (const char *);
+static int TRACE (const char *);
 
 int paint_interface (int argc, char *argv[])
 {
@@ -52,7 +55,7 @@ int paint_interface (int argc, char *argv[])
     char opcode ;
     float red, grn, blu ;
     int rlevel, glevel, blevel;
-    int nrows, ncols, count, nc;
+    int nrows, ncols = 0, count, nc;
     char *databuf ;
     unsigned char *dp ;
     int databuflen;
@@ -92,10 +95,9 @@ int paint_interface (int argc, char *argv[])
 
 /* determine transfer format for integers and floats */
     env = getenv ("TRANSPARENT");
-    if (env == NULL)
-	env = "n";
-    send (env, 1);
-    switch (*env)
+    const char *transfer = env ? env : "n";
+    send(transfer, 1);
+    switch (*transfer)
     {
     case 'i':
     case 'I':
@@ -162,7 +164,9 @@ int paint_interface (int argc, char *argv[])
 	nrows = reci ();
 	ncols = reci ();
 
-	if (ncols * 2 > databuflen)
+	if (nrows <= 0 || ncols <= 0 || ncols > INT_MAX / 2)
+            paint_error("invalid raster dimensions");
+        if (ncols * 2 > databuflen)
 	{
 	    free (databuf);
 	    databuf = xalloc (databuflen = ncols * 2) ;
@@ -200,6 +204,8 @@ int paint_interface (int argc, char *argv[])
 	while (nc < ncols)
 	{
 	    rec (dp, 2);
+            if (!*dp)
+                paint_error("invalid run length");
 	    count++;
 	    nc += *dp;
 	    dp += 2;
@@ -211,7 +217,7 @@ int paint_interface (int argc, char *argv[])
 	    paint_error (msg);
 	}
 
-	Prle (databuf, count);
+	Prle (reinterpret_cast<unsigned char *>(databuf), count);
 	break;
     case COLORTABLE:
 	TRACE("COLORTABLE");
@@ -251,7 +257,7 @@ int paint_interface (int argc, char *argv[])
 	break;
     case LOCK:
 	env = getenv("MAPLP");
-	sprintf (databuf,"LOCK(%s)",env?env:"");
+	snprintf (databuf, databuflen,"LOCK(%s)",env?env:"");
 	TRACE(databuf);
 	i = paint_lock (env,0);
 	sendi (i);
@@ -259,10 +265,10 @@ int paint_interface (int argc, char *argv[])
 	break;
     case OPEN:
 	env = getenv("MAPLP");
-	sprintf (databuf,"LOCK(%s)",env?env:"");
+	snprintf (databuf, databuflen,"LOCK(%s)",env?env:"");
 	TRACE(databuf);
 	paint_lock (env,1);
-	sprintf (databuf,"OPEN(%s)",env?env:"");
+	snprintf (databuf, databuflen,"OPEN(%s)",env?env:"");
 	TRACE(databuf);
 	Popen (env);
 	TRACE("INIT");
@@ -295,11 +301,11 @@ int paint_interface (int argc, char *argv[])
     exit(1);	/* EOF for opcode */
 }
 
-static unsigned char *xalloc (int n)
+static char *xalloc (int n)
 {
-    unsigned char *buf;
+    char *buf;
 
-    buf = (unsigned char *) malloc (n);
+    buf = static_cast<char *>(malloc(n));
     if (buf != NULL)
 	return buf ;
 
@@ -308,7 +314,7 @@ static unsigned char *xalloc (int n)
     return 0;
 }
 
-static int send (void *buf,int n)
+static int send (const void *buf,int n)
 {
     if(write (1, buf, n) != n)
 	paint_error ("write error");
@@ -316,7 +322,7 @@ static int send (void *buf,int n)
     return 0;
 }
 
-static int sends (char *s)
+static int sends (const char *s)
 {
     send (s, strlen (s) + 1);
 
@@ -364,8 +370,8 @@ static int sendf ( double f)
 static int rec (void *buf,int n)
 {
     int i;
-    char *cbuf = buf;
-    
+    char *cbuf = static_cast<char *>(buf);
+
     while (n > 0)
     {
 	i = read (0, cbuf, n);
@@ -381,7 +387,7 @@ static int rec (void *buf,int n)
     return 1;
 }
 
-static int 
+static int
 rec_opcode (char *opcode)
 {
     if (trace)
@@ -398,7 +404,7 @@ rec_opcode (char *opcode)
     return 0;
 }
 
-static int 
+static int
 recs (char *buf, int n)
 {
     char c;
@@ -414,7 +420,7 @@ recs (char *buf, int n)
     return 0;
 }
 
-static int 
+static int
 reci (void)
 {
     int i;
@@ -446,7 +452,7 @@ static double recf (void)
     return f;
 }
 
-static int envi (char *name, int min)
+static int envi (const char *name, int min)
 {
     int i;
     char *env;
@@ -469,7 +475,7 @@ static int envi (char *name, int min)
     return i;
 }
 
-static double envf (char *name)
+static double envf (const char *name)
 {
     double f;
     char *env;
@@ -492,7 +498,7 @@ static double envf (char *name)
     return f;
 }
 
-static int TRACE (char *msg)
+static int TRACE (const char *msg)
 {
     if (trace) fprintf (stderr, "%s\n", msg);
 
@@ -502,10 +508,11 @@ static int TRACE (char *msg)
 /**** external routines that can be used by driver code ***/
 
 /* error: print error message on stderr and die */
-int paint_error (char *msg)
+int paint_error (const char *msg)
 {
     fprintf (stderr, "ERROR: %s driver: %s\n", me, msg);
     fflush (stderr);
+    paint_unlock();
     exit(1);
 }
 
@@ -533,22 +540,29 @@ int paint_lock (char *maplp, int fatal)
 
 
 /* find the inode for the port */
-    if (stat (maplp, &buf) < 0)
-	return 0;
-    GISBASE = getenv ("GISBASE");
+    if (stat(maplp, &buf) != 0 && errno != ENOENT) {
+        if (!fatal)
+            return 2;
+        paint_error("cannot inspect printer output");
+    }
+    GISBASE = getenv("GISBASE");
     if (GISBASE == NULL)
     {
 	if (!fatal) return 2;
 	paint_error ("GISBASE: variable not set");
     }
 
-    sprintf (lockfile_name, "%s/locks/paint.%d", GISBASE, buf.st_ino);
+    if (snprintf(lockfile_name, sizeof lockfile_name, "%s.lock", maplp) >=
+        static_cast<int>(sizeof lockfile_name)) {
+        if (!fatal)
+            return 2;
+        paint_error("printer lock path is too long");
+    }
 
 
-    locked = 1;
     switch (lock_file (lockfile_name, getpid()))
     {
-    case 1: return 0;  /* OK */
+    case 1: locked = 1; return 0;  /* OK */
     case 0: if(!fatal) return 1;
 	    paint_error ("printer already in use"); break;
     default: if(!fatal) return 2;

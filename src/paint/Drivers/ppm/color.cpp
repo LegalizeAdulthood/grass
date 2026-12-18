@@ -1,4 +1,7 @@
-color(n)
+#include "Paintlib.h"
+#include "ppm.h"
+
+void ppm_color(int n)
 {
     float red,grn,blu;
     int r,g,b;

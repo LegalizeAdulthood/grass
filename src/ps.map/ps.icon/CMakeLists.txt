@@ -6,4 +6,5 @@ if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
         OUTPUT_NAME ps.icon
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
     target_folder(grass-ps-icon "Print")
+    grass_install_commands(print-tools grass-ps-icon)
 endif()

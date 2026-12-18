@@ -5,4 +5,6 @@ if(TARGET grass-paint-applib AND TARGET grass-vask)
         OUTPUT_NAME p.colors
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
     target_folder(grass-p-colors "Paint")
+    grass_install_interactive(print-tools grass-p-colors)
+    grass_install_frontends(print-tools p.colors)
 endif()

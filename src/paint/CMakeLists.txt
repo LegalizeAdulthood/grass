@@ -1,4 +1,7 @@
 add_subdirectory(Interface)
+if(TARGET grass-paint-driver)
+    add_subdirectory(Drivers)
+endif()
 add_subdirectory(Programs)
 add_subdirectory(p.vrml1.1)
 add_subdirectory(Tests)

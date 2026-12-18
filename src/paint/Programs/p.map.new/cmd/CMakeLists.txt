@@ -60,4 +60,5 @@ if(TARGET grass-paint-applib)
         OUTPUT_NAME p.map.new
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
     target_folder(grass-p-map-new "Paint")
+    grass_install_commands(print-tools grass-p-map-new)
 endif()
