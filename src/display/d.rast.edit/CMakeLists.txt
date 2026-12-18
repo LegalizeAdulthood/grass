@@ -6,3 +6,6 @@ set_target_properties(grass-d-rast-edit PROPERTIES
     OUTPUT_NAME d.rast.edit
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-d-rast-edit "Display")
+
+grass_install_interactive(display-edit grass-d-rast-edit)
+grass_install_frontends(display-edit d.rast.edit)
