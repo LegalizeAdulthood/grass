@@ -1,9 +1,0 @@
-PGM = s.info
-LIBES = $(GISLIB) $(DATETIMELIB) 
-DEPLIBS= $(DEPGISLIB) $(DEPDATETIMELIB) 
-
-OFILES = main.o \
-	 describe.o
-
-$(BIN_CMD)/$(PGM): $(OFILES) $(DEPLIBS) 
-	$(CC) -o $@ $(LDFLAGS) $(OFILES) $(LIBES) $(MATHLIB) $(XDRLIB)

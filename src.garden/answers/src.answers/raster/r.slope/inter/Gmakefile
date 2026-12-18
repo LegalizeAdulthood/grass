@@ -1,9 +1,0 @@
-PGM=r.slope
-HOME=$(BIN_INTER)
-
-LIST = main.o
-
-$(HOME)/$(PGM): $(LIST) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(LIST) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

@@ -1,7 +1,0 @@
-PGM=m.tiger.region
-
-$(BIN_CMD)/$(PGM): main.o $(DEPCOORCNVLIB) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ main.o $(COORCNVLIB) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPCOORCNVLIB): #
-$(DEPGISLIB): #

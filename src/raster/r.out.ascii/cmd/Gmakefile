@@ -1,9 +1,0 @@
-PGM=r.out.ascii
-
-LIBES=$(GISLIB)
-DEPLIB=$(DEPGISLIB)
-
-$(BIN_CMD)/$(PGM): main.o formspecific.o $(DEPLIB)
-	$(CC) $(LDFLAGS) -o $@ main.o formspecific.o $(LIBES) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

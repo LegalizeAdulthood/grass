@@ -1,8 +1,0 @@
-PGM=r.in.pbm
-
-OBJ=r.in.pbm.o
-
-$(BIN_CMD)/$(PGM): $(OBJ) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(OBJ) $(GISLIB) $(EXTRALIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

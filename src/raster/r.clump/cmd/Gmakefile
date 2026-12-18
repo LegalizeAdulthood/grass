@@ -1,7 +1,0 @@
-PGM=r.clump
-OBJS = main.o clump.o
-
-$(BIN_CMD)/$(PGM): $(OBJS) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

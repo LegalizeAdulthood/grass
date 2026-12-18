@@ -1,9 +1,0 @@
-PGM=r.slope
-HOME=$(BIN_CMD)
-
-LIST = main.o opennew.o
-
-$(HOME)/$(PGM): $(LIST) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(LIST) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

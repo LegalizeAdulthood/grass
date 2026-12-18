@@ -1,8 +1,0 @@
-PGM=d.mon
-HOME=$(BIN_CMD)
-
-
-$(HOME)/$(PGM): main.o $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ main.o $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

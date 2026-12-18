@@ -1,6 +1,0 @@
-PGM=r.average
-
-$(BIN_CMD)/$(PGM): main.o $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ main.o $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

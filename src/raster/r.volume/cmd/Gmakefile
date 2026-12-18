@@ -1,7 +1,0 @@
-PGM = r.volume
-OBJS = main.o centroids.o
-
-$(BIN_CMD)/$(PGM): $(OBJS) $(DEPGISLIB) $(DEPDATETIMELIB)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(GISLIB) $(DATETIMELIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB) $(DEPDATETIMELIB): #

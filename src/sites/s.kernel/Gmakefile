@@ -1,8 +1,0 @@
-OBJS = main.o function.o
-PGM = s.kernel
-
-DEPLIBS = $(DEPGISLIB) $(DEPDATETIMELIB)
-LIBES = $(GISLIB) $(DATETIMELIB)
-
-$(BIN_CMD)/$(PGM): $(OBJS) $(DEPLIBS) 
-	$(CC)  $(LDFLAGS)  -o $@ $(OBJS) $(LIBES) $(MATHLIB) $(XDRLIB)

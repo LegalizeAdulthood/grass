@@ -1,5 +1,0 @@
-OBJ = \
-	graph_input.o
-
-$(DIGITLIB): $(OBJ)
-	$(LIBRULE)

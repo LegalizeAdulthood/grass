@@ -1,9 +1,0 @@
-PGM=m.u2ll
-
-LIST = main.o input.o output.o warning.o isnumber.o sph.o
-
-$(BIN_CMD)/$(PGM): $(LIST) $(DEPCOORCNVLIB) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(LIST) $(COORCNVLIB) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPCOORCNVLIB): # in case LIB changes
-$(DEPGISLIB): # in case LIB changes

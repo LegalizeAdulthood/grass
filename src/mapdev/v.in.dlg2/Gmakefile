@@ -1,7 +1,0 @@
-PGM=v.in.dlg2
-OBJ = v.in.dlg.o
-
-$(BIN_CMD)/$(PGM): $(OBJ) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(OBJ) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

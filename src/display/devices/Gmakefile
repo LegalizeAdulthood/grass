@@ -1,6 +1,0 @@
-all:
-	$(GMAKE) lib
-	$(GMAKE) XDRIVER
-	$(GMAKE) HTMLMAP
-	$(GMAKE) CELL
-	$(GMAKE) PNGdriver

@@ -1,5 +1,0 @@
-# Make libes first
-
-all:
-	cd libes; $(GMAKE)
-	cd display; $(GMAKE)

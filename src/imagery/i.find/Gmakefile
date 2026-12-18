@@ -1,7 +1,0 @@
-PGM=i.find
-LIST = main.o
-
-$(ETC)/$(PGM): $(LIST) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(LIST) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

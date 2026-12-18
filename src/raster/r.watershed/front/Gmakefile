@@ -1,7 +1,0 @@
-PGM = r.watershed
-OFILES =  main.o 
-
-$(BIN_CMD)/$(PGM): $(OFILES) $(DEPGISLIB) 
-	$(CC) $(LDFLAGS) -o $@ $(OFILES) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

@@ -1,3 +1,0 @@
-all:
-	if [ ! -d $(ETC)/water ]; then mkdir $(ETC)/water ; fi
-	$(MAKEALL)

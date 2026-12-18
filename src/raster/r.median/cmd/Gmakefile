@@ -1,9 +1,0 @@
-PGM = r.median
-OBJS = main.o read_stats.o write_rec.o median.o
-
-$(BIN_CMD)/$(PGM): $(OBJS) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-main.o median.o: stats.h
-
-$(DEPGISLIB): #

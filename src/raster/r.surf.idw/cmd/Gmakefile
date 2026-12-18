@@ -1,7 +1,0 @@
-PGM=r.surf.idw
-OBJS = main.o  ll.o  dist.o
-
-$(BIN_CMD)/$(PGM): $(OBJS) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

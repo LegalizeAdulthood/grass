@@ -1,9 +1,0 @@
-PGM=v.stats
-
-# include VECTLIBFLAGS for the PORTABLE_3 flag
-EXTRA_CFLAGS	= $(VECTLIBFLAGS)
-
-$(BIN_CMD)/$(PGM): v.stats.o  $(DEPVECTLIB) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ v.stats.o $(VECTLIB) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPVECTLIB) $(DEPGISLIB): #

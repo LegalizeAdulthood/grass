@@ -1,8 +1,0 @@
-PGM  = ISMcont2dig
-
-OBJS =  \
-	cont2dig.o \
-	line_cent.o
-
-$(BIN_CMD)/$(PROG): $(OBJS)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(VECTLIB) $(GISLIB) $(MATHLIB) 

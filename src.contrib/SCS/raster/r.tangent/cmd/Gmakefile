@@ -1,6 +1,0 @@
-LIST=r.in.tang.o
-
-$(BIN_CMD)/r.in.tang: $(LIST) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(LIST) $(GISLIB) $(EXTRALIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

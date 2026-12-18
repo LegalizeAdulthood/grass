@@ -1,8 +1,0 @@
-PGM      = r.info
-
-LIST = main.o more_print.o
-
-$(BIN_INTER)/$(PGM): $(LIST) $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ $(LIST) $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB):      # in case library changes

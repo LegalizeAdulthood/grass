@@ -1,3 +1,0 @@
-all:
-	cp g3.* $(GISBASE)/scripts
-	chmod -R 0755 $(GISBASE)/scripts

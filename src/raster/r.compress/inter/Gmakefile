@@ -1,6 +1,0 @@
-PGM=r.compress
-
-$(BIN_INTER)/$(PGM): main.o $(DEPGISLIB)
-	$(CC) $(LDFLAGS) -o $@ main.o $(GISLIB) $(MATHLIB) $(XDRLIB)
-
-$(DEPGISLIB): #

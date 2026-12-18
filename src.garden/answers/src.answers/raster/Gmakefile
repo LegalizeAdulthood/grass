@@ -1,4 +1,0 @@
-all:
-	$(GMAKE) r.answers
-	$(GMAKE) r.direct
-	$(GMAKE) r.slope
