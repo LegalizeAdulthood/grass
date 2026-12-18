@@ -5,3 +5,5 @@ set_target_properties(grass-s-in-ascii PROPERTIES
     OUTPUT_NAME s.in.ascii
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-s-in-ascii "Sites")
+
+grass_install_commands(sites-ascii grass-s-in-ascii)
