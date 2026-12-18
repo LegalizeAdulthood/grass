@@ -69,3 +69,8 @@ endif()
 if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO)
     add_subdirectory(v.area)
 endif()
+
+grass_install_commands(vector-edit
+    grass-v-patch grass-v-split grass-v-prune grass-v-rmdup grass-v-rm-dangles
+    grass-v-clean grass-v-build-polylines grass-v-spag grass-v-cutter
+    grass-v-extract grass-v-reclass)
