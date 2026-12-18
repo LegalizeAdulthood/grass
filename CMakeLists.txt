@@ -35,7 +35,7 @@ grass_vcpkg_option(GRASS_BUILD_VECTOR_SHAPE "Build Shapelib interchange commands
 
 grass_vcpkg_option(GRASS_BUILD_RASTER_TIFF "Build TIFF raster import and export" OFF raster-tiff)
 
-grass_vcpkg_option(GRASS_BUILD_RASTER_PNG "Build PNG raster import and export" OFF raster-png)
+grass_vcpkg_option(GRASS_BUILD_RASTER_PNG "Build PNG raster import and export" ON raster-png)
 
 grass_vcpkg_option(GRASS_BUILD_PNG_DRIVER "Build the legacy PNG workstation driver" OFF png-driver)
 

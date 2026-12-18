@@ -5,3 +5,5 @@ set_target_properties(grass-r-out-png PROPERTIES
     OUTPUT_NAME r.out.png
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r-out-png "Raster")
+
+grass_install_commands(raster-png grass-r-out-png)
