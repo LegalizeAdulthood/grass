@@ -5,3 +5,5 @@ set_target_properties(grass-g-gisenv PROPERTIES
     OUTPUT_NAME g.gisenv
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-g-gisenv "General")
+
+grass_install_commands(session-tools grass-g-gisenv)

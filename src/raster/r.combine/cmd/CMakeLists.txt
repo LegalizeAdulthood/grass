@@ -53,3 +53,8 @@ file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/scripts/r.combine"
     FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
                      GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 file(COPY HELP_TEXT/ DESTINATION "${PROJECT_BINARY_DIR}/txt/COMBINE")
+
+grass_install_runtime(etc raster-combine grass-r-combine)
+install(PROGRAMS "${PROJECT_BINARY_DIR}/scripts/r.combine"
+    DESTINATION scripts COMPONENT raster-combine)
+install(DIRECTORY HELP_TEXT/ DESTINATION txt/COMBINE COMPONENT raster-combine)
