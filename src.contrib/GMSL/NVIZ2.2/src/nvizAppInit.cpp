@@ -17,7 +17,7 @@ Tk_Window mainWindow;
 void create_cb(Togl *widget);
 void reshape_cb(Togl *widget);
 void display_cb(Togl *widget);
-void destroy_cb(Togl *widget);
+void destroy_cb(void);
 
 template<void (*callback)(Togl *)>
 static int handle_widget(ClientData data, Tcl_Interp *interp, int count,
@@ -31,6 +31,14 @@ static int handle_widget(ClientData data, Tcl_Interp *interp, int count,
     if (Togl_GetToglFromObj(interp, arguments[1], &widget) != TCL_OK)
         return TCL_ERROR;
     callback(widget);
+    return TCL_OK;
+}
+
+static int destroy_widget(ClientData data, Tcl_Interp *interp, int count,
+                          Tcl_Obj *const arguments[])
+{
+    // Togl has already deleted the widget command when it calls this hook.
+    destroy_cb();
     return TCL_OK;
 }
 
@@ -134,7 +142,7 @@ int NVIZ_AppInit(Tcl_Interp * interp	/* Interpreter for application. */
     Tcl_CreateObjCommand(interp, "Nv_create_canvas", handle_widget<create_cb>, nullptr, nullptr);
     Tcl_CreateObjCommand(interp, "Nv_draw_canvas", handle_widget<display_cb>, nullptr, nullptr);
     Tcl_CreateObjCommand(interp, "Nv_resize_canvas", handle_widget<reshape_cb>, nullptr, nullptr);
-    Tcl_CreateObjCommand(interp, "Nv_destroy_canvas", handle_widget<destroy_cb>, nullptr, nullptr);
+    Tcl_CreateObjCommand(interp, "Nv_destroy_canvas", destroy_widget, nullptr, nullptr);
 
     /*
      * Call Tcl_CreateCommand for application-specific commands, if

@@ -15,7 +15,7 @@ static int Togl_num=0;
 
 static Togl *Togl_cur = nullptr;
 
-void delete_font_lists(void);
+void clear_font_cache(void);
 
 /*
  * Togl widget create callback.  This is called by Tcl/Tk when the widget has
@@ -29,12 +29,10 @@ void create_cb(struct Togl *togl)
     GS_init_view();
 }
 
-void destroy_cb(Togl *togl)
+void destroy_cb(void)
 {
-    if (Togl_cur == togl) {
-        delete_font_lists();
-        Togl_cur = nullptr;
-    }
+    clear_font_cache();
+    Togl_cur = nullptr;
 }
 
 

@@ -45,10 +45,9 @@ void stroke(std::vector<GLubyte> &bitmap, int width, int height,
 }
 } // namespace
 
-void delete_font_lists(void)
+void clear_font_cache(void)
 {
-    for (const std::pair<const FontKey, GLuint> &font : fonts)
-        glDeleteLists(font.second, 128);
+    // The widget's context owns the OpenGL display lists.
     fonts.clear();
 }
 
