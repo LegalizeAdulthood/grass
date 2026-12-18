@@ -118,3 +118,5 @@ foreach(command IN ITEMS r-mapcalc r3-mapcalc)
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
     target_folder("${target}" "Raster")
 endforeach()
+
+grass_install_commands(raster-mapcalc grass-r-mapcalc grass-r3-mapcalc)
