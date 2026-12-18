@@ -181,7 +181,14 @@ target_include_directories(grass-gis
     PRIVATE "${PROJECT_BINARY_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/private"
     PUBLIC "${PROJECT_SOURCE_DIR}/src/include")
 target_link_libraries(grass-gis PRIVATE grass-datetime grass-xdr ZLIB::ZLIB)
-target_compile_definitions(grass-gis PRIVATE USE_NLS=0)
+target_sources(grass-gis PRIVATE locale.cpp)
+if(GRASS_ENABLE_NLS)
+    find_package(Intl REQUIRED)
+    target_link_libraries(grass-gis PRIVATE Intl::Intl)
+    target_compile_definitions(grass-gis PRIVATE USE_NLS=1 PACKAGE="libgis")
+else()
+    target_compile_definitions(grass-gis PRIVATE USE_NLS=0)
+endif()
 target_folder(grass-gis "Libraries")
 
 set(gis_tables

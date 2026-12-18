@@ -1,12 +1,24 @@
-#if !defined(USE_NLS) || USE_NLS
+#ifndef GRASS_GLOCALE_H
+#define GRASS_GLOCALE_H
+
+#ifndef USE_NLS
 #include "config.h"
 #endif
 
-extern char * G_gettext(const char *, const char *);
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#if defined(USE_NLS) && USE_NLS && defined(HAVE_LIBINTL_H)
-#include <libintl.h>
-#define _(str) G_gettext(PACKAGE,(str))
+char *G_gettext(const char *package, const char *msgid);
+
+#ifdef __cplusplus
+}
+#endif
+
+#if defined(USE_NLS) && USE_NLS
+#define _(str) G_gettext(PACKAGE, (str))
 #else
 #define _(str) (str)
+#endif
+
 #endif

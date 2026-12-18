@@ -25,6 +25,10 @@
       "description": "Build the NVIZ OpenGL terrain viewer",
       "dependencies": [ "opengl", "tiff" ]
     },
+    "nls": {
+      "description": "Translate GIS messages with gettext",
+      "dependencies": [ "gettext-libintl" ]
+    },
     "odbc": {
       "description": "Build the ODBC database driver",
       "dependencies": [
