@@ -22,13 +22,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include <unistd.h>
-#include <ctype.h>
+#include <filesystem>
+#include <limits>
+#include <string>
 
 #include "config.h"
-#ifdef HAVE_ICONV_H
-#include <iconv.h>
+#ifdef HAVE_IO_H
+#include <io.h>
+#elif defined(HAVE_UNISTD_H)
+#include <unistd.h>
 #endif
+#include <ctype.h>
+
+#include <iconv.h>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -40,6 +46,8 @@
 /* less speedy
 #define	FLUSH_EACH_CHAR
  */
+
+static constexpr double pi = 3.14159265358979323846;
 
 #define	DEFAULT_CHARSET		"ISO-8859-1"
 #define	DEFAULT_SIZE		"10"
@@ -56,7 +64,7 @@
 				if(driver)				\
 					R_close_driver();}
 
-#define	error(msg)		{deinit(); G_fatal_error(msg);}
+#define	error(msg)		{deinit(); G_fatal_error("%s", msg);}
 
 
 typedef struct	{
@@ -67,7 +75,7 @@ typedef	struct	{
 	int	t, b, l, r;
 } rectinfo;
 
-static int	read_capfile(char *capfile, capinfo **fonts, char **font_names,
+static int	read_capfile(const char *capfile, capinfo **fonts, char **font_names,
 			int *fonts_count, int *cur_font);
 static int	find_font(capinfo *fonts, int fonts_count, char *name);
 static char	*transform_string(char *str, int (*func)(int));
@@ -127,7 +135,7 @@ main(int argc, char **argv)
 	int	driver = 0;
 	char	win_name[64];
 	rectinfo	win;
-	char	*text, *path, *charset, *tcolor;
+	char	*text, *path = nullptr, *charset, *tcolor;
 	int	color, size;
 	double	east, north, rotation;
 	int	i, l, ol, x, y;
@@ -141,19 +149,15 @@ main(int argc, char **argv)
 		"Draws text in the graphics monitor's active display frame using TrueType fonts.";
 
 	i = 0;
-	if(getenv("GRASS_FREETYPECAP"))
+	if (const char *override_path = getenv("GRASS_FREETYPECAP"))
 	{
-		strcpy(capfile, getenv("GRASS_FREETYPECAP"));
-		if(access(capfile, R_OK))
-			G_warning("%s: Unable to read FreeType definition file; use the default", capfile);
-		else
-		if(!read_capfile(capfile, &fonts, &font_names,
-					&fonts_count, &cur_font))
+		if (!read_capfile(override_path, &fonts, &font_names,
+				&fonts_count, &cur_font))
 			i = 1;
 	}
 	if(!i)
 	{
-		sprintf(capfile, "%s/etc/freetypecap", G_gisbase());
+		snprintf(capfile, sizeof(capfile), "%s/etc/freetypecap", G_gisbase());
 		read_capfile(capfile, &fonts, &font_names,
 				&fonts_count, &cur_font);
 	}
@@ -215,15 +219,18 @@ main(int argc, char **argv)
 	param.align->key         = "align";
 	param.align->type        = TYPE_STRING;
 	param.align->required    = NO;
-	param.align->answer      = DEFAULT_ALIGN;
-	param.align->options     = "ll,lc,lr,cl,cc,cr,ul,uc,ur";
+	static char default_align[] = DEFAULT_ALIGN;
+	static char alignments[] = "ll,lc,lr,cl,cc,cr,ul,uc,ur";
+	param.align->answer      = default_align;
+	param.align->options     = alignments;
 	param.align->description = "Text alignment";
 
 	param.rotation = G_define_option();
 	param.rotation->key         = "rotation";
 	param.rotation->type        = TYPE_DOUBLE;
 	param.rotation->required    = NO;
-	param.rotation->answer      = DEFAULT_ROTATION;
+	static char default_rotation[] = DEFAULT_ROTATION;
+	param.rotation->answer      = default_rotation;
 	param.rotation->description = "Rotation angle in degrees (counterclockwise)";
 
 
@@ -291,9 +298,9 @@ main(int argc, char **argv)
 		size = atoi(param.size->answer);
 
 	if(!charset)
-		charset = DEFAULT_CHARSET;
+		charset = G_store(DEFAULT_CHARSET);
 	if(!tcolor)
-		tcolor = DEFAULT_COLOR;
+		tcolor = G_store(DEFAULT_COLOR);
 	if(!size)
 		size = atoi(DEFAULT_SIZE);
 
@@ -303,11 +310,11 @@ main(int argc, char **argv)
 
 	rotation = atof(param.rotation->answer);
 	if(!flag.r->answer)
-		rotation *= M_PI / 180.0;
+		rotation *= pi / 180.0;
 
-	rotation = fmod(rotation, 2 * M_PI);
+	rotation = fmod(rotation, 2 * pi);
 	if(rotation < 0.0)
-		rotation += 2 * M_PI;
+		rotation += 2 * pi;
 
 	if(R_open_driver() != 0)
 		error("No graphics device selected");
@@ -404,7 +411,11 @@ main(int argc, char **argv)
 		x = px = sx;
 		y = py = sy;
 
-		if(isatty(0))
+		#ifdef HAVE_IO_H
+		if(_isatty(_fileno(stdin)))
+#else
+		if(isatty(fileno(stdin)))
+#endif
 			fprintf(stdout, "\nPlease enter text instructions.  Enter EOF (ctrl-d) on last line to quit\n\n");
 
 		tmpfile = G_tempfile();
@@ -416,7 +427,8 @@ main(int argc, char **argv)
 			fprintf(fp, "%s", buf);
 
 			l = strlen(buf);
-			buf[l-1] = 0;
+			if (l > 0 && buf[l - 1] == '\n')
+				buf[l - 1] = 0;
 
 			if(buf[0] == '.' && buf[1] != '.')
 			{
@@ -427,10 +439,13 @@ main(int argc, char **argv)
 				l = strlen(p);
 				switch(buf[1])
 				{
-					case 'F':
-						if((c = strchr(p, ':')))
+					case 'F': {
+                        const bool drive_path =
+                            isalpha(static_cast<unsigned char>(p[0])) &&
+                            p[1] == ':' && (p[2] == '/' || p[2] == '\\');
+						if((c = strchr(p + (drive_path ? 2 : 0), ':')))
 							*c = 0;
-						if(*p != '/')
+						if(!std::filesystem::path(p).is_absolute())
 						{
 							if(!fonts_count)
 							{
@@ -449,7 +464,7 @@ main(int argc, char **argv)
 						else
 						{
 							path = p;
-							if(access(path, R_OK))
+							if(!std::filesystem::is_regular_file(path))
 							{
 								G_warning("%s: Unable to read font", p);
 								break;
@@ -462,6 +477,7 @@ main(int argc, char **argv)
 						if(FT_Set_Pixel_Sizes(face, size, 0))
 							error("Unable to set size");
 						break;
+                    }
 					case 'C':
 						tcolor = transform_string(p, tolower);
 						get_color(tcolor, &color);
@@ -486,11 +502,11 @@ main(int argc, char **argv)
 							i = 1;
 						dd = atof(p);
 						if(p[l-1] != 'r')
-							dd *= M_PI / 180.0;
+							dd *= pi / 180.0;
 						dd += (i ? rotation : 0.0);
-						rotation = fmod(dd, 2 * M_PI);
+						rotation = fmod(dd, 2 * pi);
 						if(rotation < 0.0)
-							rotation += 2 * M_PI;
+							rotation += 2 * pi;
 						break;
 					case 'X':
 						setx = 1;
@@ -618,7 +634,7 @@ main(int argc, char **argv)
 }
 
 static int
-read_capfile(char *capfile, capinfo **fonts, char **font_names,
+read_capfile(const char *capfile, capinfo **fonts, char **font_names,
 		int *fonts_count, int *cur_font)
 {
 	int	i, font_names_size = 0;
@@ -637,7 +653,7 @@ read_capfile(char *capfile, capinfo **fonts, char **font_names,
 		return -1;
 	}
 
-	while(fgets(buf, sizeof(buf), fp) && !feof(fp))
+	while(fgets(buf, sizeof(buf), fp))
 	{
 		capinfo *font;
 		int offset;
@@ -647,11 +663,23 @@ read_capfile(char *capfile, capinfo **fonts, char **font_names,
 		if(ptr)
 			*ptr = 0;
 
-		if(sscanf(buf, "%[^:]:%[^:]:%[^:]:%[^:]:%[^:]",
-			  ifont, ipath, icharset, icolor, isize) != 5)
-			continue;
+        char *path = strchr(buf, ':');
+        if (!path || path == buf || path - buf >= sizeof(ifont))
+            continue;
+        *path++ = 0;
+        strcpy(ifont, buf);
+        const bool drive_path = isalpha(static_cast<unsigned char>(path[0])) &&
+            path[1] == ':' && (path[2] == '/' || path[2] == '\\');
+        char *fields = strchr(path + (drive_path ? 2 : 0), ':');
+        if (!fields || fields == path || fields - path >= sizeof(ipath))
+            continue;
+        *fields++ = 0;
+        strcpy(ipath, path);
+        if (sscanf(fields, "%31[^:]:%127[^:]:%9[^:\n]",
+                   icharset, icolor, isize) != 3)
+            continue;
 
-		if(access(ipath, R_OK))
+		if(!std::filesystem::is_regular_file(ipath))
 			continue;
 
 		*fonts = (capinfo *)
@@ -679,7 +707,7 @@ read_capfile(char *capfile, capinfo **fonts, char **font_names,
 	for(i = 0; i < *fonts_count; i++)
 		font_names_size += strlen((*fonts)[i].font) + 1;
 
-	*font_names = (char *) G_malloc(font_names_size);
+	*font_names = (char *) G_malloc(font_names_size + 1);
 	(*font_names)[0] = '\0';
 	for(i = 0; i < *fonts_count; i++)
 	{
@@ -697,7 +725,7 @@ find_font(capinfo *fonts, int fonts_count, char *name)
 	int i;
 
 	for(i = 0; i < fonts_count; i++)
-		if(strcasecmp(fonts[i].font, name) == 0)
+		if(G_strcasecmp(fonts[i].font, name) == 0)
 			return i;
 
 	return -1;
@@ -712,51 +740,44 @@ transform_string(char *str, int (*func)(int))
 	result = G_store(str);
 
 	for(i = 0; result[i]; i++)
-		result[i] = (*func)(result[i]);
+		result[i] = (*func)(static_cast<unsigned char>(result[i]));
 
 	return result;
+}
+
+// The iconv provider determines the constness of its input pointer.
+template <typename Input>
+static size_t convert_encoding(size_t (*convert)(iconv_t, Input **, size_t *, char **, size_t *),
+                               iconv_t converter, char *text, size_t *input_size,
+                               char **output, size_t *output_size)
+{
+    Input *input = text;
+    return convert(converter, &input, input_size, output, output_size);
 }
 
 static int
 convert_text(char *charset, char *text, unsigned char **out)
 {
-	int	i, l, ol;
-	char	*p1;
-	unsigned char	*p2;
-#ifdef HAVE_ICONV_H
-	iconv_t	cd;
-#endif
+    size_t input_size = strlen(text);
+    if (input_size >= std::numeric_limits<int>::max() / 4)
+        return -1;
+    const size_t capacity = (input_size + 1) * 4;
+    iconv_t converter = iconv_open("UCS-4BE", charset);
+    if (converter == (iconv_t)-1)
+        return -1;
 
-	l = strlen(text);
-
-	ol = 4 * (l + 1);
-	*out = (unsigned char *) G_malloc(ol);
-
-#ifdef HAVE_ICONV_H
-	p1 = text;
-	p2 = *out;
-	i = ol;
-	if((cd = iconv_open("UCS-4", charset)) < 0)
-		return -1;
-
-	if(iconv(cd, (const char **)&p1, &l, (char **)&p2, &i) < 0)
-		return -2;
-
-	iconv_close(cd);
-	ol -= i;
-#else
-	p2 = *out;
-	for(i = 0; i <= l; i++)
-	{
-		p2[2*i+0] = 0;
-		p2[2*i+1] = 0;
-		p2[2*i+2] = 0;
-		p2[2*i+3] = text[i];
-	}
-	ol = l * 4;
-#endif
-
-	return ol;
+    unsigned char *data = static_cast<unsigned char *>(G_malloc(capacity));
+    char *output = reinterpret_cast<char *>(data);
+    size_t remaining = capacity;
+    const size_t result = convert_encoding(iconv, converter, text, &input_size,
+                                           &output, &remaining);
+    iconv_close(converter);
+    if (result == static_cast<size_t>(-1)) {
+        G_free(data);
+        return -2;
+    }
+    *out = data;
+    return static_cast<int>(capacity - remaining);
 }
 
 static int
@@ -871,7 +892,7 @@ get_dimension(FT_Face face, unsigned char *out, int l, FT_Vector *dim)
 
 	for(i = 0; i < l; i += 4)
 	{
-		ch = (out[i+2] << 8) | out[i+3];
+		ch = (out[i] << 24) | (out[i+1] << 16) | (out[i+2] << 8) | out[i+3];
 
 		FT_Set_Transform(face, &matrix, &pen);
 
@@ -910,8 +931,8 @@ get_dimension(FT_Face face, unsigned char *out, int l, FT_Vector *dim)
 		pen.y += face->glyph->advance.y;
 	}
 
-	dim->x = maxx - minx;
-	dim->y = maxy - miny;
+	dim->x = first ? 0 : maxx - minx;
+	dim->y = first ? 0 : maxy - miny;
 
 	return;
 }
@@ -977,7 +998,7 @@ draw_character(rectinfo win, FT_Face face, FT_Matrix *matrix, FT_Vector *pen,
 		int ch, int color)
 {
 	int	i, j, l, start_row, start_col, rows, width, w, index;
-	char	*buffer;
+	unsigned char *buffer;
 	rectinfo	rect;
 
 	FT_Set_Transform(face, matrix, pen);
@@ -1001,7 +1022,7 @@ draw_character(rectinfo win, FT_Face face, FT_Matrix *matrix, FT_Vector *pen,
 	   (rect.t <= win.b && rect.b >= win.t &&
 	    rect.l <= win.r && rect.r >= win.l))
 	{
-		buffer = (char *) G_malloc(l);
+		buffer = static_cast<unsigned char *>(G_malloc(l));
 		memset(buffer, 0, l);
 
 		j = face->glyph->bitmap.pitch;
@@ -1081,7 +1102,7 @@ draw_text(rectinfo win, FT_Face face, FT_Vector *pen,
 
 	for(i = 0; i < l; i += 4)
 	{
-		ch = (out[i+2] << 8) | out[i+3];
+		ch = (out[i] << 24) | (out[i+1] << 16) | (out[i+2] << 8) | out[i+3];
 		draw_character(win, face, &matrix, pen, ch, color);
 	}
 
