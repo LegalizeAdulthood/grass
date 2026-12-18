@@ -145,3 +145,38 @@ target_include_directories(grass-proj
 target_link_libraries(grass-proj PRIVATE grass-gis)
 target_compile_definitions(grass-proj PRIVATE $<$<BOOL:${HAVE_STRERROR}>:HAVE_STRERROR>)
 target_folder(grass-proj "Libraries")
+
+add_executable(grass-nad2bin nad2bin.cpp)
+target_include_directories(grass-nad2bin PRIVATE "${PROJECT_SOURCE_DIR}/src/include")
+target_folder(grass-nad2bin "Libraries")
+
+set(nad_directory "${PROJECT_BINARY_DIR}/etc/nad")
+set(nad_tables FL MD TN WI WO alaska conus hawaii prvi stgeorge stlrnc stpaul)
+set(nad_files)
+foreach(table IN LISTS nad_tables)
+    set(input "${CMAKE_CURRENT_SOURCE_DIR}/${table}.lla")
+    set(output "${nad_directory}/${table}")
+    add_custom_command(
+        OUTPUT "${output}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${nad_directory}"
+        COMMAND grass-nad2bin "${input}" "${output}.tmp"
+        COMMAND "${CMAKE_COMMAND}" -E rename "${output}.tmp" "${output}"
+        DEPENDS grass-nad2bin "${input}"
+        VERBATIM)
+    list(APPEND nad_files "${output}")
+endforeach()
+foreach(grid IN ITEMS ntv1_can.dat nzgd2kgrid0005.gsb)
+    configure_file("${grid}" "${nad_directory}/${grid}" COPYONLY)
+    list(APPEND nad_files "${nad_directory}/${grid}")
+endforeach()
+add_custom_target(grass-proj-grids DEPENDS ${nad_files})
+add_dependencies(grass-proj grass-proj-grids)
+target_folder(grass-proj-grids "Libraries")
+
+install(TARGETS grass-proj ARCHIVE DESTINATION lib COMPONENT projection-core)
+install(FILES
+    "${PROJECT_SOURCE_DIR}/src/include/gprojects.h"
+    "${PROJECT_SOURCE_DIR}/src/include/gproj_api.h"
+    "${PROJECT_BINARY_DIR}/include/config.h"
+    DESTINATION include COMPONENT projection-core)
+install(FILES ${nad_files} DESTINATION etc/nad COMPONENT projection-core)

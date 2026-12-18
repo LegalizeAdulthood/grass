@@ -5,3 +5,5 @@ set_target_properties(grass-g-region PROPERTIES
     OUTPUT_NAME g.region
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-g-region "General")
+
+install(TARGETS grass-g-region RUNTIME DESTINATION cmd COMPONENT projection-core)
