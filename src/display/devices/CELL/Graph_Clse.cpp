@@ -3,7 +3,7 @@
  * termination time.
  */
 #include <cstdio>
-#include <stdlib.h>
+#include <cstdlib>
 
 #include "cell.h"
 #include "gis.h"

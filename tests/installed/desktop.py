@@ -73,3 +73,35 @@ class X11:
             return any(self.get_pixel(image, 0, row) == 0xffffff for row in range(5))
         finally:
             self.destroy_image(image)
+
+
+class Win32:
+    def __init__(self):
+        from ctypes import wintypes as wt
+
+        user = c.WinDLL("user32", use_last_error=True)
+        gdi = c.WinDLL("gdi32", use_last_error=True)
+        self.find = bind(user, "FindWindowW", wt.HWND, wt.LPCWSTR, wt.LPCWSTR)
+        self.get_dc = bind(user, "GetDC", wt.HDC, wt.HWND)
+        self.release_dc = bind(user, "ReleaseDC", c.c_int, wt.HWND, wt.HDC)
+        self.get_pixel = bind(gdi, "GetPixel", wt.DWORD, wt.HDC, c.c_int, c.c_int)
+        self.post = bind(user, "PostMessageW", wt.BOOL, wt.HWND, wt.UINT,
+                         wt.WPARAM, wt.LPARAM)
+
+    def window(self):
+        return self.find(None, "GRASS GKS Win32")
+
+    def white_at(self, window, x, y):
+        dc = self.get_dc(window)
+        if not dc:
+            return False
+        try:
+            return any(self.get_pixel(dc, x, row) == 0xffffff
+                       for row in range(y - 2, y + 3))
+        finally:
+            self.release_dc(window, dc)
+
+    def close(self, window):
+        wm_close = 0x0010
+        if not self.post(window, wm_close, 0, 0):
+            raise RuntimeError("Could not close the GKS window")

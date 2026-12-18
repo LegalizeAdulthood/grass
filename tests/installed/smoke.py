@@ -61,6 +61,10 @@ def monitor(prefix, name, width, height, **settings):
         return run([executable(prefix, "etc/bin/cmd", name), *args],
                    env=env, data=data)
 
+    def stopped():
+        return any(name in line.split() and "not running" in line
+                   for line in command("d.mon", "-L").splitlines())
+
     with Path("monitor.log").open("w", encoding="utf-8") as log:
         try:
             # The monitor outlives its launcher, so it cannot inherit a pipe
@@ -71,12 +75,8 @@ def monitor(prefix, name, width, height, **settings):
                 command("d.mon", f"select={name}")
                 yield command
             finally:
-                command("d.mon", f"stop={name}")
-
-                def stopped():
-                    return any(name in line.split() and "not running" in line
-                               for line in command("d.mon", "-L").splitlines())
-
+                if not stopped():
+                    command("d.mon", f"stop={name}")
                 wait_until(stopped, f"{name} to stop")
         except Exception:
             print(Path("monitor.log").read_text(encoding="utf-8", errors="replace"),
@@ -170,7 +170,7 @@ def headless(prefix):
 
 
 def x11_desktop(prefix):
-    from x11_desktop import X11
+    from desktop import X11
 
     with X11() as desktop:
         with monitor(prefix, "gks-x11", 150, 100) as cmd:
@@ -184,6 +184,26 @@ def x11_desktop(prefix):
         wait_until(lambda: not desktop.window(), "the X11 window to close")
 
 
+def win32_desktop(prefix):
+    from desktop import Win32
+
+    desktop = Win32()
+    with monitor(prefix, "gks-win32", 150, 100) as cmd:
+        window = wait_until(desktop.window, "the GKS Win32 window")
+        cmd("d.graph", data="color white\nmove 10 50\ndraw 90 50\n")
+        wait_until(lambda: desktop.white_at(window, 75, 50),
+                   "the first Win32 client drawing")
+        cmd("d.mon", "-r")
+        cmd("d.mon", "select=gks-win32")
+        cmd("d.graph", data="color white\nmove 10 30\ndraw 90 30\n")
+        wait_until(lambda: desktop.white_at(window, 75, 70),
+                   "the reconnected Win32 client drawing")
+        if not desktop.white_at(window, 75, 50):
+            raise RuntimeError("The Win32 workstation lost its first drawing")
+        desktop.close(window)
+        wait_until(lambda: not desktop.window(), "the Win32 window to close")
+
+
 def session(prefix, mode):
     with tempfile.TemporaryDirectory(prefix="installed GRASS smoke ") as scratch:
         root = Path(scratch)
@@ -194,12 +214,12 @@ def session(prefix, mode):
                   "rows: 2\ncols: 3\ne-w resol: 1\nn-s resol: 1\n")
         (permanent / "DEFAULT_WIND").write_text(region, encoding="ascii")
         mapset = location / "smoke"
-        env = dict(os.environ)
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
         for name in ("GISBASE", "GISDBASE", "GISRC", "GIS_LOCK", "LOCATION_NAME",
                      "MAPSET", "MONITOR_OVERRIDE", "GRASS_GKS_WORKSTATION"):
             env.pop(name, None)
         if os.name == "nt":
-            windows = Path(env["SystemRoot"])
+            windows = Path(env["SYSTEMROOT"])
             env["PATH"] = os.pathsep.join(map(str, (windows / "System32", windows)))
         else:
             env["PATH"] = os.defpath
@@ -214,7 +234,7 @@ def session(prefix, mode):
 def main():
     parser = argparse.ArgumentParser(description="Exercise an installed GRASS prefix.")
     parser.add_argument("prefix", type=Path)
-    parser.add_argument("mode", choices=("cli", "headless", "x11"))
+    parser.add_argument("mode", choices=("cli", "headless", "x11", "win32"))
     parser.add_argument("--in-session", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     prefix = args.prefix.resolve()
@@ -226,6 +246,8 @@ def main():
             headless(prefix)
         elif args.mode == "x11":
             x11_desktop(prefix)
+        elif args.mode == "win32":
+            win32_desktop(prefix)
     else:
         session(prefix, args.mode)
         print(f"Installed GRASS {args.mode} smoke passed")

@@ -1,10 +1,7 @@
-include(CheckCXXSymbolExists)
-check_cxx_symbol_exists(_spawnvp process.h HAVE_SPAWNVP)
+include("${PROJECT_SOURCE_DIR}/src/general/private/ProcessFeatures.cmake")
 
 add_executable(grass-v-in-ascii v.a_b_dig.cpp asc_to_bin.cpp)
-target_include_directories(grass-v-in-ascii PRIVATE "${PROJECT_BINARY_DIR}/include")
-target_compile_definitions(grass-v-in-ascii PRIVATE
-    $<$<BOOL:${HAVE_SPAWNVP}>:HAVE_SPAWNVP>)
+target_process_features(grass-v-in-ascii)
 
 add_executable(grass-v-out-ascii v.b_a_dig.cpp bin_to_asc.cpp)
 

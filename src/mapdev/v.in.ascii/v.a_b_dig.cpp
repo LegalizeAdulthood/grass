@@ -4,17 +4,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 #include <filesystem>
 #include <string>
 
-#include "config.h"
-#if defined(HAVE_SPAWNVP)
-#include <process.h>
-#elif defined(HAVE_UNISTD_H)
-#include <sys/wait.h>
-#include <unistd.h>
-#endif
+#include "run_command.h"
 #include "gis.h"
 #include "Vect.h"
 #include "local_proto.h"
@@ -29,29 +22,8 @@ static char attribute_element[] = "dig_att";
 
 static int run_vector_support(const char *name)
 {
-    char command[] = "v.support";
-    char flag[] = "-r";
-    std::string argument = std::string("map=") + name;
-    char *const args[] = {command, flag, argument.data(), nullptr};
-#if defined(HAVE_SPAWNVP)
-    return _spawnvp(_P_WAIT, command, args);
-#elif defined(HAVE_UNISTD_H)
-    const pid_t child = fork();
-    if (child < 0)
-        return -1;
-    if (child == 0) {
-        execvp(command, args);
-        _exit(127);
-    }
-    int status;
-    pid_t waited;
-    do {
-        waited = waitpid(child, &status, 0);
-    } while (waited < 0 && errno == EINTR);
-    return waited < 0 || !WIFEXITED(status) ? -1 : WEXITSTATUS(status);
-#else
-    return -1;
-#endif
+    const std::string program = "v.support" GRASS_EXECUTABLE_SUFFIX;
+    return run_command(program, {program, "-r", std::string("map=") + name});
 }
 
 int 

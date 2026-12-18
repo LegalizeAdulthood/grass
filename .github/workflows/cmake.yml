@@ -93,6 +93,16 @@ jobs:
             exit $LASTEXITCODE
           }
 
+      - name: Install and smoke test the Win32 workstation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'GRASS win32 install'
+          ./.github/stage-release.ps1 -Preset win32 -Prefix $prefix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/installed/smoke.py $prefix win32
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Check the X11 workstation on Linux
         if: runner.os == 'Linux'
         shell: pwsh
