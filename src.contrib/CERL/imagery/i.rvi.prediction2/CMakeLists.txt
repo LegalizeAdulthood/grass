@@ -9,3 +9,5 @@ set_target_properties(grass-i-rvi-prediction PROPERTIES
     OUTPUT_NAME i.rvi.prediction
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-i-rvi-prediction "Contributed")
+
+grass_install_commands(contributed-raster grass-i-rvi-prediction)

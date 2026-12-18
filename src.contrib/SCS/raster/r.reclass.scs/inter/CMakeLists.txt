@@ -6,3 +6,6 @@ set_target_properties(grass-r-reclass-scs PROPERTIES
     OUTPUT_NAME r.reclass.scs
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
 target_folder(grass-r-reclass-scs "Raster/Contributed")
+
+grass_install_interactive(contributed-raster grass-r-reclass-scs)
+grass_install_frontends(contributed-raster r.reclass.scs)

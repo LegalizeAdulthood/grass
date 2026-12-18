@@ -35,3 +35,5 @@ set_target_properties(grass-r-hydro-casc2d PROPERTIES
     OUTPUT_NAME r.hydro.CASC2D
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r-hydro-casc2d "Contributed")
+
+grass_install_commands(contributed-raster grass-r-hydro-casc2d)

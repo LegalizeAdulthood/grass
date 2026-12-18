@@ -6,3 +6,5 @@ set_target_properties(grass-i-texture PROPERTIES
     OUTPUT_NAME i.texture
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-i-texture "Contributed")
+
+grass_install_commands(contributed-raster grass-i-texture)
