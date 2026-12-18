@@ -4,3 +4,5 @@ set_target_properties(grass-i-find PROPERTIES
     OUTPUT_NAME i.find
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-i-find "Imagery")
+
+grass_install_commands(imagery-group grass-i-find)
