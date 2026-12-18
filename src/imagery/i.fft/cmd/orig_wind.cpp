@@ -2,20 +2,20 @@
 #include "gis.h"
 #include "globals.h"
 
-#define FFTWINDOW "fftwindow"
+static char fft_window[] = "fftwindow";
 
 
 int 
 get_orig_window (struct Cell_head *hd, char *rmapset, char *imapset)
 {
   struct Cell_head tmphd;
-  char buffer[100];
+  char buffer[sizeof(Cellmap_real) + sizeof("cell_misc/")];
 
   /* get the windows for both the real and imaginary parts */
   sprintf(buffer, "cell_misc/%s", Cellmap_real);
-  G_internal_get_window(hd, buffer, FFTWINDOW, rmapset);
+  G_internal_get_window(hd, buffer, fft_window, rmapset);
   sprintf(buffer, "cell_misc/%s", Cellmap_imag);
-  G_internal_get_window(&tmphd, buffer, FFTWINDOW, imapset);
+  G_internal_get_window(&tmphd, buffer, fft_window, imapset);
 
   /* compare them */
   if (hd->proj != tmphd.proj ||
@@ -34,13 +34,13 @@ get_orig_window (struct Cell_head *hd, char *rmapset, char *imapset)
 
 int put_orig_window (struct Cell_head *hd)
 {
-  char buffer[100];
+  char buffer[sizeof(Cellmap_real) + sizeof("cell_misc/")];
 
   /* save the window */
   sprintf(buffer, "cell_misc/%s", Cellmap_real);
-  G_internal_put_window(hd, buffer, FFTWINDOW);
+  G_internal_put_window(hd, buffer, fft_window);
   sprintf(buffer, "cell_misc/%s", Cellmap_imag);
-  G_internal_put_window(hd, buffer, FFTWINDOW);
+  G_internal_put_window(hd, buffer, fft_window);
 
   return 0;
 }

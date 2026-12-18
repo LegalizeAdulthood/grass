@@ -1,9 +1,9 @@
 /* do_histogram.c */
-int do_histogram(char *, char *);
-/* fft_colors.c */
+int do_histogram(char *name, char *mapset);
+/* fft_colors.cpp */
 int fft_colors(void);
-/* orig_wind.c */
-int get_orig_window(struct Cell_head *, char *, char *);
-int put_orig_window(struct Cell_head *);
-/* save_fft.c */
-int save_fft(int, double *[2], double *, double *);
+/* orig_wind.cpp */
+int get_orig_window(struct Cell_head *window, char *real_mapset, char *imag_mapset);
+int put_orig_window(struct Cell_head *window);
+/* save_fft.cpp */
+int save_fft(int total, double *data[2], double *maximum, double *minimum);

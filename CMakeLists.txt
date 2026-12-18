@@ -25,7 +25,7 @@ grass_vcpkg_option(GRASS_BUILD_NVIZ "Build the NVIZ OpenGL terrain viewer" ON nv
 
 grass_vcpkg_option(GRASS_BUILD_ODBC "Build the ODBC database driver" ON odbc)
 
-grass_vcpkg_option(GRASS_BUILD_FFTW "Build Fourier transform support" OFF fftw)
+grass_vcpkg_option(GRASS_BUILD_FFTW "Build Fourier transform support" ON fftw)
 
 grass_vcpkg_option(GRASS_BUILD_LINALG "Build the BLAS and LAPACK matrix wrappers" OFF linalg)
 

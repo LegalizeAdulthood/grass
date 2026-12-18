@@ -1,7 +1,7 @@
 
 /* file names in cell_misc for double arrays */
-#define FFTREAL "fftreal"
-#define FFTIMAG "fftimag"
+static char FFTREAL[] = "fftreal";
+static char FFTIMAG[] = "fftimag";
 #define NDIM 2
 
 #define TWOPI 6.283185307179590 /* Constant value of 2 pi */

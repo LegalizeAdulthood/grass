@@ -18,7 +18,8 @@ Programmer : Ali R. Vali
 
 #include <string.h>
 #include <stdlib.h>
-#include <math.h>
+#include <cmath>
+#include <limits>
 #include "gis.h"
 #include "gmath.h"
 #include "globals.h"
@@ -36,15 +37,15 @@ int main (int argc, char *argv[])
         double max, min, scale, temp;
 
         int i,j;         /* Loop control variables */
-        int or,oc;      /* Original dimensions of image */
+        int original_rows,oc;      /* Original dimensions of image */
         int rows,cols;  /* Smallest powers of 2 >= number of rows & columns */
         long totsize;         /* Total number of data points */
         double *data[2]; /* Data structure containing real & complex values of FFT */
         double *dptr ;
-        int save_args(); /* function to stash the command line arguments */
+        int save_args(void); /* function to stash the command line arguments */
 		struct GModule *module;
         struct Option *op1, *op2, *op3, *op4;
-        char *me;
+        const char *me;
         int maskfd;
 
         G_gisinit(argv[0]);
@@ -84,19 +85,26 @@ int main (int argc, char *argv[])
         op4->type               = TYPE_INTEGER;
         op4->required           =NO;
         op4->multiple           =NO;
-        op4->answer             ="255";
+        static char default_range[] = "255";
+        op4->answer             = default_range;
         op4->description        = "Range of values in output display files";
 
         /*call parser*/
         if(G_parser(argc, argv))
                 exit(-1);
 
+        if (strlen(op1->answer) >= sizeof(Cellmap_orig))
+                G_fatal_error("Raster name is too long");
         strcpy(Cellmap_orig, op1->answer) ;
+        if (strlen(op2->answer) >= sizeof(Cellmap_real))
+                G_fatal_error("Raster name is too long");
         strcpy(Cellmap_real, op2->answer) ;
+        if (strlen(op3->answer) >= sizeof(Cellmap_imag))
+                G_fatal_error("Raster name is too long");
         strcpy(Cellmap_imag, op3->answer) ;
 
         /* open input cell map */
-        if ((inmapset = G_find_cell(Cellmap_orig, "")) == NULL)
+        if ((inmapset = G_find_cell(Cellmap_orig, nullptr)) == NULL)
         {
                 fprintf (stderr, "%s: %s - Unable to open the input raster map\n",
 					me, Cellmap_orig);
@@ -131,10 +139,13 @@ int main (int argc, char *argv[])
         put_orig_window(&window);
 
         /* get the rows and columns in the current window */
-        or = G_window_rows();
+        original_rows = G_window_rows();
         oc = G_window_cols();
-        rows = max_pow2(or);
+        rows = max_pow2(original_rows);
         cols = max_pow2(oc);
+        if (rows <= 0 || cols <= 0 ||
+            rows > std::numeric_limits<int>::max() / sizeof(double) / cols)
+                G_fatal_error("FFT dimensions exceed the supported size");
         totsize = rows * cols;
 
         /*  fprintf(stderr,"Power 2 values : %d rows %d columns\n",rows,cols); */
@@ -151,7 +162,7 @@ int main (int argc, char *argv[])
         /* Initialize real & complex components to zero */
         fprintf(stderr,"Initializing data...\n");
         {
-                register double *dptr1, *dptr0 ;
+                double *dptr1, *dptr0 ;
                 dptr0=data[0] ;
                 dptr1=data[1] ;
                 for (i=0; i<totsize; i++) {
@@ -164,7 +175,7 @@ int main (int argc, char *argv[])
 
         /* Read in cell map values */
         fprintf(stderr,"Reading the raster map...\n");
-        for (i=0; i<or; i++) {
+        for (i=0; i<original_rows; i++) {
                 if (G_get_map_row(inputfd, cell_row, i)<0)
                         G_fatal_error("Error while reading input raster map.");
                 for (j=0; j<oc; j++)
@@ -176,7 +187,8 @@ int main (int argc, char *argv[])
 
         /* perform FFT */
         fprintf(stderr,"Starting FFT...\n");
-        fft(-1,data,totsize,cols,rows);
+        if (fft(-1,data,totsize,cols,rows) != 0)
+                G_fatal_error("Unable to calculate the Fourier transform");
         fprintf(stderr,"FFT completed...\n");
 
         /* set up a window for the transform cell map */
@@ -234,10 +246,11 @@ int main (int argc, char *argv[])
    ))) * scale);
                 }
         */
-        scale = (double)Range / log(1.0 + max > -min ? max : -min);
+        const double peak = max > -min ? max : -min;
+        scale = peak > 0.0 ? Range / std::log1p(peak) : 0.0;
         {
-                register double *data0, *data1 ;
-                register CELL *cptr1, *cptr2 ;
+                double *data0, *data1 ;
+                CELL *cptr1, *cptr2 ;
                 for (i=0; i<rows; i++) {
                         data0 = data[0] + i * cols ;
                         data1 = data[1] + i * cols ;

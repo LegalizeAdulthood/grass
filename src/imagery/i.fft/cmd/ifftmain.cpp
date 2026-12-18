@@ -16,9 +16,11 @@ and
 
 #include <string.h>
 #include <stdlib.h>
-#include <math.h>
+#include <cmath>
+#include <limits>
 #include "gis.h"
 #include "gmath.h"
+#include <gis/gis_fd.h>
 #include "globals.h"
 #include "local_proto.h"
 
@@ -27,23 +29,23 @@ main (int argc, char *argv[])
 {
         /* Global variable & function declarations */
 
-        FILE *realfp, *imagfp; /* the input and output file descriptors */
+        int real_file, imag_file; /* the input and output file descriptors */
         int outputfd, maskfd; /* the input and output file descriptors */
         char *realmapset, *imagmapset; /* the input mapset names */
         struct Cell_head orig_wind, realhead;
         CELL *cell_row, *maskbuf;
-        char buffer[100];
+        char buffer[sizeof(Cellmap_real) + sizeof("cell_misc/")];
 
         int i,j;         /* Loop control variables */
-        int or,oc;      /* Original dimensions of image */
+        int original_rows,oc;      /* Original dimensions of image */
         int rows,cols;  /* Smallest powers of 2 >= number of rows & columns */
         long totsize;         /* Total number of data points */
         int halfrows, halfcols ;
         double *data[2]; /* Data structure containing real & complex values of FFT */
-        int inv_save_args(); /* function to stash the command line arguments */
+        int inv_save_args(void); /* function to stash the command line arguments */
         struct Option *op1, *op2, *op3;
         struct GModule *module;
-        char *me;
+        const char *me;
 
         G_gisinit(argv[0]);
         me = G_program_name();
@@ -82,32 +84,38 @@ main (int argc, char *argv[])
         if(G_parser(argc, argv))
                 exit(-1);
 
+        if (strlen(op1->answer) >= sizeof(Cellmap_real))
+                G_fatal_error("Raster name is too long");
         strcpy(Cellmap_real, op1->answer) ;
+        if (strlen(op2->answer) >= sizeof(Cellmap_imag))
+                G_fatal_error("Raster name is too long");
         strcpy(Cellmap_imag, op2->answer) ;
+        if (strlen(op3->answer) >= sizeof(Cellmap_orig))
+                G_fatal_error("Raster name is too long");
         strcpy(Cellmap_orig, op3->answer) ;
 
         /* open input raster map */
-        if ((realmapset = G_find_cell2(Cellmap_real, "")) == NULL)
+        if ((realmapset = G_find_cell2(Cellmap_real, nullptr)) == NULL)
         {
                 fprintf (stderr, "%s: %s - Unable to find the real-image map\n", me,
                     Cellmap_real);
                 exit(1);
         }
         sprintf(buffer, "cell_misc/%s", Cellmap_real);
-        if ((realfp = G_fopen_old(buffer, FFTREAL, realmapset)) == NULL)
+        if ((real_file = G_open_old(buffer, FFTREAL, realmapset)) < 0)
         {
                 G_fatal_error("Unable to open real-image in the cell_misc directory.\nInput map probably wasn't created by i.fft") ;
                 exit(1);
         }
 
-        if ((imagmapset = G_find_cell2(Cellmap_imag, "")) == NULL)
+        if ((imagmapset = G_find_cell2(Cellmap_imag, nullptr)) == NULL)
         {
                 fprintf (stderr, "%s: %s - Unable to find the imaginary-image\n", me,
                     Cellmap_imag);
                 exit(1);
         }
         sprintf(buffer, "cell_misc/%s", Cellmap_imag);
-        if ((imagfp = G_fopen_old(buffer, FFTIMAG, imagmapset)) == NULL)
+        if ((imag_file = G_open_old(buffer, FFTIMAG, imagmapset)) < 0)
         {
                 G_fatal_error("Unable to open imaginary-image in the cell_misc directory.\nInput map probably wasn't created by i.fft") ;
                 exit(1) ;
@@ -125,7 +133,7 @@ main (int argc, char *argv[])
         /* get and compare the original window data */
         get_orig_window(&orig_wind, realmapset, imagmapset);
 
-        or = orig_wind.rows;
+        original_rows = orig_wind.rows;
         oc = orig_wind.cols;
         G_get_cellhd(Cellmap_real, realmapset, &realhead);
         G_set_window(&realhead); /* set the window to the whole cell map */
@@ -133,6 +141,9 @@ main (int argc, char *argv[])
         /* get the rows and columns in the current window */
         rows = G_window_rows();
         cols = G_window_cols();
+        if (rows <= 0 || cols <= 0 ||
+            rows > std::numeric_limits<int>::max() / sizeof(double) / cols)
+                G_fatal_error("FFT dimensions exceed the supported size");
         totsize = rows * cols;
         halfrows = rows / 2 ;
         halfcols = cols / 2 ;
@@ -151,8 +162,10 @@ main (int argc, char *argv[])
         /* Initialize real & complex components to zero */
         fprintf(stderr,"Reading the raster maps...\n");
         {
-                fread((char *) data[0], sizeof(double), totsize, realfp);
-                fread((char *) data[1], sizeof(double), totsize, imagfp);
+                const int bytes = static_cast<int>(sizeof(double) * totsize);
+                if (gis_fd_read(real_file, data[0], bytes) != bytes ||
+                    gis_fd_read(imag_file, data[1], bytes) != bytes)
+                        G_fatal_error("Unable to read the complete FFT arrays");
         }
 
         /* Read in cell map values */
@@ -202,8 +215,8 @@ main (int argc, char *argv[])
 
 
         /* close input cell maps and release the row buffers */
-        fclose(realfp);
-        fclose(imagfp);
+        gis_fd_close(real_file);
+        gis_fd_close(imag_file);
         if (maskfd >=0) {
                 G_close_cell(maskfd);
                 free(maskbuf);
@@ -211,7 +224,8 @@ main (int argc, char *argv[])
 
         /* perform inverse FFT */
         fprintf(stderr,"Starting Inverse FFT...\n");
-        fft(1,data,totsize,cols,rows);
+        if (fft(1,data,totsize,cols,rows) != 0)
+                G_fatal_error("Unable to calculate the Fourier transform");
         fprintf(stderr,"Inverse FFT completed...\n");
 
         /* set up a window for the transform cell map */
@@ -224,9 +238,9 @@ main (int argc, char *argv[])
 
         /* Write out result to a new cell map */
         fprintf(stderr,"Writing data to file...\n");
-        for (i=0; i<or; i++) {
+        for (i=0; i<original_rows; i++) {
                 for (j=0; j<oc; j++) {
-                        *(cell_row+j) = (CELL) (*(data[0]+i*cols+j) + 0.5);
+                        *(cell_row+j) = static_cast<CELL>(std::round(data[0][i * cols + j]));
                 }
                 G_put_raster_row(outputfd, cell_row, CELL_TYPE);
         }
