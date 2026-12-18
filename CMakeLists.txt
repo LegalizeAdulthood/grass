@@ -43,7 +43,7 @@ grass_vcpkg_option(GRASS_BUILD_PNG_DRIVER "Build the legacy PNG workstation driv
 
 grass_vcpkg_option(GRASS_BUILD_XDRIVER "Build the legacy X11 workstation driver" OFF xdriver)
 
-grass_vcpkg_option(GRASS_BUILD_READLINE "Enable line editing in the map calculator" OFF readline)
+grass_vcpkg_option(GRASS_BUILD_READLINE "Enable line editing in the map calculator" ON readline)
 
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 

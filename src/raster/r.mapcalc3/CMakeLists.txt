@@ -83,9 +83,18 @@ if(GRASS_BUILD_READLINE)
     if(TARGET unofficial::readline-win32::readline)
         set(mapcalc_readline unofficial::readline-win32::readline)
     else()
-        find_package(PkgConfig REQUIRED)
-        pkg_check_modules(Readline REQUIRED IMPORTED_TARGET readline)
-        set(mapcalc_readline PkgConfig::Readline)
+        find_path(Readline_INCLUDE_DIR NAMES readline/readline.h REQUIRED)
+        find_library(Readline_LIBRARY NAMES readline REQUIRED)
+        set(CURSES_NEED_NCURSES TRUE)
+        set(CURSES_NEED_WIDE TRUE)
+        find_package(Curses REQUIRED)
+
+        add_library(grass-mapcalc-readline INTERFACE)
+        target_include_directories(grass-mapcalc-readline SYSTEM INTERFACE
+            "${Readline_INCLUDE_DIR}" ${CURSES_INCLUDE_DIRS})
+        target_link_libraries(grass-mapcalc-readline INTERFACE
+            "${Readline_LIBRARY}" ${CURSES_LIBRARIES})
+        set(mapcalc_readline grass-mapcalc-readline)
     endif()
 endif()
 
