@@ -47,3 +47,9 @@ file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/inter/r.weight"
     FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
                      GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 file(COPY HELP_TEXT/ DESTINATION "${PROJECT_BINARY_DIR}/txt/WEIGHT")
+
+grass_install_runtime(etc raster-weight grass-r-weight)
+grass_install_frontends(raster-weight r.weight)
+install(PROGRAMS "${PROJECT_BINARY_DIR}/inter/r.weight"
+    DESTINATION etc/bin/inter COMPONENT raster-weight)
+install(DIRECTORY HELP_TEXT/ DESTINATION txt/WEIGHT COMPONENT raster-weight)

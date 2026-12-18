@@ -15,3 +15,10 @@ endfunction()
 function(grass_install_interactive component)
     grass_install_runtime(etc/bin/inter "${component}" ${ARGN})
 endfunction()
+
+function(grass_install_frontends component)
+    foreach(command IN LISTS ARGN)
+        install(PROGRAMS "$<TARGET_FILE:grass-front-end>" DESTINATION bin
+            RENAME "${command}${CMAKE_EXECUTABLE_SUFFIX}" COMPONENT "${component}")
+    endforeach()
+endfunction()
