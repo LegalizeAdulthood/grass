@@ -29,6 +29,12 @@ void handle_signal(int signal, void (*handler)(int))
 
 } // namespace
 
+std::filesystem::path session_base()
+{
+    const char *base = std::getenv("GISBASE");
+    return base ? base : "";
+}
+
 std::filesystem::path create_session_directory()
 {
     std::string pattern = (std::filesystem::temp_directory_path() / "grass-XXXXXX").string();

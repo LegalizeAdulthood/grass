@@ -115,7 +115,7 @@ int run_session(int argc, char **argv)
         selected = option;
     }
 
-    const fs::path base = environment("GISBASE");
+    const fs::path base = session_base();
     if (base.empty() || !fs::is_directory(base / "etc"))
         throw std::runtime_error("GISBASE must identify the installed GRASS prefix");
 
@@ -137,6 +137,7 @@ int run_session(int argc, char **argv)
     if (!rc)
         throw std::runtime_error("Unable to write the session GISRC");
 
+    session_setenv("GISBASE", base.string());
     session_setenv("GISRC", session.gisrc().string());
     session_setenv("GIS_LOCK", session_pid());
     session_setenv("GRASS_GUI", "text");

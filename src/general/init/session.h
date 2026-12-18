@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+std::filesystem::path session_base();
 std::filesystem::path create_session_directory();
 void session_setenv(const char *name, const std::string &value);
 std::string session_pid();
