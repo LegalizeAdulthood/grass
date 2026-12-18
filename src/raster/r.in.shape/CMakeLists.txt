@@ -7,3 +7,5 @@ set_target_properties(grass-r-in-shape PROPERTIES
     OUTPUT_NAME r.in.shape
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r-in-shape "Raster")
+
+grass_install_command_provider(shapelib::shp raster-tools grass-r-in-shape)

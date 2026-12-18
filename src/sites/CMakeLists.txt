@@ -36,3 +36,17 @@ add_subdirectory(s.territory)
 add_subdirectory(s.voronoi)
 add_subdirectory(sroff)
 add_subdirectory(s.what)
+
+grass_install_commands(sites-utilities
+    grass-s-cellstats grass-s-delaunay grass-s-hull grass-s-in-mif grass-s-kernel
+    grass-s-mask grass-s-normal grass-s-out-e00 grass-s-perturb grass-s-probplt
+    grass-s-proj grass-s-qcount grass-s-random grass-s-sample grass-s-surf-idw
+    grass-s-surf-rst grass-s-sv grass-s-territory grass-s-to-vect
+    grass-s-voronoi grass-s-what grass-s-windavg)
+grass_install_runtime(etc sites-utilities
+    grass-s-o2n-tps grass-s-sweep grass-sroff)
+if(TARGET grass-s-in-shape)
+    grass_install_commands(sites-utilities grass-s-in-dbf grass-s-in-shape)
+    grass_install_command_provider(shapelib::shp sites-utilities
+        grass-s-in-dbf grass-s-in-shape)
+endif()
