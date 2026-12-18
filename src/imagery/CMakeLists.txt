@@ -43,3 +43,24 @@ grass_install_commands(imagery-classify
 grass_install_interactive(imagery-classify
     grass-i-gensig-inter grass-i-gensigset-inter grass-i-smap-inter)
 grass_install_frontends(imagery-classify i.gensig i.gensigset i.smap)
+
+grass_install_commands(imagery-utilities
+    grass-i-cca grass-i-in-erdas grass-i-out-erdas grass-i-pca grass-i-rectify
+    grass-i-rgb-his grass-i-his-rgb grass-i-target grass-i-tape-mss-header
+    grass-i-tape-tm-fast)
+grass_install_interactive(imagery-utilities
+    grass-i-composite grass-i-ortho-photo grass-i-quantize grass-i-rectify-inter
+    grass-i-target-inter grass-i-tape-mss grass-i-tape-other grass-i-tape-spot
+    grass-i-tape-tm grass-i-tape-tm-fast-inter)
+grass_install_frontends(imagery-utilities
+    i.composite i.ortho.photo i.quantize i.rectify i.target
+    i.tape.mss i.tape.other i.tape.spot i.tape.tm i.tape.tm.fast)
+grass_install_runtime(etc/imagery imagery-utilities
+    grass-photo-camera grass-photo-elev grass-photo-init grass-photo-rectify
+    grass-photo-target)
+if(TARGET grass-photo-2image)
+    grass_install_runtime(etc/imagery imagery-utilities grass-photo-2image)
+endif()
+if(TARGET grass-photo-2target)
+    grass_install_runtime(etc/imagery imagery-utilities grass-photo-2target)
+endif()

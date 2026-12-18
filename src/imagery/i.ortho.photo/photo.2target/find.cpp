@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <filesystem>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -6,7 +7,7 @@
 #include "local_proto.h"
 
 /*
- * run etc/i.find command in background to find all cell, vect files
+ * run i.find in background to find all cell, vect files
  * in the target location.
  */
 int
@@ -34,12 +35,13 @@ find_target_files (void)
     }
     else
     {
-	char command[1024];
-
-	sprintf (command, "%s/cmd/i.find", G_gisbase());
+        const std::filesystem::path base(G_gisbase());
+        std::filesystem::path command = base / "etc/bin/cmd/i.find";
+        if (!std::filesystem::is_regular_file(command))
+            command = base / "cmd/i.find";
 	if (fork())
 	    exit(0);	/* go into background */
-	execl (command, "i.find",
+	execl (command.c_str(), "i.find",
 		G_location(), G_mapset(),
 		"cell", cell_list,
 		"dig", vect_list,
