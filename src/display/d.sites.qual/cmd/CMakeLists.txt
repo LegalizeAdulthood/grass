@@ -6,3 +6,5 @@ set_target_properties(grass-d-sites-qual PROPERTIES
     OUTPUT_NAME d.sites.qual
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-sites-qual "Display")
+
+grass_install_commands(display-sites grass-d-sites-qual)

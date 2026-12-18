@@ -6,3 +6,5 @@ set_target_properties(grass-d-icons PROPERTIES
     OUTPUT_NAME d.icons
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-icons "Display")
+
+grass_install_commands(display-sites grass-d-icons)
