@@ -46,3 +46,12 @@ add_subdirectory(m.lulc.USGS)
 add_subdirectory(m.rot90)
 add_subdirectory(m.ipf)
 add_subdirectory(m.svfit)
+
+grass_install_commands(misc-utilities
+    grass-m-cogo grass-m-datum-shift grass-m-dma-usgs-read grass-m-dted-examine
+    grass-m-dted-extract grass-m-flip grass-m-gc2ll grass-m-in-e00
+    grass-m-in-stf1-tape grass-m-ipf grass-m-kappa grass-m-ll2gc grass-m-ll2u
+    grass-m-lulc-read grass-m-lulc-usgs grass-m-region-ll grass-m-rot90
+    grass-m-svfit grass-m-tiger-region grass-m-u2ll)
+grass_install_interactive(misc-utilities grass-m-examine-tape)
+grass_install_frontends(misc-utilities m.examine.tape)
