@@ -8,8 +8,11 @@
 */
        
 
-#include <unistd.h>
+#include <gis/gis_fd.h>
+#include "elas_header.h"
 #include <string.h>
+#include <stdlib.h>
+#include <math.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -33,40 +36,13 @@ main (int argc, char *argv[])
   char output[1024];
   long int row, col;
   long int nrows, ncols;
-  int shift_left;
   double total_bytes;
   double required_bytes;
   CELL min, max;
   struct Colors colors;
   CELL cat;
   int red, green, blue;
-  struct elas_header
-   {
-    long int nbih;
-    long int nbpr;
-    long int il;
-    long int ll;
-    long int ie;
-    long int le;
-    long int nc;
-    long int hri4321;
-    char y_grid_desc[4];
-    long int y_offset;
-    char x_grid_desc[4];
-    long int x_offset;
-    float y_spot_size;
-    float x_spot_size;
-    float matrix[4];
-    long int ih19;
-    long int ih20;
-    char not_used_21[4];
-    char not_used_22[4];
-    long int labl;
-    char head[4];
-    char comments[96][4];
-    unsigned short int color_table[256];
-    char not_used_249_256[32];
-   } elas;
+  ElasHeader elas{};
   struct GModule *module;
   int elas_color_num;
   int i;
@@ -75,9 +51,7 @@ main (int argc, char *argv[])
   static char empty_byte = {'\0'};
   int tot_cols, extra_cols;
   unsigned short int temp_short;
-  unsigned long int temp_long;
   double temp_doub;
-  float temp_float;
   char indicator;
   struct Flag *flag;
   struct Option *opt_input;
@@ -131,7 +105,7 @@ main (int argc, char *argv[])
     sprintf(msg,"%s: GRASS typedef of \"CELL\" must have the value of 4.\n\
 The size of \"CELL\" is %ld, which is incorrect.\n",
 G_program_name(),sizeof(CELL) );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -146,7 +120,7 @@ G_program_name(),sizeof(CELL) );
     fprintf(stderr,"INFORMATION:\n%s: Floating-point ELAS output file will be \
 created...\n",
     G_program_name() );
-    sleep(5);
+    elas_pause(5);
    }
 
   /* Get current window "region". */
@@ -154,7 +128,7 @@ created...\n",
    {
     char msg[256];	
     sprintf(msg,"%s: Unable to obtain current region.\n",G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -168,7 +142,7 @@ created...\n",
    {
     char msg[256];	
     sprintf(msg,"%s: Current region is invalid.\n",G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -179,7 +153,7 @@ created...\n",
     sprintf(msg,"%s: Current region is neither an unreferened XY or a UTM\
  projection.\n",
     G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -249,7 +223,7 @@ created...\n",
      {
       char msg[256];	
       sprintf(msg,"%s: Unable to set current region.\n",G_program_name() );
-      G_fatal_error (msg);
+      G_fatal_error("%s", msg);
       exit(1);
      }
     /* Get current window and place those value is "region". */
@@ -257,7 +231,7 @@ created...\n",
      {
       char msg[256];	
       sprintf(msg,"%s: Unable to get current region.\n",G_program_name() );
-      G_fatal_error (msg);
+      G_fatal_error("%s", msg);
       exit(1);
      }
    }
@@ -272,7 +246,7 @@ created...\n",
     char msg[256];	
     sprintf (msg, "%s: number of rows as %ld for cell file <%s> is incorrect.\n",
     G_program_name(), nrows, name);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
   /* Check ncols */
@@ -281,7 +255,7 @@ created...\n",
     char msg[256];	
     sprintf (msg, "%s: number of columns as %ld for cell file <%s> is incorrect.\n",
     G_program_name(), ncols, name);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -293,7 +267,7 @@ created...\n",
     sprintf (msg, "%s: <%s> cell file not found.\n\
 Execute \"g.mapsets\" if necessary.\n",
     G_program_name(), name );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -305,7 +279,7 @@ Execute \"g.mapsets\" if necessary.\n",
 Please use \"r.resample\" to create a new cell file,\n\
 then re-execute \"%s\".\n",
     G_program_name(),name,mapset,G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
   else
@@ -316,7 +290,7 @@ then re-execute \"%s\".\n",
       sprintf (msg, "%s: Unable to determine if <%s> is a reclass file or \
 not.\n",
       G_program_name(), name);
-      G_fatal_error (msg);
+      G_fatal_error("%s", msg);
       exit(1);
      }
    }
@@ -328,18 +302,18 @@ not.\n",
     char msg[256];	
     sprintf (msg, "%s: Unable to open cell file: <%s>.\n",
     G_program_name(), name);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
   /* Create ELAS output file that has the file name in variable "output". */
-  if ((fd_out = creat(output, 0644 )) < 0)
+  if ((fd_out = gis_fd_open(output, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
    {
     char msg[256];	
     G_close_cell(fd_in);
     sprintf (msg, "%s: Unable to create output file: <%s>.\n",
     G_program_name(), output );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -353,7 +327,7 @@ not.\n",
     G_close_cell(fd_in);
     sprintf (msg, "%s: Projection is neither unreferenced XY or UTM.\n",
     G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -364,7 +338,7 @@ not.\n",
     G_close_cell(fd_in);
     sprintf (msg, "%s: Unable to read cellhd file <%s>.\n",
     G_program_name(),name );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -377,7 +351,7 @@ not.\n",
     char msg[256];	
     sprintf(msg,"%s: Values for cellhd file are invalid.\n",
     G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -388,7 +362,7 @@ not.\n",
     G_close_cell(fd_in);
     sprintf(msg,"%s: cellhd format: %d is incorrect for file <%s>.\n",
     G_program_name(),cellhd.format,name);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -400,7 +374,7 @@ not.\n",
     sprintf(msg,"%s: cellhd proj: %d is not unreferenced XY or UTM \
 projection.\n",
     G_program_name(),cellhd.proj);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -410,7 +384,7 @@ projection.\n",
     fprintf(stderr,"WARNING:\n%s: Current region proj: %d is NOT equal to \
 cellhd proj: %d\n",
     G_program_name(),region.proj,cellhd.proj);
-    sleep(5);
+    elas_pause(5);
    }
    
   /* If region.proj = 0 (for unreferenced XY), then give warning. */
@@ -419,7 +393,7 @@ cellhd proj: %d\n",
     fprintf(stderr,"INFORMATION:\n%s: GRASS unreferenced XY will be \
 transferred to an ELAS UTM projection.\n",
     G_program_name() );
-    sleep(5);
+    elas_pause(5);
    }
 
   /* Determine if "mask" is on or not. */
@@ -429,8 +403,8 @@ transferred to an ELAS UTM projection.\n",
     fprintf (stderr, "INFORMATION:\n%s: \"MASK\" file exists, thus the GRASS \
 cell file <%s>\nwill be \"masked\" during the transfer to ELAS from GRASS.\n",
     G_program_name(), name);
-    close(fd_mask);
-    sleep(5);
+    gis_fd_close(fd_mask);
+    elas_pause(5);
    }
 
   /* Compare values in "cellhd" to values in "orig_region". */
@@ -451,7 +425,7 @@ that the entire area of the cell file be transferred to ELAS, then prior to\n\
 executing this program, run \"g.region\" and select: \"4 Set from a raster\n\
 map\" and provide <%s> as the raster file name.\n", 
     G_program_name(), name, name);
-    sleep(5);
+    elas_pause(5);
    }
 
   /* Value "i" indicates integer output file to be created. */
@@ -515,7 +489,7 @@ ie (initial element)=1  le(last element)=%ld\n",
     region.ns_res,region.ew_res,region.rows,region.cols,
     (long) (int) (region.west  - region.ew_res), 
     (long) (int) (region.north + region.ns_res),nrows,ncols);
-    sleep(5);
+    elas_pause(5);
    }
 
   /* Create ELAS header of 1024 bytes...*/
@@ -601,7 +575,7 @@ ie (initial element)=1  le(last element)=%ld\n",
 GRASS colors\nwere transferred to the ELAS file header.\n",
       G_program_name());
       colors_read = 0;
-      sleep(5);
+      elas_pause(5);
      }
     /* Check colors.cmin and colors.cmax. */
     if (colors_read == 1)
@@ -614,7 +588,7 @@ GRASS colors\nwere transferred to the ELAS file header.\n",
 \nNo GRASS colors were transferred to the ELAS file header.\n",
         G_program_name() );
         colors_read = 0;
-        sleep(5);
+        elas_pause(5);
        }
      }
     /* If colors_read equals 1 then colors.cmin and colors.cmax */
@@ -666,17 +640,19 @@ GRASS colors\nwere transferred to the ELAS file header.\n",
     fprintf(stderr,"INFORMATION:\n%s: GRASS cell file: <%s> is a multi-byte \
 cell,\nso no GRASS colors were transferred to the ELAS file header.\n",
     G_program_name(),name );
-    sleep(5);
+    elas_pause(5);
     for (i = 0;  i < 256; i++)
        elas.color_table[i]=(unsigned)(short)(int)0;
    }
 
   /* Write structure "elas" to the output file "fd_out". */
-  if (write(fd_out,&elas,sizeof(elas)) != sizeof(elas))
+  if (G_is_little_endian())
+    reverse_elas_header(elas);
+  if (gis_fd_write(fd_out,&elas,sizeof(elas)) != sizeof(elas))
    {
     perror("write error to output file.");
     G_close_cell(fd_in);
-    close(fd_out);
+    gis_fd_close(fd_out);
     exit(1);;
    }
   /* Count total bytes written to file "output". */
@@ -687,9 +663,8 @@ cell,\nso no GRASS colors were transferred to the ELAS file header.\n",
   if (indicator == 'i')
    {
     /* Integer with 1 to 4 byte element */
-    /* Calculate how many bits to shift the 4 byte field: */
-    /* "temp_long" to the left by.                        */
-    shift_left = (int)((4-(cellhd.format+1))*8);
+    /* Write each value from its highest used byte to its lowest byte. */
+    const int sample_size = cellhd.format + 1;
     /* Loop by how many rows there are in current region. */
     for (row = 0; row < nrows; row++)
      {
@@ -701,18 +676,16 @@ cell,\nso no GRASS colors were transferred to the ELAS file header.\n",
       /* 1 to 4 byte unsigned integer element */
       for (col = 0; col < ncols; col++)
        {
-        temp_long = (unsigned) (long) *(cell+col);
-        /* Write out "cellhd.format+1" bytes to file "fd_out" */
-        /* Shift left value in temp_long by "shift_left" bits. */
-        if ( shift_left > 0 )
-          temp_long = temp_long << shift_left;
-        /* Write out "cellhd.format+1" bytes to file "fd_out" */
-        /* from value at address &temp_long).                 */
-        if (write(fd_out,&temp_long,cellhd.format+1) != cellhd.format+1)
+        const std::uint32_t sample = static_cast<std::uint32_t>(cell[col]);
+        unsigned char bytes[4];
+        for (int byte = 0; byte < sample_size; ++byte)
+          bytes[byte] = static_cast<unsigned char>(sample >> (8 * (sample_size - byte - 1)));
+        /* Write out "cellhd.format+1" bytes to file "fd_out". */
+        if (gis_fd_write(fd_out, bytes, sample_size) != sample_size)
          {
           perror("write error to output file.");
           G_close_cell(fd_in);
-          close(fd_out);
+          gis_fd_close(fd_out);
           exit(1);
          }
         total_bytes += (cellhd.format+1);
@@ -722,11 +695,11 @@ cell,\nso no GRASS colors were transferred to the ELAS file header.\n",
       /* extended by the following "for" loop.                          */
       for (i=(ncols*(cellhd.format+1)); i < tot_cols; i++)
        {
-        if (write(fd_out,&empty_byte,1) != 1)
+        if (gis_fd_write(fd_out,&empty_byte,1) != 1)
          {
           perror("write error to output file.");
           G_close_cell(fd_in);
-          close(fd_out);
+          gis_fd_close(fd_out);
           exit(1);
          }
         total_bytes += 1;
@@ -751,14 +724,16 @@ cell,\nso no GRASS colors were transferred to the ELAS file header.\n",
       /* 4 byte floating point element */
       for (col = 0; col < ncols; col++)
        {
-        temp_float = (float) (long) *(cell+col);
+        float temp_float = static_cast<float>(cell[col]);
+        if (G_is_little_endian())
+          reverse_elas_field(temp_float);
         /* Write out 4 bytes to file "fd_out"  */
         /* from value at address &temp_float . */
-        if (write(fd_out,&temp_float,4) != 4)
+        if (gis_fd_write(fd_out,&temp_float,4) != 4)
          {
           perror("write error to output file.");
           G_close_cell(fd_in);
-          close(fd_out);
+          gis_fd_close(fd_out);
           exit(1);
          }
         total_bytes += 4;
@@ -768,11 +743,11 @@ cell,\nso no GRASS colors were transferred to the ELAS file header.\n",
       /* extended by the following "for" loop.                          */
       for (i=(ncols*4); i < tot_cols; i++)
        {
-        if (write(fd_out,&empty_byte,1) != 1)
+        if (gis_fd_write(fd_out,&empty_byte,1) != 1)
          {
           perror("write error to output file.");
           G_close_cell(fd_in);
-          close(fd_out);
+          gis_fd_close(fd_out);
           exit(1);
          }
         total_bytes += 1;
@@ -803,12 +778,12 @@ was: %.0f\nThe total bytes should be: %.0f\n\
 Output file: \"%s\" is not correct...\n",
 G_program_name(),output,total_bytes,required_bytes,output);
     G_close_cell(fd_in);
-    close(fd_out);
+    gis_fd_close(fd_out);
     exit(1);
    }
   /* Close input and output files... */
   G_close_cell(fd_in);
-  close(fd_out);
+  gis_fd_close(fd_out);
   /* An exit of 0 means program was successful...     */
   /* An exit of 1 means program was not successful... */
   exit(0);

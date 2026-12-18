@@ -14,7 +14,8 @@
 
 #include <math.h>
 #include <sys/types.h>
-#include <unistd.h>
+#include <gis/gis_fd.h>
+#include "elas_header.h"
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -37,34 +38,8 @@ int main( int argc, char *argv[])
   long int row, col;
   struct Colors colors;
   CELL cat;
-  long int red, green, blue;
-  struct elas_header
-   {
-    long int nbih;
-    long int nbpr;
-    long int il;
-    long int ll;
-    long int ie;
-    long int le;
-    long int nc;
-    long int hri4321;
-    char y_grid_desc[4];
-    long int y_offset;
-    char x_grid_desc[4];
-    long int x_offset;
-    float y_spot_size;
-    float x_spot_size;
-    float matrix[4];
-    long int ih19;
-    long int ih20;
-    char not_used_21[4];
-    char not_used_22[4];
-    long int labl;
-    char head[4];
-    char comments[96][4];
-    unsigned short int color_table[256];
-    char not_used_249_256[32];
-   } elas;
+  int red, green, blue;
+  ElasHeader elas{};
   struct GModule *module;
   int i;
   int byte;
@@ -86,16 +61,9 @@ int main( int argc, char *argv[])
   unsigned long int temp_long;
   int nrows, ncols;
   long int cell_cnt;
-  int bytes_read;
   int chosen_proj;
-  FILE *fptr_pipe; 
-  char command[512];
-  long int file_bytes;
-  long int calc_bytes;
   long int old_ll, old_le;
   long int nbpe;
-  long int ls_args;
-  char arg4[15], arg5[15];
   int exit_status;
   CELL min, max;
   CELL low, high;
@@ -189,7 +157,7 @@ int main( int argc, char *argv[])
    {
     G_fatal_error ("%s: GRASS typedef of \"CELL\" must have the value of 4.\n\
 The size of \"CELL\" is %ld, which is incorrect.\n",
-G_program_name(),sizeof(CELL) );
+G_program_name(),static_cast<long>(sizeof(CELL)) );
     exit(1);
    }
 
@@ -201,7 +169,7 @@ G_program_name(),sizeof(CELL) );
     sprintf(msg,"%s: \"%s\" is an incorrect value for an ELAS channel \
 number.\n", 
             G_program_name(),opt_channel->answer );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -212,7 +180,7 @@ number.\n",
     char msg[256];	
     sprintf(msg,"%s: \"%s\" is an incorrect value for an ELAS zone number.\n", 
             G_program_name(),opt_zone->answer );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -224,7 +192,7 @@ number.\n",
     sprintf(msg,"%s: \"%s\" is an incorrect value for a GRASS \"proj\" value.\n\
 Use 0 for unreferenced XY and 1 for UTM.\n",
             G_program_name(),opt_proj->answer );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -235,7 +203,7 @@ Use 0 for unreferenced XY and 1 for UTM.\n",
     sprintf(msg,"%s: \"%s\" is an incorrect value for a GRASS \"proj\" value.\n\
 Use 0 for unreferenced XY and 1 for UTM.\n",
             G_program_name(),opt_proj->answer );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -247,7 +215,7 @@ Use 0 for unreferenced XY and 1 for UTM.\n",
     sprintf(msg,"%s: \"%s\" is an incorrect value for \"nbpe\" .\n\
 (number of bytes per element) for ELAS file.\n",    
     G_program_name(),opt_nbpe->answer );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -263,7 +231,7 @@ When inputting \"nbpe\", \"nbpe\" must be a value from 1 to 4.\n\
 You must execute \"%s\" non-interactively to provide\n\
 a value for \"nbpe\".\n",
       G_program_name(),opt_nbpe->answer,G_program_name() );
-      G_fatal_error (msg);
+      G_fatal_error("%s", msg);
       exit(1);
      }
    }
@@ -275,7 +243,7 @@ a value for \"nbpe\".\n",
     char msg[256];	
     sprintf(msg,"%s: \"%s\" is an incorrect value for \"x-spot-size\" value.\n",
             G_program_name(),opt_x_spot_size->answer );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -286,7 +254,7 @@ a value for \"nbpe\".\n",
     char msg[256];	
     sprintf(msg,"%s: \"%s\" is an incorrect value for \"y-spot-size\" value.\n",
             G_program_name(),opt_y_spot_size->answer );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -306,7 +274,7 @@ a value for \"nbpe\".\n",
   zone, 0 zone selected.\nAfter this execution, determine correct UTM zone and \
   run \"r.support\" and\nchoose: \"Edit the header for [%s]?\".\n",
       G_program_name(), output );
-      sleep(5);
+      elas_pause(5);
      }
     else
      {
@@ -350,7 +318,7 @@ Please choose a different cell file name.\n",
    }
 
   /* Open ELAS input file that has the file name in variable "input". */
-  if ((fd_in = open(input, 0644 )) < 0)
+  if ((fd_in = gis_fd_open(input, O_RDONLY)) < 0)
    {
     G_fatal_error ("%s: Unable to open ELAS input file:\n<%s>.\n",
     G_program_name(), input );
@@ -358,32 +326,38 @@ Please choose a different cell file name.\n",
    }
 
   /* Read 1024 byte ELAS header. */
-  if(read(fd_in,&elas,sizeof(elas)) != sizeof(elas))
+  if(gis_fd_read(fd_in,&elas,sizeof(elas)) != sizeof(elas))
    {
     char msg[256];	
-    close(fd_in);
+    gis_fd_close(fd_in);
     sprintf (msg, "%s: Unable to read ELAS file: <%s>.\n", 
              G_program_name(),input );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
+
+  if (elas.nbih != sizeof(elas))
+    reverse_elas_header(elas);
+
+  if (elas.nbih != sizeof(elas))
+    G_fatal_error("Invalid ELAS header size in <%s>.", input);
 
   /* Make sure that you have 1 or more channels for the ELAS file. */
   if ( elas.nc < 1 )
    {
-    close(fd_in);
+    gis_fd_close(fd_in);
     G_fatal_error ("%s: ELAS file <%s> has %ld channels.\n", 
-             G_program_name(),input,elas.nc );
+             G_program_name(),input,static_cast<long>(elas.nc) );
     exit(1);
    }
 
   /* Make sure that "chosen_channel" is not greater than "elas.nc". */
   if (chosen_channel > elas.nc)
    {
-    close(fd_in);
+    gis_fd_close(fd_in);
     G_fatal_error ("%s: Selected ELAS channel of %ld is greater than \
 total channels of %ld.\n",
-             G_program_name(),chosen_channel,elas.nc );
+             G_program_name(),chosen_channel,static_cast<long>(elas.nc) );
     exit(1);
    }
 
@@ -392,16 +366,16 @@ total channels of %ld.\n",
    {
     fprintf(stderr,"INFORMATION:\n%s: You have selected ELAS channel %ld.\n",
     G_program_name(),chosen_channel);
-    sleep(5);
+    elas_pause(5);
    }
 
   /* Check number of bytes per record (nbpr) for ELAS file. */
   if ( elas.nbpr <= 0 )
    {
-    close(fd_in);
+    gis_fd_close(fd_in);
     G_fatal_error ("%s: ELAS file <%s> has the number of bytes per \
 record as %ld .\n", 
-             G_program_name(),input,elas.nbpr );
+             G_program_name(),input,static_cast<long>(elas.nbpr) );
     exit(1);
    }
 
@@ -410,7 +384,7 @@ record as %ld .\n",
    {
     G_fatal_error("%s: ELAS variable \"nbpr\" value is %ld and it is not a \
 multiple of 256.\n",
-    G_program_name(),elas.nbpr);
+    G_program_name(),static_cast<long>(elas.nbpr));
     exit(1);
    }
 
@@ -425,8 +399,8 @@ multiple of 256.\n",
       fprintf(stderr,"WARNING:\n%s: ELAS variable \"ih19\" has the value of \
 %08lx (hex).\nThis is a valid value and it is advised that inputted value\n\
 \"nbpe\" should not override this \"ih19\" value in the ELAS header.\n",
-      G_program_name(),elas.ih19);
-      sleep(5);
+      G_program_name(),static_cast<unsigned long>(elas.ih19));
+      elas_pause(5);
      }
     /* Assign new values to "ih19" variable based on "nbpe" value. */
     if (nbpe == 1)
@@ -457,7 +431,7 @@ multiple of 256.\n",
     fprintf(stderr,"WARNING:\n%s: ELAS variable \"ih19\" changed so it now \
 reflects\nthat the ELAS file is a %ld byte per element file.\n",
     G_program_name(),nbpe);
-    sleep(5);
+    elas_pause(5);
    }
   else
    {
@@ -469,66 +443,38 @@ reflects\nthat the ELAS file is a %ld byte per element file.\n",
          ( elas.ih19 != 0x04d20404 )    )
      {
       char msg[512];
-      close(fd_in);
+      gis_fd_close(fd_in);
       fprintf(stderr,"ERROR:\n%s: ELAS file <%s>\n\
 has the value in variable \"ih19\" as: %08lx (hex) in the ELAS header.\n\
 This \"ih19\" value does not indicate an ELAS 1-4 byte integer file.\n",
-      G_program_name(),input,elas.ih19);
+      G_program_name(),input,static_cast<unsigned long>(elas.ih19));
       sprintf(msg,"%s: \
 Re-execute \"%s\" and provide a value from 1 to 4 for the variable \"nbpe\". \
 \"nbpe\" will override the \"ih19\" value in the \nELAS header.  You must \
 execute \"%s\" non-interactively to provide\na value for \"nbpe\".\n",
       G_program_name(), G_program_name(),G_program_name() );
-      G_fatal_error(msg);
+      G_fatal_error("%s", msg);
       exit(1);
      }
    }
 
-  /* Obtain the number of bytes for the ELAS input file. */
-  sprintf(command,"/bin/ls -l %s | /usr/bin/awk '{print NF,$4,$5}'",input);
-  fptr_pipe = popen(command,"r");
-  /* Obtain number of args (ls_args) from "ls" command. */
-  scan_int = fscanf(fptr_pipe,"%ld %s %s",&ls_args,arg4,arg5);
-  if (scan_int != 3)
-   {
-    G_fatal_error("%s: Unable to obtain number of bytes for ELAS file: <%s>.\n",
-    G_program_name(),input);
-    exit(1);
-   }
-  if (ls_args == 8)
-   {
-    /* Berkeley "ls" with 8 arguments produced with 4th arg being bytes. */
-      scan_int = sscanf(arg4,"%ld",&file_bytes);
-   }
-  else
-   {
-    if (ls_args == 9)
-     {
-      /* AT&T "ls" with 9 arguments produced with 5th arg being bytes. */
-      scan_int = sscanf(arg5,"%ld",&file_bytes);
-     }
-    else
-     {
-      scan_int = 0;
-     }
-    if (scan_int != 1)
-     {
-      G_fatal_error("%s: Unable to obtain number of bytes for ELAS file: <%s>.\n",
-      G_program_name(),input);
-      exit(1);
-     }
-   }
-  pclose(fptr_pipe);
+  /* Obtain the number of bytes for the ELAS input file from its descriptor. */
+  /* Legacy Berkeley and AT&T ls output used different columns for this. */
+  const long long file_bytes = gis_fd_seek(fd_in, 0, SEEK_END);
+  if (file_bytes < static_cast<long long>(sizeof(elas)) || gis_fd_seek(fd_in, sizeof(elas), SEEK_SET) < 0)
+    G_fatal_error("%s: Unable to obtain number of bytes for ELAS file: <%s>.",
+                  G_program_name(), input);
 
   /* Determine if number of bytes for the ELAS input file is evenly */
   /* divisable by "nbpr".                                           */
-  if ( (((file_bytes - 1024)/elas.nc) % elas.nbpr) != 0)
+  const long long row_bytes = static_cast<long long>(elas.nc) * elas.nbpr;
+  if ((file_bytes - sizeof(elas)) % row_bytes != 0)
    {
     char msg[512];	
-    fprintf(stderr,"%s: Total byte size (without header) of (%ld-1024)/%ld(nc)\n\
+    fprintf(stderr,"%s: Total byte size (without header) of (%lld-1024)/%ld(nc)\n\
 for ELAS file: <%s> is not evenly divisible by %ld(nbpr).\n",
-    G_program_name(),file_bytes,elas.nc,input,elas.nbpr);
-    G_fatal_error(msg);
+    G_program_name(),file_bytes,static_cast<long>(elas.nc),input,static_cast<long>(elas.nbpr));
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -538,28 +484,28 @@ for ELAS file: <%s> is not evenly divisible by %ld(nbpr).\n",
     char msg[512];	
     sprintf(msg,"%s: ELAS variable \"nbih\" value is %ld and does not equal\
  1024.\n",
-    G_program_name(),elas.nbih);
-    G_fatal_error(msg);
+    G_program_name(),static_cast<long>(elas.nbih));
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
   /* Calculate the total bytes of the ELAS input file based on  the values */
   /* "ll", "nc", and "nbpr".                                               */
-  calc_bytes = 1024 + ((elas.ll * elas.nc)*elas.nbpr);
+  const long long file_rows = (file_bytes - sizeof(elas)) / row_bytes;
+  if (file_rows > INT32_MAX)
+    G_fatal_error("Too many rows in ELAS file <%s>.", input);
 
   /* Determine if the calculated bytes for the ELAS input file (calc_bytes) */
   /* is equal to the actual bytes for the ELAS input file (file_bytes).     */
-  if (file_bytes != calc_bytes)  
+  if (file_rows != elas.ll)
    {
     /* "file_bytes" does not equal "calc_bytes" so recalculate the "ll" value.*/
     old_ll = elas.ll;
-    elas.ll = (long)(int) ((((double)file_bytes - 1024.0)
-                  / (double)elas.nbpr)
-                  / (double)elas.nc);
+    elas.ll = static_cast<std::int32_t>(file_rows);
     fprintf(stderr,"WARNING:\n%s: ELAS variable \"ll\" value changed from \
 %ld to %ld.\n",
-    G_program_name(),old_ll,elas.ll);
-    sleep(5);
+    G_program_name(),old_ll,static_cast<long>(elas.ll));
+    elas_pause(5);
    }
 
   /* Determine if "le" X "nbpe" is greater than "nbpr".  If it is then */   
@@ -576,16 +522,16 @@ for ELAS file: <%s> is not evenly divisible by %ld(nbpr).\n",
       char msg[512];	
       sprintf(msg,"%s: ELAS variables: %ld(le) X %ld(nbpe)= %d and\
  is greater than %ld(nbpr).\n",
-      G_program_name(),old_le,nbpe,(int)(old_le * nbpe),elas.nbpr);
-      G_fatal_error(msg);
+      G_program_name(),old_le,nbpe,(int)(old_le * nbpe),static_cast<long>(elas.nbpr));
+      G_fatal_error("%s", msg);
       exit(1);
      }
     else
      {
       fprintf(stderr,"WARNING:\n%s: ELAS variable \"le\" value changed from \
 %ld to %ld.\n",
-      G_program_name(),old_le,elas.le);
-      sleep(5);
+      G_program_name(),old_le,static_cast<long>(elas.le));
+      elas_pause(5);
      }
    }
 
@@ -608,7 +554,7 @@ for ELAS file: <%s> is not evenly divisible by %ld(nbpr).\n",
       fprintf (stderr,"\
   Y grid description should be \"NOR\" and X grid description should be \"EAS\"\n\
   to be a UTM projection.\n");
-      sleep(5);
+      elas_pause(5);
      }
    }
 
@@ -617,7 +563,7 @@ for ELAS file: <%s> is not evenly divisible by %ld(nbpr).\n",
    {
     fprintf(stderr,"WARNING:\n%s: ELAS \"Y-Offset\" value equals zero.\n",
     G_program_name() );
-    sleep(5);
+    elas_pause(5);
    }
    
   /* Check if "x_offset" is 0. */
@@ -625,7 +571,7 @@ for ELAS file: <%s> is not evenly divisible by %ld(nbpr).\n",
    {
     fprintf(stderr,"WARNING:\n%s: ELAS \"X-Offset\" value equals zero.\n",
     G_program_name() );
-    sleep(5);
+    elas_pause(5);
    }
   
   spot_error = 0; 
@@ -681,11 +627,11 @@ a value for \"y-spot-size\".\n",
        (elas.ll <= 0)          )
    {
     char msg[256];	
-    close(fd_in);
+    gis_fd_close(fd_in);
     sprintf (msg, "%s: ELAS file <%s> has \"il\" equal to %ld,\
 \nand \"ll\" equal to %ld .\n", 
-             G_program_name(),input,elas.il,elas.ll );
-    G_fatal_error (msg);
+             G_program_name(),input,static_cast<long>(elas.il),static_cast<long>(elas.ll) );
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -697,11 +643,11 @@ a value for \"y-spot-size\".\n",
        (elas.le <= 0)          )
    {
     char msg[256];	
-    close(fd_in);
+    gis_fd_close(fd_in);
     sprintf (msg, "%s: ELAS file <%s> has \"ie\" equal to %ld,\
 \nand \"le\" equal to %ld .\n", 
-             G_program_name(),input,elas.ie,elas.le );
-    G_fatal_error (msg);
+             G_program_name(),input,static_cast<long>(elas.ie),static_cast<long>(elas.le) );
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -735,7 +681,7 @@ should be 1 when using XY Projection.\n",
        }
       fprintf(stderr,"%s: The values for the GRASS region may be incorrect as a \
 result!\n",G_program_name());
-      sleep(7);
+      elas_pause(7);
      }
    else
      {
@@ -792,9 +738,9 @@ result!\n",G_program_name());
   if (G_set_window(&region) < 0)
    {
     char msg[256];	
-    close(fd_in);
+    gis_fd_close(fd_in);
     sprintf(msg,"%s: Unable to set current region.\n",G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -803,10 +749,10 @@ result!\n",G_program_name());
   if (fd_out < 0)
    {
     char msg[256];	
-    close(fd_in);
+    gis_fd_close(fd_in);
     sprintf (msg, "%s: Unable to open GRASS cell file: <%s>.\n",
     G_program_name(), output);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -816,11 +762,11 @@ result!\n",G_program_name());
   if (buffer == NULL)
    {
     char msg[256];	
-    close(fd_in);
-    close(fd_out);
+    gis_fd_close(fd_in);
+    gis_fd_close(fd_out);
     sprintf(msg,"%s: Unable to allocate memory for variable \"buffer\".\n",
             G_program_name() );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -833,12 +779,12 @@ result!\n",G_program_name());
   if ( nrows <= 0 )
    {
     char msg[256];	
-    close(fd_in);
-    close(fd_out);
+    gis_fd_close(fd_in);
+    gis_fd_close(fd_out);
     sprintf (msg, "%s: Number of rows as %d for GRASS cell file <%s> \
 is incorrect.\n",
     G_program_name(), nrows, output);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -846,12 +792,12 @@ is incorrect.\n",
   if ( ncols <= 0 )
    {
     char msg[256];	
-    close(fd_in);
-    close(fd_out);
+    gis_fd_close(fd_in);
+    gis_fd_close(fd_out);
     sprintf (msg, "%s: Number of columns as %d for GRASS cell file <%s> is\
  incorrect.\n",
     G_program_name(), ncols, output );
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -859,12 +805,12 @@ is incorrect.\n",
   if ( (int)nrows != (int)(elas.ll-(elas.il-1)) )
    {
     char msg[256];	
-    close(fd_in);
-    close(fd_out);
+    gis_fd_close(fd_in);
+    gis_fd_close(fd_out);
     sprintf (msg, "%s: Calculated ELAS rows of %d is not equal to\
  GRASS region's rows of %d.\n", 
     G_program_name(), (int)(elas.ll-(elas.il-1)),nrows);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
 
@@ -872,12 +818,12 @@ is incorrect.\n",
   if ( (int)ncols != (int)(elas.le-(elas.ie-1)) )
    {
     char msg[256];	
-    close(fd_in);
-    close(fd_out);
+    gis_fd_close(fd_in);
+    gis_fd_close(fd_out);
     sprintf (msg, "%s: Calculated ELAS columns of %d is not equal to\
  GRASS region's columns of %d.\n", 
     G_program_name(), (int)(elas.le-(elas.ie-1)),ncols);
-    G_fatal_error (msg);
+    G_fatal_error("%s", msg);
     exit(1);
    }
   
@@ -886,7 +832,7 @@ is incorrect.\n",
    {
     fprintf(stderr,"INFORMATION:\n%s: A GRASS histogram file will be created.\n", 
     G_program_name() );
-    sleep(5);
+    elas_pause(5);
    }
 
   /* Determine if "mask" is on or not. */
@@ -896,8 +842,8 @@ is incorrect.\n",
     fprintf (stderr, "INFORMATION:\n%s: \"MASK\" file exists, thus the GRASS \
 cell file <%s>\nwill be \"masked\" during the transfer from ELAS to GRASS.\n",
     G_program_name(), output);
-    close(fd_mask);
-    sleep(5);
+    gis_fd_close(fd_mask);
+    elas_pause(5);
    }
 
   /* Allocate memory for the cell buffer "cell". */
@@ -913,8 +859,8 @@ be the desired result).  ELAS variable \"ie\" (initial element)= %ld and ELAS\n\
 variable \"il\" (initial line)= %ld.  Change both values to 1 prior to\n\
 executing this program, if you want the entire area of the ELAS file to be\n\
 transferred to GRASS.\n",
-    G_program_name(),elas.ie,elas.il );
-    sleep(5);
+    G_program_name(),static_cast<long>(elas.ie),static_cast<long>(elas.il) );
+    elas_pause(5);
    }
 
   /* Read from ELAS file and write to GRASS file. */
@@ -960,15 +906,15 @@ transferred to GRASS.\n",
         if (chan == chosen_channel)
          {
           /* Read from ELAS input file for a total of "nbpr" bytes. */
-          if ((bytes_read=read(fd_in,buffer,(long)(int)elas.nbpr)) < 0 )
+          if (gis_fd_read(fd_in, buffer, elas.nbpr) != elas.nbpr)
            {
             char msg[256];	
-            close(fd_in);
-            close(fd_out);
+            gis_fd_close(fd_in);
+            gis_fd_close(fd_out);
             sprintf(msg,"%s: Reading of ELAS input file <%s> was \
 unsuccessful.\n",
                     G_program_name(), input );
-            G_fatal_error (msg);
+            G_fatal_error("%s", msg);
             exit(1);
            }
           /* Transfer values from "buffer" to "temp_long". */
@@ -999,7 +945,7 @@ unsuccessful.\n",
         else
          {
           /* Skip the channels not being read using "lseek". */
-          lseek(fd_in,(long)elas.nbpr,(int)1);
+          gis_fd_seek(fd_in,(long)elas.nbpr,(int)1);
          }
        }
       G_percent((row+1),elas.ll,1);
@@ -1007,7 +953,7 @@ unsuccessful.\n",
    }
 
   /* Close input file. */
-  close(fd_in);
+  gis_fd_close(fd_in);
 
   /* Close output file. */
   /* "G_close_cell"  will automatically execute "G_put_cellhd". */
@@ -1046,7 +992,7 @@ A GRASS color file was created for you though (using a RGB color ramp).\n\
 After this execution, to change your color file, run \
 \"r.support\" and select: \n\"Create/Update the color table for [%s]?\".\n",
     G_program_name() );
-    sleep(5);
+    elas_pause(5);
    }
 
   /* Obtain the minimum and maximum values of categories. */
@@ -1108,7 +1054,7 @@ After this execution, to change your color file, run \
 After this execution, to create color file, run \"r.support\" and select:\n\
  \"Create/Update the color table for [%s]?\".\n",
     G_program_name(), output, output );
-    sleep(5);
+    elas_pause(5);
    }
   /* Free up memory used by "colors". */
   exit_status=G_free_colors(&colors);
@@ -1121,7 +1067,7 @@ After this execution, to create color file, run \"r.support\" and select:\n\
 %s: Your \"WIND\" file (region) has been changed to match the\n\
 \"cellhd\" file for GRASS file <%s>.\n",
     G_program_name(), output);
-    sleep(5);
+    elas_pause(5);
    }
 
   /* If user provided a value for "nbpe" then the ELAS values may have been */ 
@@ -1134,15 +1080,15 @@ After this execution, to create color file, run \"r.support\" and select:\n\
     fprintf(stderr,"ELAS values used in creating new GRASS cell file \
 <%s>:\n",output);
     fprintf(stderr,"nbpe(number of bytes per element)=%ld\n",nbpe);
-    fprintf(stderr,"nbih(number of bytes in header)=%ld\n",elas.nbih);
-    fprintf(stderr,"nbpr(number of bytes per record)=%ld\n",elas.nbpr); 
-    fprintf(stderr,"nc(total number of channels)=%ld\n",elas.nc); 
-    fprintf(stderr,"il(initial line)=%ld\n",elas.il);
-    fprintf(stderr,"ll(last line)=%ld\n",elas.ll);
-    fprintf(stderr,"ie(initial element)=%ld\n",elas.ie);
-    fprintf(stderr,"le(last element)=%ld\n",elas.le);
-    fprintf(stderr,"Y-Offset=%ld\n",elas.y_offset);
-    fprintf(stderr,"X-Offset=%ld\n",elas.x_offset);
+    fprintf(stderr,"nbih(number of bytes in header)=%d\n",elas.nbih);
+    fprintf(stderr,"nbpr(number of bytes per record)=%d\n",elas.nbpr);
+    fprintf(stderr,"nc(total number of channels)=%d\n",elas.nc);
+    fprintf(stderr,"il(initial line)=%d\n",elas.il);
+    fprintf(stderr,"ll(last line)=%d\n",elas.ll);
+    fprintf(stderr,"ie(initial element)=%d\n",elas.ie);
+    fprintf(stderr,"le(last element)=%d\n",elas.le);
+    fprintf(stderr,"Y-Offset=%d\n",elas.y_offset);
+    fprintf(stderr,"X-Offset=%d\n",elas.x_offset);
     fprintf(stderr,"Y-Spot-Size=%f\n",elas.y_spot_size);
     fprintf(stderr,"X-Spot-Size=%f\n",elas.x_spot_size);
     fprintf(stderr,"ELAS channel used was %ld.\n",chosen_channel); 
