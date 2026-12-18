@@ -135,7 +135,7 @@ void P_transform(int num_vert, float (*in)[4], float (*out)[4])
 void P_internal_transform(int num_vert, float (*in)[4], float (*out)[4],
 		  float (*c)[4])
 {
-    register int k, j, i;
+    int k, j, i;
 
     for (i = 0; i < num_vert; i++) {
 	for (j = 0; j < 4; j++) {
@@ -153,7 +153,7 @@ void P_internal_transform(int num_vert, float (*in)[4], float (*out)[4],
 /************************************************************************/
 void P_matrix_copy(float (*from)[4], float (*to)[4], int size)
 {
-    register int i, j;
+    int i, j;
 
     for (i = 0; i < size; i++) {
 	for (j = 0; j < 4; j++) {
