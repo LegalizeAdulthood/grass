@@ -6,3 +6,5 @@ set_target_properties(grass-d-where PROPERTIES
     OUTPUT_NAME d.where
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-where "Display")
+
+grass_install_commands(display-query grass-d-where)

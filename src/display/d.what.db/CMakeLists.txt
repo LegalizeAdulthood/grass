@@ -9,3 +9,5 @@ set_target_properties(grass-d-what-db PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-what-db "Display")
 target_process_features(grass-d-what-db)
+
+grass_install_commands(display-query grass-d-what-db)
