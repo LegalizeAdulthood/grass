@@ -7,5 +7,5 @@ set_target_properties(grass-d-text PROPERTIES
 target_folder(grass-d-text "Display")
 
 if(TARGET grass-d-text AND (USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES))
-    install(TARGETS grass-d-text RUNTIME DESTINATION cmd COMPONENT gks-monitor)
+    grass_install_commands(gks-monitor grass-d-text)
 endif()

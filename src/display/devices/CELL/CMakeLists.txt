@@ -17,5 +17,5 @@ target_link_libraries(grass-monitor-cell PRIVATE grass-monitor-driver)
 set_target_properties(grass-monitor-cell PROPERTIES
     OUTPUT_NAME CELL
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/driver$<0:>")
-install(TARGETS grass-monitor-cell RUNTIME DESTINATION driver COMPONENT gks-monitor)
+grass_install_runtime(driver gks-monitor grass-monitor-cell)
 target_folder(grass-monitor-cell "Display/Devices")

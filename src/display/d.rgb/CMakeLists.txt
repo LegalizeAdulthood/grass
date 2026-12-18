@@ -8,5 +8,5 @@ if(USE_G_SOCKS OR GRASS_USE_MONITOR_FIFO OR USE_MONITOR_NAMED_PIPES)
 endif()
 
 if(TARGET grass-d-rgb AND (USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES))
-    install(TARGETS grass-d-rgb RUNTIME DESTINATION cmd COMPONENT gks-monitor)
+    grass_install_commands(gks-monitor grass-d-rgb)
 endif()

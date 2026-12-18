@@ -10,5 +10,5 @@ set_target_properties(grass-d-graph PROPERTIES
 target_folder(grass-d-graph "Display")
 
 if(TARGET grass-d-graph AND (USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES))
-    install(TARGETS grass-d-graph RUNTIME DESTINATION cmd COMPONENT gks-monitor)
+    grass_install_commands(gks-monitor grass-d-graph)
 endif()

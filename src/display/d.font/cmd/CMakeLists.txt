@@ -9,5 +9,5 @@ set_target_properties(grass-d-font PROPERTIES
 target_folder(grass-d-font "Display")
 
 if(TARGET grass-d-font AND (USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES))
-    install(TARGETS grass-d-font RUNTIME DESTINATION cmd COMPONENT gks-monitor)
+    grass_install_commands(gks-monitor grass-d-font)
 endif()

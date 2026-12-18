@@ -23,5 +23,5 @@ foreach(target IN ITEMS grass-v-build grass-v-asc-plus)
     target_folder("${target}" "Vector")
 endforeach()
 
-install(TARGETS grass-v-build grass-v-asc-plus
-    RUNTIME DESTINATION etc COMPONENT vector-core)
+grass_install_runtime(etc vector-core
+    grass-v-build grass-v-asc-plus)

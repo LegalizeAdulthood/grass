@@ -9,4 +9,4 @@ set_target_properties(grass-v-support PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-support "Vector")
 
-install(TARGETS grass-v-support RUNTIME DESTINATION cmd COMPONENT vector-core)
+grass_install_commands(vector-core grass-v-support)

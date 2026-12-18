@@ -14,6 +14,6 @@ foreach(helper IN ITEMS create select dumper list)
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc$<0:>")
     target_folder("grass-frame-${helper}" "Display/Frames")
 endforeach()
-install(TARGETS grass-d-frame RUNTIME DESTINATION cmd COMPONENT gks-monitor)
-install(TARGETS grass-frame-create grass-frame-select grass-frame-dumper grass-frame-list
-    RUNTIME DESTINATION etc COMPONENT gks-monitor)
+grass_install_commands(gks-monitor grass-d-frame)
+grass_install_runtime(etc gks-monitor
+    grass-frame-create grass-frame-select grass-frame-dumper grass-frame-list)

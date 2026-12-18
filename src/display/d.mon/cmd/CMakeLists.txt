@@ -5,5 +5,5 @@ set_target_properties(grass-d-mon PROPERTIES OUTPUT_NAME d.mon
 target_folder(grass-d-mon "Display/Monitor")
 
 if(USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES)
-    install(TARGETS grass-d-mon RUNTIME DESTINATION cmd COMPONENT gks-monitor)
+    grass_install_commands(gks-monitor grass-d-mon)
 endif()

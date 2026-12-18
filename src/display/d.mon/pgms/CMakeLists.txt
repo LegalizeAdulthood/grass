@@ -29,5 +29,5 @@ foreach(target IN LISTS monitor_helper_targets)
 endforeach()
 
 if(USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES)
-    install(TARGETS ${monitor_helper_targets} RUNTIME DESTINATION etc COMPONENT gks-monitor)
+    grass_install_runtime(etc gks-monitor ${monitor_helper_targets})
 endif()

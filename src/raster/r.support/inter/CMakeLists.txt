@@ -22,7 +22,7 @@ foreach(helper IN ITEMS modhead modcats modhist modcolr)
     target_folder(grass-${helper} "Raster/Interactive")
 endforeach()
 
-install(TARGETS grass-modcats RUNTIME DESTINATION etc COMPONENT vector-core)
+grass_install_runtime(etc vector-core grass-modcats)
 
 include("${PROJECT_SOURCE_DIR}/src/general/private/ProcessFeatures.cmake")
 

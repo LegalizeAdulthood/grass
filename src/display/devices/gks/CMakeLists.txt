@@ -43,5 +43,5 @@ if(TARGET grass-monitor-htmlmap)
 endif()
 
 configure_file(monitorcap.in "${PROJECT_BINARY_DIR}/etc/monitorcap" @ONLY)
-install(TARGETS grass-monitor-gks RUNTIME DESTINATION driver COMPONENT gks-monitor)
+grass_install_runtime(driver gks-monitor grass-monitor-gks)
 install(FILES "${PROJECT_BINARY_DIR}/etc/monitorcap" DESTINATION etc COMPONENT gks-monitor)

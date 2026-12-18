@@ -6,5 +6,5 @@ set_target_properties(grass-d-rast PROPERTIES
 target_folder(grass-d-rast "Display")
 
 if(TARGET grass-d-rast AND (USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES))
-    install(TARGETS grass-d-rast RUNTIME DESTINATION cmd COMPONENT gks-monitor)
+    grass_install_commands(gks-monitor grass-d-rast)
 endif()

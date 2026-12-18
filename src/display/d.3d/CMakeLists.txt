@@ -12,7 +12,7 @@ set_target_properties(grass-d-3d PROPERTIES
     OUTPUT_NAME d.3d
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-3d "Display")
-install(TARGETS grass-d-3d RUNTIME DESTINATION cmd COMPONENT gks-monitor)
+grass_install_commands(gks-monitor grass-d-3d)
 
 if(TARGET grass-vask)
     add_executable(grass-d-3d-inter main.cpp get_inputs.cpp)
@@ -22,5 +22,5 @@ if(TARGET grass-vask)
         OUTPUT_NAME d.3d
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc/bin/inter$<0:>")
     target_folder(grass-d-3d-inter "Display")
-    install(TARGETS grass-d-3d-inter RUNTIME DESTINATION etc/bin/inter COMPONENT gks-monitor)
+    grass_install_interactive(gks-monitor grass-d-3d-inter)
 endif()

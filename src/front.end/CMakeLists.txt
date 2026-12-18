@@ -10,3 +10,5 @@ set_target_properties(grass-front-end PROPERTIES
     OUTPUT_NAME front.end
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/etc$<0:>")
 target_folder(grass-front-end "General")
+
+grass_install_runtime(bin session-layout grass-front-end)

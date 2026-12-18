@@ -41,6 +41,7 @@ grass_vcpkg_option(GRASS_BUILD_READLINE "Enable line editing in the map calculat
 
 project("${GRASS_PROJECT_NAME}" LANGUAGES C CXX)
 
+include(GrassInstall)
 include(HostParsers)
 include(CTest)
 
@@ -58,6 +59,7 @@ misc_target(FILES
     "CMakePresets.json"
     "README")
 misc_group_sources("CMake Scripts" FILES
+    "cmake/GrassInstall.cmake"
     "cmake/GrassPlatformFeatures.cmake"
     "cmake/HostParsers.cmake"
     "cmake/misc_target.cmake"
