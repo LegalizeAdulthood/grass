@@ -21,8 +21,10 @@ mult (double *v1[2], int size1, double *v2[2], int size2, double *v3[2], int siz
 
   n = (size1 < size2 ? size1 : size2); /* get the smaller size */
   for (i=0; i < n; i++) {
-    *(v3[0]+i) = *(v1[0]+i) * *(v2[0]+i) - *(v1[1]+i) * *(v2[1]+i);
-    *(v3[1]+i) = *(v1[0]+i) * *(v2[1]+i) + *(v2[0]+i) * *(v1[1]+i);
+    const double real = v1[0][i] * v2[0][i] - v1[1][i] * v2[1][i];
+    const double imaginary = v1[0][i] * v2[1][i] + v2[0][i] * v1[1][i];
+    v3[0][i] = real;
+    v3[1][i] = imaginary;
   }
 
   /* if unequal size, zero out remaining elements of larger vector */

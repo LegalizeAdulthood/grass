@@ -11,6 +11,8 @@ Zero Crossings for GRASS
 
 #include <stdlib.h>
 #include "local_proto.h"
+#include "gmath.h"
+#include <limits>
 #include <math.h>
 #include "gis.h"
 #include "globals.h"
@@ -26,15 +28,14 @@ int main( int argc, char *argv[])
         CELL *cell_row;
         float Width ;
 
-        long max_pow2(); /* Used to find the smallest power of 2 >= to a number
-   */
+        /* max_pow2 finds the smallest power of 2 at least as large as a dimension. */
         int i,j;         /* Loop control variables */
-        int or,oc;      /* Original dimensions of image */
+        int original_rows,oc;      /* Original dimensions of image */
         int rows,cols;  /* Smallest powers of 2 >= number of rows & columns */
         int size;      /* the length of one side */
         long totsize; /* the Total number of data points */
         double *data[2]; /* Data structure containing real & complex values of FFT */
-        int save_args(); /* function to stash the command line arguments */
+        int save_args(void); /* function to stash the command line arguments */
 		struct GModule *module;
         struct Option *input_map, *output_map, *width, *threshold, *orientations ;
         char *me ;
@@ -72,7 +73,8 @@ int main( int argc, char *argv[])
         width->required         = NO;
         width->multiple         = NO;
         width->description = "x-y extent of the Gaussian filter";
-        width->answer           = "9";
+        static char default_width[] = "9";
+        width->answer           = default_width;
 
         threshold = G_define_option();
         threshold->key          = "threshold";
@@ -80,7 +82,8 @@ int main( int argc, char *argv[])
         threshold->required     = NO;
         threshold->multiple     = NO;
         threshold->description = "sensitivity of Gaussian filter";
-        threshold->answer      = "10";
+        static char default_threshold[] = "10";
+        threshold->answer      = default_threshold;
 
         orientations = G_define_option();
         orientations->key               = "orientations";
@@ -88,14 +91,15 @@ int main( int argc, char *argv[])
         orientations->required  = NO;
         orientations->multiple  = NO;
         orientations->description = "number of azimuth directions categorized";
-        orientations->answer    = "1";
+        static char default_orientations[] = "1";
+        orientations->answer    = default_orientations;
 
         /* call parser */
         if(G_parser(argc, argv))
                 exit(-1);
 
         /* open input cell map */
-        if ((inmapset = G_find_cell(INPUT_MAP,"")) == NULL )
+        if ((inmapset = G_find_cell(INPUT_MAP,nullptr)) == NULL )
         {
                 fprintf (stderr, "%s: %s - raster map not found\n", me, INPUT_MAP);
                 exit(1);
@@ -111,7 +115,7 @@ int main( int argc, char *argv[])
                 exit(1);
         }
 
-        sscanf(threshold -> answer, "%1lf", &Thresh);
+        sscanf(threshold -> answer, "%lf", &Thresh);
         if (Thresh<=0.0)
                 G_fatal_error("Threshold less than or equal to zero not allowed. ");
         Thresh /= 100.0;
@@ -130,11 +134,13 @@ int main( int argc, char *argv[])
         G_get_set_window(&window);
 
         /* get the rows and columns in the current window */
-        or = G_window_rows();
+        original_rows = G_window_rows();
         oc = G_window_cols();
-        rows = max_pow2(or);
+        rows = max_pow2(original_rows);
         cols = max_pow2(oc);
         size = (rows>cols) ? rows : cols;
+        if (size <= 0 || size > std::numeric_limits<int>::max() / size)
+                G_fatal_error("FFT dimensions exceed the supported size");
         totsize = size * size;
 
         fprintf(stderr,"Power 2 values : %d rows %d columns\n",rows,cols);
@@ -160,7 +166,7 @@ int main( int argc, char *argv[])
 
         /* Read in cell map values */
         fprintf(stderr, "Reading the raster map...\n");
-        for (i=0; i<or; i++) {
+        for (i=0; i<original_rows; i++) {
                 if (G_get_map_row(inputfd, cell_row, i)<0)
                         G_fatal_error("Error while reading input raster map.");
                 for (j=0; j<oc; j++)
@@ -171,7 +177,8 @@ int main( int argc, char *argv[])
         free(cell_row);
 
         /* take the del**2g of image */
-        del2g(data, size, Width);
+        if (del2g(data, size, Width) != 0)
+                G_fatal_error("Unable to apply the Fourier filter");
 
         /* find the zero crossings:  Here are several notes -
      1) this routine only uses the real values
@@ -186,9 +193,9 @@ int main( int argc, char *argv[])
         cell_row = G_allocate_cell_buf();
 
         /* Write out result to a new cell map */
-        for (i=0; i<or; i++) {
+        for (i=0; i<original_rows; i++) {
                 for (j=0; j<oc; j++) {
-                        *(cell_row+j) = (CELL) (*(data[1]+i*cols+j));
+                        *(cell_row+j) = (CELL) (data[1][i * size + j]);
                 }
                 G_put_raster_row(zcfd, cell_row, CELL_TYPE);
         }
@@ -201,32 +208,3 @@ int main( int argc, char *argv[])
         fprintf(stderr, "Transform successful\n");
         exit(0);
 }
-
-
-/*****************************************************************************/
-/* MAX_POW2 : finds least power of 2 greater than or equal to number         */
-/*                                                                           */
-/* Input arguments: n - unsigned integer, the number                         */
-/*                                                                           */
-/* Output is an integer power of 2                                           */
-/*                                                                           */
-/*****************************************************************************/
-
-long 
-max_pow2 (long n)
-
-{
-        long p2, n1;
-
-        n1 = n >> 1;
-        p2 = 1;
-        while (n1 > 0)
-        {
-                n1 >>= 1;
-                p2 <<= 1;
-        }
-        if (p2 < n) p2 <<=1;
-        return(p2);
-}   /* end max_pow2 */
-
-/*************************************************************************/

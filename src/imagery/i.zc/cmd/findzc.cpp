@@ -16,6 +16,7 @@ Details:        This routine finds the locations and orientations of zero
 #include <stdio.h>
 #include <math.h>
 #include "globals.h"
+#include "local_proto.h"
 
 #define PI      3.141592654
 #define TINY    1.0e-3
