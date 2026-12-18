@@ -12,6 +12,7 @@
 #include "dlghead.h"
 
 #include <cmath>
+#include <cstdlib>
 
 static void _get_dtype(char *buf, double *doub);
 
@@ -73,7 +74,7 @@ int read_dlg_head(FILE *dlg)
 		fprintf (stdout,"%s\n", buffer) ;
 		fprintf (stdout,"Another words the Dlg header is incorrect.\n", buffer) ;
 		fprintf (stdout,"Dlg header line 4, data element 8.\n", buffer) ;
-		exit(-1) ;
+		std::exit(-1) ;
 	}
 
 
