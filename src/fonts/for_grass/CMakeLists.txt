@@ -22,8 +22,10 @@ add_custom_command(
 add_custom_target(grass-stroke-fonts ALL DEPENDS ${font_files})
 target_folder(grass-stroke-fonts "Fonts")
 
-if(USE_G_SOCKS OR USE_MONITOR_NAMED_PIPES)
+if(TARGET grass-monitor-gks)
     foreach(font IN ITEMS cyrilc greekc greekcs greekp greeks)
+        list(REMOVE_ITEM font_files "${font_destination}/${font}")
         install(FILES "${font_destination}/${font}" DESTINATION fonts COMPONENT gks-monitor)
     endforeach()
 endif()
+install(FILES ${font_files} DESTINATION fonts COMPONENT fonts)
