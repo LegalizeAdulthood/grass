@@ -19,7 +19,7 @@ endfunction()
 
 grass_vcpkg_option(GRASS_BUILD_FREETYPE "Draw FreeType text in the display monitor" ON freetype)
 
-grass_vcpkg_option(GRASS_BUILD_GDAL "Build the GDAL raster importer" ON gdal)
+grass_vcpkg_option(GRASS_BUILD_GDAL "Build the GDAL raster import and export commands" ON gdal)
 
 grass_vcpkg_option(GRASS_ENABLE_NLS "Translate GIS messages with gettext" ON nls)
 
