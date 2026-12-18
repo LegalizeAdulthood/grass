@@ -6,3 +6,5 @@ set_target_properties(grass-d-zoom PROPERTIES
     OUTPUT_NAME d.zoom
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-d-zoom "Display")
+
+grass_install_commands(display-zoom grass-d-zoom)
