@@ -18,6 +18,7 @@
 
 #include <string.h>
 #include <algorithm>
+#include <chrono>
 #include <ctime>
 #include <filesystem>
 #include <functional>
@@ -588,9 +589,17 @@ std::string make_sort_name(const char *source)
     const std::filesystem::path directory = std::filesystem::path(tmp.get()).parent_path();
     std::error_code error;
     const std::filesystem::path input = std::filesystem::absolute(source, error);
-    const auto timestamp = std::filesystem::last_write_time(source, error);
+    const std::filesystem::file_time_type timestamp =
+        std::filesystem::last_write_time(source, error);
+    const std::filesystem::file_time_type::duration since_epoch =
+        timestamp.time_since_epoch();
+    // Split the timestamp so a wide file-clock tick count need not be narrowed.
+    const std::chrono::seconds seconds =
+        std::chrono::duration_cast<std::chrono::seconds>(since_epoch);
+    const long long subsecond_ticks =
+        static_cast<long long>((since_epoch - seconds).count());
     const std::string key = (error ? source : input.string()) + ":" +
-        std::to_string(timestamp.time_since_epoch().count());
+        std::to_string(seconds.count()) + ":" + std::to_string(subsecond_ticks);
     const std::string name = "tig2-" + std::to_string(std::hash<std::string>{}(key));
     return (directory / name).string();
 }
