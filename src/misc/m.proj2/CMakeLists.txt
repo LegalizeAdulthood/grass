@@ -5,3 +5,5 @@ set_target_properties(grass-m-proj2 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-m-proj2 "Miscellaneous")
 target_include_directories(grass-m-proj2 PRIVATE "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")
+
+grass_install_commands(misc-projection grass-m-proj2)
