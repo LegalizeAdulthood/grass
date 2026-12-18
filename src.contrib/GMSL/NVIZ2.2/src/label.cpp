@@ -5,7 +5,7 @@
 #include "interface.h"
 #include <stdlib.h>
 
-extern int get_idnum();
+extern int get_idnum(char *name);
 extern void free();
 
 int Nplace_label_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
@@ -35,7 +35,7 @@ int Nplace_label_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter
     pt[1] = (int) atoi(argv[6]);
 
     /* Print the label */
-    FontBase = load_font(font);
+    FontBase = load_font(font, size);
 
     if (FontBase) {
 	gs_put_label(text, FontBase, size, color, pt);

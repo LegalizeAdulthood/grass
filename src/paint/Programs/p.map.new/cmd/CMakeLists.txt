@@ -20,7 +20,7 @@ if(TARGET grass-paint-applib)
         lookup.cpp map10.cpp mask_vctrs.cpp pattern.cpp predef_pat.cpp patcolor.cpp scale.cpp
         scan_color.cpp set_color.cpp set_grphcs.cpp set_pat.cpp set_width.cpp trailer.cpp)
     target_link_libraries(grass-p-map-new-renderer PRIVATE
-        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+        grass-paint-applib grass-stroke-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
     add_dependencies(grass-p-map-new-renderer grass-paint-map-assets grass-stroke-fonts)
     target_folder(grass-p-map-new-renderer "Paint")
 endif()
@@ -28,21 +28,21 @@ endif()
 if(TARGET grass-paint-applib)
     add_library(grass-p-map-new-legend OBJECT do_cat.cpp do_legend.cpp get_catcolor.cpp draw_cat.cpp set_diffus.cpp pre_legend.cpp vdrawb.cpp legendtable.cpp do_ramp.cpp draw_ramp.cpp)
     target_link_libraries(grass-p-map-new-legend PRIVATE
-        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+        grass-paint-applib grass-stroke-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
     target_folder(grass-p-map-new-legend "Paint")
 endif()
 
 if(TARGET grass-paint-applib)
     add_library(grass-p-map-new-scalebar OBJECT barscale.cpp do_barscale.cpp draw_bar.cpp redraw_bar.cpp)
     target_link_libraries(grass-p-map-new-scalebar PRIVATE
-        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+        grass-paint-applib grass-stroke-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
     target_folder(grass-p-map-new-scalebar "Paint")
 endif()
 
 if(TARGET grass-paint-applib)
     add_library(grass-p-map-new-region OBJECT rotatebox.cpp dobackground.cpp mask_grid.cpp do_newgrid.cpp griddraw.cpp do_region.cpp drwline.cpp)
     target_link_libraries(grass-p-map-new-region PRIVATE
-        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
+        grass-paint-applib grass-stroke-font-reader grass-vect32 grass-dlg grass-icon grass-gis)
     target_folder(grass-p-map-new-region "Paint")
 endif()
 
@@ -51,7 +51,7 @@ if(TARGET grass-paint-applib)
     target_link_libraries(grass-p-map-new PRIVATE
         grass-p-map-new-parser grass-p-map-new-renderer grass-p-map-new-legend
         grass-p-map-new-scalebar grass-p-map-new-region
-        grass-paint-applib grass-paint-font-reader grass-vect32 grass-dlg grass-icon
+        grass-paint-applib grass-stroke-font-reader grass-vect32 grass-dlg grass-icon
         grass-gis grass-datetime)
     target_include_directories(grass-p-map-new PRIVATE
         "${PROJECT_SOURCE_DIR}/src/libes/gis/private/gis" "${PROJECT_BINARY_DIR}/include")

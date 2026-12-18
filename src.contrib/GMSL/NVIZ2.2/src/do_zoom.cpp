@@ -1,15 +1,11 @@
 /*
    do_zoom.c --
 
-   This file contains routines to dump series of enlarged 
-   images to ppm 
+   This file contains routines to dump series of enlarged
+   images to ppm
 */
 
 /* gsf includes */
-
-#ifndef WIN32
-#define X11
-#endif
 
 #define USE_GL_NORMALIZE
 
@@ -22,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef X11
+#ifdef GRASS_HAVE_NVIZ_GLX
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <GL/glx.h>
@@ -37,7 +33,7 @@ static GLXPbuffer pbuffer;
 Pixmap pixmap;
 static GLXPixmap glxpixmap;
 #endif
-#endif /*X11 */
+#endif /* GLX */
 
 void swap_togl();
 
@@ -61,16 +57,16 @@ int Nstart_zoom_cmd(Nv_data * data,	/* Local data */
     int os_w ;
     int os_h ;
 #endif
-    
+
 /* Parse arguments */
     if (argc != 4) {
-	interp->result = "Error: should be Nstart_zoom file_name width height";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nstart_zoom file_name width height", -1));
 	return (TCL_ERROR);
     }
 
 /* Get Filename*/
     strcpy(pref, argv[1]);
-    
+
     /* get display aspect */
     GS_zoom_setup(&a_orig, &b_orig, &c_orig, &d_orig, &maxx, &maxy);
     aspect = (double) (c_orig-a_orig)/(d_orig-b_orig);
@@ -83,7 +79,7 @@ int Nstart_zoom_cmd(Nv_data * data,	/* Local data */
     if (aspect > 1.) { /* width is greater than height */
 	    if ( ( (os_w / aspect) - (int) (os_w / aspect) ) > .5)
 		    os_h = (int) (os_w / aspect) + 1;
-	    else 
+	    else
 		    os_h = (os_w / aspect);
     } else {
 	    if ( ( (os_h * aspect) - (int)(os_h * aspect) ) > .5)
@@ -91,17 +87,17 @@ int Nstart_zoom_cmd(Nv_data * data,	/* Local data */
 	    else
 		    os_w = (int) (os_h * aspect);
     }
-    	
+
     Create_OS_Ctx(os_w, os_h);
 #endif
 
     GS_zoom_setup(&a, &b, &c, &d, &maxx, &maxy);
-    
+
     /* Calculate Maximum possible output size */
     if (aspect > 1.) {
 	    if ( ( (maxx / aspect) - (int) (maxx / aspect) ) > .5)
 		    maxy = (int) (maxx / aspect) + 1;
-	    else 
+	    else
 		    maxy = (int) (maxx / aspect);
 	    var_i = (int) (maxx/(c-a)) + 1;
     } else {
@@ -111,7 +107,7 @@ int Nstart_zoom_cmd(Nv_data * data,	/* Local data */
 		    maxx = (int) (maxy * aspect);
 	    var_i = (int)(maxy/(d-b))+1;
     }
-    
+
     fprintf(stderr, "Final Assembled Image will be %d x %d\n", maxx, maxy);
 
 /* Set X & Y to zero for lower left corner */
@@ -134,7 +130,7 @@ int Nstart_zoom_cmd(Nv_data * data,	/* Local data */
 		img_height = maxy + YY;
 	    /* Save tile to file */
 	    fprintf(stderr, "Writing Tile %d of %d\n",
-			    cnt,(var_i*var_i) ); 
+			    cnt,(var_i*var_i) );
 	    GS_write_zoom(filename, img_width, img_height);
 
 	    XX -= c;
@@ -201,7 +197,7 @@ int Nstart_zoom_cmd(Nv_data * data,	/* Local data */
 
 /********************************************
  * callbacks for PBuffer and GLXPixmap to
- * swap buffers 
+ * swap buffers
 *********************************************/
 void swap_os(void)
 {
@@ -219,11 +215,11 @@ void swap_os(void)
 }
 
 /********************************************
- * open an off-screen render context 
+ * open an off-screen render context
 ********************************************/
 int Create_OS_Ctx(int width, int height)
 {
-#ifdef X11
+#ifdef GRASS_HAVE_NVIZ_GLX
     int scr;
 
 #ifdef HAVE_PBUFFERS
@@ -332,16 +328,16 @@ int Create_OS_Ctx(int width, int height)
 
     fprintf(stderr, "It appears that X is not available!\n");
     return (-1);
-#endif /* X11 */
+#endif /* GLX */
 }
 
 
 /*****************************************************
- * destroy off-screen context 
+ * destroy off-screen context
 *****************************************************/
 int Destroy_OS_Ctx(void)
 {
-#ifdef X11
+#ifdef GRASS_HAVE_NVIZ_GLX
 
 #ifdef HAVE_PBUFFERS
     if (pbuffer)
@@ -370,12 +366,12 @@ int Destroy_OS_Ctx(void)
 #endif
     return (1);
 
-#endif /* X11 */
+#endif /* GLX */
     return (1);
 }
 
 /*****************************************************
- * Initialize graphics (lights) for new context 
+ * Initialize graphics (lights) for new context
 *****************************************************/
 int init_ctx(void)
 {
@@ -387,21 +383,21 @@ int init_ctx(void)
     glDepthRange(0.0, 1.0);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
- 
+
  /* There should be two lights -- one stationary
-  * light overhead, and the user defined light 
+  * light overhead, and the user defined light
   */
     gsd_init_lightmodel();
 
-   /* Get and set light atts */ 
+   /* Get and set light atts */
     for (num = 1; num < 3; num++) {
 
 	GS_getlight_position(num, &x, &y, &z, &w);
 	GS_setlight_position(num, x, y, z, w);
-	
+
 	GS_getlight_color(num, &r, &g, &b);
 	GS_setlight_color(num, r, g, b);
-	
+
 	GS_getlight_ambient(num, &r, &g, &b);
 	GS_setlight_ambient(num, r, g, b);
     }

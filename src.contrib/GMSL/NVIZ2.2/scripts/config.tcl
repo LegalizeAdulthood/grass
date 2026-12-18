@@ -33,7 +33,9 @@ foreach i $user_path {
 }
 
 # add the execution directory to the path
-set env(PATH) "$default_panel_path:$nv_path:$env(PATH)"
+set ::nviz_program [info nameofexecutable]
+set path_separator $::tcl_platform(pathSeparator)
+set env(PATH) [join [list $default_panel_path $nv_path $env(PATH)] $path_separator]
 
 # Override bindings for tk widgets
 source $src_boot/etc/nviz2.2/scripts/extra_bindings.tcl

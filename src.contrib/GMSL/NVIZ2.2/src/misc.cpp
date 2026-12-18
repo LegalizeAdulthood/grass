@@ -6,6 +6,7 @@ int Nlibinit_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
     )
 {
     GS_libinit();
+    return TCL_OK;
 }
 
 int Nget_cancel_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
@@ -18,6 +19,7 @@ int Nget_cancel_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter.
     sprintf(buf, "%d", GS_check_cancel());
     Tcl_SetResult(interp, buf, TCL_VOLATILE);
 
+    return TCL_OK;
 }
 
 int Nset_SDsurf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
@@ -29,7 +31,7 @@ int Nset_SDsurf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter.
 
     /* Parse Arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nset_SDsurf id";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nset_SDsurf id", -1));
 	return (TCL_ERROR);
     }
 
@@ -47,7 +49,7 @@ int Nunset_SDsurf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interprete
     )
 {
     if (argc != 1) {
-	interp->result = "Error: should be Nunset_SDsurf";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nunset_SDsurf", -1));
 	return (TCL_ERROR);
     }
 
@@ -65,7 +67,7 @@ int Nset_SDscale_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter
     float scale;
 
     if (argc != 2) {
-	interp->result = "Error: should be Nset_SDscale scale";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nset_SDscale scale", -1));
 	return (TCL_ERROR);
     }
 

@@ -5,16 +5,34 @@
  */
 
 #include "tk.h"
-#include "togl.h"
+#include <togl.h>
 #include "interface.h"
+#include <filesystem>
+#include <string>
 
 
 
 Tk_Window mainWindow;
 
-extern void create_cb();
-extern void reshape_cb();
-extern void display_cb();
+void create_cb(Togl *widget);
+void reshape_cb(Togl *widget);
+void display_cb(Togl *widget);
+void destroy_cb(Togl *widget);
+
+template<void (*callback)(Togl *)>
+static int handle_widget(ClientData data, Tcl_Interp *interp, int count,
+                         Tcl_Obj *const arguments[])
+{
+    Togl *widget = nullptr;
+    if (count != 2) {
+        Tcl_WrongNumArgs(interp, 1, arguments, "widget");
+        return TCL_ERROR;
+    }
+    if (Togl_GetToglFromObj(interp, arguments[1], &widget) != TCL_OK)
+        return TCL_ERROR;
+    callback(widget);
+    return TCL_OK;
+}
 
   /* added 3-12-99 to conform with 8.0.4 */
 /*
@@ -22,8 +40,7 @@ extern void display_cb();
  * Sun shared libraries to be used for Tcl.
 */
 
-extern int matherr();
-int *tclDummyMathPtr = (int *) matherr;
+/* The Tcl 8.6 libraries no longer need the matherr link reference. */
 
 /*
  *----------------------------------------------------------------------
@@ -41,7 +58,7 @@ int *tclDummyMathPtr = (int *) matherr;
 
 static void RunScripts(ClientData clientData)
 {
-    Tcl_GlobalEval(clientData, "PlayNextLine");
+    Tcl_GlobalEval(static_cast<Tcl_Interp *>(clientData), "PlayNextLine");
 }
 
 
@@ -69,8 +86,6 @@ int NVIZ_AppInit(Tcl_Interp * interp	/* Interpreter for application. */
     )
 {
 
-    mainWindow = Tk_MainWindow(interp);
-
     /*
      * Call the init procedures for included packages.  Each call should
      * look like this:
@@ -82,6 +97,14 @@ int NVIZ_AppInit(Tcl_Interp * interp	/* Interpreter for application. */
      * where "Mod" is the name of the module.
      */
 
+    const std::filesystem::path runtime = std::filesystem::path(G_gisbase()) / "etc/nviz2.2";
+    const std::filesystem::path tcl_scripts = runtime / "tcl8.6";
+    const std::filesystem::path tk_scripts = runtime / "tk8.6";
+    if (std::filesystem::is_directory(tcl_scripts) && !Tcl_GetVar2(interp, "env", "TCL_LIBRARY", 0))
+        Tcl_SetVar2(interp, "env", "TCL_LIBRARY", tcl_scripts.string().c_str(), TCL_GLOBAL_ONLY);
+    if (std::filesystem::is_directory(tk_scripts) && !Tcl_GetVar2(interp, "env", "TK_LIBRARY", 0))
+        Tcl_SetVar2(interp, "env", "TK_LIBRARY", tk_scripts.string().c_str(), TCL_GLOBAL_ONLY);
+
     if (Tcl_Init(interp) == TCL_ERROR) {
 	return TCL_ERROR;
     }
@@ -91,6 +114,7 @@ int NVIZ_AppInit(Tcl_Interp * interp	/* Interpreter for application. */
     }
 
     /* added 3-12-99 to conform with 8.0.4 */
+    mainWindow = Tk_MainWindow(interp);
     Tcl_StaticPackage(interp, "Tk", Tk_Init, Tk_SafeInit);
 
 /*
@@ -107,9 +131,10 @@ int NVIZ_AppInit(Tcl_Interp * interp	/* Interpreter for application. */
      * Specify the C callback functions for widget creation, display,
      * and reshape.
      */
-    Togl_CreateFunc(create_cb);
-    Togl_DisplayFunc(display_cb);
-    Togl_ReshapeFunc(reshape_cb);
+    Tcl_CreateObjCommand(interp, "Nv_create_canvas", handle_widget<create_cb>, nullptr, nullptr);
+    Tcl_CreateObjCommand(interp, "Nv_draw_canvas", handle_widget<display_cb>, nullptr, nullptr);
+    Tcl_CreateObjCommand(interp, "Nv_resize_canvas", handle_widget<reshape_cb>, nullptr, nullptr);
+    Tcl_CreateObjCommand(interp, "Nv_destroy_canvas", handle_widget<destroy_cb>, nullptr, nullptr);
 
     /*
      * Call Tcl_CreateCommand for application-specific commands, if
@@ -134,7 +159,5 @@ int NVIZ_AppInit(Tcl_Interp * interp	/* Interpreter for application. */
     /* added 3-12-99 to conform with 8.0.4 */
     Tcl_SetVar(interp, "tcl_rcFileName", "~/.nvizrc", TCL_GLOBAL_ONLY);
 
-    Ninit(interp, mainWindow);
-
-    return TCL_OK;
+    return Ninit(interp, mainWindow);
 }

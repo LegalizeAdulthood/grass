@@ -1,3 +1,5 @@
+#pragma once
+
 #define TRACE_GS_FUNCS
 /*----------------- this is the include file section -----------------*/
 #define SGI
@@ -11,7 +13,7 @@
 #include "gis.h"
 #ifdef SGI
 /*#include <gl.h>*/
-#include <GL/gl.h>
+#include "ogsf_gl.h"
 /*#include <gl/glws.h>*/
 #endif
 /*
@@ -39,7 +41,7 @@ extern int *GP_get_site_list(int *); */
 #define SITE 2
 #define VOL  3
 
-/* I don't like this - to be consistant, should really do all scaling 
+/* I don't like this - to be consistant, should really do all scaling
 in library, so can send real world coords. (seems like it would make
 type-ins & sliders easier, too) */
 #define RANGE (5 * GS_UNIT_SIZE)
@@ -49,11 +51,11 @@ type-ins & sliders easier, too) */
 
 #define DEFAULT_SURF_COLOR 0x33BBFF
 #define DEFAULT_WIRE_COLOR 0x999999
-#define DEFAULT_WIRE_CNT 10 
+#define DEFAULT_WIRE_CNT 10
 #define DEFAULT_POLY_CNT 2
 
 /* Attributes for vector and site files */
-#define SV_ATT_WIDTH    -1 
+#define SV_ATT_WIDTH    -1
 #define SV_ATT_MARKER   -2
 #define SV_ATT_SIZE     -3
 #define SV_ATT_USEATT   -4
@@ -67,7 +69,7 @@ GLuint FontBase;
 extern GLuint FontBase;
 #endif
 
-/*------------------------------------------------------------------------ 
+/*------------------------------------------------------------------------
 -            this is the data type declaration section                   -
 ------------------------------------------------------------------------*/
 
@@ -81,7 +83,7 @@ typedef struct{
 
 typedef struct {
         float Zrange, XYrange;
-	
+
 	int NumCplanes;
 	int CurCplane, Cp_on[MAX_CPLANES];
 	float Cp_trans[MAX_CPLANES][3];
@@ -90,7 +92,7 @@ typedef struct {
 	light_data light[MAX_LIGHTS];
 
 	int BGcolor;
-} Nv_data; 
+} Nv_data;
 
 /* - The following structure is used to associate client data with surfaces.
  * We do this so that we don't have to rely on the surface ID (which is libal to change
@@ -113,7 +115,7 @@ typedef struct {
      */
 
     char *logical_name;
-  
+
 } Nv_clientData;
 
 /* Here are the functions that use these structures */
@@ -221,7 +223,6 @@ int Nset_SDscale_cmd(Nv_data *, Tcl_Interp *, int, char **);
 /* nviz_init.c */
 int Ninit(Tcl_Interp *, Tk_Window);
 int Ninitdata(Tcl_Interp *, Nv_data *);
-int Ngetargs(Tcl_Interp *, char ***);
 int parse_command(Nv_data *, Tcl_Interp *, int, char **);
 /* position.c */
 int Ninit_view_cmd(Nv_data *, Tcl_Interp *, int, char **);
@@ -257,14 +258,8 @@ int SetState_Cmd(ClientData, Tcl_Interp *, int, char **);
 int SetScriptFile_Cmd(ClientData, Tcl_Interp *, int, char **);
 /* tkAppInit.c */
 int Tcl_AppInit(Tcl_Interp *);
-/* tkBind.c */
-int TkCopyAndGlobalEval(Tcl_Interp *, char *);
-/* tkSend.c */
-#if TK_MAJOR_VERSION>8 || (TK_MAJOR_VERSION==8 && TK_MINOR_VERSION>=4)
-    CONST char *Tk_SetAppName(Tk_Window, CONST char *);
-#else
-    char *Tk_SetAppName(Tk_Window, char *);
-#endif
+/* The cancel hook uses the public Tcl global evaluation API. */
+/* tkSend.c: Tk_SetAppName is declared by the toolkit. */
 int Tk_SendCmd(ClientData, Tcl_Interp *, int, char **);
 int TkGetInterpNames(Tcl_Interp *, Tk_Window);
 /* tkSend_old.c */
@@ -298,3 +293,11 @@ int set_att(int, int, Nv_data *, Tcl_Interp *, int, char *[]);
 int get_mask_mode(int, int, Nv_data *, Tcl_Interp *);
 int set_mask_mode(int, int, Nv_data *, Tcl_Interp *, int, char *[]);
 int set_default_wirecolors(Nv_data *, int);
+
+/* Commands shared by the viewer and its zoom and Togl adapters. */
+int Ndraw_all_cmd(Nv_data *data, Tcl_Interp *interp, int argc, char **argv);
+int auto_draw(Nv_data *data, Tcl_Interp *interp);
+int Create_OS_Ctx(int width, int height);
+int Destroy_OS_Ctx(void);
+int init_ctx(void);
+GLuint load_font(const char *font, int size);

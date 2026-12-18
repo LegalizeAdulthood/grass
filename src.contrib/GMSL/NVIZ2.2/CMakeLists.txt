@@ -65,3 +65,5 @@ target_link_libraries(grass-nviz-tcltk INTERFACE "${TK_LIBRARY}" "${TCL_LIBRARY}
 if(GRASS_HAVE_NVIZ_GLX)
     target_link_libraries(grass-nviz-tcltk INTERFACE X11::X11)
 endif()
+
+add_subdirectory(src)

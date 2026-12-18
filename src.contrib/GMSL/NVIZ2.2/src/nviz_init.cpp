@@ -1,9 +1,11 @@
-/* 
- * $Id$ 
+/*
+ * $Id$
  */
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string>
+#include <vector>
 #include "tk.h"
 #include "interface.h"
 #include "gis.h"
@@ -132,7 +134,7 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
     /* Put in the "please wait..." message unless we are in demo mode */
     if ((strstr(argv[0], "nviz") != NULL) && (!demo->answer)) {
 	if (Tcl_Eval(interp, startup_script) != TCL_OK)
-	    G_fatal_error("%s", interp->result);
+	    G_fatal_error("%s", Tcl_GetStringResult(interp));
 
     }
 
@@ -181,7 +183,7 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
     /* Look for scriptkill flag */
     if (script_kill->answer) {
 	if (Tcl_VarEval(interp, "set NvizScriptKill 1 ", NULL) != TCL_OK)
-	    G_fatal_error("%s", interp->result);
+	    G_fatal_error("%s", Tcl_GetStringResult(interp));
     }
 
     /* See if an alternative panel path is specified */
@@ -190,7 +192,7 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
 	 */
 	if (Tcl_VarEval(interp, "set NvizAltPath ", panel_path->answer,
 			NULL) != TCL_OK)
-	    G_fatal_error("%s", interp->result);
+	    G_fatal_error("%s", Tcl_GetStringResult(interp));
     }
 
 
@@ -198,7 +200,7 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
     if (state->answer) {
 	if (Tcl_VarEval(interp, "set NvizLoadState ", state->answer,
 			NULL) != TCL_OK)
-	    G_fatal_error("%s", interp->result);
+	    G_fatal_error("%s", Tcl_GetStringResult(interp));
     }
 
 
@@ -207,7 +209,7 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
 	/* If so then set the variable NvizPlayScript to the file */
 	if (Tcl_VarEval(interp, "set NvizPlayScript ", script->answer,
 			NULL) != TCL_OK)
-	    G_fatal_error("%s", interp->result);
+	    G_fatal_error("%s", Tcl_GetStringResult(interp));
     }
 
 #ifdef XSCRIPT
@@ -253,16 +255,16 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
 
 	    /* See if we should autoload the color file */
 	    if (aload) {
-		strncpy(tmp, interp->result, 29);
+		strncpy(tmp, Tcl_GetStringResult(interp), 29);
 		if (colr->answers) {
 		    if (Tcl_VarEval(interp, tmp, " set_att color ",
 				    colr->answers[i], NULL) != TCL_OK)
-			G_fatal_error("%s", interp->result);
+			G_fatal_error("%s", Tcl_GetStringResult(interp));
 		}
 		else {
 		    if (Tcl_VarEval(interp, tmp, " set_att color ",
 				    elev->answers[i], NULL) != TCL_OK)
-			G_fatal_error("%s", interp->result);
+			G_fatal_error("%s", Tcl_GetStringResult(interp));
 		}
 	    }
 	}
@@ -287,38 +289,38 @@ int parse_command(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
 	}
     }
 
+    return TCL_OK;
 }
 
 
 /*
  * Ngetargs: gets command line args from tcl. Tcl stores argv[0] by
- * itself and the rest of the args as a single string so Ngetargs goes 
+ * itself and the rest of the args as a single string so Ngetargs goes
  * through some string manipulation to put all the args back into a single array
- * so that G_parser can deal with them without getting sick. 
+ * so that G_parser can deal with them without getting sick.
  */
 
-int Ngetargs(Tcl_Interp * interp,	/* Current interpreter. */
-	     char ***args)
+static std::vector<std::string> get_arguments(Tcl_Interp *interp)
 {
-    char *tmp, *tmp2, *argv0;
-    int argc;
-
-    argv0 = Tcl_GetVar(interp, "argv0", TCL_LEAVE_ERR_MSG);
-    tmp = Tcl_GetVar(interp, "argv", TCL_LEAVE_ERR_MSG);
-    tmp2 = (char *)malloc((strlen(argv0) + strlen(tmp) + 2) * (sizeof(char)));
-    sprintf(tmp2, "%s %s", argv0, tmp);
-
-    if (TCL_ERROR == Tcl_SplitList(interp, tmp2, &argc, args))
-	exit(-1);
-
-    return (argc);
+    const char *program = Tcl_GetVar(interp, "argv0", TCL_GLOBAL_ONLY);
+    const char *arguments = Tcl_GetVar(interp, "argv", TCL_GLOBAL_ONLY);
+    std::vector<std::string> result{program ? program : "nviz"};
+    int count = 0;
+    char **values = nullptr;
+    if (arguments && Tcl_SplitList(interp, arguments, &count, &values) != TCL_OK)
+        G_fatal_error("%s", Tcl_GetStringResult(interp));
+    for (int index = 0; index < count; ++index)
+        result.emplace_back(values[index]);
+    if (values)
+        Tcl_Free(reinterpret_cast<char *>(values));
+    return result;
 }
 
 int make_red_yellow_ramp(int *ramp, int num, int minval, int maxval)
 {
     int g, i, incr;
 
-    incr = (maxval - minval) / (num - 1);
+    incr = num > 1 ? (maxval - minval) / (num - 1) : 0;
     for (i = 0; i < num; i++) {
 	g = minval + incr * i;
 	RGB_TO_INT(maxval, g, 0, ramp[i]);
@@ -405,7 +407,10 @@ int Ninit(Tcl_Interp * interp, Tk_Window w)
     Ninitdata(interp, &data);
 
     /* compile in the home directory */
-    Tcl_SetVar(interp, "src_boot", getenv("GISBASE"), TCL_GLOBAL_ONLY);
+    Tcl_SetVar(interp, "src_boot", G_gisbase(), TCL_GLOBAL_ONLY);
+    Tcl_SetVar2(interp, "env", "GISDBASE", G_gisdbase(), TCL_GLOBAL_ONLY);
+    Tcl_SetVar2(interp, "env", "LOCATION_NAME", G_location(), TCL_GLOBAL_ONLY);
+    Tcl_SetVar2(interp, "env", "MAPSET", G_mapset(), TCL_GLOBAL_ONLY);
 
     return (TCL_OK);
 
@@ -416,18 +421,19 @@ void swap_togl();
 int Ninitdata(Tcl_Interp * interp,	/* Current interpreter. */
 	      Nv_data * data)
 {
-    char **argv;
-    int argc;
-
-    argc = Ngetargs(interp, &argv);
-
+    std::vector<std::string> arguments = get_arguments(interp);
+    std::vector<char *> argv;
+    for (std::string &argument : arguments)
+        argv.push_back(argument.data());
+    const int argc = static_cast<int>(argv.size());
+    argv.push_back(nullptr);
     G_gisinit(argv[0]);
 
     GS_libinit();
     GS_set_swap_func(swap_togl);
     data->NumCplanes = 0;
     data->CurCplane = 0;
-    parse_command(data, interp, argc, argv);
+    parse_command(data, interp, argc, argv.data());
 
     return (TCL_OK);
 }

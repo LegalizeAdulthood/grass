@@ -7,13 +7,15 @@
  */
 
 #include "interface.h"
-#include <sys/time.h>
+#include "nviz_callbacks.h"
+#include <chrono>
+#include <string>
 #include <stdlib.h>
 #include <string.h>
 
 /* Extern declarations */
 extern void free();
-extern char *int_to_tcl_color();
+extern char *int_to_tcl_color(int color);
 
 /* Prototypes */
 int Nnew_map_obj_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
@@ -371,9 +373,9 @@ int Nget_site_list_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
  *   the new object automatically.  Note that maintaining unique
  *   logical names is not the responsibility of the library (currently).
  *
- *   Initially map objects contain no data, use the 
+ *   Initially map objects contain no data, use the
  *   attribute commands to set attributes such as topology,
- *   color, etc.  
+ *   color, etc.
  */
 int Nnew_map_obj_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
 		     char *argv[])
@@ -395,7 +397,7 @@ int Nnew_map_obj_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
 	return (TCL_ERROR);
     }
 
-    /* 
+    /*
      * For each type of map obj do the following --
      *   1) Verify we havn't maxed out the number of
      *      allowed objects.
@@ -558,16 +560,13 @@ int Nnew_map_obj_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
     }
 
     if (log_name == NULL) {
-	char temp_space[80];
-	struct timeval tp;
-	struct timezone tzp;
-
-	/* Need to generate a random id */
-	gettimeofday(&tp, &tzp);
-	sprintf(temp_space, "%s*%d", argv[1], tp.tv_sec);
-
-	new_data->logical_name =
-	    (char *) malloc(sizeof(char) * (strlen(temp_space) + 1));
+        /* Need to generate a random id */
+        static unsigned long sequence = 0;
+        const std::chrono::system_clock::duration elapsed =
+            std::chrono::system_clock::now().time_since_epoch();
+        const std::string generated = std::string(argv[1]) + "*" +
+            std::to_string(elapsed.count()) + "." + std::to_string(++sequence);
+        new_data->logical_name = static_cast<char *>(malloc(generated.size() + 1));
 	if (new_data->logical_name == NULL) {
 	    Tcl_SetResult(interp,
 			  "Error: out of memory in Nnew_map_object - creating logical name",
@@ -575,7 +574,7 @@ int Nnew_map_obj_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
 	    return (TCL_ERROR);
 	}
 
-	strcpy(new_data->logical_name, temp_space);
+	strcpy(new_data->logical_name, generated.c_str());
     }
 
 #ifdef DEBUG_MSG
@@ -596,7 +595,7 @@ int Nnew_map_obj_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
 	GVL_Set_ClientData(new_id, (void *) new_data);
     }
 
-    Tcl_CreateCommand(interp, id, (Tcl_CmdProc *) Nmap_obj_cmd,
+    create_nviz_command<Nmap_obj_cmd>(interp, id,
 		      (ClientData *) data, (Tcl_CmdDeleteProc *) NULL);
     Tcl_SetResult(interp, id, TCL_VOLATILE);
 
@@ -673,7 +672,7 @@ int Nmap_obj_cmd(Nv_data * data, Tcl_Interp * interp, int argc, char *argv[])
 	return (TCL_ERROR);
 }
 
-/* 
+/*
  * set_drawmode --
  *     Syntax: <map_obj> set_drawmode SurfStyle ShadeStyle
  *     Set the draw mode of the given map object.
@@ -789,7 +788,7 @@ int get_drawmode(int type, int id, Nv_data * data, Tcl_Interp * interp)
 		      TCL_VOLATILE);
 	return (TCL_ERROR);
     }
-    
+
     if (mode & DM_GRID_WIRE)
 	strcpy(wire, "grid_wire");
     else if (mode & DM_GRID_SURF)
@@ -806,8 +805,7 @@ int get_drawmode(int type, int id, Nv_data * data, Tcl_Interp * interp)
     list[2] = wire;
     list[3] = NULL;
 
-    interp->result = Tcl_Merge(3, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_DYNAMIC);
     return (TCL_OK);
 
 }
@@ -929,8 +927,7 @@ int get_res(int id, int type, Tcl_Interp * interp, int argc, char *argv[])
 	return (TCL_ERROR);
     }
 
-    interp->result = Tcl_Merge(n, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(n, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 }
@@ -1093,8 +1090,7 @@ int get_trans(int id, int type, Tcl_Interp * interp)
     list[2] = ztrans;
     list[3] = NULL;
 
-    interp->result = Tcl_Merge(3, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 }
@@ -1137,7 +1133,7 @@ int set_trans(Tcl_Interp * interp, int id, int type, int argc, char *argv[])
 /*
  * set_nozero --
  *     Syntax: <map_obj> set_nozero [topo | color] mode
- *     Set to ignore zeros for either the topo or color map 
+ *     Set to ignore zeros for either the topo or color map
  */
 int set_nozero(Tcl_Interp * interp, int id, int type, Nv_data * data,
 	       int argc, char *argv[])
@@ -1221,7 +1217,7 @@ int get_nozero(int id, int type, Nv_data * data, Tcl_Interp * interp,
 /*
  * select_surf --
  *     Syntax: <map_obj> select_surf <map_obj>
- *     Select the given surface as the drape surface for 
+ *     Select the given surface as the drape surface for
  *     either a site or vector file.  The surface to drape over
  *     is passed as the second argument.
  */
@@ -1254,11 +1250,11 @@ int select_surf(Tcl_Interp * interp, int id, int type, int argc, char *argv[])
     return ((0 > ret) ? TCL_ERROR : TCL_OK);
 }
 
-/* 
+/*
  * unselect_surf --
  *     Syntax: <map_obj> unselect_surf <map_obj>
  *     Unselect the given surface as the drape surface for
- *     either a site or vector file.  The surface to undrape over 
+ *     either a site or vector file.  The surface to undrape over
  *     is passed as the second argument.
  */
 int unselect_surf(int id, int type, int argc, char *argv[],
@@ -1331,7 +1327,7 @@ int surf_is_selected(int id, int type, Tcl_Interp * interp, int argc,
     return ((0 > ret) ? TCL_ERROR : TCL_OK);
 }
 
-/* 
+/*
  * set_exag_obj --
  *     Syntax: <map_obj> set_exag value
  *     Set the exaggeration value for the given surface.
@@ -1341,7 +1337,6 @@ int set_exag_obj(int id, int type, int argc, char *argv[],
 		 Tcl_Interp * interp)
 {
     float exag;
-    double atof();
 
     if (type != SURF && type != VOL) {
 	Tcl_SetResult(interp,
@@ -1391,7 +1386,7 @@ int get_exag_guess(int id, int type, Tcl_Interp * interp)
     return (TCL_OK);
 }
 
-/* 
+/*
  * load_obj --
  *     Syntax: <map_obj> load file_name
  *     General load function used to load either a vector
@@ -1434,7 +1429,7 @@ int load_obj(int id, int type, Nv_data * data, int argc, char *argv[],
  *      different types of objects.  This was done so that querying map object types
  *      appears uniform in the Tcl/Tk script code.
  *
- *      For surfaces, returns a two element list, the first element 
+ *      For surfaces, returns a two element list, the first element
  *      indicating the type of data value (i.e. map, const, or unset) and the
  *      second element indicating the actual value.
  */
@@ -1561,7 +1556,7 @@ int get_att(int id, int type, Nv_data * data, Tcl_Interp * interp, int argc,
 
 /*
  * set_att -
- *     for SURF Syntax: <map_obj> set_att [topo | color | mask | transp | shin | emi] 
+ *     for SURF Syntax: <map_obj> set_att [topo | color | mask | transp | shin | emi]
  *                  [file_name | constant value]
  *     for VECT Syntax: <map_obj> set_att [ color | width | map]
  *     for SITE Syntax: <map_obj> set_att [ color | width | marker | size | useatt | display | map]
@@ -1575,7 +1570,7 @@ int set_att(int id, int type, Nv_data * data, Tcl_Interp * interp, int argc,
     int max2;
     float size;
     float temp;
-    double atof();
+
     int col, flat;
     char errStr[255];
 
@@ -1758,7 +1753,7 @@ int set_att(int id, int type, Nv_data * data, Tcl_Interp * interp, int argc,
 
 /*
  * unset_att --
- *     Syntax: <map_obj> unset_att [topo | color | mask | transp | shin | emi] 
+ *     Syntax: <map_obj> unset_att [topo | color | mask | transp | shin | emi]
  *     Set the specified attribute for the surface to "unset"
  */
 int unset_att(int id, int type, Tcl_Interp * interp, int argc, char *argv[])
@@ -1792,7 +1787,7 @@ int get_mask_mode(int id, int type, Nv_data * data, Tcl_Interp * interp)
     }
 
     GS_get_maskmode(id, &mode);
-    sprintf(interp->result, "%d", mode);
+    Tcl_SetObjResult(interp, Tcl_ObjPrintf("%d", mode));
 
     return (TCL_OK);
 }
@@ -1826,7 +1821,7 @@ int set_mask_mode(int id, int type, Nv_data * data, Tcl_Interp * interp,
     return (TCL_OK);
 }
 
-/* 
+/*
  * get_idnum --
  *     Extract the GSF library id number out of
  *     the tcl/tk command name for a particular object.
@@ -1848,7 +1843,7 @@ int get_idnum(char *name)
     return (id);
 }
 
-/* 
+/*
  * get_type --
  *     Extract the type of object from the tcl/tk
  *     command name for an object.
@@ -1960,7 +1955,7 @@ int get_char_marker(int m, char *marker)
 
 /*
  * get_int_marker --
- *     
+ *
  */
 int get_int_marker(char *marker)
 {

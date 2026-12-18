@@ -35,8 +35,7 @@ int Nget_to_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
     list[3] = NULL;
 
 
-    interp->result = Tcl_Merge(3, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_DYNAMIC);
     return (TCL_OK);
 }
 
@@ -60,8 +59,7 @@ int Nget_from_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
     list[3] = NULL;
 
 
-    interp->result = Tcl_Merge(3, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_DYNAMIC);
 
 
     return (TCL_OK);
@@ -195,20 +193,20 @@ char *list[3], east[32], north[32], elev[32];
     if (argc != 2)
 	return (TCL_ERROR);
     pos_flag = atoi(argv[1]);
-    
+
     if (pos_flag == 1) {
     /* Get from position in real coords */
 	GS_get_from_real(realto);
-	
+
 	sprintf(east, "%f", realto[0]);
 	list[0] = east;
 	sprintf(north, "%f", realto[1]);
 	list[1] = north;
 	sprintf(elev, "%f", realto[2]);
 	list[2] = elev;
-		
+
 	Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_VOLATILE);
-	
+
       } else {
       /* Get to position in real coords */
       GS_get_to_real(realto);
@@ -221,9 +219,9 @@ char *list[3], east[32], north[32], elev[32];
 
       Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_VOLATILE);
       }
-	
+
 	return (TCL_OK);
-	
+
 }
 
 /***********************************/
@@ -352,7 +350,6 @@ int Nmove_to_real_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interprete
     )
 {
     float ftmp[3];
-    double atof();
 
     if (argc != 4)
 	return (TCL_ERROR);
@@ -372,7 +369,6 @@ int Nmove_to_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
     )
 {
     float ftmp[3];
-    double atof();
 
     if (argc != 4)
 	return (TCL_ERROR);
@@ -417,8 +413,7 @@ int Nget_fov_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
     sprintf(fov_name, "%d", fov);
     list[0] = fov_name;
     list[1] = NULL;
-    interp->result = Tcl_Merge(1, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(1, list), TCL_DYNAMIC);
 
 
     return (TCL_OK);
@@ -456,8 +451,7 @@ int Nget_twist_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. 
     sprintf(twist_name, "%d", twist);
     list[0] = twist_name;
     list[1] = NULL;
-    interp->result = Tcl_Merge(1, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(1, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 }
@@ -483,8 +477,7 @@ int Nget_region_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter.
     list[3] = west;
     list[4] = NULL;
 
-    interp->result = Tcl_Merge(4, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(4, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 }
@@ -511,8 +504,7 @@ int Nget_point_on_surf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current inter
 
     if (!GS_get_selected_point_on_surface(sx, sy, &id, &x, &y, &z)) {
 	list[0] = NULL;
-	interp->result = Tcl_Merge(0, list);
-	interp->freeProc = (Tcl_FreeProc *) free;
+	Tcl_SetResult(interp, Tcl_Merge(0, list), TCL_DYNAMIC);
 
 	return (TCL_OK);
     }
@@ -528,18 +520,17 @@ int Nget_point_on_surf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current inter
     list[3] = idname;
     list[4] = NULL;
 
-    interp->result = Tcl_Merge(4, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(4, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 
 }
 
-int Nget_point_on_surf_pg_grass(data, interp, argc, argv)
-     Nv_data *data;
-     Tcl_Interp *interp;	/* Current interpreter. */
-     int argc;			/* Number of arguments. */
-     char **argv;		/* Argument strings. */
+#ifdef HAVE_NVIZ_LEGACY_POSTGRES
+int Nget_point_on_surf_pg_grass(Nv_data *data,
+    Tcl_Interp *interp, /* Current interpreter. */
+    int argc, /* Number of arguments. */
+    char **argv) /* Argument strings. */
 {
     float x, y, z;
     int sx, sy, id;
@@ -563,8 +554,7 @@ int Nget_point_on_surf_pg_grass(data, interp, argc, argv)
 
     if (!GS_get_selected_point_on_surface(sx, sy, &id, &x, &y, &z)) {
 	list[0] = NULL;
-	interp->result = Tcl_Merge(0, list);
-	interp->freeProc = (Tcl_FreeProc *) free;
+	Tcl_SetResult(interp, Tcl_Merge(0, list), TCL_DYNAMIC);
 
 	return (TCL_OK);
     }
@@ -581,18 +571,16 @@ int Nget_point_on_surf_pg_grass(data, interp, argc, argv)
     list[4] = (char *) query_postgr(name, keytable, col, x, y);
     list[5] = NULL;
 
-    interp->result = Tcl_Merge(5, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(5, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 
 }
 
-int Nget_point_on_surf_pg_site(data, interp, argc, argv)
-     Nv_data *data;
-     Tcl_Interp *interp;	/* Current interpreter. */
-     int argc;			/* Number of arguments. */
-     char **argv;		/* Argument strings. */
+int Nget_point_on_surf_pg_site(Nv_data *data,
+    Tcl_Interp *interp, /* Current interpreter. */
+    int argc, /* Number of arguments. */
+    char **argv) /* Argument strings. */
 {
     float x, y, z;
     int sx, sy, id;
@@ -618,8 +606,7 @@ int Nget_point_on_surf_pg_site(data, interp, argc, argv)
 
     if (!GS_get_selected_point_on_surface(sx, sy, &id, &x, &y, &z)) {
 	list[0] = NULL;
-	interp->result = Tcl_Merge(0, list);
-	interp->freeProc = (Tcl_FreeProc *) free;
+	Tcl_SetResult(interp, Tcl_Merge(0, list), TCL_DYNAMIC);
 
 	return (TCL_OK);
     }
@@ -636,12 +623,13 @@ int Nget_point_on_surf_pg_site(data, interp, argc, argv)
     list[4] = (char *) query_pg_site(name, xcol, ycol, dist, x, y);
     list[5] = NULL;
 
-    interp->result = Tcl_Merge(5, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(5, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 
 }
+
+#endif
 
 int Nget_dist_along_surf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
 			     int argc,	/* Number of arguments. */
@@ -651,7 +639,6 @@ int Nget_dist_along_surf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current int
     float x, y, px, py, d;
     int id, exag;
     char dist[128];
-    double atof();
 
     if (argc != 7)
 	return (TCL_ERROR);
@@ -684,7 +671,6 @@ int Nget_cat_at_xy_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpret
     float x, y;
     int id, att;
     char catstr[1024];
-    double atof();
 
     if (argc != 5)
 	return (TCL_ERROR);
@@ -720,7 +706,6 @@ int Nget_val_at_xy_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpret
     float x, y;
     int id, att;
     char valstr[1024];
-    double atof();
 
     if (argc != 5)
 	return (TCL_ERROR);
@@ -808,8 +793,7 @@ int Nget_zrange_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter.
     list[2] = NULL;
 
 
-    interp->result = Tcl_Merge(2, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(2, list), TCL_DYNAMIC);
     return (TCL_OK);
 }
 
@@ -819,7 +803,7 @@ Nget_xyrange_cmd(Nv_data * data, Tcl_Interp * interp, int argc, char **argv)
     char temp[40];
 
     if (argc != 1) {
-	interp->result = "Usage: Nget_xyrange";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Usage: Nget_xyrange", -1));
 	return (TCL_ERROR);
     }
 
@@ -851,8 +835,7 @@ int Nget_zextents_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interprete
     list[2] = cmid;
     list[3] = NULL;
 
-    interp->result = Tcl_Merge(3, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_DYNAMIC);
 
     return (TCL_OK);
 }
@@ -878,7 +861,6 @@ int Nset_exag_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. *
 		  char **argv	/* Argument strings. */
     )
 {
-    double atof();
 
     if (argc != 2)
 	return (TCL_ERROR);

@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "interface.h"
+#include "nviz_callbacks.h"
 
 static int setlgt_ambient(Nv_data *, Tcl_Interp *, int, char **);
 static int getlgt_bright(Nv_data *, Tcl_Interp *, int, char **);
@@ -52,7 +53,7 @@ int Nnew_light_cmd(Nv_data * data, Tcl_Interp * interp	/* Current interpreter. *
     }
     sprintf(buf, "Nlight%d", num);
     init_new_light(data, num);
-    Tcl_CreateCommand(interp, buf, (Tcl_CmdProc *) Nlight_obj_cmd, data,
+    create_nviz_command<Nlight_obj_cmd>(interp, buf, data,
 		      NULL);
     Tcl_SetResult(interp, buf, TCL_VOLATILE);
     return (TCL_OK);
@@ -120,8 +121,7 @@ static int getlgt_ambient(Nv_data * data, Tcl_Interp * interp, int argc,	/* Numb
     list[2] = b;
     list[3] = NULL;
 
-    interp->result = Tcl_Merge(3, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_DYNAMIC);
     return (TCL_OK);
 }
 
@@ -141,8 +141,7 @@ static int getlgt_color(Nv_data * data, Tcl_Interp * interp, int argc,	/* Number
     list[2] = b;
     list[3] = NULL;
 
-    interp->result = Tcl_Merge(3, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(3, list), TCL_DYNAMIC);
     return (TCL_OK);
 }
 
@@ -165,8 +164,7 @@ static int getlgt_position(Nv_data * data, Tcl_Interp * interp, int argc,	/* Num
     list[3] = w;
     list[4] = NULL;
 
-    interp->result = Tcl_Merge(4, list);
-    interp->freeProc = (Tcl_FreeProc *) free;
+    Tcl_SetResult(interp, Tcl_Merge(4, list), TCL_DYNAMIC);
     return (TCL_OK);
 }
 
@@ -178,7 +176,6 @@ static int setlgt_bright(Nv_data * data, Tcl_Interp * interp,	/* Current interpr
 {
     int num;
     float r, g, b;
-    double atof();
 
     if (argc != 3)
 	return (TCL_ERROR);
@@ -201,7 +198,6 @@ static int setlgt_color(Nv_data * data, Tcl_Interp * interp,	/* Current interpre
 {
     int num;
     float r, g, b;
-    double atof();
 
     if (argc != 5)
 	return (TCL_ERROR);
@@ -226,7 +222,6 @@ static int setlgt_position(Nv_data * data, Tcl_Interp * interp,	/* Current inter
 {
     int num, w;
     float x, y, z;
-    double atof();
 
     if (argc != 6)
 	return (TCL_ERROR);

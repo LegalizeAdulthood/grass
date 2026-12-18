@@ -4,7 +4,7 @@
 #include "coldefs.h"
 #include <stdlib.h>
 
-/* this file contains example code for interfacing GL to Tcl. The 
+/* this file contains example code for interfacing GL to Tcl. The
    functions here do app-specific initialization, inform the interpreter
    about app commands, and provide "wrapper" functions for calling
    GL from Tcl. */

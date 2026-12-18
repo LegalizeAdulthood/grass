@@ -38,7 +38,7 @@ int Nset_interp_mode_cmd(Nv_data * data,	/* Local data */
     int mode;
 
     if (argc != 2) {
-	interp->result = "Error: should be Nset_interp_mode linear | spline";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nset_interp_mode linear | spline", -1));
 	return (TCL_ERROR);
     }
 
@@ -68,7 +68,7 @@ int Nset_interp_mode_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-       
+
    Side Effects:
        Sets tension for interpolating splines
 ******************************************************** */
@@ -82,7 +82,7 @@ int Nset_tension_cmd(Nv_data * data,	/* Local data */
     double tension;
 
     if (argc != 2) {
-	interp->result = "Error: should be Nset_tension float_value";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nset_tension float_value", -1));
 	return (TCL_ERROR);
     }
 
@@ -115,7 +115,7 @@ int Nset_tension_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-   
+
    Side Effects:
        None.
 ******************************************************** */
@@ -128,7 +128,7 @@ int Nshowtension_start_cmd(Nv_data * data,	/* Local data */
     /* Parse arguments */
 
     if (argc != 1) {
-	interp->result = "Error: should be Nshowtension_start";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nshowtension_start", -1));
 	return (TCL_ERROR);
     }
 
@@ -147,7 +147,7 @@ int Nupdate_tension_cmd(Nv_data * data,	/* Local data */
     /* Parse arguments */
 
     if (argc != 1) {
-	interp->result = "Error: should be Nupdate_tension";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nupdate_tension", -1));
 	return (TCL_ERROR);
     }
 
@@ -166,7 +166,7 @@ int Nshowtension_stop_cmd(Nv_data * data,	/* Local data */
     /* Parse arguments */
 
     if (argc != 1) {
-	interp->result = "Error: should be Nshowtension_stop";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nshowtension_stop", -1));
 	return (TCL_ERROR);
     }
 
@@ -189,7 +189,7 @@ int Nshowtension_stop_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-   
+
    Side Effects:
        None.
 ******************************************************** */
@@ -202,7 +202,7 @@ int Nupdate_frames_cmd(Nv_data * data,	/* Local data */
     /* Parse arguments */
 
     if (argc != 1) {
-	interp->result = "Error: should be Nupdate_frames";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nupdate_frames", -1));
 	return (TCL_ERROR);
     }
 
@@ -224,7 +224,7 @@ int Nupdate_frames_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-   
+
    Side Effects:
        Sets the current number of frames.
 ******************************************************** */
@@ -238,7 +238,7 @@ int Nset_numsteps_cmd(Nv_data * data,	/* Local data */
     long num_frames;
 
     if (argc != 2) {
-	interp->result = "Error: should be Nset_numsteps #_frames";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nset_numsteps #_frames", -1));
 	return (TCL_ERROR);
     }
 
@@ -262,7 +262,7 @@ int Nset_numsteps_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-   
+
    Side Effects:
        Nukes all keyframes.
 ******************************************************** */
@@ -275,7 +275,7 @@ int Nclear_keys_cmd(Nv_data * data,	/* Local data */
     /* Parse arguments */
 
     if (argc != 1) {
-	interp->result = "Error: should be Nclear_keys";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nclear_keys", -1));
 	return (TCL_ERROR);
     }
 
@@ -296,17 +296,17 @@ Here's the function def from Bill:
     keyframes, it can be any floating point value.
 
     The fmask value can be any of the following or'd together:
-    KF_FROMX_MASK  
-    KF_FROMY_MASK 
+    KF_FROMX_MASK
+    KF_FROMY_MASK
     KF_FROMZ_MASK
     KF_FROM_MASK (KF_FROMX_MASK | KF_FROMY_MASK | KF_FROMZ_MASK)
 
-    KF_DIRX_MASK 
+    KF_DIRX_MASK
     KF_DIRY_MASK
-    KF_DIRZ_MASK   
-    KF_DIR_MASK (KF_DIRX_MASK | KF_DIRY_MASK | KF_DIRZ_MASK)  
+    KF_DIRZ_MASK
+    KF_DIR_MASK (KF_DIRX_MASK | KF_DIRY_MASK | KF_DIRZ_MASK)
 
-    KF_FOV_MASK  
+    KF_FOV_MASK
     KF_TWIST_MASK
 
     KF_ALL_MASK (KF_FROM_MASK | KF_DIR_MASK | KF_FOV_MASK | KF_TWIST_MASK)
@@ -314,12 +314,12 @@ Here's the function def from Bill:
     Other fields will be added later.
     (Mark - I'm still working on this - just use KF_ALL_MASK for now)
 
-    The value precis and the boolean force_replace are used to determine 
-    if a keyframe should be considered to be at the same position as a 
-    pre-existing keyframe. e.g., if anykey.pos - newkey.pos <= precis, 
+    The value precis and the boolean force_replace are used to determine
+    if a keyframe should be considered to be at the same position as a
+    pre-existing keyframe. e.g., if anykey.pos - newkey.pos <= precis,
     GK_add_key will fail unless force_replace is TRUE.
 
-    Returns 1 if key is added, otherwise -1. 
+    Returns 1 if key is added, otherwise -1.
     Calls GK_update_frames() if key is successfully added.
 
 
@@ -331,7 +331,7 @@ Here's the function def from Bill:
 
    Returns:
        None.
-   
+
    Side Effects:
        Adds or replaces the given key with the given values.
 
@@ -400,8 +400,8 @@ int Nadd_key_cmd(Nv_data * data,	/* Local data */
 	    fmask |= KF_ALL_MASK;
 	}
 	else {
-	    sprintf(interp->result, "Error: mask constant %s not understood",
-		    listels[i]);
+	    Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error: mask constant %s not understood",
+		    listels[i]));
 	    free(listels);
 	    return (TCL_ERROR);
 	}
@@ -423,7 +423,7 @@ int Nadd_key_cmd(Nv_data * data,	/* Local data */
 
    Arguments:
        Floating point position (i.e. time)
-       Floating point precision 
+       Floating point precision
        Single delete? (boolean)
 
    Returns:
@@ -447,7 +447,7 @@ int Ndelete_key_cmd(Nv_data * data,	/* Local data */
     int num_deleted;
 
     if (argc != 4) {
-	interp->result = "Error: should be Ndelete_key pos precis justone";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Ndelete_key pos precis justone", -1));
 	return (TCL_ERROR);
     }
 
@@ -461,7 +461,7 @@ int Ndelete_key_cmd(Nv_data * data,	/* Local data */
     /* Call the function */
     num_deleted = GK_delete_key((float) pos, (float) precis, justone);
 
-    sprintf(interp->result, "%d", num_deleted);
+    Tcl_SetObjResult(interp, Tcl_ObjPrintf("%d", num_deleted));
     return (TCL_OK);
 
 }
@@ -495,7 +495,7 @@ int Nmove_key_cmd(Nv_data * data,	/* Local data */
     int num_moved;
 
     if (argc != 4) {
-	interp->result = "Error: should be Nmove_key oldpos precis newpos";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nmove_key oldpos precis newpos", -1));
 	return (TCL_ERROR);
     }
 
@@ -514,7 +514,7 @@ int Nmove_key_cmd(Nv_data * data,	/* Local data */
 	    (float) precis, (float) new_pos);
     fprintf(stderr, "Frames moved = %d\n", num_moved);
 #endif
-    sprintf(interp->result, "%d", num_moved);
+    Tcl_SetObjResult(interp, Tcl_ObjPrintf("%d", num_moved));
     return (TCL_OK);
 
 }
@@ -531,7 +531,7 @@ int Nmove_key_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-   
+
    Side Effects:
        Moves the animation to the given frame.
 ******************************************************** */
@@ -574,7 +574,7 @@ int Ndo_framestep_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-   
+
    Side Effects:
        Draws the current path on the screen.
 ******************************************************** */
@@ -588,7 +588,7 @@ int Nshow_site_cmd(Nv_data * data,	/* Local data */
 
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nshow_site [ TRUE | FALSE] ";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nshow_site [ TRUE | FALSE] ", -1));
 	return (TCL_ERROR);
     }
 
@@ -611,7 +611,7 @@ int Nprint_keys_cmd(Nv_data * data,	/* Local data */
 {
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nprint_keys filename";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nprint_keys filename", -1));
 	return (TCL_ERROR);
     }
 
@@ -632,7 +632,7 @@ int Nshow_vect_cmd(Nv_data * data,	/* Local data */
 
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nshow_vect [ TRUE | FALSE] ";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nshow_vect [ TRUE | FALSE] ", -1));
 	return (TCL_ERROR);
     }
 
@@ -657,7 +657,7 @@ int Nshow_path_cmd(Nv_data * data,	/* Local data */
 
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nshow_path [ TRUE | FALSE] ";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nshow_path [ TRUE | FALSE] ", -1));
 	return (TCL_ERROR);
     }
 
@@ -682,7 +682,7 @@ int Nshow_path_cmd(Nv_data * data,	/* Local data */
 
    Returns:
        None.
-   
+
    Side Effects:
        Saves the current GL screen to the given file.
 ******************************************************** */
@@ -694,7 +694,7 @@ int Nwrite_rgb_cmd(Nv_data * data,	/* Local data */
 {
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nwrite_rgb file_name";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nwrite_rgb file_name", -1));
 	return (TCL_ERROR);
     }
 
@@ -727,7 +727,7 @@ int Nwrite_ppm_cmd(Nv_data * data,	/* Local data */
 {
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nwrite_ppm file_name";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nwrite_ppm file_name", -1));
 	return (TCL_ERROR);
     }
 
@@ -760,7 +760,7 @@ int Nwrite_tif_cmd(Nv_data * data,	/* Local data */
 {
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Nwrite_ppm file_name";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Nwrite_ppm file_name", -1));
 	return (TCL_ERROR);
     }
 
@@ -785,7 +785,7 @@ int Noff_screen_cmd(Nv_data * data,	/* Local data */
 
     /* Parse arguments */
     if (argc != 2) {
-	interp->result = "Error: should be Noff_screen flag";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: should be Noff_screen flag", -1));
 	return (TCL_ERROR);
     }
 
@@ -794,14 +794,14 @@ int Noff_screen_cmd(Nv_data * data,	/* Local data */
 
     if (flag == 1) {
 	if (Create_OS_Ctx(width, height) == -1) {
-	    interp->result = "Error: Off screen context returned error";
+	    Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: Off screen context returned error", -1));
 	    return (TCL_ERROR);
 	}
 
     }
     else {
 	if (Destroy_OS_Ctx() == -1) {
-	    interp->result = "Error: Destroy context returned error";
+	    Tcl_SetObjResult(interp, Tcl_NewStringObj("Error: Destroy context returned error", -1));
 	    return (TCL_ERROR);
 	}
     }

@@ -52,3 +52,5 @@ if ($LASTEXITCODE -ne 0) {
     throw 'The Tcl and Tk SDK build failed.'
 }
 "CMAKE_PREFIX_PATH=$prefix" >> $env:GITHUB_ENV
+"GRASS_TCL_SOURCE_DIR=$tcl" >> $env:GITHUB_ENV
+"GRASS_TK_SOURCE_DIR=$tk" >> $env:GITHUB_ENV

@@ -1,4 +1,5 @@
 #include "interface.h"
+#include "nviz_callbacks.h"
 #include <stdlib.h>
 
 /*
@@ -19,8 +20,7 @@ Nset_fence_color_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
 {
     /* Verify arguments */
     if (argc != 2) {
-	sprintf(interp->result,
-		"Usage: Nset_fence_color ABOVE | BELOW | BLEND | GREY | OFF");
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: Nset_fence_color ABOVE | BELOW | BLEND | GREY | OFF"));
 	return (TCL_ERROR);
     }
 
@@ -41,8 +41,7 @@ Nset_fence_color_cmd(Nv_data * data, Tcl_Interp * interp, int argc,
 	GS_set_fencecolor(FC_OFF);
     }
     else {
-	sprintf(interp->result,
-		"Error in Nset_fence_color, second argument must be one of ABOVE, BELOW, BLEND, GREY or OFF.");
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in Nset_fence_color, second argument must be one of ABOVE, BELOW, BLEND, GREY or OFF."));
 	return (TCL_ERROR);
     }
 
@@ -153,18 +152,17 @@ int Ncutplane_obj_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interprete
     else if (!strcmp(argv[1], "get_trans"))
 	return (cp_get_trans(data, interp, id, argv, argc));
     else {
-	sprintf(interp->result,
-		"Usage: %s \tdraw [surf1 surf2]\n\t\ton\n\t\toff\n\t\tset_rot dx dy dz\n\t\tset_trans dx dy dz\n\t\tget_rot\n\t\tget_trans",
-		argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s \tdraw [surf1 surf2]\n\t\ton\n\t\toff\n\t\tset_rot dx dy dz\n\t\tset_trans dx dy dz\n\t\tget_rot\n\t\tget_trans",
+		argv[0]));
 	return (TCL_ERROR);
     }
 }
 
 /*
    Nnew_cutplane_obj_cmd --
-   
+
    Creates a cutplane object.
-   
+
    Arguments:
      id - Id number for the new cutplane, should be unique
    Returns:
@@ -189,7 +187,7 @@ int Nnew_cutplane_obj_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interp
     int num_id;
 
     if (argc != 2) {
-	interp->result = "Usage: Nnew_cutplane_obj id_num";
+	Tcl_SetObjResult(interp, Tcl_NewStringObj("Usage: Nnew_cutplane_obj id_num", -1));
 	return (TCL_ERROR);
     }
 
@@ -204,7 +202,7 @@ int Nnew_cutplane_obj_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interp
 	data->Cp_trans[num_id][Z] = 0.0;
     data->Cp_on[num_id] = 0;
 
-    Tcl_CreateCommand(interp, id, (Tcl_CmdProc *) Ncutplane_obj_cmd, data,
+    create_nviz_command<Ncutplane_obj_cmd>(interp, id, data,
 		      NULL);
     Tcl_SetResult(interp, id, TCL_VOLATILE);
 
@@ -277,8 +275,8 @@ int Nget_current_cutplane_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current in
 }
 
 /*
-  Nget_map_list type id|name 
-  returns list of all map objects of specified type, 
+  Nget_map_list type id|name
+  returns list of all map objects of specified type,
   either by name or id.
 */
 int Nget_cutplane_list_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
@@ -370,7 +368,7 @@ draw_cp_obj(Nv_data * data, Tcl_Interp * interp, int id, char **argv,
 
     /* Verify arguments */
     if ((argc != 2) && (argc != 4)) {
-	sprintf(interp->result, "Usage: %s draw [surf1 surf2]", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s draw [surf1 surf2]", argv[0]));
 	return (TCL_ERROR);
     }
 
@@ -380,16 +378,14 @@ draw_cp_obj(Nv_data * data, Tcl_Interp * interp, int id, char **argv,
     }
     else {
 	if (Tcl_GetInt(interp, argv[2], &bound1) != TCL_OK) {
-	    sprintf(interp->result,
-		    "Error in %s draw %s %s, expected integer argument in surf1 field",
-		    argv[0], argv[2], argv[3]);
+	    Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s draw %s %s, expected integer argument in surf1 field",
+		    argv[0], argv[2], argv[3]));
 	    return (TCL_ERROR);
 	}
 
 	if (Tcl_GetInt(interp, argv[3], &bound2) != TCL_OK) {
-	    sprintf(interp->result,
-		    "Error in %s draw %s %s, expected integer argument in surf2 field",
-		    argv[0], argv[2], argv[3]);
+	    Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s draw %s %s, expected integer argument in surf2 field",
+		    argv[0], argv[2], argv[3]));
 	    return (TCL_ERROR);
 	}
     }
@@ -418,7 +414,7 @@ on_cp_obj(Nv_data * data, Tcl_Interp * interp, int id, char **argv, int argc)
 {
     /* Verify arguments are correct */
     if (argc != 2) {
-	sprintf(interp->result, "Usage: %s on", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s on", argv[0]));
 	return (TCL_ERROR);
     }
 
@@ -447,7 +443,7 @@ off_cp_obj(Nv_data * data, Tcl_Interp * interp, int id, char **argv, int argc)
 {
     /* Verify arguments */
     if (argc != 2) {
-	sprintf(interp->result, "Usage: %s off", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s off", argv[0]));
 	return (TCL_ERROR);
     }
 
@@ -476,7 +472,7 @@ state_cp_obj(Nv_data * data, Tcl_Interp * interp, int id, char **argv,
 {
     /* Verify arguments */
     if (argc != 2) {
-	sprintf(interp->result, "Usage: %s state", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s state", argv[0]));
 	return (TCL_ERROR);
     }
 
@@ -508,29 +504,26 @@ cp_set_rot(Nv_data * data, Tcl_Interp * interp, int id, char **argv, int argc)
 
     /* Verify arguments */
     if (argc != 5) {
-	sprintf(interp->result, "Usage: %s set_rot dx dy dz", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s set_rot dx dy dz", argv[0]));
 	return (TCL_ERROR);
     }
 
     /* Extract nummerical arguments */
     if (Tcl_GetDouble(interp, argv[2], &dx) != TCL_OK) {
-	sprintf(interp->result,
-		"Error in %s set_rot %s %s %s, expected numerical argument in dx field",
-		argv[0], argv[2], argv[3], argv[4]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s set_rot %s %s %s, expected numerical argument in dx field",
+		argv[0], argv[2], argv[3], argv[4]));
 	return (TCL_ERROR);
     }
 
     if (Tcl_GetDouble(interp, argv[3], &dy) != TCL_OK) {
-	sprintf(interp->result,
-		"Error in %s set_rot %s %s %s, expected numerical argument in dy field",
-		argv[0], argv[2], argv[3], argv[4]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s set_rot %s %s %s, expected numerical argument in dy field",
+		argv[0], argv[2], argv[3], argv[4]));
 	return (TCL_ERROR);
     }
 
     if (Tcl_GetDouble(interp, argv[4], &dz) != TCL_OK) {
-	sprintf(interp->result,
-		"Error in %s set_rot %s %s %s, expected numerical argument in dz field",
-		argv[0], argv[2], argv[3], argv[4]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s set_rot %s %s %s, expected numerical argument in dz field",
+		argv[0], argv[2], argv[3], argv[4]));
 	return (TCL_ERROR);
     }
 
@@ -566,29 +559,26 @@ cp_set_trans(Nv_data * data, Tcl_Interp * interp, int id, char **argv,
 
     /* Verify arguments */
     if (argc != 5) {
-	sprintf(interp->result, "Usage: %s set_trans dx dy dz", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s set_trans dx dy dz", argv[0]));
 	return (TCL_ERROR);
     }
 
     /* Extract nummerical arguments */
     if (Tcl_GetDouble(interp, argv[2], &dx) != TCL_OK) {
-	sprintf(interp->result,
-		"Error in %s set_trans %s %s %s, expected numerical argument in dx field",
-		argv[0], argv[2], argv[3], argv[4]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s set_trans %s %s %s, expected numerical argument in dx field",
+		argv[0], argv[2], argv[3], argv[4]));
 	return (TCL_ERROR);
     }
 
     if (Tcl_GetDouble(interp, argv[3], &dy) != TCL_OK) {
-	sprintf(interp->result,
-		"Error in %s set_trans %s %s %s, expected numerical argument in dy field",
-		argv[0], argv[2], argv[3], argv[4]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s set_trans %s %s %s, expected numerical argument in dy field",
+		argv[0], argv[2], argv[3], argv[4]));
 	return (TCL_ERROR);
     }
 
     if (Tcl_GetDouble(interp, argv[4], &dz) != TCL_OK) {
-	sprintf(interp->result,
-		"Error in %s set_trans %s %s %s, expected numerical argument in dz field",
-		argv[0], argv[2], argv[3], argv[4]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Error in %s set_trans %s %s %s, expected numerical argument in dz field",
+		argv[0], argv[2], argv[3], argv[4]));
 	return (TCL_ERROR);
     }
 
@@ -616,7 +606,7 @@ cp_get_rot(Nv_data * data, Tcl_Interp * interp, int id, char **argv, int argc)
     char x[32], y[32], z[32];
 
     if (argc != 2) {
-	sprintf(interp->result, "Usage: %s get_rot", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s get_rot", argv[0]));
 	return (TCL_ERROR);
     }
 
@@ -644,7 +634,7 @@ cp_get_trans(Nv_data * data, Tcl_Interp * interp, int id, char **argv,
     char x[32], y[32], z[32];
 
     if (argc != 2) {
-	sprintf(interp->result, "Usage: %s get_trans", argv[0]);
+	Tcl_SetObjResult(interp, Tcl_ObjPrintf("Usage: %s get_trans", argv[0]));
 	return (TCL_ERROR);
     }
 

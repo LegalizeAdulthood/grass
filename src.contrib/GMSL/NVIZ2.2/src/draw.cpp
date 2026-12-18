@@ -1,5 +1,4 @@
 #include <stdlib.h>
-#include "togl.h"
 
 #define FontBase_MAIN
 #include "interface.h"
@@ -7,11 +6,11 @@
 #define BG_COLOR 0xFF000000
 
 
-/* 
+/*
 *  Have to look into why we can't draw to BOTH in OpenGL/tcl
 *  (or if we still need to)
-*  Originally, needed to draw to both due to 
-*  implementation of transparency 
+*  Originally, needed to draw to both due to
+*  implementation of transparency
 */
 #ifdef GSD_BOTH
 #undef GSD_BOTH
@@ -30,7 +29,7 @@ static GLuint legend_list = 0;
 void CancelFunc_Hook(void)
 {
     if (cancel_script != NULL) {
-	TkCopyAndGlobalEval(cancel_interp, cancel_script);
+	Tcl_GlobalEval(cancel_interp, cancel_script);
     }
 }
 
@@ -46,6 +45,7 @@ int Nunset_cancel_func_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current inter
 	free(cancel_script);
 
     cancel_script = NULL;
+    return TCL_OK;
 }
 
 /* Set the cancel script to invoke when the cancel function
@@ -189,7 +189,6 @@ int Ndraw_X_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
 {
     int id;
     float pt[2];
-    double atof();
 
     if (argc != 4)
 	return (TCL_ERROR);
@@ -216,7 +215,7 @@ int Ndraw_Narrow_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter
     pt[1] = (int) atoi(argv[2]);
     id = (int) atoi(argv[3]);
 
-    FontBase = load_font(TOGL_BITMAP_HELVETICA_18);
+    FontBase = load_font("Helvetica", 18);
     if (FontBase)
 	    GS_draw_Narrow(pt, id, FontBase);
     else
@@ -232,7 +231,6 @@ int Ndraw_line_on_surf_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current inter
 {
     int id;
     float x1, y1, x2, y2;
-    double atof();
 
     if (argc != 6)
 	return (TCL_ERROR);
@@ -685,10 +683,10 @@ int Ndraw_legend_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter
 	GS_delete_list(legend_list);
 	legend_list = 0;
     }
-    FontBase = load_font(font);
+    FontBase = load_font(font, size);
 
     if (FontBase)
-	legend_list = GS_draw_legend(name, FontBase, size, flags, range, pt);
+	legend_list = GS_draw_legend(name, &FontBase, size, flags, range, pt);
     else
 	fprintf(stderr, "Failed to initialize font\n");
 

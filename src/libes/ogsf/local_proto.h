@@ -49,6 +49,7 @@ void GK_update_tension(void);
 void GK_update_frames(void);
 void GK_set_numsteps(int);
 void GK_clear_keys(void);
+void GK_print_keys(char *name);
 int GK_move_key(float, float, float);
 int GK_delete_key(float, float, int);
 int GK_add_key(float, unsigned long, int, float);
@@ -84,6 +85,16 @@ void *GP_Get_ClientData(int);
 /* From GS2.cpp */
 void void_func(void);
 void GS_libinit(void);
+void GS_zoom_setup(int *left, int *bottom, int *right, int *top,
+                   int *max_width, int *max_height);
+int GS_write_zoom(char *name, unsigned int width, unsigned int height);
+void GS_getlight_color(int index, float *red, float *green, float *blue);
+void GS_getlight_ambient(int index, float *red, float *green, float *blue);
+void GS_draw_Narrow(int *position, int id, GLuint font_base);
+void GS_draw_all_list(void);
+void GS_delete_list(GLuint list_id);
+int GS_draw_legend(char *name, GLuint *font_base, int size, int *flags,
+                   float *range, int *position);
 int GS_get_longdim(float *);
 int GS_get_region(float *, float *, float *, float *);
 void GS_set_att_defaults(float *, float *);

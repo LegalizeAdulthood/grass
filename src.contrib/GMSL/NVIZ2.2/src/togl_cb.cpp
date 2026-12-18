@@ -2,25 +2,20 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include "togl.h"
+#include <togl.h>
+#include <map>
+#include <string>
+#include <utility>
 #include "interface.h"
-
-#ifndef WIN32
-#define X11
-#endif
-
-#ifdef X11
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <GL/glx.h>
-#endif /*X11 */
 
 /*
 static struct Togl *Togl_wins[NV_MAXVIEWS];
 static int Togl_num=0;
 */
 
-static struct Togl *Togl_cur = NULL;
+static Togl *Togl_cur = nullptr;
+
+void delete_font_lists(void);
 
 /*
  * Togl widget create callback.  This is called by Tcl/Tk when the widget has
@@ -32,6 +27,14 @@ void create_cb(struct Togl *togl)
 /*   fprintf (stdout,"create_cb\n");*/
     Togl_cur = togl;
     GS_init_view();
+}
+
+void destroy_cb(Togl *togl)
+{
+    if (Togl_cur == togl) {
+        delete_font_lists();
+        Togl_cur = nullptr;
+    }
 }
 
 
@@ -54,7 +57,7 @@ void reshape_cb(struct Togl *togl)
     GS_alldraw_wire();
     GS_done_draw();
 
-/*   
+/*
 fprintf (stdout,"resize_cb %s %d %d\n", Togl_Ident(togl), width, height );
 */
 
@@ -88,7 +91,7 @@ void swap_togl(void)
 {
 
     if (!Togl_cur) {
-	fprintf(stderr, "set Togl_CreateFunc\n");
+	fprintf(stderr, "No NVIZ OpenGL canvas is active\n");
 	return;
     }
 #ifdef DEBUG_MSG
@@ -102,40 +105,7 @@ void swap_togl(void)
 #endif
 }
 
-GLuint load_font(char font[100])
+Togl *nviz_canvas(void)
 {
-
-    if (!Togl_cur) {
-	fprintf(stderr, "set Togl_CreateFunc\n");
-	return (0);
-    }
-
-    FontBase = Togl_LoadBitmapFont(Togl_cur, font);
-    if (!FontBase) {
-	fprintf(stderr, "Cannot Load Font\n");
-	fprintf(stderr, "Trying default Font\n");
-	FontBase = Togl_LoadBitmapFont(Togl_cur, TOGL_BITMAP_HELVETICA_12);
-	if (!FontBase) {
-	    fprintf(stderr, "Cannot Load Default Font\n");
-	    return (0);
-	}
-    }
-    return (FontBase);
-}
-
-int unload_font(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
-		int argc,	/* Number of arguments. */
-		char **argv)
-{
-    int font_base;
-
-    font_base = (int) atoi(argv[1]);
-
-    if (!Togl_cur) {
-	fprintf(stderr, "set Togl_CreateFunc\n");
-	return (0);
-    }
-
-    Togl_UnloadBitmapFont(Togl_cur, font_base);
-    return (TCL_OK);
+    return Togl_cur;
 }

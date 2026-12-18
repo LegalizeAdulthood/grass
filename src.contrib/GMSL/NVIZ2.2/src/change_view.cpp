@@ -5,7 +5,7 @@
 
 /*
  * added return values and test for position *REALLY* changed
- * in: 
+ * in:
  *	Nchange_position_cmd()
  *	Nchange_height_cmd()
  *	Nchange_height_cmd()
@@ -15,7 +15,7 @@
 
  /*
     added return values and test for position *REALLY* changed
-    in: 
+    in:
     Nchange_position_cmd()
     Nchange_height_cmd()
     Nchange_height_cmd()
@@ -126,7 +126,6 @@ int Nchange_height_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpret
 {
     float temp;
     float from[3];
-    double atof();
 
     if (argc < 2)
 	return (TCL_ERROR);
@@ -196,6 +195,7 @@ int update_ranges(Nv_data * dc)
 
     if ((zmax - zmin) > dc->Zrange)
 	dc->Zrange = zmax - zmin;
+    return TCL_OK;
 }
 
 /**********************************************************************/
@@ -209,7 +209,6 @@ int Nchange_exag_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter
     float val;
     float temp;
 /*  float from[3];*/
-    double atof();
 
     if (argc != 2)
 	return (TCL_ERROR);
