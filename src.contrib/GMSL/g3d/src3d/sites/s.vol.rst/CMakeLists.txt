@@ -14,3 +14,5 @@ set_target_properties(grass-s-vol-rst PROPERTIES
     OUTPUT_NAME s.vol.rst
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-s-vol-rst "Contributed")
+
+grass_install_commands(contributed-volume grass-s-vol-rst)

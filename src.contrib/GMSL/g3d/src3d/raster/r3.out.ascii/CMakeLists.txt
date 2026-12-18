@@ -4,3 +4,5 @@ set_target_properties(grass-r3-out-ascii PROPERTIES
     OUTPUT_NAME r3.out.ascii
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-r3-out-ascii "Contributed")
+
+grass_install_commands(contributed-volume grass-r3-out-ascii)
