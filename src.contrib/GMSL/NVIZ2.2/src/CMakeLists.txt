@@ -87,3 +87,26 @@ target_link_libraries(grass-nviz PRIVATE grass-togl grass-ogsf grass-gis
     grass-bitmap grass-stroke-font-reader)
 set_target_properties(grass-nviz PROPERTIES OUTPUT_NAME nviz)
 target_folder(grass-nviz "Contributed/NVIZ")
+
+grass_install_runtime(bin nviz grass-nviz)
+if(GRASS_HAVE_NVIZ_WGL)
+    grass_install_runtime(bin nviz grass-togl)
+    get_filename_component(tcl_libdir "${TCL_LIBRARY}" DIRECTORY)
+    get_filename_component(tk_libdir "${TK_LIBRARY}" DIRECTORY)
+    find_file(nviz_tcl_runtime NAMES tcl86t.dll tcl86.dll HINTS "${tcl_libdir}/../bin" REQUIRED)
+    find_file(nviz_tk_runtime NAMES tk86t.dll tk86.dll HINTS "${tk_libdir}/../bin" REQUIRED)
+    find_path(nviz_tcl_scripts init.tcl HINTS "${tcl_libdir}/tcl8.6" REQUIRED)
+    find_path(nviz_tk_scripts tk.tcl HINTS "${tk_libdir}/tk8.6" REQUIRED)
+    install(FILES "${nviz_tcl_runtime}" "${nviz_tk_runtime}" DESTINATION bin COMPONENT nviz)
+    install(DIRECTORY "${nviz_tcl_scripts}/" DESTINATION etc/nviz2.2/tcl8.6 COMPONENT nviz)
+    install(DIRECTORY "${nviz_tk_scripts}/" DESTINATION etc/nviz2.2/tk8.6 COMPONENT nviz)
+endif()
+
+set(nviz_root "${CMAKE_CURRENT_SOURCE_DIR}/..")
+install(DIRECTORY "${nviz_root}/scripts/" DESTINATION etc/nviz2.2/scripts COMPONENT nviz
+    FILES_MATCHING PATTERN "*.tcl" PATTERN "*Index" PATTERN "nviz2.2_script"
+    PATTERN "script_get_line" PATTERN "script_play" PATTERN "script_tools"
+    PATTERN "script_file_tools")
+install(DIRECTORY "${nviz_root}/bitmaps/" DESTINATION etc/nviz2.2/bitmaps COMPONENT nviz)
+install(FILES "${togl_source}/LICENSE" DESTINATION etc/nviz2.2
+    RENAME Togl-LICENSE COMPONENT nviz)
