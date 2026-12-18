@@ -16,28 +16,16 @@
 #
 #############################################################################
 
-if test "$GISBASE" = ""; then
- echo "You must be in GRASS GIS to run this program." >&2
- exit 1
-fi   
-     
-eval `g.gisenv`
-: ${GISBASE?} ${GISDBASE?} ${LOCATION_NAME?} ${MAPSET?}
-LOCATION=$GISDBASE/$LOCATION_NAME/$MAPSET
-
-program=`basename $0`
-
-if [ $# -ne 0 -o "$1" = "-help" -o "$1" = "help" ]
-then
-	echo
-	echo "Usage: $program"
-	echo
-	exit 1
+if [ -z "${GISBASE:-}" ]; then
+    echo "You must be in GRASS GIS to run this program." >&2
+    exit 1
 fi
 
-dsave=`d.save -o`
-d.erase
-eval "$dsave"
+if [ "$#" -ne 0 ]; then
+    echo "Usage: d.redraw" >&2
+    exit 1
+fi
 
-exit 0
-
+commands=$(d.save -o) || exit $?
+d.erase || exit $?
+eval "$commands"

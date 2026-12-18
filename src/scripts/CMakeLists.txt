@@ -1,0 +1,8 @@
+if(HAVE_UNISTD_H)
+    foreach(script IN ITEMS d.monsize d.redraw d.resize)
+        configure_file("contrib/${script}/${script}" "${script}"
+            @ONLY NEWLINE_STYLE UNIX)
+        install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/${script}"
+            DESTINATION scripts COMPONENT display-scripts)
+    endforeach()
+endif()

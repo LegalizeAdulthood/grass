@@ -1,37 +1,24 @@
 #!/bin/sh
-if test "$GISBASE" = ""; then
- echo "You must be in GRASS GIS to run this program." >&2
- exit 1
-fi   
-
-width=$1
-height=$2
-if [ -z "$width" -o -z "$height" ] ; then
-  echo 'Usage: d.resize <width> <height>' >&2
-  exit 1
+if [ -z "${GISBASE:-}" ]; then
+    echo "You must be in GRASS GIS to run this program." >&2
+    exit 1
 fi
 
-if [ -z "$HOSTNAME" ] ; then
-  HOSTNAME=`uname -n`
+if [ "$#" -ne 2 ]; then
+    echo "Usage: d.resize <width> <height>" >&2
+    exit 1
 fi
 
-tmpfile=`g.tempfile pid=$$`
-mon=`d.mon -L | fgrep selected | awk '{print $1}'`
-if [ -z "$mon" ]
-then
-  echo "ERROR: No monitor selected"
-  exit
-fi
+selection=$(d.mon -p) || exit $?
+case "$selection" in
+    "No monitor currently selected"*)
+        echo "No graphics monitor selected." >&2
+        exit 1
+        ;;
+    *": "*) monitor=${selection##*: } ;;
+    *) echo "Cannot identify the selected graphics monitor." >&2; exit 1 ;;
+esac
 
-d.save -a > $tmpfile
-
-d.mon stop=$mon
-
-GRASS_WIDTH=$width
-GRASS_HEIGHT=$height
-export GRASS_WIDTH GRASS_HEIGHT
-d.mon start=$mon
-
-sh $tmpfile 
-
-rm -f $tmpfile
+commands=$(d.save -a) || exit $?
+d.monsize "$1" "$2" "$monitor" || exit $?
+eval "$commands"
