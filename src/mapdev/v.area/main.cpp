@@ -127,9 +127,7 @@ fprintf(stderr,"\nFile name:'%s' is LONGER than 19 chars\n\n",opt1->answer);
       strcpy(Dvect_color,"white");
 
 /* Perform "d.vect" for vector file "name" */
-    const std::string viewer =
-        (std::filesystem::path(G_gisbase()) / "cmd" /
-         ("d.vect" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string viewer = grass_command_path(G_gisbase(), "d.vect");
     const std::vector<std::string> arguments{
         viewer, std::string("map=") + name, std::string("color=") + Dvect_color
     };

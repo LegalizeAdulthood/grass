@@ -11,9 +11,7 @@
  */
 int find_target_files()
 {
-    const std::string executable =
-        (std::filesystem::path(G_gisbase()) / "cmd" /
-         ("i.find" GRASS_EXECUTABLE_SUFFIX)).string();
+    const std::string executable = grass_command_path(G_gisbase(), "i.find");
     select_target_env();
     const std::vector<std::string> arguments = {
         executable, G_location(), G_mapset(), "cell", cell_list, "dig", vect_list

@@ -55,7 +55,7 @@ int main(int argc,char *argv[])
     tempfile = G_tempfile();
     remove(tempfile);
     const std::filesystem::path base(G_gisbase());
-    const std::string find = (base / "cmd" / "i.find").string();
+    const std::string find = grass_command_path(G_gisbase(), "i.find");
     const int found = run_command(find, {find, G_location(), G_mapset(), element->answers[0], tempfile});
     if (found != 0)
         G_fatal_error("Cannot list files in <%s>", element->answers[0]);

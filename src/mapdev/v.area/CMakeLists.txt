@@ -10,3 +10,6 @@ set_target_properties(grass-v-area PROPERTIES
     OUTPUT_NAME v.area
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-area "Vector")
+
+target_compile_definitions(grass-v-area PRIVATE GRASS_COMMAND_DIRECTORY="cmd")
+grass_install_commands(display-interactive grass-v-area)

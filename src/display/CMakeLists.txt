@@ -147,3 +147,17 @@ foreach(command IN ITEMS
         grass_install_commands(display-overlays "${command}")
     endif()
 endforeach()
+
+foreach(command IN ITEMS
+    grass-d-ask grass-d-db grass-d-measure grass-d-menu grass-d-mouse)
+    if(TARGET "${command}")
+        grass_install_commands(display-interactive "${command}")
+    endif()
+endforeach()
+if(TARGET grass-d-mon-interactive)
+    grass_install_interactive(display-interactive grass-d-mon-interactive)
+    grass_install_frontends(display-interactive d.mon)
+endif()
+if(TARGET grass-d-ask)
+    target_compile_definitions(grass-d-ask PRIVATE GRASS_COMMAND_DIRECTORY="cmd")
+endif()
