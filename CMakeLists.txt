@@ -53,10 +53,23 @@ include(CTest)
 
 find_package(GKS 1 CONFIG REQUIRED)
 
+set(version_file "${PROJECT_SOURCE_DIR}/src/CMD/VERSION")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${version_file}")
+file(STRINGS "${version_file}" grass_version_lines LIMIT_COUNT 3)
+list(LENGTH grass_version_lines grass_version_count)
+if(grass_version_count LESS 2)
+    message(FATAL_ERROR "src/CMD/VERSION requires a version and a date")
+endif()
+list(GET grass_version_lines 0 VERSION_NUMBER)
+list(GET grass_version_lines 1 VERSION_DATE)
+set(VERSION_UPDATE_PKG "")
+if(grass_version_count GREATER 2)
+    list(GET grass_version_lines 2 VERSION_UPDATE_PKG)
+endif()
+
 add_subdirectory(src)
 add_subdirectory(src.contrib)
 add_subdirectory(html)
-add_subdirectory(tools)
 if(GRASS_ENABLE_NLS)
     add_subdirectory(locale)
 endif()
@@ -64,6 +77,13 @@ endif()
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+install(FILES COPYING DESTINATION . COMPONENT session-launcher)
+set(CPACK_PACKAGE_NAME "GRASS")
+set(CPACK_PACKAGE_VERSION "${VERSION_NUMBER}")
+set(CPACK_RESOURCE_FILE_LICENSE "${PROJECT_SOURCE_DIR}/COPYING")
+set(CPACK_GENERATOR "ZIP;TGZ")
+include(CPack)
 
 misc_target(FILES
     "CMakePresets.json"

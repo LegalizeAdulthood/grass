@@ -1,38 +1,14 @@
 #!/bin/sh
-# prepare a list of all dynamic library dependencies
-# Tested on Linux, may work on other Unix or may not...
+# Prepare a list of dynamic library dependencies from a CMake install.
+# Requires Linux ldd. Pass the staged installation prefix as $1.
 # $Id$
 # Andreas.Lange@Rhein-Main.de
-# $1 => $GISBASE
 
-OPWD=`pwd`
-
-if [ -d "$1" ] ; then
-  cd $1
-else
-  echo "Please give \$GISBASE as first parameter to this script"
-  exit 1
+if [ "$#" -ne 1 ] || [ ! -d "$1/bin" ]; then
+    echo "Usage: $0 INSTALL_PREFIX" >&2
+    exit 1
 fi
 
-for D in driver/ etc/ etc/bin/cmd/ etc/bin/inter/ etc/nviz2.2/ ; do
-  cd $D
-  echo "Preparing listing for `pwd`"
-  for F in `ls *` ; do
-    if [ -x "$F" ] ; then
-      ldd $F >> /tmp/lddoutput.txt$$
-    fi
-  done
-  cd $1
-done
-
-cd $1
-
-echo "Sorting dependency listing"
-cat /tmp/lddoutput.txt$$ | cut -d' ' -f3 | sort -u > /tmp/GRASS-dependencies.txt
-rm -f /tmp/lddoutput.txt$$
-
-echo "Dependency listing is in /tmp/GRASS-dependencies.txt"
-echo ""
-
-cd $OPWD
-exit 0
+find "$1" -type f -perm -111 -exec ldd {} + 2>/dev/null |
+    awk '$2 == "=>" && $3 ~ /^\// { print $3 }' |
+    sort -u
