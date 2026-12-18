@@ -11,3 +11,5 @@ set_target_properties(grass-v-out-gef PROPERTIES
     OUTPUT_NAME v.out.gef
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/cmd")
 target_folder(grass-v-out-gef "Vector")
+
+grass_install_commands(vector-interchange grass-v-out-gef)

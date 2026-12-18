@@ -98,3 +98,7 @@ install(FILES "${PROJECT_BINARY_DIR}/etc/census.docs/stf1_id"
     DESTINATION etc/census.docs COMPONENT vector-utilities)
 install(PROGRAMS "${PROJECT_BINARY_DIR}/scripts/v.in.dxf3d.sh"
     DESTINATION scripts COMPONENT vector-utilities)
+
+grass_install_interactive(vector-interchange
+    grass-v-export grass-v-extract-inter grass-v-import grass-v-prune-inter)
+grass_install_frontends(vector-interchange v.export v.extract v.import v.prune)
