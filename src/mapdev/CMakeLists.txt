@@ -74,3 +74,27 @@ grass_install_commands(vector-edit
     grass-v-patch grass-v-split grass-v-prune grass-v-rmdup grass-v-rm-dangles
     grass-v-clean grass-v-build-polylines grass-v-spag grass-v-cutter
     grass-v-extract grass-v-reclass)
+
+grass_install_commands(vector-utilities
+    grass-v-alabel grass-v-apply-census grass-v-autocorr grass-v-bubble
+    grass-v-cadlabel grass-v-db-reclass grass-v-distance grass-v-in-arc
+    grass-v-in-arc-poly grass-v-in-atlas grass-v-in-dxf grass-v-in-dxf3d
+    grass-v-in-gshhs grass-v-in-tig-basic grass-v-in-tig-lndmk grass-v-in-transects
+    grass-v-label grass-v-llabel grass-v-mkgrid grass-v-mkquads grass-v-out-arc
+    grass-v-out-atlas grass-v-out-dxf grass-v-out-e00 grass-v-out-idrisi grass-v-out-mif
+    grass-v-proj grass-v-random grass-v-stats grass-v-surf-rst grass-v-timestamp
+    grass-v-to-db grass-v-to-rast grass-v-to-sites grass-v-transform grass-v-what)
+grass_install_interactive(vector-utilities
+    grass-v-in-arc-inter grass-v-mkgrid-inter grass-v-out-mapinfo
+    grass-v-out-moss grass-v-reclass-inter)
+grass_install_frontends(vector-utilities
+    v.in.arc v.mkgrid v.out.mapinfo v.out.moss v.reclass)
+grass_install_runtime(etc vector-utilities
+    grass-arc-poly-extract grass-arc-poly-permute grass-v-from-3)
+install(FILES "${PROJECT_BINARY_DIR}/etc/census.docs/stf1_id"
+    "${PROJECT_BINARY_DIR}/etc/census.docs/stf1_matrix"
+    "${PROJECT_BINARY_DIR}/etc/census.docs/stf1_sumlev"
+    "${PROJECT_BINARY_DIR}/etc/census.docs/pl94_matrix"
+    DESTINATION etc/census.docs COMPONENT vector-utilities)
+install(PROGRAMS "${PROJECT_BINARY_DIR}/scripts/v.in.dxf3d.sh"
+    DESTINATION scripts COMPONENT vector-utilities)
