@@ -6,7 +6,6 @@
 #include <stdlib.h>
 
 extern int get_idnum(char *name);
-extern void free();
 
 int Nplace_label_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpreter. */
 		     int argc,	/* Number of arguments. */

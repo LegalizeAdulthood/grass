@@ -14,7 +14,6 @@
 #include <string.h>
 
 /* Extern declarations */
-extern void free();
 extern char *int_to_tcl_color(int color);
 
 /* Prototypes */

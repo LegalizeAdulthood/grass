@@ -5,10 +5,9 @@
  */
 
 
-#include "interface.h"
+#include <cstdlib>
 
-extern void free();
-double rint();
+#include "interface.h"
 
 #ifdef OLD
 
@@ -77,7 +76,7 @@ int Nget_first_exag_cmd(Nv_data * data, Tcl_Interp * interp,	/* Current interpre
     sprintf(buf, "%f", exag);
 
     if (nsurfs)
-	free(surf_list);
+	std::free(surf_list);
 
     Tcl_SetResult(interp, buf, TCL_VOLATILE);
     return TCL_OK;
