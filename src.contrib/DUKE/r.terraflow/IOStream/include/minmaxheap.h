@@ -46,7 +46,7 @@
 #include <stdlib.h>
 #include <math.h>
 
-#include <sstream>
+#include <iostream>
 using namespace std;
 
 #include "mm_utils.h"
@@ -508,10 +508,10 @@ void BasicMinMaxHeap<T>::print() const {
 template <class T>
 void BasicMinMaxHeap<T>::print_range() const {
   cout << "[";
-  T a, b;
-  min(a);
-  max(b);
-  if (size) {
+  if (!empty()) {
+    T a, b;
+    min(a);
+    max(b);
     cout << a.getPriority() << ".."
 	 << b.getPriority();
   }
