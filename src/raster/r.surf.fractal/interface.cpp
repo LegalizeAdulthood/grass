@@ -4,8 +4,8 @@
 /***                    Jo Wood,  V1.0, 13th September 1994               ***/
 /****************************************************************************/
 
-#include <stdlib.h>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include "frac.h"
 
@@ -69,7 +69,7 @@ interface (
     num_images->answer = default_count;
 
     if (G_parser(argc,argv))            /* Performs the prompting for      */
-        exit(-1);                       /* keyboard input.                 */
+        std::exit(-1);                  /* keyboard input.                 */
 
     rast_out_name  = rast_out->answer;
     sscanf(frac_dim->answer,"%lf",&H);
