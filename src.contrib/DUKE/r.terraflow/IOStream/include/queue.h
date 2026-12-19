@@ -69,7 +69,7 @@ public:
 
 
 template<class T> 
-queue<T>::queue(int vsize) : size(vsize) {
+::queue<T>::queue(int vsize) : size(vsize) {
   data = new T[size];
   head = 0;
   tail = 0;
@@ -78,14 +78,14 @@ queue<T>::queue(int vsize) : size(vsize) {
 
 
 template<class T> 
-queue<T>::~queue() {
+::queue<T>::~queue() {
   delete [] data;
 }
 
 
 template<class T> 
 bool
-queue<T>::enqueue(T &elt) {
+::queue<T>::enqueue(T &elt) {
   if(len==size) grow();
   assert(len<size);
   data[tail] = elt;
@@ -96,7 +96,7 @@ queue<T>::enqueue(T &elt) {
 
 template<class T> 
 bool 
-queue<T>::dequeue(T *elt) {
+::queue<T>::dequeue(T *elt) {
   if(len>0) {
 	*elt = data[head];	  
 	head = (head+1)%size;
@@ -109,7 +109,7 @@ queue<T>::dequeue(T *elt) {
 
 template<class T> 
 bool 
-queue<T>::peek(int offset, T *elt) {
+::queue<T>::peek(int offset, T *elt) {
   if(len>offset) {
 	int pos = (head+offset)%size;
 	*elt = data[pos];	  
@@ -120,7 +120,7 @@ queue<T>::peek(int offset, T *elt) {
 
 template<class T> 
 void
-queue<T>::grow() {
+::queue<T>::grow() {
   T *data2 = new T[size*2];
   int k=head;
   for(int i=0; i<len; i++) {

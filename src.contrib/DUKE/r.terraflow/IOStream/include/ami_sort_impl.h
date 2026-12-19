@@ -138,9 +138,9 @@ void makeRun(AMI_STREAM<T> *instream, T* &data,
   }
   
   //create queue of blocks waiting to be merged
-  queue<MEM_STREAM<T> *> *blockList;
+  ::queue<MEM_STREAM<T> *> *blockList;
   MEM_STREAM<T>* str;
-  blockList  = new  queue<MEM_STREAM<T> *>(nblocks);
+  blockList  = new  ::queue<MEM_STREAM<T> *>(nblocks);
   for (unsigned int i=0; i < nblocks; i++) {
     crt_block_size = (i == nblocks-1) ? last_block_size: block_size;
     makeRun_Block(instream, &(data[i*block_size]), crt_block_size, cmp);
@@ -186,12 +186,12 @@ void makeRun(AMI_STREAM<T> *instream, T* &data,
 //for sorting the input stream.  
 
 template<class T, class Compare>
-queue<char*>*
+::queue<char*>*
 runFormation(AMI_STREAM<T> *instream, Compare *cmp) {
  
   size_t run_size,last_run_size, crt_run_size;
   unsigned int nb_runs;
-  queue<char*>* runList;
+  ::queue<char*>* runList;
   T* data;
   AMI_STREAM<T>* str;
   char* strname;
@@ -207,7 +207,7 @@ runFormation(AMI_STREAM<T> *instream, Compare *cmp) {
   initializeRunFormation(instream, run_size, last_run_size, nb_runs);
   
   //create runList
-  runList = new queue<char*>(nb_runs);
+  runList = new ::queue<char*>(nb_runs);
   
   //allocate space for a run
   if (nb_runs <= 1) {
@@ -285,7 +285,7 @@ runFormation(AMI_STREAM<T> *instream, Compare *cmp) {
 
 template<class T, class Compare>
 AMI_STREAM<T>* 
-singleMerge(queue<char*>* streamList, Compare *cmp) {
+singleMerge(::queue<char*>* streamList, Compare *cmp) {
   AMI_STREAM<T>* mergedStr;
   size_t mm_avail, blocksize;
   unsigned int arity, max_arity; 
@@ -347,7 +347,7 @@ singleMerge(queue<char*>* streamList, Compare *cmp) {
 
 template<class T, class Compare>
 AMI_STREAM<T>* 
-multiMerge(queue<char*>* runList, Compare *cmp) {
+multiMerge(::queue<char*>* runList, Compare *cmp) {
   AMI_STREAM<T> * mergedStr= NULL;
   char* path;
   

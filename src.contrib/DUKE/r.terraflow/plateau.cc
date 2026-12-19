@@ -67,8 +67,8 @@ private:
   AMI_STREAM<direction_type> *dirStream;
   AMI_STREAM<plateauType> *platStream;
   AMI_STREAM<ElevationWindow > *winStream;
-  queue<direction_type> *dirQueue;
-  queue<plateauType> *platQueue;
+  ::queue<direction_type> *dirQueue;
+  ::queue<plateauType> *platQueue;
   ccforest<cclabel_type> colTree;
   plateauType *getPlateauForward(dimension_type i, dimension_type j,
 				 dimension_type nr, dimension_type n);
@@ -318,8 +318,8 @@ detectPlateaus::processWindow(dimension_type row, dimension_type col,
 /* ********************************************************************** */
 void
 detectPlateaus::generatePlateaus(AMI_STREAM<elevation_type> &elstr) { 
-  dirQueue = new queue<direction_type>();
-  platQueue = new queue<plateauType>();
+  dirQueue = new ::queue<direction_type>();
+  platQueue = new ::queue<plateauType>();
   /* scan3(elstr, hdr, hdr.get_nodata(), *this);  */
   if (opt->verbose) STRACE("starting memscan");
   memoryScan(elstr, nrows, ncols, nodata_value, *this); 

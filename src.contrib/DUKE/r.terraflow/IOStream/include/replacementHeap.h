@@ -114,7 +114,7 @@ protected:
   
 public:
   //allocate array mergeHeap and the runs in runList
-  ReplacementHeap<T,Compare>(size_t arity, queue<char*>* runList);
+  ReplacementHeap<T,Compare>(size_t arity, ::queue<char*>* runList);
   
   //delete array mergeHeap 
   ~ReplacementHeap<T,Compare>();
@@ -153,7 +153,7 @@ public:
 /*****************************************************************/
 template<class T,class Compare>
 ReplacementHeap<T,Compare>::ReplacementHeap(size_t g_arity,
-						       queue<char*>* runList) {
+						       ::queue<char*>* runList) {
   char* name;
   
   assert(runList && g_arity > 0);

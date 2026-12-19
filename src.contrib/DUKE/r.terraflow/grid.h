@@ -69,7 +69,7 @@ private:
   dimension_type width, height;
   cclabel_type label;
   long size;
-  queue<gridElement *> boundaryQueue[2];
+  ::queue<gridElement *> boundaryQueue[2];
 public:
   grid(dimension_type iMin, dimension_type jMin,
 	   dimension_type iMax, dimension_type jMax,

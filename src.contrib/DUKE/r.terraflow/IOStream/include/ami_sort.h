@@ -100,7 +100,7 @@ AMI_err
 AMI_sort(AMI_STREAM<T> *instream, AMI_STREAM<T> **outstream, Compare *cmp, 
 	 int deleteInputStream = 0) {
   char* name;
-  queue<char*>* runList;
+  ::queue<char*>* runList;
   int instreamLength;
 
   assert(instream && outstream && cmp); 

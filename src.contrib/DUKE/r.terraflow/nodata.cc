@@ -106,7 +106,7 @@ class detectEdgeNodata {
 private:
   AMI_STREAM<nodataType> *nodataStream;
   AMI_STREAM<elevation_type> *elevStream;
-  queue<nodataType> *nodataQueue;
+  ::queue<nodataType> *nodataQueue;
   ccforest<cclabel_type> colTree;
   nodataType *getNodataForward(dimension_type i, dimension_type j,
 			       dimension_type nr, dimension_type n);
@@ -273,7 +273,7 @@ detectEdgeNodata::processWindow(dimension_type row, dimension_type col,
 /* ********************************************************************** */
 void
 detectEdgeNodata::generateNodata(AMI_STREAM<elevation_type> &elstr) { 
-  nodataQueue = new queue<nodataType>();
+  nodataQueue = new ::queue<nodataType>();
   scan3(elstr, nr, nc, nodata, *this); 
   delete nodataQueue;
 }
