@@ -1,8 +1,9 @@
 include(CheckCXXSymbolExists)
-check_cxx_symbol_exists(mkdtemp "stdlib.h" HAVE_MKDTEMP)
+# Some systems, including macOS, declare mkdtemp in unistd.h.
+check_cxx_symbol_exists(mkdtemp "stdlib.h;unistd.h" HAVE_SESSION_MKDTEMP)
 check_cxx_symbol_exists(setenv "stdlib.h" HAVE_SETENV)
 if(HAVE_FORK_AND_SETPGID AND HAVE_WAITPID AND HAVE_SIGACTION AND
-   HAVE_MKDTEMP AND HAVE_SETENV)
+   HAVE_SESSION_MKDTEMP AND HAVE_SETENV)
     add_executable(grass-session session.cpp unix_session.cpp)
     target_folder(grass-session "General")
     grass_install_runtime(etc session-launcher grass-session)
