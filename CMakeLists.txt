@@ -78,18 +78,14 @@ if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
 
-install(FILES COPYING DESTINATION . COMPONENT session-launcher)
-set(CPACK_PACKAGE_NAME "GRASS")
-set(CPACK_PACKAGE_VERSION "${VERSION_NUMBER}")
-set(CPACK_RESOURCE_FILE_LICENSE "${PROJECT_SOURCE_DIR}/COPYING")
-set(CPACK_GENERATOR "ZIP;TGZ")
-include(CPack)
+include(GrassPackaging)
 
 misc_target(FILES
     "CMakePresets.json"
     "README")
 misc_group_sources("CMake Scripts" FILES
     "cmake/GrassInstall.cmake"
+    "cmake/GrassPackaging.cmake"
     "cmake/GrassPlatformFeatures.cmake"
     "cmake/HostParsers.cmake"
     "cmake/misc_target.cmake"

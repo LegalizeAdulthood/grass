@@ -18,9 +18,12 @@ and tools used on each host. Use Python 3 to run the installed smoke.
 NVIZ is enabled by default. Install a matching Tcl and Tk 8.6 SDK and
 the system OpenGL development libraries. Linux NVIZ uses X11, GLX,
 and GLU. Set CMAKE_PREFIX_PATH to the Tcl/Tk SDK prefix if CMake
-cannot find it. On macOS, Homebrew's tcl-tk@8 formula provides the
-matching SDK. To build without NVIZ, configure with
--DGRASS_BUILD_NVIZ=OFF.
+cannot find it. On macOS, use Homebrew's tcl-tk@8 SDK and set its
+prefix for the macos preset.
+
+    export GRASS_TCLTK_PREFIX="$(brew --prefix tcl-tk@8)"
+
+To build without NVIZ, configure with -DGRASS_BUILD_NVIZ=OFF.
 
 Build and install
 -----------------
@@ -41,6 +44,7 @@ in one command. The build and test presets select Release.
 Preset selection
 
     default   Headless GKS PNG on Windows, Linux, and macOS.
+    macos     Uses the Tcl/Tk SDK at GRASS_TCLTK_PREFIX on macOS.
     win32     Adds the native GDI workstation on Windows.
     x11       Adds the X11 GKS workstation on Linux and macOS.
               Install the host X11 SDK with Xrender and Xi first.
@@ -50,10 +54,31 @@ GRASS_BUILD_PNG_DRIVER select the optional legacy display drivers. They
 default to OFF. The default GKS PNG workstation is always available
 on the supported monitor transports.
 
-To produce a binary package from the same install rules, build first
-and then run CPack with either the ZIP or TGZ archive generator.
+Binary packages
+---------------
 
-    cpack --config ../build-grass-default/CPackConfig.cmake -C Release -G ZIP
+CPack packages the same files as the CMake install. Build in Release
+before packaging. Linux and macOS produce a .tar.gz archive. Windows
+produces a ZIP archive and a per-machine MSI installer. Use the config
+from the preset you built. CI packages x11 on Linux, macos on macOS,
+and win32 on Windows.
+
+    cpack --config ../build-grass-x11/CPackConfig.cmake -C Release
+    cpack --config ../build-grass-macos/CPackConfig.cmake -C Release
+    cpack --config ../build-grass-win32/CPackConfig.cmake -C Release
+
+For a Windows MSI, use CMake 3.30 or later and put WiX Toolset 4.0.6
+on PATH. Install the matching WixToolset.UI extension. The ZIP alone
+can be generated with -G ZIP and does not require WiX.
+
+    dotnet tool install --global wix --version 4.0.6
+    wix extension add --global WixToolset.UI.wixext/4.0.6
+
+The CI artifacts include grass-Linux-x64.tar.gz, grass-macOS-arm64.tar.gz,
+grass-macOS-x64.tar.gz, grass-Windows-x64.zip, and grass-Windows-x64.msi.
+Extract an archive and run grass5 from its bin directory. For the MSI,
+run Windows Installer, then use bin/grass5.exe from the installation
+directory. The default MSI location is Program Files\GRASS.
 
 Run the installed display
 -------------------------

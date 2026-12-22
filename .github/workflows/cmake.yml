@@ -21,6 +21,8 @@ jobs:
             preset: default
           - os: macos-latest
             preset: macos
+          - os: macos-15-intel
+            preset: macos
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -131,19 +133,54 @@ jobs:
           xvfb-run -a -s '-screen 0 1024x768x24' python3 tests/installed/smoke.py $prefix x11
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Set up WiX
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          $wix = Join-Path $env:RUNNER_TEMP 'grass-wix'
+          $env:WIX_EXTENSIONS = $wix
+          dotnet tool install wix --version 4.0.6 --tool-path $wix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $wix 'wix.exe') extension add --global WixToolset.UI.wixext/4.0.6
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "WIX=$wix" >> $env:GITHUB_ENV
+          "WIX_EXTENSIONS=$wix" >> $env:GITHUB_ENV
+
+      - name: Build and smoke test installer packages
+        shell: pwsh
+        timeout-minutes: 15
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          $preset = if ($IsWindows) { 'win32' } elseif ($IsLinux) { 'x11' } else { 'macos' }
+          ./.github/package-release.ps1 -Preset $preset -OutputDirectory (Join-Path $env:RUNNER_TEMP 'grass-packages')
+
+      - name: Upload installer packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: grass-packages-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/grass-packages/grass-*.tar.gz
+            ${{ runner.temp }}/grass-packages/grass-*.zip
+            ${{ runner.temp }}/grass-packages/grass-*.msi
+          if-no-files-found: error
+          compression-level: 0
+
       - name: Analyze vcpkg package cache
         if: always()
         uses: LegalizeAdulthood/vcpkg-github-cache/analyze@6d1a67d46e53cb0f154eced79e4d9f7ec69c0586 # v1.6.0
         with:
           token: ${{ github.token }}
           build-log: build.log
-          artifact-name: vcpkg-cache-diagnostics-${{ runner.os }}
+          artifact-name: vcpkg-cache-diagnostics-${{ matrix.os }}
           fail-on: never
 
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: build-log-${{ runner.os }}
+          name: build-log-${{ matrix.os }}
           path: build.log
           if-no-files-found: ignore
