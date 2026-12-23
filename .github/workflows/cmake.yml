@@ -58,7 +58,10 @@ jobs:
           brew --prefix bison | sed 's|$|/bin|' >> "$GITHUB_PATH"
           brew --prefix flex | sed 's|$|/bin|' >> "$GITHUB_PATH"
 
+      # The vcpkg toolchain bootstraps Intel macOS without the NuGet cache.
       - name: Set up vcpkg package cache
+        id: vcpkg-cache
+        if: runner.os != 'macOS' || runner.arch != 'X64'
         uses: LegalizeAdulthood/vcpkg-github-cache@6d1a67d46e53cb0f154eced79e4d9f7ec69c0586 # v1.6.0
         with:
           token: ${{ github.token }}
@@ -182,7 +185,7 @@ jobs:
           archive: false
 
       - name: Analyze vcpkg package cache
-        if: always()
+        if: always() && steps.vcpkg-cache.outcome == 'success' && hashFiles('build.log') != ''
         uses: LegalizeAdulthood/vcpkg-github-cache/analyze@6d1a67d46e53cb0f154eced79e4d9f7ec69c0586 # v1.6.0
         with:
           token: ${{ github.token }}
